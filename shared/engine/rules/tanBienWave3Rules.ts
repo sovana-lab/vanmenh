@@ -523,13 +523,20 @@ export function extractWave3BanThanRules(
           if ((pi + 2) % 5 === seIdx) khacParts.push(`${pe} khắc ${se}`);
           if ((seIdx + 2) % 5 === ni) khacParts.push(`${se} khắc ${ne}`);
           const snParts: string[] = [];
-          if ((seIdx + 1) % 5 === pi) snParts.push(`${se} sinh ngược về địa chi hành ${pe}`);
-          if ((ni + 1) % 5 === seIdx) snParts.push(`Bản Mệnh hành ${ne} sinh xuất cho chính tinh ${ch.name} hành ${se}`);
+          const hasSinhNhapChi = (seIdx + 1) % 5 === pi;
+          const hasBanMenhSinhXuat = (ni + 1) % 5 === seIdx;
+          if (hasSinhNhapChi) {
+            snParts.push(`chính tinh sinh nhập cho địa chi cung Mệnh (${ch.name} hành ${se} sinh ${mB} hành ${pe})`);
+          }
+          if (hasBanMenhSinhXuat) {
+            snParts.push(`Bản Mệnh Nạp Âm hành ${ne} sinh xuất cho chính tinh ${ch.name} hành ${se}`);
+          }
+          const napAmTag = naV ? `Nạp Âm ${naV} (hành ${ne})` : `Nạp Âm hành ${ne}`;
           const mean = c1
-            ? `Địa chi cung Mệnh ${mB} hành ${pe} sinh chính tinh ${ch.name} hành ${se} và ${ch.name} tiếp tục sinh Bản Mệnh hành ${ne} theo mạch tương sinh liên hoàn — nội lực dễ bộc lộ tự nhiên và đồng điệu với hoàn cảnh.`
+            ? `Địa chi cung Mệnh ${mB} hành ${pe} sinh chính tinh ${ch.name} hành ${se} và ${ch.name} tiếp tục sinh Bản Mệnh ${napAmTag} theo mạch tương sinh liên hoàn — nội lực dễ bộc lộ tự nhiên và đồng điệu với hoàn cảnh.`
             : c2
-              ? `Địa chi cung Mệnh ${mB} hành ${pe} cùng chính tinh ${ch.name} hành ${se} và Bản Mệnh hành ${ne} tạo thế tương khắc ${khacParts.join(' và ')} — khí chất dễ gặp ma sát ban đầu với hoàn cảnh nên cần rèn độ mềm dẻo để dung hòa.`
-              : `Địa chi cung Mệnh ${mB} hành ${pe} cùng chính tinh ${ch.name} hành ${se} và Bản Mệnh hành ${ne} đi theo chiều sinh xuất ${snParts.join(' và ')} — sức bật ít bộc phát vội mà dày lên rõ rệt sau quá trình tích lũy bền bỉ.`;
+              ? `Địa chi cung Mệnh ${mB} hành ${pe} cùng chính tinh ${ch.name} hành ${se} và Bản Mệnh ${napAmTag} tạo thế tương khắc ${khacParts.join(' và ')} — khí chất dễ gặp ma sát ban đầu với hoàn cảnh nên cần rèn độ mềm dẻo để dung hòa.`
+              : `Địa chi cung Mệnh ${mB} hành ${pe}, chính tinh ${ch.name} hành ${se} và Bản Mệnh ${napAmTag} vận hành theo thế ${snParts.join(' và ')} — sức bật ít bộc phát vội mà dày lên rõ rệt sau quá trình tích lũy bền bỉ.`;
           const cue = c1
             ? 'Phát huy sự đồng điệu này bằng cách chọn môi trường phù hợp sở trường và kiên trì theo đuổi hướng đã định.'
             : 'Chủ động điều chỉnh cách phản ứng khi gặp ma sát môi trường thay vì ép mọi việc đi theo một khuôn cứng.';
@@ -911,34 +918,89 @@ export function extractWave3AnnualRules(
 ): ExpandedExtractorOutput {
   const g = mkBag(kit), extra: string[] = [], { annual: a, scopeFactId: sf, minorPalace: mp, targets } = ctx;
   if (Number.isInteger(a.targetYear) && a.tieuHanPalaceBranch != null && mp) {
+    const mpPf = cf(g, mp, ctx.minorPf);
+    const mpMajors = !mp.voChinhDieu ? ma(mp).map((s) => s.name) : [];
+    const extraRefIds: string[] = [sf];
+    const daiHanTarget = targets.find((t) => t.scopeSlug === 'dai-han');
+    const daiHanPalace = daiHanTarget?.palace;
+    if (daiHanPalace && bi(daiHanPalace) !== bi(mp)) {
+      extraRefIds.push(pfId(cf(g, daiHanPalace, daiHanTarget.pf)));
+    }
+    const lnBranchVi =
+      a.luuNienPalaceBranch != null && a.luuNienPalaceBranch >= 0 && a.luuNienPalaceBranch < 12
+        ? BR[a.luuNienPalaceBranch]
+        : undefined;
+    const lnTargetPalace =
+      a.luuNienPalaceBranch != null
+        ? targets.find((t) => bi(t.palace) === a.luuNienPalaceBranch)?.palace
+        : undefined;
+    if (lnBranchVi && a.luuNienPalaceBranch !== bi(mp) && (!daiHanPalace || a.luuNienPalaceBranch !== bi(daiHanPalace))) {
+      extraRefIds.push(
+        mFct(g, `ln-branch-${a.targetYear}-${sg(g, lnBranchVi)}`, `Lưu Niên năm ${a.targetYear} tại chi ${lnBranchVi}`, {
+          branchVi: lnBranchVi,
+        }),
+      );
+    }
+    const starAxisVi =
+      mpMajors.length > 0
+        ? `mang trục ${mpMajors.join(' – ')}`
+        : 'ở thế Vô Chính Diệu phải mượn lực đối cung';
+    const dhLinkVi = daiHanPalace
+      ? bi(daiHanPalace) === bi(mp)
+        ? `trùng ngay nền Đại hạn ${pn(daiHanPalace)} (${bv(daiHanPalace)})`
+        : (bi(daiHanPalace) - bi(mp) + 12) % 12 === 6
+          ? `xung chiếu trực tiếp với nền Đại hạn ${pn(daiHanPalace)} (${bv(daiHanPalace)})`
+          : (bi(daiHanPalace) - bi(mp) + 12) % 12 === 4 || (bi(daiHanPalace) - bi(mp) + 12) % 12 === 8
+            ? `hội tam hợp cùng nền Đại hạn ${pn(daiHanPalace)} (${bv(daiHanPalace)})`
+            : `đặt trên nền Đại hạn ${pn(daiHanPalace)} (${bv(daiHanPalace)})`
+      : '';
+    const lnLinkVi = lnBranchVi
+      ? lnTargetPalace
+        ? `phối cùng Lưu Niên tại ${pn(lnTargetPalace)} (${lnBranchVi})`
+        : `phối cùng trục Lưu Niên chi ${lnBranchVi}`
+      : '';
+    const bridgeTail = [dhLinkVi, lnLinkVi].filter(Boolean).join(', ');
     emit(
       g, '3.2.2', `tieu-han-${a.targetYear}-${sb(g, mp)}`, pn(mp),
-      'Phân tầng Tiểu hạn và Lưu Nguyệt hạn',
-      `Tiểu hạn năm ${a.targetYear} — Cung ${pn(mp)} (${bv(mp)}) đóng vai trò khung nền cho 12 tháng trong năm.`,
-      'Nguyên tắc xem hạn nhấn mạnh cần đọc khung Tiểu hạn cả năm trước khi xét từng tháng: nền năm thuận giúp làm dịu bớt tháng nhiều áp lực, ngược lại nền năm thử thách tiết giảm phần thuận của tháng đẹp.',
-      `Lấy cung Tiểu hạn ${pn(mp)} (${bv(mp)}) năm ${a.targetYear} làm khung chuẩn để cân đối nhịp tiến lùi qua từng tháng, tránh phản ứng nóng theo biến động ngắn hạn.`,
-      [sf, pfId(cf(g, mp, ctx.minorPf))], 2, 1,
+      `Khung Tiểu hạn ${a.targetYear} tại ${pn(mp)} (${bv(mp)})`,
+      `Tiểu hạn năm ${a.targetYear} — Cung ${pn(mp)} (${bv(mp)}) ${starAxisVi}.`,
+      `Tiểu hạn năm ${a.targetYear} đóng tại ${pn(mp)} (${bv(mp)}) ${starAxisVi}${bridgeTail ? `, ${bridgeTail}` : ''} — đóng vai trò khung nhịp thực thi xuyên suốt 12 tháng, giúp tiết chế biên độ dao động giữa các tháng thuận và tháng áp lực trên trục hành động của bản mệnh.`,
+      `Bám sát trọng tâm cung ${pn(mp)} (${bv(mp)}) trong suốt năm ${a.targetYear} để phân bổ kế hoạch từng quý, không đảo hướng đột ngột chỉ vì biến động đơn lẻ của một tháng.`,
+      mpMajors.length > 0 ? cite(g, mp, mpPf, mpMajors, extraRefIds) : [...extraRefIds, pfId(mpPf)],
+      2, 1,
     );
   }
   for (const { scopeLabelVi: slv, scopeSlug: ssg, palace: p, pf: rPf } of targets) {
     if (!rs(p, 47) || !pClr(p)) continue;
     const pf = cf(g, p, rPf), hTT = mj(p, 10), hHA = rs(p, 43) && rs(p, 48);
-    const f = [47, ...(hTT ? [10] : []), ...(hHA ? [43, 48] : [])].map(nm);
+    const palaceMajors = !p.voChinhDieu ? ma(p).map((s) => s.name) : [];
+    const baseStars = [47, ...(hTT ? [10] : []), ...(hHA ? [43, 48] : [])].map(nm);
+    const f = [...new Set([...palaceMajors, ...baseStars])];
     const bonusClause = [
       hTT ? 'có Thiên Tướng đồng cung càng củng cố thêm uy tín dẫn dắt' : '',
       hHA ? 'có Thiên Hình cùng Quốc Ấn phối hợp càng thuận cho vị thế điều hành' : '',
     ].filter(Boolean).join(', ');
     const tgCue = hTT
-      ? `Tận dụng thế Tướng Quân – Thiên Tướng tại ${pn(p)} (${bv(p)}) để giữ chuẩn mực công tâm khi đứng mũi chịu sào, tránh để sự cương quyết biến thành cứng nhắc.`
+      ? `Giữ chuẩn mực công tâm trên trục Thiên Tướng hội Tướng Quân tại ${pn(p)} (${bv(p)}) khi đứng mũi chịu sào, tránh để sự cương quyết biến thành cứng nhắc.`
       : hHA
-        ? `Kết hợp lực thực thi của Tướng Quân với kỷ luật Thiên Hình – Quốc Ấn tại ${pn(p)} (${bv(p)}) để chốt ranh giới quyền hạn rõ ràng trước khi mở rộng việc lớn.`
-        : `Phát huy thế Tướng Quân tọa thủ ${pn(p)} (${bv(p)}) vào các đầu việc đòi hỏi quyết đoán dứt khoát, đồng thời đặt sẵn cơ chế phản biện để không đi quá đà.`;
+        ? `Kết hợp kỷ luật Thiên Hình – Quốc Ấn cùng nét chủ động của sao trợ lực Tướng Quân tại ${pn(p)} (${bv(p)}) để chốt ranh giới quyền hạn rõ ràng trước khi mở rộng việc lớn.`
+        : `Phát huy nét quyết đoán bổ trợ của sao trợ lực Tướng Quân tại ${pn(p)} (${bv(p)}) theo khung sao chính của cung, đồng thời đặt sẵn cơ chế phản biện để không đi quá đà.`;
+    const tgTerm =
+      hTT
+        ? 'Thiên Tướng hội Tướng Quân nhập hạn'
+        : palaceMajors.length > 0
+          ? `${palaceMajors.join(' – ')} kèm Tướng Quân nhập hạn`
+          : `Sao trợ lực Tướng Quân tại ${pn(p)}`;
+    const tgMeaning =
+      palaceMajors.length > 0
+        ? `Dưới nền chính tinh ${palaceMajors.join(' – ')} tại ${pn(p)} (${bv(p)}), sao trợ lực Tướng Quân góp thêm dấu ấn chủ động, tinh thần quyết đoán và uy tín điều hành trong giai đoạn nhập hạn${bonusClause ? `; đồng thời ${bonusClause}` : ''}.`
+        : `Tại cung ${pn(p)} (${bv(p)}), sao trợ lực Tướng Quân góp dấu ấn chủ động, tinh thần quyết đoán và uy tín điều hành trong giai đoạn nhập hạn${bonusClause ? `; đồng thời ${bonusClause}` : ''}.`;
     if (!extra.length) extra.push('TB-III.2.1', 'TB-III.3.1');
     emit(
       g, '3.3.2.39', `${ssg}-${sb(g, p)}`, pn(p),
-      'Tướng Quân nhập hạn',
+      tgTerm,
       `${slv} — ${dp(g, p, f)}`,
-      `Nguồn ghi nhận dấu ấn chủ động, tinh thần quyết đoán và uy tín điều hành trong giai đoạn nhập hạn này${bonusClause ? `; đồng thời ${bonusClause}` : ''}.`,
+      tgMeaning,
       tgCue,
       cite(g, p, pf, f, [sf]),
       0, 0, 'chỉ áp dụng khi cung nhập hạn sạch Tuần, Triệt và bảy sát tinh; hệ Toàn Thư có cách luận khác biệt riêng',

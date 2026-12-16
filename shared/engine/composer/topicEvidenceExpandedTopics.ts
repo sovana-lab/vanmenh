@@ -1973,7 +1973,7 @@ export function extractTheoNamEvidence(
       ],
       extraAllowedSourceIds: [],
       abstentionReasonVi,
-      tuviAnchorVi: 'phạm vi Đại hạn – Tiểu hạn',
+      tuviAnchorVi: 'trục Đại hạn và Tiểu hạn năm xem',
     };
   }
 
@@ -1986,7 +1986,18 @@ export function extractTheoNamEvidence(
     if (!extraAllowedSourceIds.includes(sid)) extraAllowedSourceIds.push(sid);
   };
 
+  const luuNien =
+    annual.luuNienPalaceBranch != null
+      ? palaces.find((p) => p.branchIndex === annual.luuNienPalaceBranch)
+      : undefined;
+  const natalMenh = palaces.find((p) => p.isMenh && p.palaceName === 'Mệnh') ?? palaces.find((p) => p.palaceName === 'Mệnh');
+  const natalQuan = palaces.find((p) => p.palaceName === 'Quan Lộc');
+  const natalTai = palaces.find((p) => p.palaceName === 'Tài Bạch');
+
   const sameBranch = decade.branchIndex === minor.branchIndex;
+  const luuNienTag = luuNien
+    ? `; Lưu Niên ${annual.targetYear}${annual.yearCanChiVi ? ` (${annual.yearCanChiVi})` : ''} nhập cung ${luuNien.palaceName} (${luuNien.branchVi})`
+    : '';
   const scopeFactId = 'tuvi:annual:scope';
   facts.push({
     factId: scopeFactId,
@@ -1995,8 +2006,8 @@ export function extractTheoNamEvidence(
     palace: minor.palaceName,
     branchVi: minor.branchVi,
     summaryVi: sameBranch
-      ? `Năm ${annual.targetYear}${annual.yearCanChiVi ? ` (${annual.yearCanChiVi})` : ''}: Đại hạn và Tiểu hạn cùng nhập cung ${minor.palaceName} (${minor.branchVi}).`
-      : `Năm ${annual.targetYear}${annual.yearCanChiVi ? ` (${annual.yearCanChiVi})` : ''}: Đại hạn nhập cung ${decade.palaceName} (${decade.branchVi}); Tiểu hạn nhập cung ${minor.palaceName} (${minor.branchVi}).`,
+      ? `Năm ${annual.targetYear}${annual.yearCanChiVi ? ` (${annual.yearCanChiVi})` : ''}: Đại hạn và Tiểu hạn cùng nhập cung ${minor.palaceName} (${minor.branchVi})${luuNienTag}.`
+      : `Năm ${annual.targetYear}${annual.yearCanChiVi ? ` (${annual.yearCanChiVi})` : ''}: Đại hạn nhập cung ${decade.palaceName} (${decade.branchVi}); Tiểu hạn nhập cung ${minor.palaceName} (${minor.branchVi})${luuNienTag}.`,
   });
 
   const decadePf = kit.collectPalaceFacts(decade);
@@ -2009,11 +2020,86 @@ export function extractTheoNamEvidence(
     focusPalaces.push(minor.palaceName);
   }
 
-  // 1. annualScopeReading.ts parity (TB-III.1.1-1.2)
-  const topicText = (name: string) => (name === 'Quan Lộc' ? 'công việc (cung Quan Lộc)' : `phạm vi cung ${name}`);
+  const scopeFactIds: string[] = sameBranch
+    ? [scopeFactId, minorPf.palaceFactId]
+    : [scopeFactId, decadePf.palaceFactId, minorPf.palaceFactId];
+  const pushScopeFactId = (fid: string) => {
+    if (!scopeFactIds.includes(fid)) scopeFactIds.push(fid);
+  };
+
+  const ensureCompactScopePalaceFact = (target: TopicPalaceInput | undefined, idSuffix: string) => {
+    if (!target) return;
+    if (target.branchIndex === decade.branchIndex) {
+      pushScopeFactId(decadePf.palaceFactId);
+      return;
+    }
+    if (target.branchIndex === minor.branchIndex) {
+      pushScopeFactId(minorPf.palaceFactId);
+      return;
+    }
+    const existing = facts.find(
+      (f) => f.palace === target.palaceName && f.branchVi === target.branchVi,
+    );
+    if (existing) {
+      pushScopeFactId(existing.factId);
+      return;
+    }
+    const fid = `tuvi:annual:${idSuffix}:${kit.slugifyId(target.palaceName)}`;
+    facts.push({
+      factId: fid,
+      system: 'tuvi-nam-phai',
+      kind: 'annual_scope',
+      palace: target.palaceName,
+      branchVi: target.branchVi,
+      summaryVi: `Cung ${target.palaceName} tại chi ${target.branchVi} thuộc trục đối chiếu vận hạn năm ${annual.targetYear}.`,
+    });
+    pushScopeFactId(fid);
+  };
+
+  if (luuNien) {
+    ensureCompactScopePalaceFact(luuNien, 'luu-nien');
+  }
+
+  const describeNatalInteractionVi = (target: TopicPalaceInput): string => {
+    const coreTargets = [natalMenh, natalQuan, natalTai].filter((p): p is TopicPalaceInput => Boolean(p));
+    for (const core of coreTargets) {
+      if (target.branchIndex === core.branchIndex) {
+        ensureCompactScopePalaceFact(core, 'natal-axis');
+        return `nhập thẳng cung ${core.palaceName} (${core.branchVi}), kích hoạt trực diện trục Mệnh – Quan – Tài`;
+      }
+    }
+    for (const core of coreTargets) {
+      if ((target.branchIndex + 6) % 12 === core.branchIndex) {
+        ensureCompactScopePalaceFact(core, 'natal-axis');
+        return `xung chiếu trực tiếp cung ${core.palaceName} (${core.branchVi}), tạo lực kéo – đẩy rõ lên trục Mệnh – Quan – Tài`;
+      }
+    }
+    if (natalMenh && (target.branchIndex - natalMenh.branchIndex + 12) % 4 === 0) {
+      ensureCompactScopePalaceFact(natalMenh, 'natal-axis');
+      return `hội tam hợp cùng trục Mệnh (${natalMenh.branchVi}) – Quan – Tài`;
+    }
+    const opp = palaces.find((p) => p.branchIndex === (target.branchIndex + 6) % 12);
+    if (opp) {
+      ensureCompactScopePalaceFact(opp, 'opp-axis');
+      return `liên thông qua đối cung ${opp.palaceName} (${opp.branchVi}), điều tiết gián tiếp nguồn lực sang trục Mệnh – Quan – Tài`;
+    }
+    return 'điều tiết gián tiếp nguồn lực sang trục Mệnh – Quan – Tài';
+  };
+
+  // 1. annualScopeReading.ts parity (TB-III.1.1-1.2) — chart-specific Đại hạn × Tiểu hạn × Lưu Niên × Natal Mệnh/Quan/Tài reading
+  const lnClauseVi = luuNien
+    ? `, đồng thời Lưu Niên ${annual.targetYear}${annual.yearCanChiVi ? ` (${annual.yearCanChiVi})` : ''} nhập cung ${luuNien.palaceName} (${luuNien.branchVi})`
+    : '';
+  const primaryInteractionVi = describeNatalInteractionVi(luuNien ?? minor);
+  const decadeInteractionVi = describeNatalInteractionVi(decade);
   const scopeReading = sameBranch
-    ? `Năm ${annual.targetYear}, đại hạn và tiểu hạn cùng ở cung ${minor.palaceName}: ${topicText(minor.palaceName)} được xem ở cả tầng dài hạn và tầng của năm.`
-    : `Năm ${annual.targetYear}, đại hạn đặt nền dài hạn ở ${topicText(decade.palaceName)}; tiểu hạn năm hướng việc xem vào ${topicText(minor.palaceName)}.`;
+    ? `Năm ${annual.targetYear}, Đại hạn và Tiểu hạn cùng hội tại cung ${minor.palaceName} (${minor.branchVi})${lnClauseVi}, ${decadeInteractionVi}.`
+    : `Năm ${annual.targetYear}, Đại hạn đặt nền 10 năm tại cung ${decade.palaceName} (${decade.branchVi}), Tiểu hạn chuyển trọng điểm sang cung ${minor.palaceName} (${minor.branchVi})${lnClauseVi}; trục hạn ${primaryInteractionVi}.`;
+  const scopeTermVi = sameBranch
+    ? `Đại hạn & Tiểu hạn ${annual.targetYear} tại ${minor.palaceName} (${minor.branchVi})`
+    : luuNien
+      ? `Đại hạn ${decade.palaceName} (${decade.branchVi}) · Tiểu hạn ${minor.palaceName} (${minor.branchVi}) · Lưu Niên ${luuNien.palaceName} (${luuNien.branchVi})`
+      : `Đại hạn ${decade.palaceName} (${decade.branchVi}) · Tiểu hạn ${minor.palaceName} (${minor.branchVi})`;
   rules.push({
     ruleId: sameBranch
       ? `TB-III.1.1-1.2-scope-same-${kit.slugifyId(minor.palaceName)}`
@@ -2023,21 +2109,19 @@ export function extractTheoNamEvidence(
     sourceId: 'TB-III.1.1-1.2',
     sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên, phần III mục 1.1–1.2: xét hạn trong phạm vi cung nhập hạn',
     palace: sameBranch ? minor.palaceName : `${decade.palaceName} – ${minor.palaceName}`,
-    term: 'Phạm vi Đại hạn – Tiểu hạn',
+    term: scopeTermVi,
     conditionVi: sameBranch
-      ? `Năm ${annual.targetYear}: Đại hạn và Tiểu hạn cùng nhập cung ${minor.palaceName} (${minor.branchVi})`
-      : `Năm ${annual.targetYear}: Đại hạn nhập ${decade.palaceName} (${decade.branchVi}), Tiểu hạn nhập ${minor.palaceName} (${minor.branchVi})`,
+      ? `Năm ${annual.targetYear}: Đại hạn và Tiểu hạn cùng nhập cung ${minor.palaceName} (${minor.branchVi})${luuNienTag}`
+      : `Năm ${annual.targetYear}: Đại hạn nhập ${decade.palaceName} (${decade.branchVi}), Tiểu hạn nhập ${minor.palaceName} (${minor.branchVi})${luuNienTag}`,
     placementVi: sameBranch
-      ? `Năm ${annual.targetYear}, Đại hạn và Tiểu hạn cùng nhập cung ${minor.palaceName} tại chi ${minor.branchVi}.`
-      : `Năm ${annual.targetYear}, Đại hạn nhập cung ${decade.palaceName} tại chi ${decade.branchVi}; Tiểu hạn nhập cung ${minor.palaceName} tại chi ${minor.branchVi}.`,
+      ? `Năm ${annual.targetYear}, Đại hạn và Tiểu hạn cùng nhập cung ${minor.palaceName} tại chi ${minor.branchVi}${luuNienTag}.`
+      : `Năm ${annual.targetYear}, Đại hạn nhập cung ${decade.palaceName} tại chi ${decade.branchVi}; Tiểu hạn nhập cung ${minor.palaceName} tại chi ${minor.branchVi}${luuNienTag}.`,
     flipConditionVi:
-      'Điều kiện làm đổi lời luận: phạm vi đọc thay đổi theo năm xem hạn, bước chuyển đại hạn 10 năm và địa chi tiểu hạn từng năm; không áp dụng khi thiếu giờ sinh hoặc đổi phái.',
-    meaningVi: `${scopeReading} Đây là phạm vi cần xem, chưa kết luận sự việc sẽ xảy ra.`,
+      'Điều kiện làm đổi lời luận: trục đối chiếu thay đổi theo năm xem hạn, bước chuyển đại hạn 10 năm và địa chi tiểu hạn từng năm; không áp dụng khi thiếu giờ sinh hoặc đổi phái.',
+    meaningVi: scopeReading,
     direction: 'undetermined',
     status: 'matched',
-    factIds: sameBranch
-      ? [scopeFactId, minorPf.palaceFactId]
-      : [scopeFactId, decadePf.palaceFactId, minorPf.palaceFactId],
+    factIds: scopeFactIds,
   });
 
   // 2. annualFocusReadings.ts parity (III.3.2.11 Thiên Tướng & III.3.2.13 Thất Sát bright only)
