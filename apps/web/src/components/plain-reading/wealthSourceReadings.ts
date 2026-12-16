@@ -12,6 +12,10 @@ const PATTERN_SAT_BLOCKERS = [
   'Kình Dương', 'Đà La', 'Hỏa Tinh', 'Linh Tinh', 'Địa Không', 'Địa Kiếp', 'Hóa Kỵ',
 ] as const;
 
+function stripTrailingPeriod(text: string): string {
+  return text.replace(/\.$/, '');
+}
+
 function isPatternClear(
   palace: WebPalaceViewModel,
   extraBlockers: readonly string[] = [],
@@ -89,7 +93,7 @@ function evaluateWealthPhanCuc(
         section: '19.1.4',
         reading: `Cách Phú cục Nhật, Nguyệt Giáp Tài tại ${palaceLabel} (${palace.branchVi}, ${residentNames.join(' – ')} có ${flankText}, sạch sát tinh và Tuần/Triệt): nguồn ghi nhận thế hỗ trợ hai bên thuận cho việc tích lũy, giữ nền tài chính và gầy dựng cơ nghiệp lâu dài. Đây là diễn ý tham khảo theo cách cục, không bảo đảm mức tài sản.`,
         source: 'Tử Vi Đẩu Số Tân Biên, phần II mục 19.1.4 (L14484–14487). Đây là diễn ý.',
-        placementVi: `${describePalacePlacement(palace, residentNames)}; có ${flankText}`,
+        placementVi: `${stripTrailingPeriod(describePalacePlacement(palace, residentNames))}; có ${flankText}.`,
         flipConditionVi: buildFlipCondition('chỉ khớp đúng 2 cấu hình Nhật–Nguyệt đều sáng giáp cung (Sửu Vũ–Tham giáp Tý Âm + Dần Dương; Mùi Thiên Phủ giáp Ngọ Dương + Thân Âm); loại trừ hoàn toàn trường hợp Nhật–Nguyệt Hãm giáp cung (Vũ–Tham tại Mùi hoặc Thiên Phủ tại Sửu) và bị chặn khi gặp Tuần/Triệt, sát tinh hoặc Hóa Kỵ'),
       });
     }
@@ -302,6 +306,103 @@ const WEALTH_SOLO_EXPANSION_RULES: readonly WealthSoloRuleSpec[] = [
         ? 'Nguồn mô tả Phá Quân đơn thủ tại Thìn/Tuất (Đắc) có dòng tiền lên xuống thất thường nhưng vẫn có khả năng xoay vòng và hồi phục. Đây là diễn ý tham khảo.'
         : 'Nguồn lưu ý Phá Quân đơn thủ tại Dần/Thân (Hãm) khiến thu chi dễ mất cân đối, gợi hướng phát triển tay nghề thủ công hoặc mỹ thuật. Đây là diễn ý tham khảo.',
     flip: 'phân 3 nhánh đơn thủ: Tý/Ngọ (Miếu), Thìn/Tuất (Đắc), Dần/Thân (Hãm); khác hẳn khi đồng cung Tử Vi, Liêm Trinh hoặc Vũ Khúc',
+  },
+  // Wave 2B Điền Trạch solo completions (7.2, 7.6, 7.7, 7.8 Tham Lang, 7.9, 7.14) — ZERO 7.31!
+  {
+    palace: 'Điền Trạch',
+    star: 'Liêm Trinh',
+    section: '7.2',
+    brRef: '3.2',
+    branches: ['Dần', 'Thân'],
+    brightnesses: ['Vượng'],
+    reading: () => 'Nguồn ghi nhận Liêm Trinh đơn thủ tại Dần/Thân (Vượng) thường khó dựa vào nền nhà đất sẵn có mà phải tự lao tâm gây dựng từng bước. Đây là diễn ý tham khảo, không bảo đảm sở hữu.',
+    flip: 'chỉ áp dụng khi Liêm Trinh đơn thủ tại Dần/Thân (Vượng); khác với Liêm–Phủ Thìn/Tuất, Liêm–Phá Mão/Dậu, Liêm–Tướng Tý/Ngọ và Liêm–Sát Sửu/Mùi',
+  },
+  {
+    palace: 'Điền Trạch',
+    star: 'Thiên Cơ',
+    section: '7.6',
+    brRef: '3.6',
+    branches: ['Tỵ', 'Ngọ', 'Mùi', 'Hợi', 'Tý', 'Sửu'],
+    brightnesses: ['Vượng', 'Đắc', 'Hãm'],
+    reading: (b) => ['Tỵ', 'Ngọ', 'Mùi'].includes(b)
+      ? 'Nguồn nhận xét Thiên Cơ đơn thủ tại Tỵ/Ngọ/Mùi thuận cho việc tự tay tính toán và từng bước gây dựng chỗ ở ổn định. Đây là diễn ý tham khảo.'
+      : 'Nguồn nhận xét Thiên Cơ đơn thủ tại Hợi/Tý/Sửu ở mức bình ổn vừa phải, thiên về tích lũy từ từ và có thể đổi nơi ở vài lần. Đây là diễn ý tham khảo.',
+    flip: 'phân tách Tỵ/Ngọ/Mùi với Hợi/Tý/Sửu; khác hẳn cặp Cơ–Lương Thìn/Tuất, Cơ–Cự Mão/Dậu và Cơ–Nguyệt Dần/Thân',
+  },
+  {
+    palace: 'Điền Trạch',
+    star: 'Thiên Phủ',
+    section: '7.7',
+    brRef: '3.7',
+    branches: ['Sửu', 'Mùi', 'Mão', 'Dậu'],
+    brightnesses: ['Đắc', 'Bình'],
+    extraBlockers: ['Địa Không', 'Địa Kiếp', 'Thiên Không'],
+    reading: () => 'Nguồn ghi nhận Thiên Phủ đơn thủ tại Sửu/Mùi/Mão/Dậu mang sắc thái bình ổn trong việc giữ gìn và quản lý chỗ ở, hạn chế xáo trộn lớn. Đây là diễn ý tham khảo, không bảo đảm tài sản.',
+    flip: 'chỉ áp dụng cho Thiên Phủ đơn thủ tại Sửu/Mùi/Mão/Dậu (tách riêng lỗi in L9315 và cặp Tử–Phủ, Liêm–Phủ, Vũ–Phủ); bị chặn nếu gặp Địa Không, Địa Kiếp hoặc Thiên Không',
+  },
+  {
+    palace: 'Điền Trạch',
+    star: 'Tham Lang',
+    section: '7.8',
+    brRef: '3.9',
+    branches: ['Thìn', 'Tuất', 'Dần', 'Thân', 'Tý', 'Ngọ'],
+    brightnesses: ['Vượng', 'Đắc', 'Hãm'],
+    reading: (b) => ['Thìn', 'Tuất'].includes(b)
+      ? 'Nguồn mô tả Tham Lang đơn thủ tại Thìn/Tuất (Vượng) tuy thường rời nền cũ nhưng về sau có dư địa tự gây dựng và mở rộng chỗ ở khá thuận. Đây là diễn ý tham khảo.'
+      : 'Nguồn mô tả Tham Lang đơn thủ tại Dần/Thân/Tý/Ngọ khó trông vào thừa kế sẵn, cần kiên trì tự tích lũy từng bước cho chỗ ở lâu dài. Đây là diễn ý tham khảo.',
+    flip: 'phân biệt Tham Lang đơn thủ Thìn/Tuất (Vượng) với Dần/Thân/Tý/Ngọ; khác hẳn cặp Vũ–Tham Sửu/Mùi và tách riêng mục 7.8 Thái Âm',
+  },
+  {
+    palace: 'Điền Trạch',
+    star: 'Cự Môn',
+    section: '7.9',
+    brRef: '3.10',
+    branches: ['Hợi', 'Tý', 'Ngọ', 'Tỵ', 'Thìn', 'Tuất'],
+    brightnesses: ['Vượng', 'Đắc', 'Hãm'],
+    reading: (b) => ['Hợi', 'Tý', 'Ngọ'].includes(b)
+      ? 'Nguồn ghi nhận Cự Môn đơn thủ sáng tại Hợi/Tý/Ngọ thuận cho việc tự lập gây dựng chỗ ở, về sau ổn định dần; vẫn nên minh bạch giấy tờ giao dịch. Đây là diễn ý tham khảo.'
+      : 'Nguồn lưu ý Cự Môn đơn thủ Hãm tại Tỵ/Thìn/Tuất dễ phát sinh vướng mắc giấy tờ hoặc tranh luận chuyện nhà đất, cần đặc biệt cẩn trọng hợp đồng pháp lý. Đây là diễn ý tham khảo.',
+    flip: 'phân cực Cự Môn đơn thủ sáng Hợi/Tý/Ngọ (Vượng/Đắc) với Hãm Tỵ/Thìn/Tuất; khác hẳn khi đồng cung Thái Dương, Thiên Cơ hay Thiên Đồng',
+  },
+  {
+    palace: 'Điền Trạch',
+    star: 'Phá Quân',
+    section: '7.14',
+    brRef: '3.14',
+    branches: ['Tý', 'Ngọ', 'Thìn', 'Tuất', 'Dần', 'Thân'],
+    brightnesses: ['Miếu', 'Đắc', 'Hãm'],
+    reading: (b) => ['Tý', 'Ngọ'].includes(b)
+      ? 'Nguồn nhận xét Phá Quân đơn thủ tại Tý/Ngọ (Miếu) có khả năng mua tậu nhanh nhưng cần giữ kỷ luật quản lý để bảo toàn bền vững về sau. Đây là diễn ý tham khảo.'
+      : ['Thìn', 'Tuất'].includes(b)
+        ? 'Nguồn nhận xét Phá Quân đơn thủ tại Thìn/Tuất (Đắc) thường có nhịp thay đổi chỗ ở trước khi tự dựng nền ổn định hơn về sau. Đây là diễn ý tham khảo.'
+        : 'Nguồn lưu ý Phá Quân đơn thủ tại Dần/Thân (Hãm) khiến nền nhà đất ban đầu mỏng và dễ phải dời đổi nhiều lần nếu chưa có kế hoạch dài hạn. Đây là diễn ý tham khảo.',
+    flip: 'phân 3 cực đơn thủ: Tý/Ngọ (Miếu), Thìn/Tuất (Đắc), Dần/Thân (Hãm); khác hẳn khi đồng cung Tử Vi, Liêm Trinh hay Vũ Khúc',
+  },
+  // Wave 2B Tài Bạch solo completions (12.9, 12.10)
+  {
+    palace: 'Tài Bạch',
+    star: 'Tham Lang',
+    section: '12.9',
+    brRef: '3.9',
+    branches: ['Thìn', 'Tuất', 'Tý', 'Ngọ'],
+    brightnesses: ['Vượng', 'Hãm'],
+    reading: (b) => ['Thìn', 'Tuất'].includes(b)
+      ? 'Nguồn đánh giá Tham Lang đơn thủ tại Thìn/Tuất (Vượng) nhạy bén với cơ hội tạo dòng tiền nhanh và càng về sau nền tảng tài chính càng vững hơn. Đây là diễn ý tham khảo, không bảo đảm thu nhập.'
+      : 'Nguồn lưu ý Tham Lang đơn thủ tại Tý/Ngọ (Hãm) dễ chi tiêu phóng tay hoặc biến động nguồn thu nếu thiếu ngân sách cố định. Đây là diễn ý tham khảo.',
+    flip: 'phân cực Tham Lang đơn thủ Thìn/Tuất (Vượng) với Tý/Ngọ (Hãm); chặn hoàn toàn nhánh Liêm–Tham kiện tụng L12107–12109 và tách riêng cặp Vũ–Tham',
+  },
+  {
+    palace: 'Tài Bạch',
+    star: 'Cự Môn',
+    section: '12.10',
+    brRef: '3.10',
+    branches: ['Hợi', 'Tý', 'Ngọ', 'Tỵ', 'Thìn', 'Tuất'],
+    brightnesses: ['Vượng', 'Đắc', 'Hãm'],
+    reading: (b) => ['Hợi', 'Tý', 'Ngọ'].includes(b)
+      ? 'Nguồn ghi nhận Cự Môn đơn thủ sáng tại Hợi/Tý/Ngọ có khả năng tự lập tạo nguồn thu nhanh nhờ lập luận và năng lực cạnh tranh. Đây là diễn ý tham khảo.'
+      : 'Nguồn lưu ý Cự Môn đơn thủ Hãm tại Tỵ/Thìn/Tuất khiến dòng tiền dễ gặp trắc trở hoặc tranh cãi quyền lợi, cần rạch ròi chứng từ và thỏa thuận tài chính. Đây là diễn ý tham khảo.',
+    flip: 'phân cực Cự Môn đơn thủ sáng Hợi/Tý/Ngọ (Vượng/Đắc) với Hãm Tỵ/Thìn/Tuất; khác hẳn khi đồng cung Thái Dương, Thiên Cơ hay Thiên Đồng',
   },
 ];
 
@@ -681,6 +782,129 @@ export function wealthSourceReadings(bundle: WebFullBundle): WealthSourceReading
       });
     }
 
+    // Wave 2B Tài Bạch clean auxiliary & combo rules (12.19, 12.22, 12.25, 12.28, 12.41, 12.43, 12.49)
+    if (clear) {
+      const kvStar = hasResident(taiBach, 'Thiên Khôi') ? 'Thiên Khôi' : hasResident(taiBach, 'Thiên Việt') ? 'Thiên Việt' : null;
+      if (kvStar) {
+        push({
+          palace: 'Tài Bạch',
+          star: kvStar,
+          section: '12.19',
+          reading: 'Nguồn ghi nhận dấu hiệu thuận trong việc tạo thu nhập và dễ gặp người tin cậy hỗ trợ hoặc giới thiệu cơ hội tài chính. Một phụ tinh đơn lẻ không bảo đảm kết quả.',
+          source: `Tử Vi Đẩu Số Tân Biên, phần II mục 12.19 (L12269–12272): ${kvStar} cư Tài Bạch. Đây là diễn ý.`,
+          placementVi: describePalacePlacement(taiBach, [kvStar]),
+          flipConditionVi: buildFlipCondition('kích hoạt khi Thiên Khôi hoặc Thiên Việt cư trực tiếp tại Tài Bạch (hai sao không bao giờ đồng cung) và sạch Tuần/Triệt/Kình/Kỵ'),
+        });
+      }
+
+      const kqStars = (['Hóa Khoa', 'Hóa Quyền'] as const).filter((h) => hasResident(taiBach, h));
+      if (kqStars.length > 0) {
+        const hosts = kqStars.map((h) => {
+          const hit = [...taiBach.majorStars, ...taiBach.minorStars].find((s) => s.name === h || s.sihuaTransform === h);
+          return hit?.name ?? h;
+        });
+        push({
+          palace: 'Tài Bạch',
+          star: kqStars.join(' – '),
+          section: '12.22',
+          reading: 'Nguồn ghi nhận khả năng mở rộng nguồn thu dựa trên uy tín chuyên môn hoặc năng lực quản trị chủ động, dễ nhận thêm sự tin tưởng trong hợp tác. Đây là diễn ý tham khảo theo hóa tinh.',
+          source: `Tử Vi Đẩu Số Tân Biên, phần II mục 12.22 (L12285–12290): ${kqStars.join(' và ')} cư Tài Bạch. Đây là diễn ý.`,
+          placementVi: describePalacePlacement(taiBach, [...new Set(hosts)]),
+          flipConditionVi: buildFlipCondition('chỉ áp dụng khi Hóa Khoa hoặc Hóa Quyền cư trực tiếp tại Tài Bạch và sạch Tuần/Triệt/Kình/Kỵ'),
+        });
+      }
+
+      const cqTb = hasResident(taiBach, 'Cô Thần') ? 'Cô Thần' : hasResident(taiBach, 'Quả Tú') ? 'Quả Tú' : null;
+      if (cqTb) {
+        push({
+          palace: 'Tài Bạch',
+          star: cqTb,
+          section: '12.25',
+          reading: 'Nguồn ghi nhận khuynh hướng chi tiêu chắt chiu, chặt chẽ và có ý thức giữ gìn khoản tích lũy cá nhân khá cao. Đây là nét tham khảo trung tính theo một phụ tinh.',
+          source: `Tử Vi Đẩu Số Tân Biên, phần II mục 12.25 (L12299–12302): ${cqTb} cư Tài Bạch. Đây là diễn ý.`,
+          placementVi: describePalacePlacement(taiBach, [cqTb]),
+          flipConditionVi: buildFlipCondition('áp dụng khi Cô Thần hoặc Quả Tú cư trực tiếp tại Tài Bạch (hai sao luôn cách nhau 4 cung, không đồng cung) và sạch Tuần/Triệt/Kình/Kỵ'),
+        });
+      }
+
+      const qqTb = hasResident(taiBach, 'Ân Quang') ? 'Ân Quang' : hasResident(taiBach, 'Thiên Quý') ? 'Thiên Quý' : null;
+      if (qqTb) {
+        push({
+          palace: 'Tài Bạch',
+          star: qqTb,
+          section: '12.28',
+          reading: 'Nguồn ghi nhận tín hiệu thuận về khả năng nhận hỗ trợ tài chính hoặc sự nâng đỡ từ gia đình và người quen khi cần thiết. Đây là diễn ý tham khảo theo một phụ tinh.',
+          source: `Tử Vi Đẩu Số Tân Biên, phần II mục 12.28 (L12319–12322): ${qqTb} cư Tài Bạch. Đây là diễn ý.`,
+          placementVi: describePalacePlacement(taiBach, [qqTb]),
+          flipConditionVi: buildFlipCondition('chỉ áp dụng khi Ân Quang hoặc Thiên Quý cư trực tiếp tại Tài Bạch và sạch Tuần/Triệt/Kình/Kỵ'),
+        });
+      }
+
+      if (hasResident(taiBach, 'Thái Tuế') && (hasResident(taiBach, 'Lộc Tồn') || hasResident(taiBach, 'Hóa Lộc'))) {
+        const locStar = hasResident(taiBach, 'Lộc Tồn') ? 'Lộc Tồn' : 'Hóa Lộc';
+        const locHost = locStar === 'Hóa Lộc'
+          ? [...taiBach.majorStars, ...taiBach.minorStars].find((s) => s.name === 'Hóa Lộc' || s.sihuaTransform === 'Hóa Lộc')?.name ?? 'Hóa Lộc'
+          : 'Lộc Tồn';
+        push({
+          palace: 'Tài Bạch',
+          star: `Thái Tuế – ${locStar}`,
+          section: '12.49',
+          reading: 'Nguồn ghi nhận tổ hợp Thái Tuế đồng cung Lộc tại Tài Bạch thuận cho khả năng lập luận, giao dịch minh bạch và mở rộng nguồn thu theo đúng nguyên tắc. Đây là diễn ý tham khảo.',
+          source: `Tử Vi Đẩu Số Tân Biên, phần II mục 12.49 (L12427–12432): Thái Tuế và ${locStar} đồng cung Tài Bạch. Đây là diễn ý.`,
+          placementVi: describePalacePlacement(taiBach, [...new Set(['Thái Tuế', locHost])]),
+          flipConditionVi: buildFlipCondition('chỉ áp dụng khi Thái Tuế đồng cung Lộc Tồn hoặc Hóa Lộc trực tiếp tại Tài Bạch và sạch Tuần/Triệt/Kình/Kỵ (nếu hội Đà La + Hóa Kỵ chuyển sang lưu ý tranh chấp mục 12.50)'),
+        });
+      }
+    }
+
+    // II.12.41 Hóa Lộc + Đại Hao / Tiểu Hao đồng cung Tài Bạch (guarded !tuanTrung && !trietLo)
+    if (
+      !taiBach.tuanTrung &&
+      !taiBach.trietLo &&
+      hasResident(taiBach, 'Hóa Lộc') &&
+      (hasResident(taiBach, 'Đại Hao') || hasResident(taiBach, 'Tiểu Hao'))
+    ) {
+      const haoStar = hasResident(taiBach, 'Đại Hao') ? 'Đại Hao' : 'Tiểu Hao';
+      const locHost = [...taiBach.majorStars, ...taiBach.minorStars].find(
+        (s) => s.name === 'Hóa Lộc' || s.sihuaTransform === 'Hóa Lộc',
+      )?.name ?? 'Hóa Lộc';
+      push({
+        palace: 'Tài Bạch',
+        star: `Hóa Lộc – ${haoStar}`,
+        section: '12.41',
+        reading: 'Nguồn lưu ý Hóa Lộc đồng cung sao Hao tại Tài Bạch khiến tiền bạc vào nhanh nhưng cũng dễ ra nhanh theo các khoản chi phát sinh, cần tách quỹ tiết kiệm cố định ngay khi có thu nhập. Đây là điểm nhắc quản trị chi tiêu.',
+        source: `Tử Vi Đẩu Số Tân Biên, phần II mục 12.41 (L12385–12390): Hóa Lộc và ${haoStar} đồng cung Tài Bạch. Đây là diễn ý.`,
+        placementVi: describePalacePlacement(taiBach, [...new Set([locHost, haoStar])]),
+        flipConditionVi: buildFlipCondition('chỉ khả thi với Hóa Lộc đồng cung Đại Hao hoặc Tiểu Hao trực tiếp tại Tài Bạch (Lộc Tồn không đồng cung Song Hao trong vòng Bác Sỹ); bị chặn khi gặp Tuần/Triệt'),
+      });
+    }
+
+    // II.12.43 Lộc Tồn / Hóa Lộc + Địa Không / Địa Kiếp đồng cung Tài Bạch (guarded !tuanTrung && !trietLo)
+    if (
+      !taiBach.tuanTrung &&
+      !taiBach.trietLo &&
+      (hasResident(taiBach, 'Lộc Tồn') || hasResident(taiBach, 'Hóa Lộc')) &&
+      (hasResident(taiBach, 'Địa Không') || hasResident(taiBach, 'Địa Kiếp'))
+    ) {
+      const locStar = hasResident(taiBach, 'Lộc Tồn') ? 'Lộc Tồn' : 'Hóa Lộc';
+      const locHost = locStar === 'Hóa Lộc'
+        ? [...taiBach.majorStars, ...taiBach.minorStars].find((s) => s.name === 'Hóa Lộc' || s.sihuaTransform === 'Hóa Lộc')?.name ?? 'Hóa Lộc'
+        : 'Lộc Tồn';
+      const kkStars = [
+        ...(hasResident(taiBach, 'Địa Không') ? ['Địa Không'] : []),
+        ...(hasResident(taiBach, 'Địa Kiếp') ? ['Địa Kiếp'] : []),
+      ];
+      push({
+        palace: 'Tài Bạch',
+        star: `${locStar} – ${kkStars.join('/')}`,
+        section: '12.43',
+        reading: 'Nguồn lưu ý Lộc đồng cung Địa Không hoặc Địa Kiếp tại Tài Bạch dễ gây biến động dòng tiền và hao hụt ngoài dự tính nếu đầu tư mạo hiểm thiếu phòng vệ. Đây là cảnh báo quản trị rủi ro tài chính, không gán nhãn tính cách.',
+        source: `Tử Vi Đẩu Số Tân Biên, phần II mục 12.43 (L12395–12398): ${locStar} đồng cung ${kkStars.join(' và ')} tại Tài Bạch. Đây là diễn ý.`,
+        placementVi: describePalacePlacement(taiBach, [...new Set([locHost, ...kkStars])]),
+        flipConditionVi: buildFlipCondition('chỉ áp dụng khi Lộc Tồn hoặc Hóa Lộc đồng cung trực tiếp Địa Không hoặc Địa Kiếp tại Tài Bạch; bị chặn khi gặp Tuần/Triệt'),
+      });
+    }
+
     // II.12.23 Hóa Kỵ Tài Bạch ("Tán tài"), guarded by !tuanTrung && !trietLo & excluding II.3.26 exceptions
     const tbResidents = [...taiBach.majorStars, ...taiBach.minorStars];
     const tbKy = tbResidents.find((s) => s.name === 'Hóa Kỵ' || s.sihuaTransform === 'Hóa Kỵ');
@@ -809,7 +1033,7 @@ export function wealthSourceReadings(bundle: WebFullBundle): WealthSourceReading
         });
       }
 
-      // Reviewed pairReadings for Điền Trạch (9 pairs, zero duplication)
+      // Reviewed pairReadings for Điền Trạch (9 pairs, zero duplication) + Wave 2B pairs (7.2 Liêm–Phủ Thìn/Tuất, Liêm–Phá Mão/Dậu)
       if (majors.length === 2) {
         const pair = matchDirectPairReading(dienTrach, 'Điền Trạch');
         if (pair) {
@@ -823,10 +1047,30 @@ export function wealthSourceReadings(bundle: WebFullBundle): WealthSourceReading
             placementVi: describePalacePlacement(dienTrach, [first, second]),
             flipConditionVi: buildFlipCondition(`chỉ áp dụng khi đúng cặp ${first} – ${second} cùng cư trực tiếp tại chi ${dienTrach.branchVi}; nếu tách thành đơn thủ hoặc đổi cung thì cách đọc khác đi`),
           });
+        } else if (majorNames.has('Liêm Trinh') && majorNames.has('Thiên Phủ') && ['Thìn', 'Tuất'].includes(dienTrach.branchVi)) {
+          push({
+            palace: 'Điền Trạch',
+            star: 'Liêm Trinh – Thiên Phủ',
+            section: '7.2',
+            reading: 'Nguồn ghi nhận cặp Liêm Trinh – Thiên Phủ đồng cung tại Thìn/Tuất có cơ sở vững trong việc giữ gìn nền tảng nhà đất và từng bước tích lũy chỗ ở ổn định. Đây là diễn ý tham khảo.',
+            source: 'Tử Vi Đẩu Số Tân Biên, phần II mục 7.2 (L9187): Liêm Trinh và Thiên Phủ đồng cung Điền Trạch. Đây là diễn ý.',
+            placementVi: describePalacePlacement(dienTrach, ['Liêm Trinh', 'Thiên Phủ']),
+            flipConditionVi: buildFlipCondition('chỉ áp dụng khi Liêm Trinh và Thiên Phủ cùng cư trực tiếp tại Thìn/Tuất; khác với Liêm đơn thủ, Liêm–Phá, Liêm–Tướng, Liêm–Sát'),
+          });
+        } else if (majorNames.has('Liêm Trinh') && majorNames.has('Phá Quân') && ['Mão', 'Dậu'].includes(dienTrach.branchVi)) {
+          push({
+            palace: 'Điền Trạch',
+            star: 'Liêm Trinh – Phá Quân',
+            section: '7.2',
+            reading: 'Nguồn nhận xét cặp Liêm Trinh – Phá Quân đồng cung tại Mão/Dậu thường khó hưởng sẵn nền cũ, có nhịp đổi dời nơi ở trước khi tự ổn định về sau. Đây là diễn ý tham khảo.',
+            source: 'Tử Vi Đẩu Số Tân Biên, phần II mục 7.2 (L9199): Liêm Trinh và Phá Quân đồng cung Điền Trạch. Đây là diễn ý.',
+            placementVi: describePalacePlacement(dienTrach, ['Liêm Trinh', 'Phá Quân']),
+            flipConditionVi: buildFlipCondition('chỉ áp dụng khi Liêm Trinh và Phá Quân cùng cư trực tiếp tại Mão/Dậu; khác với Liêm–Phủ Thìn/Tuất hay Liêm đơn thủ Dần/Thân'),
+          });
         }
       }
 
-      // Expanded Điền Trạch solo major-star rules (7.1, 7.3, 7.4, 7.5, 7.8, 7.11)
+      // Expanded Điền Trạch solo major-star rules (7.1–7.11, 7.14)
       if (majors.length === 1) {
         const res = majors[0]!;
         const brVi = formatBrightnessVi(res.brightness);
@@ -836,7 +1080,8 @@ export function wealthSourceReadings(bundle: WebFullBundle): WealthSourceReading
               r.palace === 'Điền Trạch' &&
               r.star === res.name &&
               r.branches.includes(dienTrach.branchVi) &&
-              r.brightnesses.includes(brVi),
+              r.brightnesses.includes(brVi) &&
+              !(r.extraBlockers?.some((b) => hasResident(dienTrach, b))),
           );
           if (solo) {
             push({
@@ -882,6 +1127,52 @@ export function wealthSourceReadings(bundle: WebFullBundle): WealthSourceReading
           source: `Tử Vi Đẩu Số Tân Biên, phần II mục 7.29: ${cqStar} cư Điền Trạch. Đây là diễn ý.`,
           placementVi: describePalacePlacement(dienTrach, [cqStar]),
           flipConditionVi: buildFlipCondition('áp dụng khi Cô Thần hoặc Quả Tú cư trực tiếp tại Điền Trạch (hai sao luôn cách nhau 4 cung ở tam hợp, không đồng cung)'),
+        });
+      }
+
+      // Wave 2B Điền Trạch clean auxiliary rules (7.23 Hóa Lộc/Hóa Khoa, 7.24 Hóa Quyền, 7.30 Ân Quang/Thiên Quý — ZERO 7.31!)
+      const lkDt = (['Hóa Lộc', 'Hóa Khoa'] as const).filter((h) => hasResident(dienTrach, h));
+      if (lkDt.length > 0) {
+        const hosts = lkDt.map((h) => {
+          const hit = [...dienTrach.majorStars, ...dienTrach.minorStars].find((s) => s.name === h || s.sihuaTransform === h);
+          return hit?.name ?? h;
+        });
+        push({
+          palace: 'Điền Trạch',
+          star: lkDt.join(' – '),
+          section: '7.23',
+          reading: 'Nguồn ghi nhận tín hiệu thuận cho việc cải thiện, mở rộng không gian sống và giữ nền nhà cửa gọn gàng, sáng sủa. Một hóa tinh đơn lẻ không bảo đảm sở hữu bất động sản.',
+          source: `Tử Vi Đẩu Số Tân Biên, phần II mục 7.23 (L9577–9580): ${lkDt.join(' và ')} cư Điền Trạch. Đây là diễn ý.`,
+          placementVi: describePalacePlacement(dienTrach, [...new Set(hosts)]),
+          flipConditionVi: buildFlipCondition('chỉ áp dụng khi Hóa Lộc hoặc Hóa Khoa cư trực tiếp tại Điền Trạch (tách riêng với Lộc Tồn ở mục 7.22) và sạch Tuần/Triệt/Kình/Kỵ'),
+        });
+      }
+
+      if (hasResident(dienTrach, 'Hóa Quyền')) {
+        const qHost = [...dienTrach.majorStars, ...dienTrach.minorStars].find(
+          (s) => s.name === 'Hóa Quyền' || s.sihuaTransform === 'Hóa Quyền',
+        )?.name ?? 'Hóa Quyền';
+        push({
+          palace: 'Điền Trạch',
+          star: 'Hóa Quyền',
+          section: '7.24',
+          reading: 'Nguồn ghi nhận xu hướng chủ động quyết định chuyện nhà cửa và chú trọng không gian sống có quy mô, khang trang. Đây là diễn ý tham khảo theo một hóa tinh.',
+          source: 'Tử Vi Đẩu Số Tân Biên, phần II mục 7.24 (L9581–9586): Hóa Quyền cư Điền Trạch. Đây là diễn ý.',
+          placementVi: describePalacePlacement(dienTrach, [qHost]),
+          flipConditionVi: buildFlipCondition('chỉ áp dụng khi Hóa Quyền cư trực tiếp tại Điền Trạch và sạch Tuần/Triệt/Kình/Kỵ'),
+        });
+      }
+
+      const qqDt = hasResident(dienTrach, 'Ân Quang') ? 'Ân Quang' : hasResident(dienTrach, 'Thiên Quý') ? 'Thiên Quý' : null;
+      if (qqDt) {
+        push({
+          palace: 'Điền Trạch',
+          star: qqDt,
+          section: '7.30',
+          reading: 'Nguồn ghi nhận cơ sở thuận lợi để nhận sự hỗ trợ hoặc chia sẻ nguồn lực nhà cửa từ gia đình, người thân. Đây là diễn ý tham khảo theo một phụ tinh.',
+          source: `Tử Vi Đẩu Số Tân Biên, phần II mục 7.30 (L9613–9616): ${qqDt} cư Điền Trạch. Đây là diễn ý.`,
+          placementVi: describePalacePlacement(dienTrach, [qqDt]),
+          flipConditionVi: buildFlipCondition('chỉ áp dụng khi Ân Quang hoặc Thiên Quý cư trực tiếp tại Điền Trạch và sạch Tuần/Triệt/Kình/Kỵ'),
         });
       }
     }

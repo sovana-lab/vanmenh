@@ -531,7 +531,7 @@ function classifyTuViCareer(
       }
     } else if (n.section === '8.12') {
       if (!/Hãm|Tỵ|Hợi/.test(n.condition)) dirs.add('steady');
-    } else if (['8.7', '8.15', '8.18', '8.23'].includes(n.section)) {
+    } else if (['8.7', '8.15', '8.17', '8.18', '8.20', '8.23', '8.30', '8.34'].includes(n.section)) {
       dirs.add('steady');
     } else if (n.section === '8.32') {
       dirs.add('friction');
@@ -860,13 +860,27 @@ function classifyTuViSelf(
       else dirs.add('steady');
     } else if (n.section === '6.1.13') {
       if (n.condition.includes('Hãm') || n.term === 'Vũ Khúc – Thất Sát') dirs.add('friction');
-    } else if (n.section === '6.1.43' || n.section === '6.1.4' || n.section === '6.1.9') {
-      dirs.add('steady');
-    } else if (n.section === '6.1.25' || n.section === '6.1.5') {
-      dirs.add('friction');
+    } else if (n.section === '6.1.2') {
+      if (n.term === 'Liêm Trinh – Thiên Phủ') dirs.add('steady');
+      else if (n.term === 'Liêm Trinh – Phá Quân') dirs.add('friction');
+    } else if (n.section === '6.1.4') {
+      if (n.term !== 'Vũ Khúc – Phá Quân') dirs.add('steady');
+    } else if (n.section === '6.1.5') {
+      if (n.term === 'Thái Dương') dirs.add('steady');
+      else dirs.add('friction');
     } else if (n.section === '6.1.6') {
-      if (n.term.includes('Thiên Lương')) dirs.add('steady');
+      if (n.term.includes('Thiên Lương') || (n.term === 'Thiên Cơ' && /Tỵ|Ngọ|Mùi/.test(n.condition))) dirs.add('steady');
       else if (n.term.includes('Cự Môn')) dirs.add('friction');
+    } else if (n.section === '6.1.9') {
+      if (n.term !== 'Tham Lang' || /Thìn|Tuất/.test(n.condition)) dirs.add('steady');
+    } else if (n.section === '6.1.10') {
+      dirs.add('steady');
+    } else if (n.section === '6.1.14') {
+      if (/Dần|Thân/.test(n.condition)) dirs.add('friction');
+    } else if (['6.1.23', '6.1.24', '6.1.34', '6.1.35', '6.1.43'].includes(n.section)) {
+      dirs.add('steady');
+    } else if (n.section === '6.1.25') {
+      dirs.add('friction');
     }
   }
   if (dirs.size !== 1) return 'undetermined';
@@ -917,15 +931,28 @@ function classifyTuViWealth(wealth: readonly WealthSourceReading[]): Independent
     if (
       w.section === '12.29' ||
       w.section === '12.7' ||
+      w.section === '12.19' ||
+      w.section === '12.22' ||
+      w.section === '12.28' ||
       w.section === '12.39' ||
+      w.section === '12.49' ||
+      w.section === '7.23' ||
+      w.section === '7.24' ||
       w.section === '7.25' ||
       w.section === '7.7' ||
       w.section === '7.29' ||
+      w.section === '7.30' ||
       (w.section === '12.4' && w.star !== 'Vũ Khúc – Phá Quân' && !w.placementVi.includes('Hãm'))
     ) {
       dirs.add('steady');
-    } else if (w.section === '12.23') {
+    } else if (w.section === '12.23' || w.section === '12.41' || w.section === '12.43') {
       dirs.add('friction');
+    } else if (w.section === '12.9') {
+      if (/chi (?:Thìn|Tuất)/.test(w.placementVi)) dirs.add('steady');
+      else if (/chi (?:Tý|Ngọ)/.test(w.placementVi)) dirs.add('friction');
+    } else if (w.section === '12.10') {
+      if (/chi (?:Hợi|Tý|Ngọ)/.test(w.placementVi)) dirs.add('steady');
+      else if (/chi (?:Tỵ|Thìn|Tuất)/.test(w.placementVi)) dirs.add('friction');
     } else if (w.section === '12.1') {
       if (w.star === 'Tử Vi – Thiên Phủ' || (w.star === 'Tử Vi' && w.placementVi.includes('chi Ngọ'))) dirs.add('steady');
     } else if (w.section === '12.2') {
@@ -975,8 +1002,22 @@ function classifyTuViWealth(wealth: readonly WealthSourceReading[]): Independent
       if (w.star === 'Vũ Khúc – Thiên Phủ' || (w.star === 'Vũ Khúc' && /chi (?:Thìn|Tuất)/.test(w.placementVi))) {
         dirs.add('steady');
       }
+    } else if (w.section === '7.2') {
+      if (w.star === 'Liêm Trinh – Thiên Phủ') dirs.add('steady');
+    } else if (w.section === '7.6') {
+      if (w.star === 'Thiên Cơ' && /chi (?:Tỵ|Ngọ|Mùi)/.test(w.placementVi)) dirs.add('steady');
     } else if (w.section === '7.8') {
-      if (/chi (?:Dậu|Tuất|Hợi)/.test(w.placementVi)) dirs.add('steady');
+      if (
+        (w.star === 'Thái Âm' && /chi (?:Dậu|Tuất|Hợi)/.test(w.placementVi)) ||
+        (w.star === 'Tham Lang' && /chi (?:Thìn|Tuất)/.test(w.placementVi))
+      ) {
+        dirs.add('steady');
+      }
+    } else if (w.section === '7.9') {
+      if (/chi (?:Hợi|Tý|Ngọ)/.test(w.placementVi)) dirs.add('steady');
+      else if (/chi (?:Tỵ|Thìn|Tuất)/.test(w.placementVi)) dirs.add('friction');
+    } else if (w.section === '7.14') {
+      if (/chi (?:Dần|Thân)/.test(w.placementVi)) dirs.add('friction');
     } else if (w.section === '7.10') {
       if (w.star === 'Tử Vi – Thiên Tướng' || (w.star === 'Thiên Tướng' && w.placementVi.includes('Đắc'))) dirs.add('steady');
     } else if (w.section === '7.11') {

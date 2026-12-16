@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { buildDayOnlyBaziObservations } from '../../../../../shared/baziZbzqEvaluators';
+import { buildTanBienBirthContext } from '../../../../../shared/tanBienExpandedRules';
 import type { GroundedTopicReading } from '../../../../../shared/groundedReadingTypes';
 import { describeBirthHour } from '../../lib/textDossier';
 import {
@@ -39,6 +40,24 @@ function DateReading({
   const dayOnlyBazi = useMemo(
     () => buildDayOnlyBaziObservations(bundle.bazi, bundle.activeSheet.luuNienSummary?.targetYear),
     [bundle.bazi, bundle.activeSheet.luuNienSummary?.targetYear],
+  );
+  const tanBienContext = useMemo(
+    () =>
+      buildTanBienBirthContext({
+        napAmVi: bundle.activeSheet.napAmVi,
+        lunarMonth: bundle.temporal?.lunarActive?.effectiveLunarMonth ?? bundle.temporal?.lunarActive?.lunarMonth,
+        isLeapMonth: bundle.temporal?.lunarActive?.isLeapMonth,
+        lunarYearCanChiVi: bundle.temporal?.pillars?.lunarYearPillar?.labelVi,
+        silo: bundle.activeSheet.silo,
+      }),
+    [
+      bundle.activeSheet.napAmVi,
+      bundle.activeSheet.silo,
+      bundle.temporal?.lunarActive?.effectiveLunarMonth,
+      bundle.temporal?.lunarActive?.isLeapMonth,
+      bundle.temporal?.lunarActive?.lunarMonth,
+      bundle.temporal?.pillars?.lunarYearPillar?.labelVi,
+    ],
   );
   return (
     <article data-testid="plain-reading-view" className={column}>
@@ -97,6 +116,44 @@ function DateReading({
           </details>
         </section>
       )}
+      {tanBienContext && (tanBienContext.seasonNote || tanBienContext.napAmNote) && (
+        <section
+          data-testid="date-only-tan-bien-context"
+          className="space-y-3 rounded-xl border border-[var(--border-fine)] bg-[var(--bg-surface)] p-4"
+        >
+          <h2 className="m-0 font-display text-base font-bold text-[var(--ink-deep)]">
+            Bối cảnh Bản Mệnh và Mùa sinh (Tử Vi Đẩu Số Tân Biên)
+          </h2>
+          <ul className="m-0 list-disc space-y-2 pl-5">
+            {tanBienContext.seasonNote && (
+              <li data-testid="date-only-tb-II.16.1" className="vm-plain-prose text-[var(--ink-secondary)]">
+                <span className="font-semibold text-[var(--ink-deep)]">{tanBienContext.seasonNote.titleVi}: </span>
+                {tanBienContext.seasonNote.summaryVi} {tanBienContext.seasonNote.detailVi}
+              </li>
+            )}
+            {tanBienContext.napAmNote && (
+              <li data-testid="date-only-tb-II.22" className="vm-plain-prose text-[var(--ink-secondary)]">
+                <span className="font-semibold text-[var(--ink-deep)]">{tanBienContext.napAmNote.titleVi}: </span>
+                {tanBienContext.napAmNote.summaryVi} {tanBienContext.napAmNote.detailVi}
+              </li>
+            )}
+          </ul>
+          <details data-testid="date-only-tan-bien-sources">
+            <summary className="vm-plain-link">Xem cơ sở Tử Vi Tân Biên (mục II.16.1 &amp; II.22)</summary>
+            <div className="space-y-1.5 pt-1.5">
+              {tanBienContext.seasonNote && (
+                <p className="m-0 vm-plain-prose text-[var(--ink-secondary)]">{tanBienContext.seasonNote.flipConditionVi}</p>
+              )}
+              {tanBienContext.napAmNote && (
+                <p className="m-0 vm-plain-prose text-[var(--ink-secondary)]">{tanBienContext.napAmNote.flipConditionVi}</p>
+              )}
+              <p className="m-0 vm-plain-prose text-xs text-[var(--ink-secondary)]">
+                {tanBienContext.sourceSummaryVi}
+              </p>
+            </div>
+          </details>
+        </section>
+      )}
       <p className="vm-plain-prose text-[var(--ink-secondary)]">
         Gần thời điểm chuyển tiết khí, mốc năm hoặc tháng có thể đổi theo giờ sinh; gần 23 giờ, mốc ngày cũng có thể đổi tùy quy ước tính.
       </p>
@@ -129,6 +186,27 @@ export function PlainReadingView(props: PlainReadingViewProps) {
   const chapters = useMemo(
     () => model ? buildContinuousReadingChapters(bundle, profile) : [],
     [bundle, profile, model],
+  );
+  const tanBienBirthContext = useMemo(
+    () =>
+      model
+        ? buildTanBienBirthContext({
+            napAmVi: bundle.activeSheet.napAmVi,
+            lunarMonth: bundle.temporal?.lunarActive?.effectiveLunarMonth ?? bundle.temporal?.lunarActive?.lunarMonth,
+            isLeapMonth: bundle.temporal?.lunarActive?.isLeapMonth,
+            lunarYearCanChiVi: bundle.temporal?.pillars?.lunarYearPillar?.labelVi,
+            silo: bundle.activeSheet.silo,
+          })
+        : null,
+    [
+      model,
+      bundle.activeSheet.napAmVi,
+      bundle.activeSheet.silo,
+      bundle.temporal?.lunarActive?.effectiveLunarMonth,
+      bundle.temporal?.lunarActive?.isLeapMonth,
+      bundle.temporal?.lunarActive?.lunarMonth,
+      bundle.temporal?.pillars?.lunarYearPillar?.labelVi,
+    ],
   );
   if (!model) return <DateReading {...props} />;
 
@@ -391,6 +469,37 @@ export function PlainReadingView(props: PlainReadingViewProps) {
                       </details>
                     </div>
                   ))}
+                  {tanBienBirthContext && (tanBienBirthContext.seasonNote || tanBienBirthContext.napAmNote) && (
+                    <div data-testid="ban-than-tan-bien-birth-context" className="space-y-2 rounded-lg border border-[var(--border-fine)] bg-[var(--bg-surface)] p-3">
+                      <p className="m-0 text-sm font-semibold text-[var(--ink-deep)]">
+                        Bối cảnh Bản Mệnh và Mùa sinh (Tử Vi Đẩu Số Tân Biên)
+                      </p>
+                      {tanBienBirthContext.seasonNote && (
+                        <p data-testid="self-focus-source-16.1" className="m-0 vm-plain-prose text-[var(--ink-secondary)]">
+                          <span className="font-semibold text-[var(--ink-deep)]">{tanBienBirthContext.seasonNote.titleVi}: </span>
+                          {tanBienBirthContext.seasonNote.summaryVi} {tanBienBirthContext.seasonNote.detailVi}
+                        </p>
+                      )}
+                      {tanBienBirthContext.napAmNote && (
+                        <p data-testid="self-focus-source-22" className="m-0 vm-plain-prose text-[var(--ink-secondary)]">
+                          <span className="font-semibold text-[var(--ink-deep)]">{tanBienBirthContext.napAmNote.titleVi}: </span>
+                          {tanBienBirthContext.napAmNote.summaryVi} {tanBienBirthContext.napAmNote.detailVi}
+                        </p>
+                      )}
+                      <details>
+                        <summary className="vm-plain-link">Xem cơ sở Bản Mệnh và Mùa sinh (mục II.16.1 &amp; II.22)</summary>
+                        <div className="space-y-1 pt-1">
+                          {tanBienBirthContext.seasonNote && (
+                            <p className="vm-plain-prose text-[var(--ink-secondary)]">{tanBienBirthContext.seasonNote.flipConditionVi}</p>
+                          )}
+                          {tanBienBirthContext.napAmNote && (
+                            <p className="vm-plain-prose text-[var(--ink-secondary)]">{tanBienBirthContext.napAmNote.flipConditionVi}</p>
+                          )}
+                          <p className="vm-plain-prose text-xs text-[var(--ink-secondary)]">{tanBienBirthContext.sourceSummaryVi}</p>
+                        </div>
+                      </details>
+                    </div>
+                  )}
                   {chapter.baziCrossCheck && renderExpandedBaziCrossCheck(
                     chapter.baziCrossCheck,
                     'Bát Tự — quan sát cùng chủ đề bản thân',

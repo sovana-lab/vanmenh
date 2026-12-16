@@ -14,6 +14,10 @@ const PATTERN_SAT_BLOCKERS = [
   'Kình Dương', 'Đà La', 'Hỏa Tinh', 'Linh Tinh', 'Địa Không', 'Địa Kiếp', 'Hóa Kỵ',
 ] as const;
 
+function stripTrailingPeriod(text: string): string {
+  return text.replace(/\.$/, '');
+}
+
 function hasResident(palace: WebPalaceViewModel, name: string): boolean {
   if (palace.trangSinhLabel === name) return true;
   return [...palace.majorStars, ...palace.minorStars].some(
@@ -44,6 +48,7 @@ function hasBrightMajor(palace: WebPalaceViewModel, name: string): boolean {
 function evaluateMenhPhanCuc(
   palaces: readonly WebPalaceViewModel[],
   menh: WebPalaceViewModel,
+  than: WebPalaceViewModel | undefined,
   push: (note: GroundedReadingNote) => void,
 ): void {
   const byIdx = (idx: number) => palaces.find((p) => p.branchIndex === ((idx % 12) + 12) % 12);
@@ -115,7 +120,7 @@ function evaluateMenhPhanCuc(
         section: '19.2.2',
         palace: 'Mệnh',
         condition: `Mệnh có ${leadStar} sáng tọa thủ trực tiếp và có ${aspectStar} hội chiếu (tam hợp/xung chiếu), sạch sát tinh và Tuần/Triệt`,
-        placementVi: `${describePalacePlacement(menh, [leadStar])}; có ${aspectStar} hội chiếu`,
+        placementVi: `${stripTrailingPeriod(describePalacePlacement(menh, [leadStar]))}; có ${aspectStar} hội chiếu.`,
         flipConditionVi: buildFlipCondition('chỉ áp dụng khi Tử Vi hoặc Thiên Phủ ở vị trí sáng (Miếu/Vượng/Đắc, loại Tử Vi Bình ở Tý/Hợi) cư trực tiếp và sao còn lại chiếu từ tam hợp/xung chiếu; khác với đồng cung Tử–Phủ tại Dần/Thân và bị chặn nếu gặp Tuần/Triệt, sát tinh hoặc sao mượn'),
         practicalCueVi: 'Phát huy năng lực tổ chức, lập kế hoạch bài bản và kết nối tập thể tin cậy để mở rộng tầm ảnh hưởng nghề nghiệp.',
         meaning: 'Cách Quý cục Tử Phủ Triều Viên tại Mệnh: nguồn ghi nhận thế hỗ trợ đồng bộ giữa khả năng định hướng và năng lực quản trị, thuận cho việc tạo dựng uy tín và vị thế bền vững. Đây là diễn ý tham khảo theo cách cục, không bảo đảm danh chức.',
@@ -136,7 +141,7 @@ function evaluateMenhPhanCuc(
         section: '19.2.5',
         palace: 'Mệnh',
         condition: `Mệnh có ${leadStar} sáng tọa thủ trực tiếp và có ${trineStar} tam hợp chiếu, sạch sát tinh và Tuần/Triệt`,
-        placementVi: `${describePalacePlacement(menh, [leadStar])}; có ${trineStar} tam hợp chiếu`,
+        placementVi: `${stripTrailingPeriod(describePalacePlacement(menh, [leadStar]))}; có ${trineStar} tam hợp chiếu.`,
         flipConditionVi: buildFlipCondition('Thiên Phủ và Thiên Tướng luôn cách nhau 4 cung ở tam hợp, nhưng chỉ thành cách khi sao tọa thủ Mệnh ở vị trí sáng (Miếu/Vượng/Đắc, loại Thiên Phủ Bình tại Mão/Dậu/Sửu và Thiên Tướng Hãm tại Mão/Dậu) và sạch Tuần/Triệt, Không–Kiếp, sát tinh'),
         practicalCueVi: 'Giữ tác phong chuẩn mực, đáng tin cậy và ưu tiên môi trường đề cao kỷ luật phối hợp.',
         meaning: 'Cách Quý cục Phủ Tướng Triều Viên tại Mệnh: nguồn ghi nhận thế ổn định về uy tín cá nhân, dễ nhận được sự tin cậy trong công việc và quan hệ xã hội. Đây là diễn ý tham khảo theo cách cục, không bảo đảm danh vị.',
@@ -183,7 +188,7 @@ function evaluateMenhPhanCuc(
         section: '19.2.8',
         palace: 'Mệnh',
         condition: `Mệnh tại ${menh.branchVi} có Thất Sát đơn thủ Miếu địa và đối cung ${opp.branchVi} có Tử Vi – Thiên Phủ đồng cung xung chiếu`,
-        placementVi: `${describePalacePlacement(menh, ['Thất Sát'])}; đối cung ${opp.palaceName} (${opp.branchVi}) có Tử Vi – Thiên Phủ xung chiếu`,
+        placementVi: `${stripTrailingPeriod(describePalacePlacement(menh, ['Thất Sát']))}; đối cung ${opp.palaceName} (${opp.branchVi}) có Tử Vi – Thiên Phủ xung chiếu.`,
         flipConditionVi: buildFlipCondition('chỉ áp dụng tại Dần/Thân có Thất Sát đơn thủ Miếu địa đối chiếu Tử–Phủ đồng cung; khác với thế Ngưỡng Đẩu tại Tý/Ngọ (đối cung Vũ–Phủ) và bị chặn nếu gặp Thiên Hình, Tuần/Triệt, sát tinh hoặc Hóa Kỵ'),
         practicalCueVi: 'Hướng sự quyết liệt và bản lĩnh xử lý áp lực vào các mục tiêu dài hơi thay vì dàn trải.',
         meaning: 'Cách Quý cục Thất Sát Triều Đẩu tại Mệnh: nguồn ghi nhận khí chất quyết đoán, có khả năng gánh vác việc lớn và tạo bước tiến vững về uy tín nghề nghiệp. Đây là diễn ý tham khảo theo cách cục, không bảo đảm chức vụ.',
@@ -310,7 +315,7 @@ function evaluateMenhPhanCuc(
         section: '19.2.16',
         palace: 'Mệnh',
         condition: `Mệnh tại ${menh.branchVi} (${residentNames.join(' – ')}) có ${flankText}, sạch sát tinh và Tuần/Triệt`,
-        placementVi: `${describePalacePlacement(menh, residentNames)}; có ${flankText}`,
+        placementVi: `${stripTrailingPeriod(describePalacePlacement(menh, residentNames))}; có ${flankText}.`,
         flipConditionVi: buildFlipCondition('chỉ khớp đúng 2 cấu hình Nhật–Nguyệt đều sáng giáp cung Mệnh (Sửu Vũ–Tham hoặc Mùi Thiên Phủ); loại trừ trường hợp Nhật–Nguyệt Hãm giáp cung (Sửu Thiên Phủ hoặc Mùi Vũ–Tham) và bị chặn nếu gặp Tuần/Triệt, sát tinh hoặc Hóa Kỵ'),
         practicalCueVi: 'Trân trọng và nuôi dưỡng mạng lưới hỗ trợ xung quanh song song với việc giữ vững năng lực cốt lõi của bản thân.',
         meaning: 'Cách Quý cục Nhật Nguyệt Giáp Mệnh: nguồn ghi nhận thế nâng đỡ hai bên sáng rõ, thuận cho uy tín, trọng trách và vị thế chuyên môn. Đây là diễn ý tham khảo theo cách cục, không bảo đảm chức vị.',
@@ -357,7 +362,7 @@ function evaluateMenhPhanCuc(
           section: '19.2.26',
           palace: 'Mệnh',
           condition: `Mệnh (${menh.branchVi}) có ${mStar} cư trực tiếp và cung nhị hợp ${nhiHop.palaceName} (${nhiHop.branchVi}) có ${nhStar}`,
-          placementVi: `${describePalacePlacement(menh, [mStar])}; nhị hợp ${nhiHop.palaceName} (${nhiHop.branchVi}) có ${nhStar}`,
+          placementVi: `${stripTrailingPeriod(describePalacePlacement(menh, [mStar]))}; nhị hợp ${nhiHop.palaceName} (${nhiHop.branchVi}) có ${nhStar}.`,
           flipConditionVi: buildFlipCondition('chỉ áp dụng cho quan hệ nhị hợp giữa Hóa Lộc và Lộc Tồn (tách riêng với Song Lộc đồng cung); bị chặn nếu thiếu một sao ở cung nhị hợp hoặc gặp Tuần/Triệt, Không–Kiếp, Đại/Tiểu Hao, sát tinh'),
           practicalCueVi: 'Chủ động kết nối nguồn lực công khai với các kênh hợp tác hậu thuẫn thầm lặng để tối ưu hiệu quả dài hạn.',
           meaning: 'Cách Minh Lộc Ám Lộc tại Mệnh: nguồn ghi nhận thế hỗ trợ song song cả phần nổi lẫn phần ngầm, thuận cho việc duy trì dòng nguồn lực và cơ hội phát triển ổn định. Đây là diễn ý tham khảo theo cách cục, không bảo đảm thu nhập.',
@@ -365,6 +370,318 @@ function evaluateMenhPhanCuc(
         });
       }
     }
+  }
+
+  // --- Wave 2B: 14 verified medium II.19 Phân cục patterns (100% engine-reproducible, 0 bi_chan) ---
+  const aspectHasStar = (indices: readonly number[], starName: string) =>
+    indices.some((i) => {
+      const p = byIdx(i);
+      return p ? hasResident(p, starName) : false;
+    });
+  const flankPrev = byIdx(idx - 1);
+  const flankNext = byIdx(idx + 1);
+  const flanksHavePair = (a: string, b: string, majorOnly = false) => {
+    if (!flankPrev || !flankNext) return false;
+    const check = (p: WebPalaceViewModel, s: string) => (majorOnly ? hasMajor(p, s) : hasResident(p, s));
+    return (check(flankPrev, a) && check(flankNext, b)) || (check(flankPrev, b) && check(flankNext, a));
+  };
+
+  // II.19.1.2 Phủ Ấn Củng Thân (Thân có Thiên Phủ và Thiên Tướng tam hợp chiếu, sạch sát tinh & Tuần/Triệt)
+  if (than && isPatternClear(than) && !hasMajor(than, 'Thiên Phủ') && !hasMajor(than, 'Thiên Tướng')) {
+    const tIdx = than.branchIndex;
+    const thanTrines = [(tIdx + 4) % 12, (tIdx + 8) % 12];
+    if (aspectHasMajor(thanTrines, 'Thiên Phủ') && aspectHasMajor(thanTrines, 'Thiên Tướng')) {
+      push({
+        term: 'Cách Phủ Ấn Củng Thân',
+        section: '19.1.2',
+        palace: 'Thân',
+        condition: `Cung Thân (${than.palaceName}, ${than.branchVi}) có Thiên Phủ và Thiên Tướng tam hợp chiếu, sạch sát tinh và Tuần/Triệt`,
+        placementVi: `Cung Thân đồng cư ${than.palaceName} (${than.branchVi}): được Thiên Phủ và Thiên Tướng từ hai cung tam hợp chiếu về.`,
+        flipConditionVi: buildFlipCondition('chỉ áp dụng khi cung Thân sạch Tuần/Triệt, sát tinh và được cả Thiên Phủ lẫn Thiên Tướng chiếu từ hai cung tam hợp (không tọa thủ trực tiếp ở Thân)'),
+        practicalCueVi: 'Về chặng trung vận (từ sau 30 tuổi), ưu tiên xây dựng nền tảng quản trị ổn định và mạng lưới đối tác tin cậy.',
+        meaning: 'Cách Phú cục Phủ Ấn Củng Thân tại cung Thân: nguồn ghi nhận thế hậu thuẫn vững vàng từ tam hợp, thuận cho việc củng cố uy tín và tích lũy bền bỉ theo đường dài. Đây là diễn ý tham khảo theo cách cục, không bảo đảm mức tài sản.',
+        source: 'Tử Vi Đẩu Số Tân Biên, phần II mục 19.1.2 (L14480–14481).',
+      });
+    }
+  }
+
+  // II.19.2.3 Phụ Bật Củng Chủ (Tử Vi sáng tọa Mệnh + Tả Phụ và Hữu Bật hội chiếu)
+  if (
+    !menh.voChinhDieu &&
+    hasBrightMajor(menh, 'Tử Vi') &&
+    isPatternClear(menh) &&
+    aspectHasStar(tamHopAndOpp, 'Tả Phụ') &&
+    aspectHasStar(tamHopAndOpp, 'Hữu Bật')
+  ) {
+    push({
+      term: 'Cách Phụ Bật Củng Chủ',
+      section: '19.2.3',
+      palace: 'Mệnh',
+      condition: `Mệnh (${menh.branchVi}) có Tử Vi sáng tọa thủ trực tiếp, được cả Tả Phụ và Hữu Bật hội chiếu, sạch sát tinh và Tuần/Triệt`,
+      placementVi: `${stripTrailingPeriod(describePalacePlacement(menh, ['Tử Vi']))}; có Tả Phụ và Hữu Bật hội chiếu.`,
+      flipConditionVi: buildFlipCondition('yêu cầu Tử Vi ở vị trí sáng (Miếu/Vượng/Đắc, loại Bình hòa) tọa thủ Mệnh và có đủ cả Tả Phụ lẫn Hữu Bật chiếu từ tam hợp/xung chiếu; chặn khi gặp Tuần/Triệt hoặc sát tinh'),
+      practicalCueVi: 'Phát huy năng lực điều phối tập thể, biết ủy quyền rõ ràng để tận dụng đội ngũ hỗ trợ xung quanh.',
+      meaning: 'Cách Quý cục Phụ Bật Củng Chủ tại Mệnh: nguồn ghi nhận thế có người trợ lực và đồng hành đắc lực, thuận cho vai trò điều phối và xây dựng uy tín lâu dài. Đây là diễn ý tham khảo theo cách cục, không bảo đảm chức vị.',
+      source: 'Tử Vi Đẩu Số Tân Biên, phần II mục 19.2.3 (L14501–14503).',
+    });
+  }
+
+  // II.19.2.6 Vũ Khúc Thủ Viên (Mệnh tại Mão có Vũ Khúc Đắc tọa thủ, luôn đồng cung Thất Sát)
+  if (
+    !menh.voChinhDieu &&
+    menh.branchVi === 'Mão' &&
+    hasBrightMajor(menh, 'Vũ Khúc') &&
+    isPatternClear(menh)
+  ) {
+    push({
+      term: 'Cách Vũ Khúc Thủ Viên',
+      section: '19.2.6',
+      palace: 'Mệnh',
+      condition: 'Mệnh an tại Mão có Vũ Khúc (Đắc địa) tọa thủ trực tiếp, sạch sát tinh và Tuần/Triệt',
+      placementVi: describePalacePlacement(menh, ['Vũ Khúc']),
+      flipConditionVi: buildFlipCondition('chỉ áp dụng khi Vũ Khúc cư trực tiếp tại Mệnh chi Mão (tinh bàn Tử Vi Mùi); bị chặn khi gặp Tuần/Triệt, sát tinh hoặc Hóa Kỵ'),
+      practicalCueVi: 'Dùng tinh thần quyết đoán và thực tế cho mục tiêu dài hạn, đồng thời kiểm soát rủi ro kỹ trước các quyết định lớn.',
+      meaning: 'Cách Quý cục Vũ Khúc Thủ Viên tại Mệnh (Mão): nguồn ghi nhận khí chất quyết đoán, năng lực hành động mạnh và thiên hướng tạo dựng vị thế bằng thực lực. Đây là diễn ý tham khảo chừng mực, không bảo đảm danh vị.',
+      source: 'Tử Vi Đẩu Số Tân Biên, phần II mục 19.2.6 (L14513–14514).',
+    });
+  }
+
+  // II.19.2.17 Lộc Mã Bội Ấn (Thiên Tướng sáng tọa Mệnh + Lộc và Thiên Mã giáp cung)
+  if (
+    !menh.voChinhDieu &&
+    hasBrightMajor(menh, 'Thiên Tướng') &&
+    isPatternClear(menh, ['Thiên Hình']) &&
+    (flanksHavePair('Lộc Tồn', 'Thiên Mã') || flanksHavePair('Hóa Lộc', 'Thiên Mã'))
+  ) {
+    const locName = flanksHavePair('Lộc Tồn', 'Thiên Mã') ? 'Lộc Tồn' : 'Hóa Lộc';
+    push({
+      term: 'Cách Lộc Mã Bội Ấn',
+      section: '19.2.17',
+      palace: 'Mệnh',
+      condition: `Mệnh (${menh.branchVi}) có Thiên Tướng sáng tọa thủ, giáp hai bên bởi ${locName} và Thiên Mã, sạch sát tinh và Tuần/Triệt`,
+      placementVi: `${stripTrailingPeriod(describePalacePlacement(menh, ['Thiên Tướng']))}; hai cung giáp có ${locName} và Thiên Mã.`,
+      flipConditionVi: buildFlipCondition('yêu cầu Thiên Tướng ở vị trí sáng (Miếu/Vượng/Đắc, loại Hãm tại Mão/Dậu) cư trực tiếp và có Lộc (Lộc Tồn hoặc Hóa Lộc) cùng Thiên Mã giáp hai bên cung; chặn khi gặp Thiên Hình, Tuần/Triệt, sát tinh'),
+      practicalCueVi: 'Kết hợp sự chuẩn mực trong quản trị với tư duy mở rộng thị trường hoặc công việc gắn với sự linh hoạt di chuyển.',
+      meaning: 'Cách Quý cục Lộc Mã Bội Ấn tại Mệnh: nguồn ghi nhận thế cân bằng giữa uy tín quản trị và dòng cơ hội năng động từ bên ngoài, thuận cho phát triển nghề nghiệp và nguồn lực. Đây là diễn ý tham khảo theo cách cục, không bảo đảm phú quý.',
+      source: 'Tử Vi Đẩu Số Tân Biên, phần II mục 19.2.17 (L14543–14545).',
+    });
+  }
+
+  // II.19.2.19 Mã Đầu Đới Kiếm (Mệnh tại Ngọ có Kình Dương + Thiên Hình & Thiên Mã tam phương tứ chính, sạch Tuần/Triệt/Kỵ)
+  if (
+    menh.branchVi === 'Ngọ' &&
+    !menh.tuanTrung &&
+    !menh.trietLo &&
+    !hasResident(menh, 'Hóa Kỵ') &&
+    hasResident(menh, 'Kình Dương') &&
+    aspectHasStar(tamPhuongTuChinh, 'Thiên Hình') &&
+    aspectHasStar(tamPhuongTuChinh, 'Thiên Mã')
+  ) {
+    push({
+      term: 'Cách Mã Đầu Đới Kiếm',
+      section: '19.2.19',
+      palace: 'Mệnh',
+      condition: 'Mệnh tại Ngọ có Kình Dương cư trực tiếp, hội Thiên Hình và Thiên Mã trong tam phương tứ chính, sạch Tuần/Triệt và Hóa Kỵ',
+      placementVi: `${stripTrailingPeriod(describePalacePlacement(menh, ['Kình Dương']))}; tam phương tứ chính hội Thiên Hình và Thiên Mã.`,
+      flipConditionVi: buildFlipCondition('chỉ xảy ra khi Mệnh an tại Ngọ có Kình Dương cư trực tiếp đồng thời hội đủ Thiên Hình và Thiên Mã trong tam phương tứ chính; chặn khi gặp Tuần/Triệt hoặc Hóa Kỵ'),
+      practicalCueVi: 'Chuyển hóa bản lĩnh quyết liệt và tinh thần xông pha vào các nhiệm vụ đòi hỏi kỷ luật cao, tránh nóng vội trong tranh chấp.',
+      meaning: 'Cách Mã Đầu Đới Kiếm tại Mệnh (Ngọ): nguồn mô tả khí chất can trường, dứt khoát và chịu được áp lực lớn khi đảm nhiệm vai trò tiên phong hoặc quản trị kỷ luật. Đây là diễn ý khí chất tham khảo, không suy diễn xung đột hay biến cố.',
+      source: 'Tử Vi Đẩu Số Tân Biên, phần II mục 19.2.19 (L14552–14554).',
+    });
+  }
+
+  // II.19.2.20 Kình Dương Nhập Mệnh (Mệnh tại Tứ Mộ có Kình Dương Đắc tọa thủ, sạch Tuần/Triệt/Kỵ)
+  if (
+    ['Thìn', 'Tuất', 'Sửu', 'Mùi'].includes(menh.branchVi) &&
+    !menh.tuanTrung &&
+    !menh.trietLo &&
+    !hasResident(menh, 'Hóa Kỵ') &&
+    hasResident(menh, 'Kình Dương')
+  ) {
+    push({
+      term: 'Cách Kình Dương Nhập Mệnh',
+      section: '19.2.20',
+      palace: 'Mệnh',
+      condition: `Mệnh tại Tứ Mộ (${menh.branchVi}) có Kình Dương (Đắc địa) cư trực tiếp, sạch Tuần/Triệt và Hóa Kỵ`,
+      placementVi: describePalacePlacement(menh, ['Kình Dương']),
+      flipConditionVi: buildFlipCondition('chỉ áp dụng khi Kình Dương cư trực tiếp Mệnh tại Tứ Mộ (Thìn/Tuất/Sửu/Mùi — chỉ xuất hiện ở năm can Âm); chặn khi gặp Tuần/Triệt hoặc Hóa Kỵ'),
+      practicalCueVi: 'Phát huy nghị lực tự thân và sự sắc bén khi xử lý việc khó, đi kèm tiết chế sự cứng rắn trong giao tiếp hằng ngày.',
+      meaning: 'Cách Kình Dương Nhập Mệnh tại Tứ Mộ (Đắc địa): nguồn ghi nhận nghị lực mạnh, tinh thần quyết đoán và sức bền vượt trở ngại trong công việc thực chiến. Đây là diễn ý khí chất tham khảo, không suy diễn bạo lực hay biến cố.',
+      source: 'Tử Vi Đẩu Số Tân Biên, phần II mục 19.2.20 (L14555–14557).',
+    });
+  }
+
+  // II.19.2.21 Tọa Quý Hướng Quý (Khôi tọa Mệnh + Việt chiếu, hoặc Việt tọa Mệnh + Khôi chiếu)
+  if (isPatternClear(menh)) {
+    const khoiLead = hasResident(menh, 'Thiên Khôi') && aspectHasStar(tamHopAndOpp, 'Thiên Việt');
+    const vietLead = hasResident(menh, 'Thiên Việt') && aspectHasStar(tamHopAndOpp, 'Thiên Khôi');
+    if (khoiLead || vietLead) {
+      const mStar = khoiLead ? 'Thiên Khôi' : 'Thiên Việt';
+      const aStar = khoiLead ? 'Thiên Việt' : 'Thiên Khôi';
+      push({
+        term: 'Cách Tọa Quý Hướng Quý',
+        section: '19.2.21',
+        palace: 'Mệnh',
+        condition: `Mệnh (${menh.branchVi}) có ${mStar} tọa thủ trực tiếp và có ${aStar} hội chiếu, sạch sát tinh và Tuần/Triệt`,
+        placementVi: `${stripTrailingPeriod(describePalacePlacement(menh, [mStar]))}; có ${aStar} hội chiếu.`,
+        flipConditionVi: buildFlipCondition('chỉ xảy ra khi một sao Khôi/Việt cư trực tiếp và sao còn lại chiếu từ tam hợp hoặc đối cung (6/10 can năm); bị chặn khi gặp Tuần/Triệt hoặc sát tinh'),
+        practicalCueVi: 'Chủ động giữ chữ tín và mở rộng kết nối học thuật, chuyên môn để tận dụng cơ hội gặp người cố vấn tốt.',
+        meaning: 'Cách Quý cục Tọa Quý Hướng Quý tại Mệnh: nguồn ghi nhận khí chất chín chắn, ham học hỏi và dễ gặp người nâng đỡ, chỉ dẫn đúng lúc trên đường học vấn và công việc. Đây là diễn ý tham khảo theo cách cục, không bảo đảm danh vị.',
+        source: 'Tử Vi Đẩu Số Tân Biên, phần II mục 19.2.21 (L14558–14560).',
+      });
+    }
+  }
+
+  // II.19.2.22 Văn Tinh Ám Củng (Xương tọa Mệnh + Khúc chiếu, hoặc Khúc tọa Mệnh + Xương chiếu)
+  if (isPatternClear(menh)) {
+    const xuongLead = hasResident(menh, 'Văn Xương') && !hasResident(menh, 'Văn Khúc') && aspectHasStar(tamHopAndOpp, 'Văn Khúc');
+    const khucLead = hasResident(menh, 'Văn Khúc') && !hasResident(menh, 'Văn Xương') && aspectHasStar(tamHopAndOpp, 'Văn Xương');
+    if (xuongLead || khucLead) {
+      const mStar = xuongLead ? 'Văn Xương' : 'Văn Khúc';
+      const aStar = xuongLead ? 'Văn Khúc' : 'Văn Xương';
+      push({
+        term: 'Cách Văn Tinh Ám Củng',
+        section: '19.2.22',
+        palace: 'Mệnh',
+        condition: `Mệnh (${menh.branchVi}) có ${mStar} tọa thủ trực tiếp và có ${aStar} hội chiếu, sạch sát tinh và Tuần/Triệt`,
+        placementVi: `${stripTrailingPeriod(describePalacePlacement(menh, [mStar]))}; có ${aStar} hội chiếu.`,
+        flipConditionVi: buildFlipCondition('chỉ xảy ra ở 6/12 giờ sinh khi Văn Xương và Văn Khúc ở thế tam hợp hoặc xung chiếu (không đồng cung); bị chặn khi gặp Tuần/Triệt, Hóa Kỵ hoặc sát tinh'),
+        practicalCueVi: 'Tận dụng lợi thế diễn đạt, tư duy mạch lạc và khả năng tiếp thu tri thức để xây dựng chiều sâu chuyên môn.',
+        meaning: 'Cách Quý cục Văn Tinh Ám Củng tại Mệnh: nguồn ghi nhận tư duy sáng rõ, có khiếu học thuật, diễn đạt hoặc thẩm mỹ, thuận cho việc xây dựng uy tín bằng tri thức. Đây là diễn ý tham khảo theo cách cục, không bảo đảm khoa bảng.',
+        source: 'Tử Vi Đẩu Số Tân Biên, phần II mục 19.2.22 (L14561–14564).',
+      });
+    }
+  }
+
+  // II.19.2.24 Quyền Lộc Sinh Phùng (Hóa Quyền + Hóa Lộc/Lộc Tồn + Tràng Sinh đồng cung Mệnh)
+  if (
+    isPatternClear(menh) &&
+    hasResident(menh, 'Hóa Quyền') &&
+    (hasResident(menh, 'Hóa Lộc') || hasResident(menh, 'Lộc Tồn')) &&
+    hasResident(menh, 'Tràng Sinh')
+  ) {
+    const locStar = hasResident(menh, 'Hóa Lộc') ? 'Hóa Lộc' : 'Lộc Tồn';
+    push({
+      term: 'Cách Quyền Lộc Sinh Phùng',
+      section: '19.2.24',
+      palace: 'Mệnh',
+      condition: `Mệnh (${menh.branchVi}) đồng cung Hóa Quyền, ${locStar} và Tràng Sinh, sạch sát tinh và Tuần/Triệt`,
+      placementVi: describePalacePlacement(menh, ['Hóa Quyền', locStar]),
+      flipConditionVi: buildFlipCondition('giữ đúng định nghĩa đồng cung 3 sao Hóa Quyền + Lộc (Hóa Lộc/Lộc Tồn) + Tràng Sinh của Tân Biên; thiếu một sao hoặc gặp Tuần/Triệt, sát tinh thì không thành cách'),
+      practicalCueVi: 'Kết hợp năng lực chủ động điều phối với tinh thần nuôi dưỡng giá trị bền vững để mở rộng cơ hội dài hạn.',
+      meaning: 'Cách Quý cục Quyền Lộc Sinh Phùng tại Mệnh: nguồn ghi nhận sự hội tụ đồng bộ giữa năng lực tự chủ, sức bền phát triển và cơ hội tạo nguồn lực. Đây là diễn ý tham khảo theo cách cục, không bảo đảm danh vị hay tài sản.',
+      source: 'Tử Vi Đẩu Số Tân Biên, phần II mục 19.2.24 (L14567–14568).',
+    });
+  }
+
+  // II.19.2.25 Khoa Minh Lộc Ám (Hóa Khoa tọa Mệnh + nhị hợp có Lộc Tồn/Hóa Lộc, hoặc ngược lại)
+  if (isPatternClear(menh)) {
+    const nhiHop = byIdx((13 - idx) % 12);
+    if (nhiHop && !nhiHop.tuanTrung && !nhiHop.trietLo) {
+      const mHasKhoa = hasResident(menh, 'Hóa Khoa');
+      const mHasLoc = hasResident(menh, 'Lộc Tồn') || hasResident(menh, 'Hóa Lộc');
+      const nhHasKhoa = hasResident(nhiHop, 'Hóa Khoa');
+      const nhHasLoc = hasResident(nhiHop, 'Lộc Tồn') || hasResident(nhiHop, 'Hóa Lộc');
+      const caseA = mHasKhoa && !mHasLoc && nhHasLoc;
+      const caseB = mHasLoc && !mHasKhoa && nhHasKhoa;
+      if (caseA || caseB) {
+        const mStar = caseA ? 'Hóa Khoa' : hasResident(menh, 'Lộc Tồn') ? 'Lộc Tồn' : 'Hóa Lộc';
+        const nhStar = caseA ? (hasResident(nhiHop, 'Lộc Tồn') ? 'Lộc Tồn' : 'Hóa Lộc') : 'Hóa Khoa';
+        push({
+          term: 'Cách Khoa Minh Lộc Ám',
+          section: '19.2.25',
+          palace: 'Mệnh',
+          condition: `Mệnh (${menh.branchVi}) có ${mStar} cư trực tiếp và cung nhị hợp ${nhiHop.palaceName} (${nhiHop.branchVi}) có ${nhStar}`,
+          placementVi: `${stripTrailingPeriod(describePalacePlacement(menh, [mStar]))}; nhị hợp ${nhiHop.palaceName} (${nhiHop.branchVi}) có ${nhStar}.`,
+          flipConditionVi: buildFlipCondition('kiểm tra quan hệ nhị hợp (Lục Hợp) giữa Hóa Khoa và Lộc Tồn/Hóa Lộc; bị chặn nếu cung Mệnh hoặc cung nhị hợp gặp Tuần/Triệt, hay Mệnh gặp sát tinh'),
+          practicalCueVi: 'Lấy uy tín học thuật, chuyên môn làm mặt nổi và nuôi dưỡng nền tảng tài chính bền vững song hành.',
+          meaning: 'Cách Quý cục Khoa Minh Lộc Ám tại Mệnh: nguồn ghi nhận thế danh tiếng chuyên môn đi cùng nguồn lực hậu thuẫn kín đáo, thuận cho sự bền vững lâu dài. Đây là diễn ý tham khảo theo cách cục, không bảo đảm chức vị.',
+          source: 'Tử Vi Đẩu Số Tân Biên, phần II mục 19.2.25 (L14569–14571).',
+        });
+      }
+    }
+  }
+
+  // II.19.2.27 Tài Ấn Giáp Lộc (Mệnh tại Dần/Thân có Lộc tọa thủ + Vũ Khúc và Thiên Tướng giáp cung)
+  if (
+    ['Dần', 'Thân'].includes(menh.branchVi) &&
+    isPatternClear(menh) &&
+    (hasResident(menh, 'Lộc Tồn') || hasResident(menh, 'Hóa Lộc')) &&
+    flanksHavePair('Vũ Khúc', 'Thiên Tướng', true)
+  ) {
+    const locStar = hasResident(menh, 'Lộc Tồn') ? 'Lộc Tồn' : 'Hóa Lộc';
+    push({
+      term: 'Cách Tài Ấn Giáp Lộc',
+      section: '19.2.27',
+      palace: 'Mệnh',
+      condition: `Mệnh (${menh.branchVi}) có ${locStar} cư trực tiếp, hai cung giáp có Vũ Khúc và Thiên Tướng, sạch sát tinh và Tuần/Triệt`,
+      placementVi: `${stripTrailingPeriod(describePalacePlacement(menh, [locStar]))}; hai cung giáp có Vũ Khúc và Thiên Tướng.`,
+      flipConditionVi: buildFlipCondition('chỉ xảy ra tại Dần (giáp Sửu–Mão) hoặc Thân (giáp Mùi–Dậu) nơi Vũ Khúc và Thiên Tướng giáp cung; chặn khi gặp Tuần/Triệt hoặc sát tinh'),
+      practicalCueVi: 'Tận dụng nền tảng thực tế về quản trị tài chính và chuẩn mực công việc để củng cố vị thế ổn định.',
+      meaning: 'Cách Quý cục Tài Ấn Giáp Lộc tại Mệnh: nguồn ghi nhận thế bao bọc giữa tính thực tế và sự chuẩn mực quanh nguồn lộc, thuận cho tích lũy và uy tín. Đây là diễn ý tham khảo theo cách cục, không bảo đảm giàu sang.',
+      source: 'Tử Vi Đẩu Số Tân Biên, phần II mục 19.2.27 (L14575–14576).',
+    });
+  }
+
+  // II.19.3.1 Sinh Bất Phùng Thời (Mệnh Dần/Thân có Liêm Trinh đơn thủ Vượng gặp Tuần/Triệt)
+  if (
+    !menh.voChinhDieu &&
+    ['Dần', 'Thân'].includes(menh.branchVi) &&
+    menh.majorStars.length === 1 &&
+    menh.majorStars[0]?.name === 'Liêm Trinh' &&
+    formatBrightnessVi(menh.majorStars[0].brightness) === 'Vượng' &&
+    (menh.tuanTrung || menh.trietLo)
+  ) {
+    push({
+      term: 'Cách Sinh Bất Phùng Thời',
+      section: '19.3.1',
+      palace: 'Mệnh',
+      condition: `Mệnh tại ${menh.branchVi} có Liêm Trinh đơn thủ (Vượng địa) gặp ${menh.tuanTrung && menh.trietLo ? 'Tuần Trung và Triệt Lộ' : menh.tuanTrung ? 'Tuần Trung' : 'Triệt Lộ'} án ngữ`,
+      placementVi: describePalacePlacement(menh, ['Liêm Trinh']),
+      flipConditionVi: buildFlipCondition('chỉ áp dụng khi Liêm Trinh đơn thủ Vượng địa tại Dần/Thân gặp Tuần hoặc Triệt án ngữ; nếu sạch Tuần/Triệt sẽ trở về nhánh thuận mục 4.2.2'),
+      practicalCueVi: 'Giữ sự kiên nhẫn theo đường dài, tích lũy thực lực chờ đúng thời điểm chín muồi thay vì nản chí ở giai đoạn đầu.',
+      meaning: 'Nguồn lưu ý thế Liêm Trinh Vượng tại Dần/Thân gặp Tuần hoặc Triệt dễ tạo cảm giác chậm gặp thời cơ hoặc năng lực chưa được ghi nhận sớm như kỳ vọng. Đây là lời nhắc kiên trì theo nhịp dài hạn, không gán nhãn cố định về thân phận.',
+      source: 'Tử Vi Đẩu Số Tân Biên, phần II mục 19.3.1 (L14578–14579).',
+    });
+  }
+
+  // II.19.3.6 Lộc Phùng Lưỡng Sát (Lộc Tồn/Hóa Lộc đồng cung cả Địa Không và Địa Kiếp tại Mệnh)
+  if (
+    (hasResident(menh, 'Lộc Tồn') || hasResident(menh, 'Hóa Lộc')) &&
+    hasResident(menh, 'Địa Không') &&
+    hasResident(menh, 'Địa Kiếp')
+  ) {
+    const locStar = hasResident(menh, 'Lộc Tồn') ? 'Lộc Tồn' : 'Hóa Lộc';
+    push({
+      term: 'Cách Lộc Phùng Lưỡng Sát',
+      section: '19.3.6',
+      palace: 'Mệnh',
+      condition: `Mệnh (${menh.branchVi}) có ${locStar} đồng cung cả Địa Không và Địa Kiếp`,
+      placementVi: describePalacePlacement(menh, [locStar, 'Địa Không', 'Địa Kiếp']),
+      flipConditionVi: buildFlipCondition('chỉ áp dụng khi Lộc Tồn hoặc Hóa Lộc đồng cung đồng thời cả Địa Không và Địa Kiếp tại Mệnh (xảy ra ở giờ Tý tại Hợi hoặc giờ Ngọ tại Tỵ)'),
+      practicalCueVi: 'Ưu tiên quỹ dự phòng tách riêng và quản trị rủi ro chặt khi dòng tiền tăng nhanh để tránh hao hụt đột ngột.',
+      meaning: 'Nguồn lưu ý tổ hợp Lộc đồng cung cả Địa Không và Địa Kiếp tại Mệnh khiến nhịp tích lũy dễ biến động mạnh, kiếm nhanh nhưng khó giữ nếu chủ quan. Đây là điểm nhắc kỷ luật tài chính, không gán nhãn cố định.',
+      source: 'Tử Vi Đẩu Số Tân Biên, phần II mục 19.3.6 (L14591–14592).',
+    });
+  }
+
+  // II.19.3.8 Mã Lạc Không Vong (Thiên Mã cư trực tiếp Mệnh Tứ Sinh gặp Tuần/Triệt)
+  if (
+    ['Dần', 'Thân', 'Tỵ', 'Hợi'].includes(menh.branchVi) &&
+    hasResident(menh, 'Thiên Mã') &&
+    (menh.tuanTrung || menh.trietLo)
+  ) {
+    push({
+      term: 'Cách Mã Lạc Không Vong',
+      section: '19.3.8',
+      palace: 'Mệnh',
+      condition: `Mệnh tại ${menh.branchVi} có Thiên Mã cư trực tiếp gặp ${menh.tuanTrung && menh.trietLo ? 'Tuần Trung và Triệt Lộ' : menh.tuanTrung ? 'Tuần Trung' : 'Triệt Lộ'} án ngữ`,
+      placementVi: describePalacePlacement(menh, ['Thiên Mã']),
+      flipConditionVi: buildFlipCondition('chỉ áp dụng khi Thiên Mã cư trực tiếp tại Mệnh (Tứ Sinh Dần/Thân/Tỵ/Hợi) gặp Tuần Trung hoặc Triệt Lộ án ngữ; sạch Tuần/Triệt thì không kích hoạt'),
+      practicalCueVi: 'Chuẩn bị kỹ kế hoạch dự phòng trước mỗi lần dịch chuyển, đổi hướng công việc để giảm hao sức ở chặng khởi đầu.',
+      meaning: 'Nguồn lưu ý Thiên Mã tại Mệnh gặp Tuần hoặc Triệt dễ khiến nỗ lực bôn ba, xoay chuyển giai đoạn đầu gặp nhiều lực cản hơn dự tính. Đây là lời nhắc chuẩn bị phương án dự phòng, không định mệnh hóa kết cục.',
+      source: 'Tử Vi Đẩu Số Tân Biên, phần II mục 19.3.8 (L14595–14596).',
+    });
   }
 }
 
@@ -654,6 +971,119 @@ const PHUC_DUC_EXPANSION_RULES: readonly PhucDucRuleSpec[] = [
     cue: 'Duy trì lối sống điều độ và nguyên tắc rõ ràng để bảo toàn sự an tâm dài lâu.',
     flip: 'chỉ áp dụng khi Thiên Lương đơn thủ sáng tại Tý/Ngọ (Miếu/Vượng) hoặc Sửu/Mùi (Đắc); đối lập hoàn toàn với thế Hãm tại Tỵ/Hợi',
   },
+  // Wave 2B Phúc Đức major-star completions (6.1.2, 6.1.4, 6.1.6, 6.1.9, 6.1.10, 6.1.14)
+  {
+    id: 'TB-PHUC-6.1.2-SOLO',
+    mode: 'solo',
+    stars: ['Liêm Trinh'],
+    section: '6.1.2',
+    brRef: '3.2',
+    branches: ['Dần', 'Thân'],
+    brightnesses: ['Vượng'],
+    meaning: () => 'Nguồn ghi nhận Liêm Trinh đơn thủ tại Dần/Thân (Vượng) cho nền tinh thần có bản lĩnh tự chủ, dù thường phải tự lo toan nhiều việc mới yên tâm. Đây là diễn ý tham khảo, không dự báo tuổi thọ.',
+    cue: 'Phân bổ rõ công việc và thời gian nghỉ để giảm cảm giác tự gánh quá nhiều áp lực tinh thần.',
+    flip: 'chỉ áp dụng khi Liêm Trinh đơn thủ tại Dần/Thân (Vượng); khác với Liêm–Phủ Thìn/Tuất, Liêm–Phá Mão/Dậu, Liêm–Tướng Tý/Ngọ và Liêm–Sát Sửu/Mùi',
+  },
+  {
+    id: 'TB-PHUC-6.1.2-LIEMPHU',
+    mode: 'pair',
+    stars: ['Liêm Trinh', 'Thiên Phủ'],
+    section: '6.1.2',
+    brRef: '3.2',
+    branches: ['Thìn', 'Tuất'],
+    meaning: () => 'Nguồn ghi nhận cặp Liêm Trinh – Thiên Phủ đồng cung tại Thìn/Tuất tạo nền tinh thần vững chãi, dễ giữ được sự yên ổn và nề nếp gia đình. Đây là diễn ý tham khảo, không dự báo tuổi thọ.',
+    cue: 'Duy trì sự ngăn nắp trong sinh hoạt và kết nối điều độ với người thân.',
+    flip: 'chỉ áp dụng khi Liêm Trinh và Thiên Phủ đồng cung trực tiếp tại Thìn/Tuất; khác với Liêm đơn thủ hay các cặp Liêm–Phá, Liêm–Tướng, Liêm–Sát',
+  },
+  {
+    id: 'TB-PHUC-6.1.2-LIEMPHA',
+    mode: 'pair',
+    stars: ['Liêm Trinh', 'Phá Quân'],
+    section: '6.1.2',
+    brRef: '3.2',
+    branches: ['Mão', 'Dậu'],
+    meaning: () => 'Nguồn lưu ý cặp Liêm Trinh – Phá Quân đồng cung tại Mão/Dậu dễ khiến tâm thế bận rộn, nhiều suy tư và thường hợp hướng tự lập xa quê hơn là dựa sẵn vào họ hàng. Đây là diễn ý tham khảo.',
+    cue: 'Chủ động xây khoảng lặng tái tạo năng lượng và giảm ôm đồm nhiều biến động cùng lúc.',
+    flip: 'chỉ áp dụng khi Liêm Trinh và Phá Quân đồng cung trực tiếp tại Mão/Dậu; khác hẳn Liêm–Phủ Thìn/Tuất hay Liêm đơn thủ Dần/Thân',
+  },
+  {
+    id: 'TB-PHUC-6.1.4-SOLO',
+    mode: 'solo',
+    stars: ['Vũ Khúc'],
+    section: '6.1.4',
+    brRef: '3.4',
+    branches: ['Thìn', 'Tuất'],
+    brightnesses: ['Miếu'],
+    meaning: () => 'Nguồn mô tả Vũ Khúc đơn thủ tại Thìn/Tuất (Miếu) tuy họ hàng thưa người nhưng có nền tảng thực tế vững, càng về sau tâm thế càng an ổn. Đây là diễn ý tham khảo, không dự báo tuổi thọ.',
+    cue: 'Giữ nhịp tích lũy kỷ luật để tạo sự yên tâm vững chắc về lâu dài.',
+    flip: 'chỉ áp dụng khi Vũ Khúc đơn thủ tại Thìn/Tuất (Miếu); khác với Vũ–Phủ, Vũ–Tham, Vũ–Tướng, Vũ–Sát và Vũ–Phá',
+  },
+  {
+    id: 'TB-PHUC-6.1.4-VUPHA',
+    mode: 'pair',
+    stars: ['Vũ Khúc', 'Phá Quân'],
+    section: '6.1.4',
+    brRef: '3.4',
+    branches: ['Tỵ', 'Hợi'],
+    meaning: () => 'Nguồn ghi nhận cặp Vũ Khúc – Phá Quân tại Tỵ/Hợi thiên về tự lập xa quê, giai đoạn đầu vất vả xoay xở nhưng về sau tự tạo được chỗ đứng ổn hơn. Đây là diễn ý tham khảo.',
+    cue: 'Ưu tiên lộ trình tự lực rõ mốc và chuẩn bị quỹ dự phòng cho những giai đoạn thay đổi.',
+    flip: 'chỉ áp dụng khi Vũ Khúc và Phá Quân đồng cung trực tiếp tại Tỵ/Hợi; khác hẳn Vũ Khúc đơn thủ Thìn/Tuất hay cặp Vũ–Phủ Tý/Ngọ',
+  },
+  {
+    id: 'TB-PHUC-6.1.6-SOLO',
+    mode: 'solo',
+    stars: ['Thiên Cơ'],
+    section: '6.1.6',
+    brRef: '3.6',
+    branches: ['Tỵ', 'Ngọ', 'Mùi', 'Hợi', 'Tý', 'Sửu'],
+    meaning: (b) => ['Tỵ', 'Ngọ', 'Mùi'].includes(b)
+      ? 'Nguồn ghi nhận Thiên Cơ đơn thủ tại Tỵ/Ngọ/Mùi cho đời sống tinh thần khá ổn, họ hàng tuy thưa nhưng có nền tảng tự chủ. Đây là diễn ý tham khảo.'
+      : 'Nguồn ghi nhận Thiên Cơ đơn thủ tại Hợi/Tý/Sửu thường có xu hướng họ hàng sống phân tán và thiên về tự lập đường xa. Đây là diễn ý tham khảo.',
+    cue: 'Duy trì nhịp suy nghĩ mạch lạc và không để việc tính toán quá nhiều làm mệt mỏi tinh thần.',
+    flip: 'phân tách Tỵ/Ngọ/Mùi với Hợi/Tý/Sửu; khác hẳn cặp Cơ–Cự Mão/Dậu, Cơ–Lương Thìn/Tuất và chặn các nhánh định kiến giới',
+  },
+  {
+    id: 'TB-PHUC-6.1.9-SOLO',
+    mode: 'solo',
+    stars: ['Tham Lang'],
+    section: '6.1.9',
+    brRef: '3.9',
+    branches: ['Thìn', 'Tuất', 'Dần', 'Thân'],
+    brightnesses: ['Vượng', 'Đắc'],
+    meaning: (b) => ['Thìn', 'Tuất'].includes(b)
+      ? 'Nguồn mô tả Tham Lang đơn thủ tại Thìn/Tuất (Vượng) càng về sau tâm thế càng an vui, họ hàng thường có người lập nghiệp xa quê. Đây là diễn ý tham khảo, không dự báo tuổi thọ.'
+      : 'Nguồn mô tả Tham Lang đơn thủ tại Dần/Thân (Đắc) cho nền tinh thần ở mức bình ổn vừa phải, có xu hướng chủ động tìm niềm vui từ trải nghiệm bên ngoài. Đây là diễn ý tham khảo.',
+    cue: 'Cân bằng giữa nhu cầu trải nghiệm mới mẻ với nhịp sinh hoạt điều độ để giữ tinh thần bền bỉ.',
+    flip: 'chỉ áp dụng cho Tham Lang đơn thủ Thìn/Tuất (Vượng) hoặc Dần/Thân (Đắc); chặn hoàn toàn nhánh Hãm Tý/Ngọ và tách riêng cặp Vũ–Tham',
+  },
+  {
+    id: 'TB-PHUC-6.1.10-SOLO',
+    mode: 'solo',
+    stars: ['Cự Môn'],
+    section: '6.1.10',
+    brRef: '3.10',
+    branches: ['Hợi', 'Tý', 'Ngọ'],
+    brightnesses: ['Vượng', 'Đắc'],
+    meaning: () => 'Nguồn ghi nhận Cự Môn đơn thủ sáng tại Hợi/Tý/Ngọ tạo nền tinh thần khá ổn, về sau dễ giữ được nhịp sống an nhàn hơn sau khi đã tự lập. Đây là diễn ý tham khảo.',
+    cue: 'Giữ giao tiếp thẳng thắn nhưng mềm mỏng trong gia tộc để hạn chế hiểu lầm lời nói.',
+    flip: 'chỉ áp dụng cho Cự Môn đơn thủ tại Hợi/Tý/Ngọ (Vượng/Đắc); chặn các nhánh Hãm và đoạn lỗi bản in L8255–8263',
+  },
+  {
+    id: 'TB-PHUC-6.1.14-SOLO',
+    mode: 'solo',
+    stars: ['Phá Quân'],
+    section: '6.1.14',
+    brRef: '3.14',
+    branches: ['Tý', 'Ngọ', 'Thìn', 'Tuất', 'Dần', 'Thân'],
+    brightnesses: ['Miếu', 'Đắc', 'Hãm'],
+    meaning: (b) => ['Tý', 'Ngọ'].includes(b)
+      ? 'Nguồn mô tả Phá Quân đơn thủ tại Tý/Ngọ (Miếu) hợp hướng lập nghiệp xa quê để tự tạo không gian tinh thần độc lập và chủ động. Đây là diễn ý tham khảo, không dự báo tuổi thọ.'
+      : ['Thìn', 'Tuất'].includes(b)
+        ? 'Nguồn mô tả Phá Quân đơn thủ tại Thìn/Tuất (Đắc) thiên về sớm rời nền cũ để tự lập, trải qua rèn luyện rồi ổn dần. Đây là diễn ý tham khảo.'
+        : 'Nguồn lưu ý Phá Quân đơn thủ tại Dần/Thân (Hãm) khiến đời sống tinh thần dễ nhiều trăn trở và phải tự xoay xở nhiều hơn so với các chi sáng. Đây là diễn ý tham khảo.',
+    cue: 'Chủ động đặt ranh giới nghỉ ngơi rõ ràng và tránh dồn nhiều thay đổi lớn vào cùng một thời điểm.',
+    flip: 'phân 3 nhánh đơn thủ: Tý/Ngọ (Miếu), Thìn/Tuất (Đắc) và Dần/Thân (Hãm); khác hẳn khi đồng cung Tử Vi, Liêm Trinh hay Vũ Khúc',
+  },
 ];
 
 /**
@@ -801,9 +1231,56 @@ export function selfFocusReadings(bundle: WebFullBundle): GroundedReadingNote[] 
     }
   }
 
-  // 1c. II.19 Verified high-priority Phân cục patterns on Mệnh (19.1.3, 19.1.5, 19.2.2, 19.2.5, 19.2.7–11, 19.2.13, 19.2.16, 19.2.23, 19.2.26)
+  // 1c. Wave 2B Mệnh clean auxiliary rules: II.4.2.15 (Văn Xương / Văn Khúc) & II.4.2.23 (Hóa Lộc / Quyền / Khoa — NO Hóa Kỵ!)
+  if (menh && isPalaceClear(menh)) {
+    const xkStars = [
+      ...(hasResident(menh, 'Văn Xương') ? ['Văn Xương'] : []),
+      ...(hasResident(menh, 'Văn Khúc') ? ['Văn Khúc'] : []),
+    ];
+    if (xkStars.length > 0) {
+      const isDac = ['Thìn', 'Tuất', 'Sửu', 'Mùi', 'Tỵ', 'Hợi'].includes(menh.branchVi);
+      push({
+        term: xkStars.join(' – '),
+        section: '4.2.15',
+        palace: 'Mệnh',
+        condition: `${xkStars.join(' và ')} cư trực tiếp tại Mệnh ${menh.branchVi} (${isDac ? 'Đắc địa' : 'vị trí thường/Hãm'})`,
+        placementVi: describePalacePlacement(menh, xkStars),
+        flipConditionVi: buildFlipCondition('phân biệt vị trí Đắc địa (Thìn/Tuất/Sửu/Mùi/Tỵ/Hợi) với các chi còn lại; chặn các nhánh ngoại lệ định tính và bị chặn khi gặp Tuần/Triệt/Kình/Kỵ'),
+        practicalCueVi: 'Nuôi dưỡng thế mạnh học hỏi, diễn đạt và tính thẩm mỹ như điểm tựa chuyên môn dài hạn.',
+        meaning: isDac
+          ? 'Nguồn ghi nhận nét ham học, tư duy sáng rõ, có khiếu văn chương hoặc nghệ thuật và phong thái lịch thiệp. Đây là diễn ý tính cách tham khảo theo phụ tinh, không bảo đảm khoa bảng.'
+          : 'Nguồn ghi nhận vẫn có óc nhạy bén và sự tinh tế trong diễn đạt nhưng cần giữ tính tập trung bền bỉ để chuyển ý tưởng thành thành quả rõ nét. Đây là diễn ý tham khảo theo phụ tinh.',
+        source: 'Tử Vi Đẩu Số Tân Biên, phần II mục 4.2.15 (L5897–5935).',
+      });
+    }
+
+    const catHoa = (['Hóa Lộc', 'Hóa Quyền', 'Hóa Khoa'] as const).filter((h) => hasResident(menh, h));
+    if (catHoa.length > 0) {
+      const hosts = catHoa.map((h) => {
+        const hit = [...menh.majorStars, ...menh.minorStars].find((s) => s.name === h || s.sihuaTransform === h);
+        return hit?.name ?? h;
+      });
+      const traits: string[] = [];
+      if (catHoa.includes('Hóa Lộc')) traits.push('Hóa Lộc gợi nét cởi mở, nhanh nhạy và dễ tạo thiện cảm');
+      if (catHoa.includes('Hóa Quyền')) traits.push('Hóa Quyền gợi tinh thần tự chủ, có chủ kiến và trách nhiệm cao');
+      if (catHoa.includes('Hóa Khoa')) traits.push('Hóa Khoa gợi nét ôn hòa, ưa học hỏi và cách xử lý vấn đề điềm tĩnh');
+      push({
+        term: catHoa.join(' – '),
+        section: '4.2.23',
+        palace: 'Mệnh',
+        condition: `${catHoa.join(', ')} cư trực tiếp tại Mệnh ${menh.branchVi}`,
+        placementVi: describePalacePlacement(menh, [...new Set(hosts)]),
+        flipConditionVi: buildFlipCondition('chỉ xét các hóa tinh cát (Hóa Lộc, Hóa Quyền, Hóa Khoa) cư trực tiếp tại Mệnh; tách riêng và chặn phần Hóa Kỵ tại mục 4.2.23 do chứa diễn ý nhạy cảm ngoài phạm vi an toàn'),
+        practicalCueVi: 'Phát huy điểm mạnh sẵn có của hóa tinh đi kèm sự kỷ luật và lắng nghe phản hồi xung quanh.',
+        meaning: `Nguồn ghi nhận sắc thái bổ trợ tích cực tại Mệnh: ${traits.join('; ')}. Một hóa tinh đơn lẻ chỉ là nét bổ trợ, không ấn định toàn bộ lá số.`,
+        source: 'Tử Vi Đẩu Số Tân Biên, phần II mục 4.2.23 (L6951–6999).',
+      });
+    }
+  }
+
+  // 1d. II.19 Verified high + medium Phân cục patterns on Mệnh & Thân (27 patterns total)
   if (menh) {
-    evaluateMenhPhanCuc(sheet.palacesByBranch, menh, push);
+    evaluateMenhPhanCuc(sheet.palacesByBranch, menh, than, push);
   }
 
   // 2. Phúc Đức focus stars (II.6.1.11, II.6.1.13), reviewed pairs, and Hóa Kỵ (II.6.1.43 vs II.6.1.25)
@@ -970,24 +1447,137 @@ export function selfFocusReadings(bundle: WebFullBundle): GroundedReadingNote[] 
           });
         }
       }
+      // Wave 2B: II.6.1.5 Thái Dương sáng (Dần–Ngọ; skipping Nhật–Nguyệt Sửu/Mùi pair & blocking Hãm L8110–8126)
+      if (
+        ['Dần', 'Mão', 'Thìn', 'Tỵ', 'Ngọ'].includes(pd.branchVi) &&
+        pdMajors.some((s) => s.name === 'Thái Dương' && BRIGHT.has(s.brightness ?? ''))
+      ) {
+        const sunStar = pdMajors.find((s) => s.name === 'Thái Dương')!;
+        const brVi = formatBrightnessVi(sunStar.brightness);
+        push({
+          term: 'Thái Dương',
+          section: '6.1.5',
+          palace: 'Phúc Đức',
+          condition: `Thái Dương sáng (${brVi ?? 'Miếu/Vượng'}) cư trực tiếp tại Phúc Đức ${pd.branchVi}`,
+          placementVi: describePalacePlacement(pd, ['Thái Dương']),
+          flipConditionVi: buildFlipCondition('chỉ áp dụng khi Thái Dương ở vị trí sáng (Dần/Mão/Thìn/Tỵ/Ngọ); khác với cặp Nhật–Nguyệt Sửu/Mùi và chặn hoàn toàn nhánh Hãm L8110–8126'),
+          practicalCueVi: 'Duy trì tinh thần cởi mở, minh bạch và gắn kết tích cực với truyền thống gia đình.',
+          meaning: 'Nguồn ghi nhận Thái Dương ở vị trí sáng tại Phúc Đức tạo nền tinh thần quang minh, gia tộc dễ có uy tín và nhiều điểm tựa tích cực. Đây là diễn ý tham khảo, không dự báo tuổi thọ.',
+          source: `Tử Vi Đẩu Số Tân Biên, phần II mục 6.1.5 (L8106–8108); đối chiếu độ ${brVi ?? 'sáng'} tại mục 3.5.`,
+        });
+      }
     }
 
-    // II.6.1.22 Hóa Lộc cư trực tiếp Phúc Đức (guard: clean palace)
-    if (isPalaceClear(pd) && hasResident(pd, 'Hóa Lộc')) {
-      const locHost = [...pd.majorStars, ...pd.minorStars].find(
-        (s) => s.name === 'Hóa Lộc' || s.sihuaTransform === 'Hóa Lộc',
-      );
-      push({
-        term: 'Hóa Lộc',
-        section: '6.1.22',
-        palace: 'Phúc Đức',
-        condition: `Hóa Lộc cư trực tiếp tại Phúc Đức ${pd.branchVi}${locHost && locHost.name !== 'Hóa Lộc' ? ` (gắn với ${locHost.name})` : ''}`,
-        placementVi: describePalacePlacement(pd, [locHost?.name ?? 'Hóa Lộc']),
-        flipConditionVi: buildFlipCondition('chỉ áp dụng khi Hóa Lộc cư trực tiếp tại Phúc Đức; không tính sao mượn hoặc chiếu từ cung đối'),
-        practicalCueVi: 'Dùng sự thuận lợi về tâm thế để xây kế hoạch dài hạn thay vì chủ quan.',
-        meaning: 'Nguồn ghi nhận một tín hiệu thuận về sự yên tâm trong sinh kế và nền tảng đời sống tinh thần, giảm cảm giác lo âu thường trực về thiếu hụt. Một phụ tinh đơn lẻ không quyết định toàn bộ lá số.',
-        source: 'Tử Vi Đẩu Số Tân Biên, phần II mục 6.1.22.',
-      });
+    // II.6.1.22 Hóa Lộc & Wave 2B Phúc Đức clean auxiliary rules (6.1.21, 6.1.23, 6.1.24, 6.1.29, 6.1.34, 6.1.35)
+    if (isPalaceClear(pd)) {
+      if (hasResident(pd, 'Hóa Lộc')) {
+        const locHost = [...pd.majorStars, ...pd.minorStars].find(
+          (s) => s.name === 'Hóa Lộc' || s.sihuaTransform === 'Hóa Lộc',
+        );
+        push({
+          term: 'Hóa Lộc',
+          section: '6.1.22',
+          palace: 'Phúc Đức',
+          condition: `Hóa Lộc cư trực tiếp tại Phúc Đức ${pd.branchVi}${locHost && locHost.name !== 'Hóa Lộc' ? ` (gắn với ${locHost.name})` : ''}`,
+          placementVi: describePalacePlacement(pd, [locHost?.name ?? 'Hóa Lộc']),
+          flipConditionVi: buildFlipCondition('chỉ áp dụng khi Hóa Lộc cư trực tiếp tại Phúc Đức; không tính sao mượn hoặc chiếu từ cung đối'),
+          practicalCueVi: 'Dùng sự thuận lợi về tâm thế để xây kế hoạch dài hạn thay vì chủ quan.',
+          meaning: 'Nguồn ghi nhận một tín hiệu thuận về sự yên tâm trong sinh kế và nền tảng đời sống tinh thần, giảm cảm giác lo âu thường trực về thiếu hụt. Một phụ tinh đơn lẻ không quyết định toàn bộ lá số.',
+          source: 'Tử Vi Đẩu Số Tân Biên, phần II mục 6.1.22.',
+        });
+      }
+
+      if (hasResident(pd, 'Lộc Tồn')) {
+        push({
+          term: 'Lộc Tồn',
+          section: '6.1.21',
+          palace: 'Phúc Đức',
+          condition: `Lộc Tồn cư trực tiếp tại Phúc Đức ${pd.branchVi}`,
+          placementVi: describePalacePlacement(pd, ['Lộc Tồn']),
+          flipConditionVi: buildFlipCondition('chỉ áp dụng khi Lộc Tồn cư trực tiếp tại Phúc Đức và sạch Tuần/Triệt/Hóa Kỵ'),
+          practicalCueVi: 'Giữ nhịp sống chừng mực, chủ động kết nối với người thân dù mỗi người sống ở một nơi khác nhau.',
+          meaning: 'Nguồn ghi nhận nền tinh thần khá yên ổn và có sự tự chủ nhất định, nhưng trong họ thường thưa người hoặc sống phân tán. Một phụ tinh đơn lẻ không quyết định toàn bộ lá số.',
+          source: 'Tử Vi Đẩu Số Tân Biên, phần II mục 6.1.21 (L8476–8487).',
+        });
+      }
+
+      if (hasResident(pd, 'Hóa Quyền')) {
+        const qHost = [...pd.majorStars, ...pd.minorStars].find(
+          (s) => s.name === 'Hóa Quyền' || s.sihuaTransform === 'Hóa Quyền',
+        );
+        push({
+          term: 'Hóa Quyền',
+          section: '6.1.23',
+          palace: 'Phúc Đức',
+          condition: `Hóa Quyền cư trực tiếp tại Phúc Đức ${pd.branchVi}${qHost && qHost.name !== 'Hóa Quyền' ? ` (gắn với ${qHost.name})` : ''}`,
+          placementVi: describePalacePlacement(pd, [qHost?.name ?? 'Hóa Quyền']),
+          flipConditionVi: buildFlipCondition('chỉ áp dụng khi Hóa Quyền cư trực tiếp tại Phúc Đức; không tính sao chiếu từ cung đối'),
+          practicalCueVi: 'Dùng uy tín cá nhân để giữ sự hài hòa chung trong gia đình thay vì áp đặt quan điểm.',
+          meaning: 'Nguồn ghi nhận tín hiệu thuận về vị thế tinh thần, dễ được người xung quanh nể trọng và nền nếp gia tộc có uy tín nhất định. Một phụ tinh đơn lẻ không quyết định toàn bộ lá số.',
+          source: 'Tử Vi Đẩu Số Tân Biên, phần II mục 6.1.23 (L8494–8499).',
+        });
+      }
+
+      if (hasResident(pd, 'Hóa Khoa')) {
+        const kHost = [...pd.majorStars, ...pd.minorStars].find(
+          (s) => s.name === 'Hóa Khoa' || s.sihuaTransform === 'Hóa Khoa',
+        );
+        push({
+          term: 'Hóa Khoa',
+          section: '6.1.24',
+          palace: 'Phúc Đức',
+          condition: `Hóa Khoa cư trực tiếp tại Phúc Đức ${pd.branchVi}${kHost && kHost.name !== 'Hóa Khoa' ? ` (gắn với ${kHost.name})` : ''}`,
+          placementVi: describePalacePlacement(pd, [kHost?.name ?? 'Hóa Khoa']),
+          flipConditionVi: buildFlipCondition('chỉ áp dụng khi Hóa Khoa cư trực tiếp tại Phúc Đức; không tính sao chiếu từ cung đối'),
+          practicalCueVi: 'Duy trì thói quen học hỏi, đọc sách và giữ tư duy sáng suốt làm điểm tựa tinh thần.',
+          meaning: 'Nguồn ghi nhận nền tinh thần sáng suốt, ưa học hỏi và gia tộc có nét coi trọng học vấn, chữ tín. Đây là diễn ý tham khảo theo một hóa tinh, không dự báo tuổi thọ.',
+          source: 'Tử Vi Đẩu Số Tân Biên, phần II mục 6.1.24 (L8500–8505).',
+        });
+      }
+
+      if (['Dần', 'Thân', 'Tỵ', 'Hợi'].includes(pd.branchVi) && hasResident(pd, 'Thiên Mã')) {
+        push({
+          term: 'Thiên Mã',
+          section: '6.1.29',
+          palace: 'Phúc Đức',
+          condition: `Thiên Mã cư trực tiếp tại Phúc Đức ${pd.branchVi}`,
+          placementVi: describePalacePlacement(pd, ['Thiên Mã']),
+          flipConditionVi: buildFlipCondition('chỉ áp dụng khi Thiên Mã cư trực tiếp tại Phúc Đức (Tứ Sinh Dần/Thân/Tỵ/Hợi); đổi chủ đề nếu ở Tài Bạch (12.24) hay Điền Trạch (7.26)'),
+          practicalCueVi: 'Cởi mở với cơ hội học tập, lập nghiệp xa quê và chủ động giữ liên lạc đều đặn với gia đình.',
+          meaning: 'Nguồn liên hệ Thiên Mã tại Phúc Đức với khuynh hướng lập nghiệp xa quê, họ hàng tuy sống phân tán nhưng có người năng động, tiến đạt. Đây là diễn ý tham khảo theo một phụ tinh.',
+          source: 'Tử Vi Đẩu Số Tân Biên, phần II mục 6.1.29 (L8524–8529).',
+        });
+      }
+
+      const qqStar = hasResident(pd, 'Ân Quang') ? 'Ân Quang' : hasResident(pd, 'Thiên Quý') ? 'Thiên Quý' : null;
+      if (qqStar) {
+        push({
+          term: qqStar,
+          section: '6.1.34',
+          palace: 'Phúc Đức',
+          condition: `${qqStar} cư trực tiếp tại Phúc Đức ${pd.branchVi}`,
+          placementVi: describePalacePlacement(pd, [qqStar]),
+          flipConditionVi: buildFlipCondition('chỉ áp dụng khi Ân Quang hoặc Thiên Quý cư trực tiếp tại Phúc Đức và sạch Tuần/Triệt/Kình/Kỵ'),
+          practicalCueVi: 'Trân trọng và đáp lại thiện chí từ gia đình, người thân cũng như những người sẵn lòng giúp đỡ.',
+          meaning: 'Nguồn ghi nhận tín hiệu thuận về sự nâng đỡ, không khí gia đình ôn hòa và nền tảng tinh thần tương đối yên ổn. Một phụ tinh đơn lẻ không quyết định toàn bộ lá số.',
+          source: 'Tử Vi Đẩu Số Tân Biên, phần II mục 6.1.34 (L8569–8572).',
+        });
+      }
+
+      const qpStar = hasResident(pd, 'Thiên Quan') ? 'Thiên Quan' : hasResident(pd, 'Thiên Phúc') ? 'Thiên Phúc' : null;
+      if (qpStar) {
+        push({
+          term: qpStar,
+          section: '6.1.35',
+          palace: 'Phúc Đức',
+          condition: `${qpStar} cư trực tiếp tại Phúc Đức ${pd.branchVi}`,
+          placementVi: describePalacePlacement(pd, [qpStar]),
+          flipConditionVi: buildFlipCondition('chỉ áp dụng khi Thiên Quan hoặc Thiên Phúc cư trực tiếp tại Phúc Đức và sạch Tuần/Triệt/Kình/Kỵ'),
+          practicalCueVi: 'Giữ lối sống thiện chí, chừng mực và nuôi dưỡng các thói quen giúp tâm thế an bình.',
+          meaning: 'Nguồn ghi nhận nền tinh thần lành mạnh, đề cao sự tử tế và trong họ hàng có người nhân hậu, biết giữ nề nếp. Đây là diễn ý tham khảo theo một phụ tinh.',
+          source: 'Tử Vi Đẩu Số Tân Biên, phần II mục 6.1.35 (L8573–8578).',
+        });
+      }
     }
 
     // Hóa Kỵ at Phúc Đức: II.6.1.43 (Nhật–Nguyệt–Kỵ Sửu/Mùi positive flip) vs II.6.1.25 (general)

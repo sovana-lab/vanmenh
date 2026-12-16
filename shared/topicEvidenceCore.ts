@@ -2154,7 +2154,7 @@ function extractQuanLocTuViRules(
     factIdByStarName: new Map(factIdByStarName),
     ...(hoaKyFactId ? { hoaKyFactId } : {}),
   };
-  const expQl = extractExpandedQuanLocRules(palace, qlPf, EXPANDED_TOPIC_HELPER_KIT);
+  const expQl = extractExpandedQuanLocRules(palace, palacesByBranch, qlPf, EXPANDED_TOPIC_HELPER_KIT);
   extraFacts.push(...expQl.extraFacts);
   extraAllowedSourceIds.push(...expQl.extraAllowedSourceIds);
   const seenQlSectionTerm = new Set(rules.map((r) => `${r.palace}|${r.section}|${r.term}`));

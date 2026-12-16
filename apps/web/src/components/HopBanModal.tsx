@@ -424,7 +424,7 @@ export function HopBanModal({
               type="text"
               inputMode="numeric"
               pattern="[0-9]*"
-              placeholder="VD 1995"
+              placeholder="1995"
               className="vm-input mono min-w-0 w-full"
               style={{ minHeight: '44px' }}
               value={form.year}

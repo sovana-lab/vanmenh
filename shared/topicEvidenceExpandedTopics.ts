@@ -451,8 +451,8 @@ export function extractBanThanEvidence(
     for (const sid of expMenh.extraAllowedSourceIds) pushSource(sid);
     for (const r of expMenh.rules) pushRule(r);
 
-    // 1d. Slice 5C: II.19 Verified high-priority Phân cục patterns on Mệnh (13 patterns)
-    const expMenhPc = extractExpandedMenhPhanCucRules(palaces, menh, menhPf, kit);
+    // 1d. Slice 5C + Wave 2B: II.19 Verified high & medium Phân cục patterns on Mệnh & Thân (27 patterns)
+    const expMenhPc = extractExpandedMenhPhanCucRules(palaces, menh, menhPf, kit, than, thanFactId);
     const seenFactIds = new Set(facts.map((f) => f.factId));
     for (const f of expMenhPc.extraFacts) {
       if (!seenFactIds.has(f.factId)) {

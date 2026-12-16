@@ -1268,6 +1268,207 @@ function focusStarExtraNotes(
     });
   }
 
+  // Wave 2B Quan Lộc verified medium combo rules (8.17, 8.20, 8.30, 8.33, 8.34, 8.38, 8.40, 8.41)
+  if (career) {
+    const qIdx = palace.branchIndex;
+    const oppPalace = palacesByBranch.find((p) => p.branchIndex === (qIdx + 6) % 12);
+    const trinePalaces = [(qIdx + 4) % 12, (qIdx + 8) % 12]
+      .map((i) => palacesByBranch.find((p) => p.branchIndex === i))
+      .filter((p): p is WebPalaceViewModel => Boolean(p));
+    const hasInTrines = (starName: string) => trinePalaces.some((p) => hasResident(p, starName));
+
+    // II.8.17 Tả Phụ + Hữu Bật đồng cung (Sửu/Mùi) hoặc cư–xung chiếu (Thìn/Tuất)
+    if (clear) {
+      const bothDirect = hasResident(palace, 'Tả Phụ') && hasResident(palace, 'Hữu Bật');
+      const directOpp =
+        Boolean(oppPalace) &&
+        ((hasResident(palace, 'Tả Phụ') && hasResident(oppPalace!, 'Hữu Bật')) ||
+          (hasResident(palace, 'Hữu Bật') && hasResident(oppPalace!, 'Tả Phụ')));
+      if (bothDirect || directOpp) {
+        const directStars = [
+          ...(hasResident(palace, 'Tả Phụ') ? ['Tả Phụ'] : []),
+          ...(hasResident(palace, 'Hữu Bật') ? ['Hữu Bật'] : []),
+        ];
+        out.push({
+          term: 'Tả Phụ – Hữu Bật',
+          section: '8.17',
+          palace: 'Quan Lộc',
+          condition: bothDirect
+            ? `Tả Phụ và Hữu Bật đồng cung trực tiếp tại Quan Lộc ${palace.branchVi}`
+            : `Quan Lộc (${palace.branchVi}) có ${directStars.join(', ')} cư trực tiếp và đối cung có sao còn lại trong cặp Tả–Hữu xung chiếu`,
+          placementVi: describePalacePlacement(palace, directStars),
+          flipConditionVi: buildFlipCondition('chỉ áp dụng khi Tả Phụ và Hữu Bật đồng cung tại Quan Lộc (Sửu/Mùi) hoặc cư–xung chiếu (Thìn/Tuất) và sạch Tuần/Triệt/Kình/Kỵ'),
+          practicalCueVi: 'Chủ động xây dựng đội nhóm cộng tác và chia sẻ trách nhiệm rõ ràng để nhân rộng hiệu quả công việc.',
+          meaning: 'Nguồn ghi nhận dấu hiệu thuận về sự hỗ trợ của đồng nghiệp, cộng sự và khả năng phối hợp tập thể để giữ nhịp công việc ổn định. Đây là diễn ý tham khảo theo tổ hợp phụ tinh.',
+          source: 'Tử Vi Đẩu Số Tân Biên, phần II mục 8.17 (L10301–10304).',
+        });
+      }
+    }
+
+    // II.8.20 Tam Kỳ Gia Hội (Khoa–Quyền–Lộc hội tam phương tứ chính Quan Lộc, >=1 cư trực tiếp)
+    if (
+      clear &&
+      (hasResident(palace, 'Hóa Khoa') || hasResident(palace, 'Hóa Quyền') || hasResident(palace, 'Hóa Lộc')) &&
+      hasInTamPhuong(palace, palacesByBranch, 'Hóa Khoa') &&
+      hasInTamPhuong(palace, palacesByBranch, 'Hóa Quyền') &&
+      hasInTamPhuong(palace, palacesByBranch, 'Hóa Lộc')
+    ) {
+      const directHoa = (['Hóa Khoa', 'Hóa Quyền', 'Hóa Lộc'] as const).filter((h) => hasResident(palace, h));
+      const hosts = directHoa.map((h) => {
+        const hit = [...palace.majorStars, ...palace.minorStars].find((s) => s.name === h || s.sihuaTransform === h);
+        return hit?.name ?? h;
+      });
+      out.push({
+        term: 'Khoa – Quyền – Lộc (Tam Kỳ)',
+        section: '8.20',
+        palace: 'Quan Lộc',
+        condition: `Quan Lộc (${palace.branchVi}) có ${directHoa.join(', ')} cư trực tiếp và hội đủ cả Hóa Khoa, Hóa Quyền, Hóa Lộc trong tam phương tứ chính`,
+        placementVi: describePalacePlacement(palace, [...new Set(hosts)]),
+        flipConditionVi: buildFlipCondition('yêu cầu tối thiểu một hóa tinh cát cư trực tiếp tại Quan Lộc và đủ cả Khoa–Quyền–Lộc trong tam phương tứ chính; bị chặn khi gặp Tuần/Triệt/Kình/Kỵ'),
+        practicalCueVi: 'Phối hợp đồng bộ chuyên môn (Khoa), quyền chủ động thực thi (Quyền) và giá trị thương mại (Lộc) để tạo bước tiến bền vững.',
+        meaning: 'Nguồn xếp tổ hợp Khoa–Quyền–Lộc hội tại Quan Lộc là tín hiệu thuận nổi bật về uy tín nghề nghiệp, năng lực tổ chức và cơ hội phát triển lâu dài. Đây là diễn ý tham khảo, không bảo đảm chức vị.',
+        source: 'Tử Vi Đẩu Số Tân Biên, phần II mục 8.20 (L10315–10321).',
+      });
+    }
+
+    // II.8.30 Lộc – Mã tại Quan Lộc (Thiên Mã cư trực tiếp Tứ Sinh + Lộc Tồn/Hóa Lộc tam phương tứ chính, sạch Không/Kiếp)
+    if (
+      clear &&
+      ['Dần', 'Thân', 'Tỵ', 'Hợi'].includes(palace.branchVi) &&
+      hasResident(palace, 'Thiên Mã') &&
+      !hasResident(palace, 'Địa Không') &&
+      !hasResident(palace, 'Địa Kiếp') &&
+      (hasInTamPhuong(palace, palacesByBranch, 'Lộc Tồn') || hasInTamPhuong(palace, palacesByBranch, 'Hóa Lộc'))
+    ) {
+      out.push({
+        term: 'Lộc – Thiên Mã',
+        section: '8.30',
+        palace: 'Quan Lộc',
+        condition: `Thiên Mã cư trực tiếp tại Quan Lộc ${palace.branchVi} hội Lộc Tồn hoặc Hóa Lộc trong tam phương tứ chính`,
+        placementVi: describePalacePlacement(palace, ['Thiên Mã']),
+        flipConditionVi: buildFlipCondition('chỉ áp dụng khi Thiên Mã cư trực tiếp tại Quan Lộc (Tứ Sinh) hội Lộc Tồn/Hóa Lộc và sạch Tuần/Triệt/Kình/Kỵ/Địa Không/Địa Kiếp'),
+        practicalCueVi: 'Tận dụng các cơ hội công việc gắn với di chuyển, giao thương liên vùng hoặc mở rộng thị trường mới.',
+        meaning: 'Nguồn ghi nhận tổ hợp Lộc – Mã hội tại Quan Lộc thuận cho công việc năng động, mở rộng phạm vi hoạt động và tạo nguồn thu qua dịch chuyển, giao dịch. Đây là diễn ý tham khảo, không bảo đảm kết quả.',
+        source: 'Tử Vi Đẩu Số Tân Biên, phần II mục 8.30 (L10375–10380).',
+      });
+    }
+
+    // II.8.33 Kình Dương cư trực tiếp Tứ Mộ (Đắc) + Thiên Mã ở tam hợp
+    if (
+      ['Thìn', 'Tuất', 'Sửu', 'Mùi'].includes(palace.branchVi) &&
+      !palace.tuanTrung &&
+      !palace.trietLo &&
+      !hasResident(palace, 'Hóa Kỵ') &&
+      hasResident(palace, 'Kình Dương') &&
+      hasInTrines('Thiên Mã')
+    ) {
+      out.push({
+        term: 'Kình Dương – Thiên Mã',
+        section: '8.33',
+        palace: 'Quan Lộc',
+        condition: `Kình Dương (Đắc địa) cư trực tiếp tại Quan Lộc ${palace.branchVi} (Tứ Mộ), hội Thiên Mã ở cung tam hợp`,
+        placementVi: describePalacePlacement(palace, ['Kình Dương']),
+        flipConditionVi: buildFlipCondition('chỉ áp dụng khi Kình Dương cư trực tiếp tại Quan Lộc Tứ Mộ (Thìn/Tuất/Sửu/Mùi) và có Thiên Mã ở tam hợp; bị chặn khi gặp Tuần/Triệt hoặc Hóa Kỵ'),
+        practicalCueVi: 'Hướng sự quyết liệt và sức bền hành động vào các lĩnh vực thực chiến, kỹ thuật hoặc điều hành dự án có nhịp độ cao.',
+        meaning: 'Nguồn ghi nhận tổ hợp Kình Dương Tứ Mộ hội Thiên Mã gợi thiên hướng quyết đoán, chịu được áp lực thực thi cao và phù hợp môi trường cạnh tranh rõ ràng. Đây là diễn ý tham khảo, không định sẵn ngành nghề.',
+        source: 'Tử Vi Đẩu Số Tân Biên, phần II mục 8.33 (L10400–10403).',
+      });
+    }
+
+    // II.8.34 Tuế – Hổ – Phù (1 sao cư trực tiếp) + hội đủ Văn Xương & Văn Khúc trong tam phương tứ chính
+    if (
+      clear &&
+      (hasResident(palace, 'Thái Tuế') || hasResident(palace, 'Bạch Hổ') || hasResident(palace, 'Quan Phù')) &&
+      hasInTamPhuong(palace, palacesByBranch, 'Văn Xương') &&
+      hasInTamPhuong(palace, palacesByBranch, 'Văn Khúc')
+    ) {
+      const lead = hasResident(palace, 'Thái Tuế') ? 'Thái Tuế' : hasResident(palace, 'Bạch Hổ') ? 'Bạch Hổ' : 'Quan Phù';
+      out.push({
+        term: 'Tuế Hổ Phù – Xương Khúc',
+        section: '8.34',
+        palace: 'Quan Lộc',
+        condition: `Quan Lộc (${palace.branchVi}) thuộc tam hợp Thái Tuế – Bạch Hổ – Quan Phù (có ${lead} cư trực tiếp) và hội đủ Văn Xương, Văn Khúc trong tam phương tứ chính`,
+        placementVi: describePalacePlacement(palace, [lead]),
+        flipConditionVi: buildFlipCondition('yêu cầu Quan Lộc thuộc tam hợp Tuế–Hổ–Phù và hội đủ cả Văn Xương lẫn Văn Khúc trong tam phương tứ chính; bị chặn khi gặp Tuần/Triệt/Kình/Kỵ'),
+        practicalCueVi: 'Khai thác thế mạnh lập luận chặt chẽ, tuân thủ quy chuẩn và năng lực diễn đạt trong công việc pháp lý, quản trị hoặc chuyên môn.',
+        meaning: 'Nguồn ghi nhận tổ hợp Tuế–Hổ–Phù hội Xương–Khúc tại Quan Lộc nổi bật khả năng lý luận sắc sảo, trình bày mạch lạc và thái độ làm việc chuẩn mực. Đây là diễn ý tham khảo theo tổ hợp phụ tinh.',
+        source: 'Tử Vi Đẩu Số Tân Biên, phần II mục 8.34 (L10404–10409).',
+      });
+    }
+
+    // II.8.38 Binh – Hình – Tướng – Ấn hội tam phương tứ chính Quan Lộc
+    if (
+      !palace.tuanTrung &&
+      !palace.trietLo &&
+      !hasResident(palace, 'Hóa Kỵ') &&
+      ((hasResident(palace, 'Phục Binh') && Boolean(oppPalace && hasResident(oppPalace, 'Tướng Quân'))) ||
+        (hasResident(palace, 'Tướng Quân') && Boolean(oppPalace && hasResident(oppPalace, 'Phục Binh')))) &&
+      hasInTamPhuong(palace, palacesByBranch, 'Quốc Ấn') &&
+      hasInTamPhuong(palace, palacesByBranch, 'Thiên Hình')
+    ) {
+      const lead = hasResident(palace, 'Tướng Quân') ? 'Tướng Quân' : 'Phục Binh';
+      out.push({
+        term: 'Binh – Hình – Tướng – Ấn',
+        section: '8.38',
+        palace: 'Quan Lộc',
+        condition: `Quan Lộc (${palace.branchVi}) có ${lead} cư trực tiếp, hội đủ bộ Phục Binh – Thiên Hình – Tướng Quân – Quốc Ấn trong tam phương tứ chính`,
+        placementVi: describePalacePlacement(palace, [lead]),
+        flipConditionVi: buildFlipCondition('yêu cầu trục Phục Binh – Tướng Quân tại Quan Lộc – đối cung đồng thời hội đủ Quốc Ấn và Thiên Hình trong tam phương tứ chính; chặn khi gặp Tuần/Triệt/Hóa Kỵ'),
+        practicalCueVi: 'Phù hợp môi trường đề cao kỷ luật quy trình, điều phối nhân sự và trách nhiệm quản trị chặt chẽ.',
+        meaning: 'Nguồn ghi nhận bộ Binh–Hình–Tướng–Ấn hội tại Quan Lộc gắn với tác phong kỷ luật, năng lực tổ chức và điều hành hệ thống có nguyên tắc rõ ràng. Đây là diễn ý tham khảo, không bảo đảm chức vụ.',
+        source: 'Tử Vi Đẩu Số Tân Biên, phần II mục 8.38 (L10422–10425).',
+      });
+    }
+
+    // II.8.40 Hình – Riêu – Y hội tam hợp Quan Lộc (không bao giờ cả 3 đồng cung!)
+    if (clear) {
+      const caseRieuYDirect =
+        hasResident(palace, 'Thiên Riêu') &&
+        hasResident(palace, 'Thiên Y') &&
+        hasInTrines('Thiên Hình');
+      const caseHinhDirect =
+        hasResident(palace, 'Thiên Hình') &&
+        trinePalaces.some((p) => hasResident(p, 'Thiên Riêu') && hasResident(p, 'Thiên Y'));
+      if (caseRieuYDirect || caseHinhDirect) {
+        const directStars = caseRieuYDirect ? ['Thiên Riêu', 'Thiên Y'] : ['Thiên Hình'];
+        out.push({
+          term: 'Hình – Riêu – Y',
+          section: '8.40',
+          palace: 'Quan Lộc',
+          condition: `Quan Lộc (${palace.branchVi}) có ${directStars.join(' và ')} cư trực tiếp, hội bộ Thiên Hình – Thiên Riêu – Thiên Y trong tam hợp`,
+          placementVi: describePalacePlacement(palace, directStars),
+          flipConditionVi: buildFlipCondition('áp dụng theo thế hội tam hợp thực tế (Riêu+Y đồng cung trực tiếp hội Hình tam hợp, hoặc Hình trực tiếp hội Riêu+Y tam hợp); bị chặn khi gặp Tuần/Triệt/Kình/Kỵ'),
+          practicalCueVi: 'Có thể tham khảo các mảng công việc đòi hỏi sự tỉ mỉ, chăm sóc, kỹ thuật chuyên sâu hoặc nghiên cứu ứng dụng.',
+          meaning: 'Nguồn liên hệ bộ Hình–Riêu–Y hội tam hợp tại Quan Lộc với thiên hướng tỉ mỉ, kiên nhẫn nghiên cứu chuyên môn và các ngành nghề mang tính chăm sóc hoặc kỹ nghệ. Đây là gợi mở tham khảo, không chọn nghề thay bạn.',
+          source: 'Tử Vi Đẩu Số Tân Biên, phần II mục 8.40 (L10432–10435).',
+        });
+      }
+    }
+
+    // II.8.41 Thiên Mã cư trực tiếp Quan Lộc (Tứ Sinh) + hội đủ Hỏa Tinh & Linh Tinh trong tam phương tứ chính
+    if (
+      !palace.tuanTrung &&
+      !palace.trietLo &&
+      !hasResident(palace, 'Hóa Kỵ') &&
+      ['Dần', 'Thân', 'Tỵ', 'Hợi'].includes(palace.branchVi) &&
+      hasResident(palace, 'Thiên Mã') &&
+      hasInTamPhuong(palace, palacesByBranch, 'Hỏa Tinh') &&
+      hasInTamPhuong(palace, palacesByBranch, 'Linh Tinh')
+    ) {
+      out.push({
+        term: 'Thiên Mã – Hỏa Tinh – Linh Tinh',
+        section: '8.41',
+        palace: 'Quan Lộc',
+        condition: `Thiên Mã cư trực tiếp tại Quan Lộc ${palace.branchVi} hội đủ Hỏa Tinh và Linh Tinh trong tam phương tứ chính`,
+        placementVi: describePalacePlacement(palace, ['Thiên Mã']),
+        flipConditionVi: buildFlipCondition('chỉ áp dụng khi Thiên Mã cư trực tiếp tại Quan Lộc (Tứ Sinh) và hội đủ cả Hỏa Tinh lẫn Linh Tinh trong tam phương tứ chính; bị chặn khi gặp Tuần/Triệt hoặc Hóa Kỵ'),
+        practicalCueVi: 'Đặt nhịp nghỉ hợp lý và chia mốc công việc rõ ràng khi theo đuổi môi trường năng động, cường độ cao.',
+        meaning: 'Nguồn ghi nhận tổ hợp Thiên Mã hội Hỏa–Linh tại Quan Lộc mang sắc thái cơ động cao, nhịp làm việc nhanh và thiên về các vai trò thực thi ngoài hiện trường hoặc thay đổi bối cảnh thường xuyên. Đây là diễn ý tham khảo.',
+        source: 'Tử Vi Đẩu Số Tân Biên, phần II mục 8.41 (L10436–10439).',
+      });
+    }
+  }
+
   if (
     love &&
     !palace.voChinhDieu &&

@@ -1655,6 +1655,487 @@ const CURATED_VERIFIED_SOURCES: readonly CuratedSourceRecord[] = [
     excerptVi:
       'Phần III mục 4.4 xét Lưu Thiên Mã ở Tứ Sinh sạch Tuần/Triệt (rất kỵ Tuần/Triệt theo L15974): đồng cung Thiên Mã/Lộc Tồn cố định hoặc Lưu Lộc Tồn tạo động lực dịch chuyển thuận, còn đứng độc lập báo nhịp đi lại, thay đổi sắp xếp.',
   },
+  // --- Wave 2B: II.16.1, II.22, 14 Medium II.19, Mệnh/Phúc/Điền/Tài/Quan verified excerpts ---
+  {
+    excerptId: 'EX-TB-II.16.1',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.16.1',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 16.1 (Thuận mùa sinh — L14343–14351)',
+    topics: ['ban-than'],
+    excerptVi:
+      'Mục 16.1 xét ngũ hành Bản Mệnh theo 4 mùa Âm lịch (Xuân Mộc Vượng/Hỏa Tướng, Hạ Hỏa Vượng/Thổ Tướng, Thu Kim Vượng/Thủy Tướng, Đông Thủy Vượng/Mộc Tướng) mà không đòi hỏi giờ sinh; tách biệt với nguyệt lệnh tiết khí của Bát Tự.',
+  },
+  {
+    excerptId: 'EX-TB-II.22',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.22',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 22 (Bảng 30 nguyên thể Bản Mệnh Ngũ Hành — L14877–14927)',
+    topics: ['ban-than'],
+    excerptVi:
+      'Mục 22 lập bảng 30 nguyên thể Ngũ Hành Bản Mệnh cho 60 Hoa Giáp (như Hải Trung Kim, Kiếm Phong Kim...); dùng làm nhãn văn hóa – ngũ hành tham chiếu, loại trừ các ví dụ đơn lẻ ở mục 22.1–22.2.',
+  },
+  {
+    excerptId: 'EX-TB-II.4.2.15',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.4.2.15',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 4.2.15 (Văn Xương – Văn Khúc cung Mệnh — L5897–5935)',
+    topics: ['ban-than'],
+    excerptVi:
+      'Mục 4.2.15 xét Văn Xương, Văn Khúc cư trực tiếp tại Mệnh sạch Tuần/Triệt/Kình/Kỵ: Đắc địa (Thìn/Tuất/Sửu/Mùi/Tỵ/Hợi) nổi bật học thức, văn tài và khiếu nghệ thuật; Hãm địa cần rèn tập trung bền bỉ.',
+  },
+  {
+    excerptId: 'EX-TB-II.4.2.23',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.4.2.23',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 4.2.23 (Tứ Hóa cát tinh cung Mệnh — L6951–6999)',
+    topics: ['ban-than'],
+    excerptVi:
+      'Mục 4.2.23 xét các hóa tinh cát cư trực tiếp Mệnh (Hóa Lộc cởi mở, Hóa Quyền tự chủ, Hóa Khoa ôn hòa hiếu học) khi sạch Tuần/Triệt/Kình/Kỵ; tách riêng và chặn phần Hóa Kỵ ngoài phạm vi an toàn.',
+  },
+  {
+    excerptId: 'EX-TB-II.6.1.10',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.6.1.10',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 6.1.10 (Cự Môn cung Phúc Đức — L8244–8248)',
+    topics: ['ban-than'],
+    excerptVi:
+      'Mục 6.1.10 xét Cự Môn đơn thủ sáng tại Hợi/Tý/Ngọ tạo nền tinh thần ổn định về sau; chặn các nhánh Hãm và đoạn lỗi bản in L8255–8263.',
+  },
+  {
+    excerptId: 'EX-TB-II.6.1.14',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.6.1.14',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 6.1.14 (Phá Quân cung Phúc Đức — L8367–8396)',
+    topics: ['ban-than'],
+    excerptVi:
+      'Mục 6.1.14 phân tách Phá Quân đơn thủ Tý/Ngọ (Miếu, hợp lập nghiệp xa), Thìn/Tuất (Đắc, sớm tự lập) và Dần/Thân (Hãm, nhiều trăn trở) tại Phúc Đức.',
+  },
+  {
+    excerptId: 'EX-TB-II.6.1.21',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.6.1.21',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 6.1.21 (Lộc Tồn cung Phúc Đức — L8476–8487)',
+    topics: ['ban-than'],
+    excerptVi:
+      'Mục 6.1.21 ghi nhận Lộc Tồn cư trực tiếp Phúc Đức sạch Tuần/Triệt/Kỵ cho nền tinh thần khá yên ổn nhưng họ hàng thường thưa hoặc sống phân tán.',
+  },
+  {
+    excerptId: 'EX-TB-II.6.1.23',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.6.1.23',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 6.1.23 (Hóa Quyền cung Phúc Đức — L8494–8499)',
+    topics: ['ban-than'],
+    excerptVi:
+      'Mục 6.1.23 ghi nhận Hóa Quyền cư trực tiếp Phúc Đức sạch Tuần/Triệt/Kình/Kỵ gắn với vị thế tinh thần vững và uy tín gia tộc.',
+  },
+  {
+    excerptId: 'EX-TB-II.6.1.24',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.6.1.24',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 6.1.24 (Hóa Khoa cung Phúc Đức — L8500–8505)',
+    topics: ['ban-than'],
+    excerptVi:
+      'Mục 6.1.24 ghi nhận Hóa Khoa cư trực tiếp Phúc Đức sạch Tuần/Triệt/Kình/Kỵ gắn với nền tinh thần sáng suốt và truyền thống coi trọng học vấn.',
+  },
+  {
+    excerptId: 'EX-TB-II.6.1.29',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.6.1.29',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 6.1.29 (Thiên Mã cung Phúc Đức — L8524–8529)',
+    topics: ['ban-than'],
+    excerptVi:
+      'Mục 6.1.29 liên hệ Thiên Mã cư trực tiếp Phúc Đức (Tứ Sinh) với khuynh hướng lập nghiệp xa quê, họ hàng sống phân tán nhưng có người tiến đạt.',
+  },
+  {
+    excerptId: 'EX-TB-II.6.1.34',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.6.1.34',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 6.1.34 (Ân Quang – Thiên Quý cung Phúc Đức — L8569–8572)',
+    topics: ['ban-than'],
+    excerptVi:
+      'Mục 6.1.34 ghi nhận Ân Quang hoặc Thiên Quý cư trực tiếp Phúc Đức sạch Tuần/Triệt/Kình/Kỵ là tín hiệu thuận về sự nâng đỡ và hòa khí gia đình.',
+  },
+  {
+    excerptId: 'EX-TB-II.6.1.35',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.6.1.35',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 6.1.35 (Thiên Quan – Thiên Phúc cung Phúc Đức — L8573–8578)',
+    topics: ['ban-than'],
+    excerptVi:
+      'Mục 6.1.35 ghi nhận Thiên Quan hoặc Thiên Phúc cư trực tiếp Phúc Đức sạch Tuần/Triệt/Kình/Kỵ gắn với nền tinh thần lành mạnh, nhân hậu.',
+  },
+  {
+    excerptId: 'EX-TB-II.19.1.2',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.19.1.2',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 19.1.2 (Cách Phủ Ấn Củng Thân — L14480–14481)',
+    topics: ['ban-than'],
+    excerptVi:
+      'Mục 19.1.2 (Phú cục): cung Thân sạch sát tinh và Tuần/Triệt được Thiên Phủ và Thiên Tướng tam hợp chiếu về là cách Phủ Ấn Củng Thân.',
+  },
+  {
+    excerptId: 'EX-TB-II.19.2.3',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.19.2.3',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 19.2.3 (Cách Phụ Bật Củng Chủ — L14501–14503)',
+    topics: ['ban-than'],
+    excerptVi:
+      'Mục 19.2.3 (Quý cục): Tử Vi sáng tọa thủ Mệnh được cả Tả Phụ và Hữu Bật hội chiếu, sạch sát tinh và Tuần/Triệt là cách Phụ Bật Củng Chủ.',
+  },
+  {
+    excerptId: 'EX-TB-II.19.2.6',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.19.2.6',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 19.2.6 (Cách Vũ Khúc Thủ Viên — L14513–14514)',
+    topics: ['ban-than'],
+    excerptVi:
+      'Mục 19.2.6 (Quý cục): Vũ Khúc (Đắc địa) cư trực tiếp Mệnh tại Mão, sạch sát tinh và Tuần/Triệt là cách Vũ Khúc Thủ Viên.',
+  },
+  {
+    excerptId: 'EX-TB-II.19.2.17',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.19.2.17',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 19.2.17 (Cách Lộc Mã Bội Ấn — L14543–14545)',
+    topics: ['ban-than'],
+    excerptVi:
+      'Mục 19.2.17 (Quý cục): Thiên Tướng sáng tọa thủ Mệnh, hai cung giáp có Lộc (Lộc Tồn/Hóa Lộc) và Thiên Mã, sạch Thiên Hình, sát tinh và Tuần/Triệt là cách Lộc Mã Bội Ấn.',
+  },
+  {
+    excerptId: 'EX-TB-II.19.2.19',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.19.2.19',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 19.2.19 (Cách Mã Đầu Đới Kiếm — L14552–14554)',
+    topics: ['ban-than'],
+    excerptVi:
+      'Mục 19.2.19 (Quý cục): Mệnh tại Ngọ có Kình Dương cư trực tiếp, tam phương tứ chính hội đủ Thiên Hình và Thiên Mã, sạch Tuần/Triệt và Hóa Kỵ là cách Mã Đầu Đới Kiếm.',
+  },
+  {
+    excerptId: 'EX-TB-II.19.2.20',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.19.2.20',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 19.2.20 (Cách Kình Dương Nhập Mệnh — L14555–14557)',
+    topics: ['ban-than'],
+    excerptVi:
+      'Mục 19.2.20 (Quý cục): Mệnh tại Tứ Mộ (Thìn/Tuất/Sửu/Mùi) có Kình Dương Đắc địa cư trực tiếp, sạch Tuần/Triệt và Hóa Kỵ là cách Kình Dương Nhập Mệnh.',
+  },
+  {
+    excerptId: 'EX-TB-II.19.2.21',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.19.2.21',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 19.2.21 (Cách Tọa Quý Hướng Quý — L14558–14560)',
+    topics: ['ban-than'],
+    excerptVi:
+      'Mục 19.2.21 (Quý cục): Mệnh có Thiên Khôi tọa thủ được Thiên Việt chiếu (hoặc ngược lại), sạch sát tinh và Tuần/Triệt là cách Tọa Quý Hướng Quý.',
+  },
+  {
+    excerptId: 'EX-TB-II.19.2.22',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.19.2.22',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 19.2.22 (Cách Văn Tinh Ám Củng — L14561–14564)',
+    topics: ['ban-than'],
+    excerptVi:
+      'Mục 19.2.22 (Quý cục): Mệnh có Văn Xương tọa thủ được Văn Khúc chiếu (hoặc ngược lại, không đồng cung), sạch sát tinh và Tuần/Triệt là cách Văn Tinh Ám Củng.',
+  },
+  {
+    excerptId: 'EX-TB-II.19.2.24',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.19.2.24',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 19.2.24 (Cách Quyền Lộc Sinh Phùng — L14567–14568)',
+    topics: ['ban-than'],
+    excerptVi:
+      'Mục 19.2.24 (Quý cục): Mệnh đồng cung Hóa Quyền, Lộc (Hóa Lộc hoặc Lộc Tồn) và Tràng Sinh, sạch sát tinh và Tuần/Triệt là cách Quyền Lộc Sinh Phùng.',
+  },
+  {
+    excerptId: 'EX-TB-II.19.2.25',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.19.2.25',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 19.2.25 (Cách Khoa Minh Lộc Ám — L14569–14571)',
+    topics: ['ban-than'],
+    excerptVi:
+      'Mục 19.2.25 (Quý cục): Mệnh có Hóa Khoa và cung nhị hợp có Lộc Tồn/Hóa Lộc (hoặc ngược lại), sạch sát tinh và Tuần/Triệt là cách Khoa Minh Lộc Ám.',
+  },
+  {
+    excerptId: 'EX-TB-II.19.2.27',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.19.2.27',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 19.2.27 (Cách Tài Ấn Giáp Lộc — L14575–14576)',
+    topics: ['ban-than'],
+    excerptVi:
+      'Mục 19.2.27 (Quý cục): Mệnh tại Dần/Thân có Lộc Tồn hoặc Hóa Lộc tọa thủ, hai cung giáp có Vũ Khúc và Thiên Tướng, sạch sát tinh và Tuần/Triệt là cách Tài Ấn Giáp Lộc.',
+  },
+  {
+    excerptId: 'EX-TB-II.19.3.1',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.19.3.1',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 19.3.1 (Cách Sinh Bất Phùng Thời — L14578–14579)',
+    topics: ['ban-than'],
+    excerptVi:
+      'Mục 19.3.1: Liêm Trinh đơn thủ Vượng địa tại Mệnh Dần/Thân gặp Tuần Trung hoặc Triệt Lộ án ngữ gợi nhịp chậm gặp thời, cần kiên trì đường dài.',
+  },
+  {
+    excerptId: 'EX-TB-II.19.3.6',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.19.3.6',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 19.3.6 (Cách Lộc Phùng Lưỡng Sát — L14591–14592)',
+    topics: ['ban-than'],
+    excerptVi:
+      'Mục 19.3.6: Lộc Tồn hoặc Hóa Lộc đồng cung cả Địa Không và Địa Kiếp tại Mệnh (Hợi giờ Tý / Tỵ giờ Ngọ) nhắc kỷ luật dự phòng trước biến động tài chính.',
+  },
+  {
+    excerptId: 'EX-TB-II.19.3.8',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.19.3.8',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 19.3.8 (Cách Mã Lạc Không Vong — L14595–14596)',
+    topics: ['ban-than'],
+    excerptVi:
+      'Mục 19.3.8: Thiên Mã cư trực tiếp tại Mệnh Tứ Sinh gặp Tuần Trung hoặc Triệt Lộ án ngữ nhắc chuẩn bị phương án dự phòng khi xoay chuyển công việc.',
+  },
+  {
+    excerptId: 'EX-TB-II.7.9',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.7.9',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 7.9 (Cự Môn cung Điền Trạch — L9372–9406)',
+    topics: ['tai-dien'],
+    excerptVi:
+      'Mục 7.9 phân cực Cự Môn đơn thủ sáng Hợi/Tý/Ngọ (tự gây dựng ổn dần) với Hãm Tỵ/Thìn/Tuất (cần rạch ròi giấy tờ pháp lý nhà đất).',
+  },
+  {
+    excerptId: 'EX-TB-II.7.14',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.7.14',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 7.14 (Phá Quân cung Điền Trạch — L9479–9502)',
+    topics: ['tai-dien'],
+    excerptVi:
+      'Mục 7.14 tách 3 nhánh Phá Quân đơn thủ tại Điền Trạch: Tý/Ngọ (Miếu, mua nhanh cần giữ bền), Thìn/Tuất (Đắc, đổi dời trước khi ổn), Dần/Thân (Hãm, nền ban đầu mỏng).',
+  },
+  {
+    excerptId: 'EX-TB-II.7.23',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.7.23',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 7.23 (Hóa Lộc – Hóa Khoa cung Điền Trạch — L9577–9580)',
+    topics: ['tai-dien'],
+    excerptVi:
+      'Mục 7.23 ghi nhận Hóa Lộc hoặc Hóa Khoa cư trực tiếp Điền Trạch sạch Tuần/Triệt/Kình/Kỵ là tín hiệu thuận để mở rộng và giữ không gian sống khang trang.',
+  },
+  {
+    excerptId: 'EX-TB-II.7.24',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.7.24',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 7.24 (Hóa Quyền cung Điền Trạch — L9581–9586)',
+    topics: ['tai-dien'],
+    excerptVi:
+      'Mục 7.24 ghi nhận Hóa Quyền cư trực tiếp Điền Trạch sạch Tuần/Triệt/Kình/Kỵ gắn với tính chủ động quyết định nhà cửa và không gian sống quy mô.',
+  },
+  {
+    excerptId: 'EX-TB-II.7.30',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.7.30',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 7.30 (Ân Quang – Thiên Quý cung Điền Trạch — L9613–9616)',
+    topics: ['tai-dien'],
+    excerptVi:
+      'Mục 7.30 ghi nhận Ân Quang hoặc Thiên Quý cư trực tiếp Điền Trạch sạch Tuần/Triệt/Kình/Kỵ có cơ sở nhận hỗ trợ nhà cửa từ gia đình, người thân.',
+  },
+  {
+    excerptId: 'EX-TB-II.12.9',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.12.9',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 12.9 (Tham Lang cung Tài Bạch — L12093–12112)',
+    topics: ['tai-dien'],
+    excerptVi:
+      'Mục 12.9 phân cực Tham Lang đơn thủ Thìn/Tuất (Vượng, nhạy cơ hội kiếm tiền nhanh, về sau vững) với Tý/Ngọ (Hãm, cần kỷ luật chi tiêu); chặn nhánh Liêm–Tham kiện tụng.',
+  },
+  {
+    excerptId: 'EX-TB-II.12.10',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.12.10',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 12.10 (Cự Môn cung Tài Bạch — L12113–12142)',
+    topics: ['tai-dien'],
+    excerptVi:
+      'Mục 12.10 phân cực Cự Môn đơn thủ sáng Hợi/Tý/Ngọ (tự lập tạo thu nhập nhanh) với Hãm Tỵ/Thìn/Tuất (dễ vướng tranh cãi quyền lợi, cần rạch ròi chứng từ).',
+  },
+  {
+    excerptId: 'EX-TB-II.12.19',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.12.19',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 12.19 (Thiên Khôi – Thiên Việt cung Tài Bạch — L12269–12272)',
+    topics: ['tai-dien'],
+    excerptVi:
+      'Mục 12.19 ghi nhận Thiên Khôi hoặc Thiên Việt cư trực tiếp Tài Bạch sạch Tuần/Triệt/Kình/Kỵ thuận cho việc tạo thu nhập và gặp người nâng đỡ.',
+  },
+  {
+    excerptId: 'EX-TB-II.12.22',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.12.22',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 12.22 (Hóa Khoa – Hóa Quyền cung Tài Bạch — L12285–12290)',
+    topics: ['tai-dien'],
+    excerptVi:
+      'Mục 12.22 ghi nhận Hóa Khoa hoặc Hóa Quyền cư trực tiếp Tài Bạch sạch Tuần/Triệt/Kình/Kỵ thuận mở rộng thu nhập nhờ chuyên môn và năng lực quản trị.',
+  },
+  {
+    excerptId: 'EX-TB-II.12.25',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.12.25',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 12.25 (Cô Thần – Quả Tú cung Tài Bạch — L12299–12302)',
+    topics: ['tai-dien'],
+    excerptVi:
+      'Mục 12.25 ghi nhận Cô Thần hoặc Quả Tú cư trực tiếp Tài Bạch sạch Tuần/Triệt/Kình/Kỵ gắn với khuynh hướng chi tiêu chắt chiu, chặt chẽ giữ tích lũy.',
+  },
+  {
+    excerptId: 'EX-TB-II.12.28',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.12.28',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 12.28 (Ân Quang – Thiên Quý cung Tài Bạch — L12319–12322)',
+    topics: ['tai-dien'],
+    excerptVi:
+      'Mục 12.28 ghi nhận Ân Quang hoặc Thiên Quý cư trực tiếp Tài Bạch sạch Tuần/Triệt/Kình/Kỵ thuận nhận hỗ trợ tài chính từ gia đình và người thân.',
+  },
+  {
+    excerptId: 'EX-TB-II.12.41',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.12.41',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 12.41 (Hóa Lộc – Song Hao đồng cung Tài Bạch — L12385–12390)',
+    topics: ['tai-dien'],
+    excerptVi:
+      'Mục 12.41 lưu ý Hóa Lộc đồng cung Đại Hao hoặc Tiểu Hao tại Tài Bạch (sạch Tuần/Triệt) khiến tiền vào nhanh nhưng dễ ra nhanh, cần tách quỹ tiết kiệm cố định.',
+  },
+  {
+    excerptId: 'EX-TB-II.12.43',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.12.43',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 12.43 (Lộc – Không Kiếp đồng cung Tài Bạch — L12395–12398)',
+    topics: ['tai-dien'],
+    excerptVi:
+      'Mục 12.43 lưu ý Lộc Tồn hoặc Hóa Lộc đồng cung Địa Không hoặc Địa Kiếp tại Tài Bạch (sạch Tuần/Triệt) dễ gây biến động dòng tiền, cần quản trị rủi ro chặt.',
+  },
+  {
+    excerptId: 'EX-TB-II.12.49',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.12.49',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 12.49 (Thái Tuế – Lộc đồng cung Tài Bạch — L12427–12432)',
+    topics: ['tai-dien'],
+    excerptVi:
+      'Mục 12.49 ghi nhận Thái Tuế đồng cung Lộc Tồn hoặc Hóa Lộc tại Tài Bạch sạch Tuần/Triệt/Kình/Kỵ thuận giao dịch minh bạch và tạo nguồn thu theo nguyên tắc.',
+  },
+  {
+    excerptId: 'EX-TB-II.8.17',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.8.17',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 8.17 (Tả Phụ – Hữu Bật cung Quan Lộc — L10301–10304)',
+    topics: ['nghe-nghiep'],
+    excerptVi:
+      'Mục 8.17 ghi nhận Tả Phụ và Hữu Bật đồng cung (Sửu/Mùi) hoặc cư–xung chiếu (Thìn/Tuất) tại Quan Lộc sạch Tuần/Triệt/Kình/Kỵ thuận gặp cộng sự hỗ trợ.',
+  },
+  {
+    excerptId: 'EX-TB-II.8.20',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.8.20',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 8.20 (Khoa Quyền Lộc cung Quan Lộc — L10315–10321)',
+    topics: ['nghe-nghiep'],
+    excerptVi:
+      'Mục 8.20 xét Tam Kỳ Gia Hội (Khoa–Quyền–Lộc hội tam phương tứ chính Quan Lộc, ít nhất một hóa tinh cư trực tiếp, sạch Tuần/Triệt/Kình/Kỵ) thuận uy tín và phát triển nghề nghiệp.',
+  },
+  {
+    excerptId: 'EX-TB-II.8.30',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.8.30',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 8.30 (Lộc Mã cung Quan Lộc — L10375–10380)',
+    topics: ['nghe-nghiep'],
+    excerptVi:
+      'Mục 8.30 ghi nhận Thiên Mã cư trực tiếp Quan Lộc (Tứ Sinh) hội Lộc Tồn/Hóa Lộc, sạch Tuần/Triệt/Kình/Kỵ/Không/Kiếp thuận công việc cơ động và giao thương liên vùng.',
+  },
+  {
+    excerptId: 'EX-TB-II.8.33',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.8.33',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 8.33 (Kình Dương Tứ Mộ gặp Thiên Mã — L10400–10403)',
+    topics: ['nghe-nghiep'],
+    excerptVi:
+      'Mục 8.33 ghi nhận Kình Dương Đắc địa tại Quan Lộc Tứ Mộ hội Thiên Mã ở tam hợp (sạch Tuần/Triệt/Hóa Kỵ) gợi thiên hướng thực chiến, kỷ luật và chịu áp lực tốt.',
+  },
+  {
+    excerptId: 'EX-TB-II.8.34',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.8.34',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 8.34 (Tuế Hổ Phù – Xương Khúc cung Quan Lộc — L10404–10409)',
+    topics: ['nghe-nghiep'],
+    excerptVi:
+      'Mục 8.34 ghi nhận Quan Lộc thuộc tam hợp Tuế–Hổ–Phù hội đủ Văn Xương và Văn Khúc trong tam phương tứ chính (sạch Tuần/Triệt/Kình/Kỵ) nổi bật lập luận và chuẩn mực nghề nghiệp.',
+  },
+  {
+    excerptId: 'EX-TB-II.8.38',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.8.38',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 8.38 (Binh Hình Tướng Ấn cung Quan Lộc — L10422–10425)',
+    topics: ['nghe-nghiep'],
+    excerptVi:
+      'Mục 8.38 ghi nhận bộ Phục Binh – Thiên Hình – Tướng Quân – Quốc Ấn hội đủ trong tam phương tứ chính Quan Lộc (sạch Tuần/Triệt/Hóa Kỵ) gắn với kỷ luật tổ chức và quản trị.',
+  },
+  {
+    excerptId: 'EX-TB-II.8.40',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.8.40',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 8.40 (Hình Riêu Y hội tam hợp Quan Lộc — L10432–10435)',
+    topics: ['nghe-nghiep'],
+    excerptVi:
+      'Mục 8.40 ghi nhận bộ Thiên Hình – Thiên Riêu – Thiên Y hội tam hợp tại Quan Lộc (sạch Tuần/Triệt/Kình/Kỵ) gắn với sự tỉ mỉ, nghiên cứu chuyên môn và kỹ nghệ.',
+  },
+  {
+    excerptId: 'EX-TB-II.8.41',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.8.41',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 8.41 (Thiên Mã – Hỏa Linh cung Quan Lộc — L10436–10439)',
+    topics: ['nghe-nghiep'],
+    excerptVi:
+      'Mục 8.41 ghi nhận Thiên Mã cư trực tiếp Quan Lộc (Tứ Sinh) hội đủ Hỏa Tinh và Linh Tinh trong tam phương tứ chính (sạch Tuần/Triệt/Hóa Kỵ) mang sắc thái cơ động cao.',
+  },
   // --- Tử Bình Chân Thuyên (Bát Tự) ---
   {
     excerptId: 'EX-ZBZQ-LUAN-THE-TU',
@@ -1829,27 +2310,32 @@ export function retrieveVerifiedSupportingExcerptsSync(
   if (!query.hourKnown || query.sourceIds.length === 0) {
     return [];
   }
-  const wanted = new Set(query.sourceIds);
   const limit = Math.max(1, Math.min(query.maxExcerpts ?? 6, 12));
   const matched: SourceExcerpt[] = [];
+  const seenExcerptIds = new Set<string>();
 
-  for (const rec of CURATED_VERIFIED_SOURCES) {
-    if (!wanted.has(rec.sourceId)) continue;
-    if (!rec.topics.includes(query.topic)) continue;
-    matched.push(
-      sanitizeSourceExcerpt({
-        excerptId: rec.excerptId,
-        kind: 'supporting_excerpt',
-        system: rec.system,
-        sourceId: rec.sourceId,
-        sourceLabelVi: rec.sourceLabelVi,
-        locatorVi: rec.locatorVi,
-        topic: query.topic,
-        excerptVi: rec.excerptVi,
-        sanitized: true,
-      }),
-    );
-    if (matched.length >= limit) break;
+  // Preserve query.sourceIds priority order so primary matched-rule sources always win over secondary brightness refs at the limit cap.
+  for (const sid of query.sourceIds) {
+    for (const rec of CURATED_VERIFIED_SOURCES) {
+      if (rec.sourceId !== sid) continue;
+      if (!rec.topics.includes(query.topic)) continue;
+      if (seenExcerptIds.has(rec.excerptId)) continue;
+      seenExcerptIds.add(rec.excerptId);
+      matched.push(
+        sanitizeSourceExcerpt({
+          excerptId: rec.excerptId,
+          kind: 'supporting_excerpt',
+          system: rec.system,
+          sourceId: rec.sourceId,
+          sourceLabelVi: rec.sourceLabelVi,
+          locatorVi: rec.locatorVi,
+          topic: query.topic,
+          excerptVi: rec.excerptVi,
+          sanitized: true,
+        }),
+      );
+      if (matched.length >= limit) return matched;
+    }
   }
   return matched;
 }
