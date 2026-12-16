@@ -2,7 +2,6 @@ import { lazy, Suspense } from 'react';
 import {
   BookOpenCheck,
   Bot,
-  Compass,
   FolderHeart,
   Moon,
   Sun,
@@ -280,7 +279,6 @@ export function EastLandingShell({
           Biết mệnh để tu tâm · Hiểu thời để giữ mình
         </div>
         <div style={{ marginTop: '0.25rem' }}>
-          <Compass size={13} style={{ verticalAlign: 'middle', marginRight: '0.25rem' }} aria-hidden="true" />
           Lịch thiên văn chuẩn mực · Giờ Mặt Trời thật · Tử Vi Nam Phái · Toàn Thư · Tứ Trụ Bát Tự
         </div>
         <div style={{ marginTop: '0.75rem', display: 'flex', justifyContent: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>

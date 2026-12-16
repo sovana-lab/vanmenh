@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { BookOpen, Clock, Compass, Grid2X2, Layers } from 'lucide-react';
 import type {
   ChapterBaziBlockV2,
@@ -708,11 +708,83 @@ export function PlainReadingView(props: PlainReadingViewProps) {
 
   const firstChapterId: ReadingChapterId | null =
     !isDateOnly && doc && doc.chapters.length > 0 ? doc.chapters[0]!.id : null;
+  const hasChapters = !isDateOnly && Boolean(doc && doc.chapters.length > 0);
+  const readingProgressRef = useRef<HTMLDivElement | null>(null);
   const [activeChapterId, setActiveChapterId] = useState<ReadingChapterId | null>(firstChapterId);
 
   useEffect(() => {
     setActiveChapterId(firstChapterId);
   }, [firstChapterId, audioResetKey]);
+
+  useEffect(() => {
+    if (!hasChapters || typeof window === 'undefined') return;
+    const progressEl = readingProgressRef.current;
+    if (!progressEl) return;
+
+    let rafId: number | null = null;
+    let lastProgress = '';
+
+    const applyProgress = () => {
+      rafId = null;
+      const docEl = document.documentElement;
+      const scrollTop = Math.max(0, window.scrollY || docEl?.scrollTop || 0);
+      const scrollHeight = Math.max(docEl?.scrollHeight ?? 0, document.body?.scrollHeight ?? 0);
+      const viewportHeight = window.innerHeight || docEl?.clientHeight || 0;
+      const maxScroll = Math.max(0, scrollHeight - viewportHeight);
+      const rawPct = maxScroll > 0 ? (scrollTop / maxScroll) * 100 : 0;
+      const clampedPct = Number.isFinite(rawPct) ? Math.min(100, Math.max(0, rawPct)) : 0;
+      const formatted = `${Math.round(clampedPct * 10) / 10}%`;
+
+      if (formatted === lastProgress) return;
+      lastProgress = formatted;
+      progressEl.style.setProperty('--vm-read-progress', formatted);
+    };
+
+    const scheduleUpdate = () => {
+      if (rafId !== null) return;
+      if (typeof window.requestAnimationFrame === 'function') {
+        rafId = window.requestAnimationFrame(applyProgress);
+      } else {
+        applyProgress();
+      }
+    };
+
+    progressEl.setAttribute('data-progress-driven', 'js');
+
+    const mediaQuery =
+      typeof window.matchMedia === 'function'
+        ? window.matchMedia('(prefers-reduced-motion: reduce)')
+        : null;
+
+    const syncReducedMotion = () => {
+      if (mediaQuery?.matches) {
+        progressEl.setAttribute('data-reduced-motion', 'true');
+      } else {
+        progressEl.removeAttribute('data-reduced-motion');
+      }
+    };
+
+    syncReducedMotion();
+    applyProgress();
+
+    window.addEventListener('scroll', scheduleUpdate, { passive: true });
+    window.addEventListener('resize', scheduleUpdate, { passive: true });
+    if (mediaQuery && typeof mediaQuery.addEventListener === 'function') {
+      mediaQuery.addEventListener('change', syncReducedMotion);
+    }
+
+    return () => {
+      window.removeEventListener('scroll', scheduleUpdate);
+      window.removeEventListener('resize', scheduleUpdate);
+      if (mediaQuery && typeof mediaQuery.removeEventListener === 'function') {
+        mediaQuery.removeEventListener('change', syncReducedMotion);
+      }
+      if (rafId !== null && typeof window.cancelAnimationFrame === 'function') {
+        window.cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+    };
+  }, [hasChapters, audioResetKey]);
 
   useEffect(() => {
     if (isDateOnly || !doc || doc.chapters.length === 0) return;
@@ -859,15 +931,7 @@ export function PlainReadingView(props: PlainReadingViewProps) {
 
   return (
     <article data-testid="plain-reading-view" aria-label="Luận giải" className={COLUMN_CLASS}>
-      <div
-        aria-hidden="true"
-        data-testid="plain-reading-progress"
-        className="vm-reading-progress"
-      >
-        <span className="vm-reading-progress-bar" />
-      </div>
-
-      <div data-testid="plain-quick-read" className="!mt-0 space-y-4">
+      <div data-testid="plain-quick-read" className="space-y-4">
         <header data-testid="plain-hero-verdict" className="space-y-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className={`m-0 ${EYEBROW_CLASS}`}>Luận lá số</p>
@@ -968,32 +1032,42 @@ export function PlainReadingView(props: PlainReadingViewProps) {
       )}
 
       {doc.chapters.length > 0 && (
-        <nav
-          data-testid="plain-chapter-nav"
-          aria-label="Mục lục 6 chương"
-          className="vm-chapter-nav"
-        >
-          {doc.chapters.map((chapter, idx) => {
-            const isActive = activeChapterId === chapter.id;
-            const shortLabel = CHAPTER_NAV_SHORT_LABELS[chapter.id] ?? chapter.titleVi;
-            return (
-              <button
-                key={chapter.id}
-                type="button"
-                data-testid={`chapter-jump-${chapter.id}`}
-                aria-current={isActive ? 'location' : undefined}
-                title={chapter.titleVi}
-                className={`vm-chapter-jump-btn${isActive ? ' is-active' : ''}`}
-                onClick={() => handleJumpToChapter(chapter.id)}
-              >
-                <span aria-hidden="true" className="vm-chapter-jump-index mono">
-                  0{idx + 1}
-                </span>
-                <span className="vm-chapter-jump-title">{shortLabel}</span>
-              </button>
-            );
-          })}
-        </nav>
+        <div className="vm-chapter-nav-shell">
+          <nav
+            data-testid="plain-chapter-nav"
+            aria-label="Mục lục 6 chương"
+            className="vm-chapter-nav"
+          >
+            {doc.chapters.map((chapter, idx) => {
+              const isActive = activeChapterId === chapter.id;
+              const shortLabel = CHAPTER_NAV_SHORT_LABELS[chapter.id] ?? chapter.titleVi;
+              return (
+                <button
+                  key={chapter.id}
+                  type="button"
+                  data-testid={`chapter-jump-${chapter.id}`}
+                  aria-current={isActive ? 'location' : undefined}
+                  title={chapter.titleVi}
+                  className={`vm-chapter-jump-btn${isActive ? ' is-active' : ''}`}
+                  onClick={() => handleJumpToChapter(chapter.id)}
+                >
+                  <span aria-hidden="true" className="vm-chapter-jump-index mono">
+                    0{idx + 1}
+                  </span>
+                  <span className="vm-chapter-jump-title">{shortLabel}</span>
+                </button>
+              );
+            })}
+          </nav>
+          <div
+            ref={readingProgressRef}
+            aria-hidden="true"
+            data-testid="plain-reading-progress"
+            className="vm-reading-progress"
+          >
+            <span className="vm-reading-progress-bar" />
+          </div>
+        </div>
       )}
 
       <div data-testid="plain-life-cards-grid" className="space-y-9">

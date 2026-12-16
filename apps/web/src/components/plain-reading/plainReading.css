@@ -19,26 +19,37 @@
   color: var(--ink-deep);
 }
 
-/* Subtle 2px scroll-driven cinnabar/gold reading progress bar */
-.vm-reading-progress {
+/* Crisp 2px cinnabar-to-gold scroll progress hairline along the bottom edge of sticky .vm-chapter-nav */
+.vm-chapter-nav-shell {
   position: sticky;
   top: var(--vm-header-h, 56px);
+  z-index: 15;
+  width: 100%;
+  max-width: 100%;
+  background: var(--bg-canvas);
+}
+
+.vm-reading-progress {
+  position: relative;
   z-index: 16;
   height: 2px;
   width: 100%;
-  margin-bottom: -2px;
+  max-width: 100%;
+  margin-top: -1px;
   pointer-events: none;
   overflow: hidden;
+  background: transparent;
 }
 
 .vm-reading-progress-bar {
   display: block;
   height: 100%;
-  width: 100%;
-  background: linear-gradient(90deg, var(--astral-gold), var(--vermilion-anchor));
+  width: var(--vm-read-progress, 0%);
+  max-width: 100%;
+  background: linear-gradient(90deg, var(--vermilion-anchor), var(--astral-gold));
   transform-origin: left center;
-  transform: scaleX(0);
-  opacity: 0;
+  opacity: 1;
+  transition: width 90ms linear;
 }
 
 @keyframes vm-reading-progress-scale {
@@ -51,17 +62,23 @@
 }
 
 @supports (animation-timeline: scroll()) {
-  .vm-reading-progress-bar {
-    opacity: 1;
+  .vm-reading-progress:not([data-progress-driven="js"]) .vm-reading-progress-bar {
+    width: 100%;
     animation: vm-reading-progress-scale linear both;
     animation-timeline: scroll(root block);
+    transition: none;
   }
+}
+
+.vm-reading-progress[data-reduced-motion="true"] .vm-reading-progress-bar {
+  animation: none;
+  transition: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .vm-reading-progress-bar {
     animation: none;
-    opacity: 0;
+    transition: none;
   }
 }
 
@@ -804,6 +821,7 @@
 }
 
 @media print {
+  .vm-chapter-nav-shell,
   .vm-reading-progress,
   .vm-chapter-nav,
   .vm-audio-bar,

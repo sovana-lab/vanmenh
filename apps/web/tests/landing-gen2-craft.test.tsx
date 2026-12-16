@@ -186,5 +186,39 @@ describe('Gen 2 Landing Craft — Imperial Lacquer Motto, Single-Row Header & Fl
     expect(css).toMatch(/\.vm-sanctuary-section-title\s*\{[^}]*line-height:\s*1\.38;[^}]*font-optical-sizing:\s*auto;[^}]*font-kerning:\s*normal;/s);
     expect(css).toMatch(/\.vm-sanctuary-card-title\s*\{[^}]*line-height:\s*1\.38;[^}]*font-optical-sizing:\s*auto;[^}]*font-kerning:\s*normal;/s);
     expect(css).toMatch(/\.vm-sanctuary-tool-title\s*\{[^}]*line-height:\s*1\.38;[^}]*font-optical-sizing:\s*auto;[^}]*font-kerning:\s*normal;/s);
+
+    // Trust strip uses clipped inter-item hairline dividers so flex wraps never leave dangling middots
+    expect(css).toMatch(/\.vm-sanctuary-trust-strip\s*\{[^}]*overflow:\s*hidden;/s);
+    expect(css).toMatch(/\.vm-sanctuary-trust-strip\s*>\s*li::before\s*\{[^}]*left:\s*-0\.625rem;/s);
+  });
+
+  it('removes the stray block-level Compass SVG from the landing footer colophon', () => {
+    render(<EastLandingShell {...makeShellProps()} />);
+
+    const footer = screen.getByRole('contentinfo');
+    const colophon = within(footer).getByText(/Lịch thiên văn chuẩn mực/);
+    expect(colophon.querySelectorAll('svg')).toHaveLength(0);
+
+    const shellSrc = readFileSync(
+      resolve(process.cwd(), 'src/east/EastLandingShell.tsx'),
+      'utf8',
+    );
+    expect(shellSrc).not.toContain('Compass');
+  });
+
+  it('renders the 3 hero trust items as a semantic list without standalone middot separator spans', () => {
+    const { container } = render(<LandingPage {...makeLandingProps()} />);
+
+    const trustStrip = container.querySelector('.vm-sanctuary-trust-strip');
+    expect(trustStrip).toBeTruthy();
+    expect(trustStrip?.tagName).toBe('UL');
+
+    const items = Array.from(trustStrip?.children ?? []);
+    expect(items).toHaveLength(3);
+    expect(items.every((item) => item.tagName === 'LI')).toBe(true);
+    expect(items.every((item) => item.textContent?.trim() !== '·')).toBe(true);
+    expect(items[0]?.textContent).toBe('Miễn phí · Hồ sơ chỉ lưu trên máy bạn');
+    expect(items[1]?.textContent).toBe('Đọc theo ngày nếu chưa rõ giờ');
+    expect(items[2]?.textContent).toBe('Chuẩn MCP 2025-06-18 cho AI Agents');
   });
 });

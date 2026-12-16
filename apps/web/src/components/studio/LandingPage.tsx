@@ -309,13 +309,11 @@ export function LandingPage({
             </button>
           </div>
 
-          <p className="vm-sanctuary-trust-strip">
-            <span>Miễn phí · Hồ sơ chỉ lưu trên máy bạn</span>
-            <span aria-hidden="true">·</span>
-            <span>Đọc theo ngày nếu chưa rõ giờ</span>
-            <span aria-hidden="true">·</span>
-            <span>Chuẩn MCP 2025-06-18 cho AI Agents</span>
-          </p>
+          <ul className="vm-sanctuary-trust-strip" aria-label="Cam kết công cụ">
+            <li>Miễn phí · Hồ sơ chỉ lưu trên máy bạn</li>
+            <li>Đọc theo ngày nếu chưa rõ giờ</li>
+            <li>Chuẩn MCP 2025-06-18 cho AI Agents</li>
+          </ul>
 
           {(savedProfilesCount ?? 0) > 0 && onOpenSavedProfiles ? (
             <button
