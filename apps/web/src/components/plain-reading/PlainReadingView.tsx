@@ -488,6 +488,7 @@ export function PlainReadingView(props: PlainReadingViewProps) {
           );
           const aiEnhancementPanel = chapter.groundedReading ? (
             <ChapterAiEnhancementPanel
+              key={`${chapter.groundedReading.topic}:${bundle.enhanceToken ?? ''}`}
               topic={chapter.groundedReading.topic}
               chapterLabelVi={chapter.titleVi}
               reading={chapter.groundedReading}

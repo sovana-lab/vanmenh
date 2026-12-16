@@ -1,11 +1,13 @@
 import type {
-  CrossCheckVerdict,
   GroundedReadingsBundleMap,
   GroundedReadingTopic,
   ReadingEvidencePacket,
-  ReadingFallbackReason,
-  SourceExcerpt,
 } from '../../../../shared/groundedReadingTypes';
+import type {
+  ChapterAiEnhancementResponse,
+  HydratedReadingEnhancementV2,
+  ReadingDraftV2Polarity,
+} from '../../../../shared/contracts/readingDraftV2';
 import type { ActiveSiloMode } from '../lib/urlState';
 
 export type FiveElementVi = 'Kim' | 'Mộc' | 'Thủy' | 'Hỏa' | 'Thổ';
@@ -918,40 +920,14 @@ export interface WebFullBundle {
   aiEnhancementAvailable?: boolean;
 }
 
-export type ChapterAiEnhancementPolarity = CrossCheckVerdict | 'tuvi_only' | 'bazi_only';
-
-export interface HydratedReadingEnhancementViewModel {
-  readonly schemaVersion: '2.0.0';
-  readonly topic: GroundedReadingTopic;
-  readonly narrativeParagraphVi: string;
-  readonly practicalImplicationVi: string;
-  readonly crossCheckBridgeVi?: string;
-  readonly declaredPolarity: ChapterAiEnhancementPolarity;
-  readonly usedHandleIds: readonly string[];
-  readonly placementVi: string;
-  readonly flipConditionVi: string;
-  readonly citedRuleIds: readonly string[];
-  readonly citedSourceIds: readonly string[];
-  readonly modelId?: string;
-  readonly cacheStatus?: 'hit' | 'miss' | 'bypass';
-}
-
-export interface ChapterAiEnhancementApiResponse {
-  readonly ok: true;
-  readonly topic: GroundedReadingTopic;
-  readonly mode: 'verified_model' | 'deterministic_fallback';
-  readonly verified: boolean;
-  readonly cacheStatus?: 'hit' | 'miss' | 'bypass';
-  readonly fallbackReason?: ReadingFallbackReason;
-  readonly enhancement?: HydratedReadingEnhancementViewModel;
-  readonly reading?: unknown;
-}
+export type ChapterAiEnhancementPolarity = ReadingDraftV2Polarity;
+export type HydratedReadingEnhancementViewModel = HydratedReadingEnhancementV2;
+export type ChapterAiEnhancementApiResponse = ChapterAiEnhancementResponse;
 
 export interface ChapterAiEnhancementRequestPayload {
   readonly topic: GroundedReadingTopic;
   readonly enhanceToken: string;
   readonly packet: ReadingEvidencePacket;
-  readonly supportingExcerpts?: readonly SourceExcerpt[];
 }
 
 export type WebExpertScoreTierVi = 'Đại Cát' | 'Thuận Lợi' | 'Trung Hòa' | 'Cần Lưu Tâm' | 'Báo Động';

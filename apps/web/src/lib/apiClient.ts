@@ -290,8 +290,8 @@ export function requestChapterAiEnhancement(
   req: ChapterAiEnhancementRequestPayload,
   signal?: AbortSignal,
 ): Promise<ChapterAiEnhancementApiResponse> {
-  // Zero-PII: only send allowlisted topic, HMAC enhanceToken, deterministic packet, and supportingExcerpts.
-  // No Turnstile re-challenge because /api/chart/bundle already minted the signed enhanceToken.
+  // Zero-PII: only send allowlisted topic, HMAC enhanceToken, and deterministic packet.
+  // Supporting excerpts are derived strictly server-side; no Turnstile re-challenge needed.
   return requestJson<ChapterAiEnhancementApiResponse>('/api/expert/reading-agent', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -299,7 +299,6 @@ export function requestChapterAiEnhancement(
       topic: req.topic,
       enhanceToken: req.enhanceToken,
       packet: req.packet,
-      supportingExcerpts: req.supportingExcerpts ?? [],
     }),
     signal,
   });

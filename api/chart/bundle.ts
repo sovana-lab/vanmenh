@@ -1,5 +1,10 @@
 import { computeServerChartBundle } from '../_lib/bundle.js';
-import { getDataAssetLoadState } from '../_lib/data.js';
+import {
+  ensureGeoTimeReady,
+  ensureKernelReady,
+  ensureSolverReady,
+  getDataAssetLoadState,
+} from '../_lib/data.js';
 import {
   computeChartSha256,
   computePacketHash,
@@ -69,8 +74,10 @@ export async function handleChartBundleRequest(
   if ('response' in reqCheck) return finish(reqCheck.response);
 
   try {
-    // The Node data providers load and cache on demand. Avoid loading unrelated
-    // rectification, electional and Zhouyi assets on the first chart request.
+    // Load only the WASM chart calculation tiers lazily (avoid loading unrelated
+    // kbRules, rectification, and Zhouyi assets on the first chart request) so
+    // warm invocations accurately report wasmColdStart: false.
+    await Promise.all([ensureGeoTimeReady(), ensureKernelReady(), ensureSolverReady()]);
     const result = computeServerChartBundle(reqCheck.data);
     if ('message' in result) {
       return finish(errorResponse(400, 'VALIDATION_ERROR', result.message));

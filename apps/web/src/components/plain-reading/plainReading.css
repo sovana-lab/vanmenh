@@ -138,9 +138,13 @@
   color: var(--ink-secondary);
 }
 
-.vm-ai-enhance-meta {
-  padding-top: 0.625rem;
+.pr-ai-basis-details {
+  padding-top: 0.375rem;
   border-top: 1px solid var(--border-fine);
+}
+
+.vm-ai-enhance-meta {
+  padding-top: 0.375rem;
   display: flex;
   flex-direction: column;
   gap: 0.375rem;

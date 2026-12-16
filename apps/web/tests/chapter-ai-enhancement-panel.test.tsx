@@ -378,9 +378,9 @@ describe('ChapterAiEnhancementPanel', () => {
     expect(Object.keys(sentBody).sort()).toEqual([
       'enhanceToken',
       'packet',
-      'supportingExcerpts',
       'topic',
     ]);
+    expect(sentBody.supportingExcerpts).toBeUndefined();
     expect(sentBody.topic).toBe('nghe-nghiep');
     expect(sentBody.enhanceToken).toBe('v2payload.hmacsig');
     expect(JSON.stringify(sentBody)).not.toContain('Nguyễn Văn Bí Mật');
@@ -415,10 +415,16 @@ describe('ChapterAiEnhancementPanel', () => {
     expect(within(panel).getByText(/Thái Âm \(Miếu\) tại cung Quan Lộc ở Thìn/)).toBeTruthy();
     expect(within(panel).getByText(/vai trò cần tính hệ thống/)).toBeTruthy();
     expect(within(panel).getByText(/Đối chiếu Bát Tự cũng củng cố/)).toBeTruthy();
-    expect(within(panel).getByText(/Quan Lộc tại Thìn có Thái Âm \(Miếu\)\./)).toBeTruthy();
-    expect(within(panel).getByText(/Cần xét lại nếu gặp Tuần, Triệt hoặc Hóa Kỵ hội chiếu\./)).toBeTruthy();
-    expect(within(panel).getByText(/TB-II\.8\.4/)).toBeTruthy();
-    expect(within(panel).getByText(/ZBZQ-CAREER-01/)).toBeTruthy();
+
+    // Citation metadata uses collapsible Tier 1 progressive disclosure (<details class="pr-ai-basis-details">)
+    const basisDetails = panel.querySelector('details.pr-ai-basis-details') as HTMLDetailsElement | null;
+    expect(basisDetails).not.toBeNull();
+    expect(basisDetails!.open).toBe(false);
+    expect(within(basisDetails!).getByText('Cơ sở kiểm chứng')).toBeTruthy();
+    expect(within(basisDetails!).getByText(/Quan Lộc tại Thìn có Thái Âm \(Miếu\)\./)).toBeTruthy();
+    expect(within(basisDetails!).getByText(/Cần xét lại nếu gặp Tuần, Triệt hoặc Hóa Kỵ hội chiếu\./)).toBeTruthy();
+    expect(within(basisDetails!).getByText(/TB-II\.8\.4/)).toBeTruthy();
+    expect(within(basisDetails!).getByText(/ZBZQ-CAREER-01/)).toBeTruthy();
 
     // Panel renders BELOW the trigger button and does not jump focus or scroll
     expect(btn.compareDocumentPosition(panel) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -590,5 +596,26 @@ describe('ChapterAiEnhancementPanel', () => {
 
     // Original chapter content remains intact after AI enhancement renders
     expect(within(careerSection).getByTestId('plain-life-card-su-nghiep')).toBeTruthy();
+
+    // Switching profile (new enhanceToken) immediately resets panel via key without stale prose flash
+    const nextProfileBundle = makeMinimalBundle({
+      aiEnhancementAvailable: true,
+      enhanceToken: 'next.profile.hmac.token',
+    });
+    rerender(
+      <PlainReadingView
+        profile={profile}
+        bundle={nextProfileBundle}
+        isInvariantBundle={false}
+        feedbackChartContext={null}
+        onOpenBoard={vi.fn()}
+        onOpenBaziLiuyao={vi.fn()}
+        onOpenRectification={vi.fn()}
+      />,
+    );
+    expect(within(careerSection).queryByText('Bản diễn giải AI (đã kiểm chứng)')).toBeNull();
+    expect(
+      within(careerSection).getByRole('button', { name: /Diễn giải sâu bằng AI/i }).getAttribute('aria-expanded'),
+    ).toBe('false');
   });
 });

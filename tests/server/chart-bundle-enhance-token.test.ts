@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { handleChartBundleRequest } from '../../api/chart/bundle.js';
 import { ensureServerDataReady } from '../../api/_lib/data.js';
 import {
@@ -46,8 +46,29 @@ function makeBundleRequest(overrides: Record<string, unknown> = {}): Request {
 }
 
 describe('POST /api/chart/bundle — X-Request-Id, telemetry, and HMAC enhanceToken', () => {
+  const originalUpstashUrl = process.env.UPSTASH_REDIS_REST_URL;
+  const originalUpstashToken = process.env.UPSTASH_REDIS_REST_TOKEN;
+
   beforeAll(async () => {
     await ensureServerDataReady();
+  });
+
+  beforeEach(() => {
+    delete process.env.UPSTASH_REDIS_REST_URL;
+    delete process.env.UPSTASH_REDIS_REST_TOKEN;
+  });
+
+  afterEach(() => {
+    if (originalUpstashUrl === undefined) {
+      delete process.env.UPSTASH_REDIS_REST_URL;
+    } else {
+      process.env.UPSTASH_REDIS_REST_URL = originalUpstashUrl;
+    }
+    if (originalUpstashToken === undefined) {
+      delete process.env.UPSTASH_REDIS_REST_TOKEN;
+    } else {
+      process.env.UPSTASH_REDIS_REST_TOKEN = originalUpstashToken;
+    }
   });
 
   it('attaches X-Request-Id and returns aiEnhancementAvailable: false without enhanceToken by default (Dark Launch)', async () => {
@@ -74,8 +95,17 @@ describe('POST /api/chart/bundle — X-Request-Id, telemetry, and HMAC enhanceTo
     expect(typeof parsedTelemetry.payloadBytes).toBe('number');
     expect((parsedTelemetry.payloadBytes as number) > 0).toBe(true);
     expect(parsedTelemetry.rateLimitBackend).toBe('memory');
-    expect(typeof parsedTelemetry.wasmColdStart).toBe('boolean');
+    expect(parsedTelemetry.wasmColdStart).toBe(false);
     expect(findForbiddenPiiKeys(parsedTelemetry)).toEqual([]);
+
+    // Second warm call also reports wasmColdStart: false
+    const warmLines: string[] = [];
+    const warmRes = await handleChartBundleRequest(makeBundleRequest(), {
+      telemetrySink: (line) => warmLines.push(line),
+    });
+    expect(warmRes.status).toBe(200);
+    expect(warmLines).toHaveLength(1);
+    expect((JSON.parse(warmLines[0]!) as Record<string, unknown>).wasmColdStart).toBe(false);
   });
 
   it('mints a Zero-PII HMAC enhanceToken verifiable against every grounded topic packetHash when enabled', async () => {

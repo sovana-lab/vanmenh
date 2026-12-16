@@ -92,7 +92,6 @@ export function ChapterAiEnhancementPanel({
           topic,
           enhanceToken,
           packet,
-          supportingExcerpts: reading?.supportingExcerpts ?? [],
         },
         controller.signal,
       );
@@ -202,19 +201,22 @@ export function ChapterAiEnhancementPanel({
             {(enhancement.placementVi ||
               enhancement.flipConditionVi ||
               enhancement.citedSourceIds.length > 0) && (
-              <div className="vm-ai-enhance-meta">
-                {enhancement.placementVi && (
-                  <p className="vm-ai-enhance-meta-line">{enhancement.placementVi}</p>
-                )}
-                {enhancement.flipConditionVi && (
-                  <p className="vm-ai-enhance-meta-line">{enhancement.flipConditionVi}</p>
-                )}
-                {enhancement.citedSourceIds.length > 0 && (
-                  <p className="vm-ai-enhance-meta-sources">
-                    Nguồn kiểm chứng: {enhancement.citedSourceIds.join(', ')}
-                  </p>
-                )}
-              </div>
+              <details className="pr-ai-basis-details">
+                <summary className="vm-plain-link">Cơ sở kiểm chứng</summary>
+                <div className="vm-ai-enhance-meta">
+                  {enhancement.placementVi && (
+                    <p className="vm-ai-enhance-meta-line">{enhancement.placementVi}</p>
+                  )}
+                  {enhancement.flipConditionVi && (
+                    <p className="vm-ai-enhance-meta-line">{enhancement.flipConditionVi}</p>
+                  )}
+                  {enhancement.citedSourceIds.length > 0 && (
+                    <p className="vm-ai-enhance-meta-sources">
+                      Nguồn kiểm chứng: {enhancement.citedSourceIds.join(', ')}
+                    </p>
+                  )}
+                </div>
+              </details>
             )}
           </>
         )}
