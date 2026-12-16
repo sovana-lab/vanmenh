@@ -395,6 +395,9 @@ function toOracleBirthPayload(
       hourCertaintyMode: bi.hourCertaintyMode,
       gender: bi.gender,
       location: bi.birthLocation,
+      calendarMode: bi.calendarMode,
+      leapMonthPolicy: bi.leapMonthPolicy,
+      lateZiPolicy: bi.lateZiPolicy,
       timeMode: bi.timeMode,
       activeSilo: bi.activeSilo,
       targetYear: bi.targetYear,
@@ -414,6 +417,19 @@ function normalizeWestBirthObject(raw: Record<string, unknown>): Record<string, 
   }
   const out: Record<string, unknown> = { ...raw };
   delete out.hourCertaintyMode;
+  const hasExplicitLat =
+    (out.latitudeDeg !== undefined && out.latitudeDeg !== null) ||
+    (out.latitude !== undefined && out.latitude !== null) ||
+    (out.lat !== undefined && out.lat !== null);
+  const hasExplicitLon =
+    (out.longitudeDeg !== undefined && out.longitudeDeg !== null) ||
+    (out.longitude !== undefined && out.longitude !== null) ||
+    (out.lon !== undefined && out.lon !== null);
+  if (hasExplicitLat !== hasExplicitLon) {
+    throw new Error(
+      "Provide both 'latitude' and 'longitude' together (partial coordinate pair is not allowed).",
+    );
+  }
   if (out.latitudeDeg === undefined) {
     if (typeof out.latitude === 'number') out.latitudeDeg = out.latitude;
     else if (typeof out.lat === 'number') out.latitudeDeg = out.lat;
@@ -422,13 +438,27 @@ function normalizeWestBirthObject(raw: Record<string, unknown>): Record<string, 
     if (typeof out.longitude === 'number') out.longitudeDeg = out.longitude;
     else if (typeof out.lon === 'number') out.longitudeDeg = out.lon;
   }
+  if (hasExplicitLat && hasExplicitLon) {
+    if (
+      typeof out.latitudeDeg !== 'number' ||
+      !Number.isFinite(out.latitudeDeg) ||
+      out.latitudeDeg < -90 ||
+      out.latitudeDeg > 90 ||
+      typeof out.longitudeDeg !== 'number' ||
+      !Number.isFinite(out.longitudeDeg) ||
+      out.longitudeDeg < -180 ||
+      out.longitudeDeg > 180
+    ) {
+      throw new Error("Fields 'latitude' and 'longitude' must both be finite WGS-84 numbers.");
+    }
+  }
   if (out.tzOffsetMinutes === undefined && typeof out.timezoneOffsetMinutes === 'number') {
     out.tzOffsetMinutes = out.timezoneOffsetMinutes;
   }
-  if ((out.latitudeDeg === undefined || out.longitudeDeg === undefined) && typeof out.location === 'string' && out.location.trim()) {
+  if (!hasExplicitLat && !hasExplicitLon && typeof out.location === 'string' && out.location.trim()) {
     const resolved = resolveLocation(out.location.trim());
-    if (out.latitudeDeg === undefined) out.latitudeDeg = resolved.lat;
-    if (out.longitudeDeg === undefined) out.longitudeDeg = resolved.lon;
+    out.latitudeDeg = resolved.lat;
+    out.longitudeDeg = resolved.lon;
   }
   if (typeof out.utcIso !== 'string' && typeof out.date === 'string') {
     const parsed = toWestNatalInput(out);

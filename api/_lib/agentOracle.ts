@@ -3,6 +3,9 @@ import {
   STEMS_VI,
   getCivilMonthDays,
   sha256Canonical,
+  type CalendarMode,
+  type LateZiPolicy,
+  type LeapMonthPolicy,
   type NormalizedBirthTemporal,
 } from 'sovana-geo-time';
 import { castDivinationAtInstant, type LiuyaoLineValue } from 'sovana-kernel';
@@ -184,6 +187,51 @@ function parseAgentBirth(
   const timeModeRes = parseTimeMode(raw.timeMode);
   if (!timeModeRes.ok) return timeModeRes;
 
+  let calendarMode: CalendarMode = 'VN_HISTORICAL';
+  if (raw.calendarMode !== undefined && raw.calendarMode !== null && raw.calendarMode !== '') {
+    if (
+      raw.calendarMode === 'VN_HISTORICAL' ||
+      raw.calendarMode === 'VN_UTC7' ||
+      raw.calendarMode === 'CN_UTC8'
+    ) {
+      calendarMode = raw.calendarMode;
+    } else {
+      return {
+        ok: false,
+        message: "Field 'calendarMode' must be 'VN_HISTORICAL', 'VN_UTC7', or 'CN_UTC8'.",
+      };
+    }
+  }
+
+  let leapMonthPolicy: LeapMonthPolicy = 'keep';
+  if (raw.leapMonthPolicy !== undefined && raw.leapMonthPolicy !== null && raw.leapMonthPolicy !== '') {
+    if (
+      raw.leapMonthPolicy === 'keep' ||
+      raw.leapMonthPolicy === 'split-15' ||
+      raw.leapMonthPolicy === 'next-month' ||
+      raw.leapMonthPolicy === 'prev-month'
+    ) {
+      leapMonthPolicy = raw.leapMonthPolicy;
+    } else {
+      return {
+        ok: false,
+        message: "Field 'leapMonthPolicy' must be 'keep', 'split-15', 'next-month', or 'prev-month'.",
+      };
+    }
+  }
+
+  let lateZiPolicy: LateZiPolicy = 'next-day';
+  if (raw.lateZiPolicy !== undefined && raw.lateZiPolicy !== null && raw.lateZiPolicy !== '') {
+    if (raw.lateZiPolicy === 'next-day' || raw.lateZiPolicy === 'current-day') {
+      lateZiPolicy = raw.lateZiPolicy;
+    } else {
+      return {
+        ok: false,
+        message: "Field 'lateZiPolicy' must be 'next-day' or 'current-day'.",
+      };
+    }
+  }
+
   const targetYearRes = parseTargetYear(raw.targetYear ?? defaultTargetYear);
   if (!targetYearRes.ok) return targetYearRes;
 
@@ -335,9 +383,9 @@ function parseAgentBirth(
     day,
     hour: hourKnown ? hour : 12,
     minute: hourKnown ? minute : 0,
-    calendarMode: 'VN_HISTORICAL',
-    leapMonthPolicy: 'keep',
-    lateZiPolicy: 'next-day',
+    calendarMode,
+    leapMonthPolicy,
+    lateZiPolicy,
     timeMode: timeModeRes.timeMode,
     birthLocation: location,
     currentLocation: location,
@@ -537,9 +585,34 @@ function runChartAction(body: Record<string, unknown>): AgentOracleResult {
     return { ok: false, status: 400, code: 'VALIDATION_ERROR', message: targetYearRes.message };
   }
 
-  const birthSource = nestedBirth
-    ? { ...body, ...nestedBirth, activeSilo: schoolRes.silo }
-    : { ...body, activeSilo: schoolRes.silo };
+  const nestedHasTemporal =
+    nestedBirth !== null &&
+    (nestedBirth.createdAt !== undefined ||
+      nestedBirth.timestamp !== undefined ||
+      nestedBirth.date !== undefined ||
+      nestedBirth.year !== undefined);
+  let birthSource: Record<string, unknown>;
+  if (nestedBirth) {
+    if (nestedHasTemporal) {
+      const {
+        createdAt: _c,
+        timestamp: _ts,
+        date: _d,
+        time: _t,
+        year: _y,
+        month: _m,
+        day: _day,
+        hour: _h,
+        minute: _min,
+        ...restBody
+      } = body;
+      birthSource = { ...restBody, ...nestedBirth, activeSilo: schoolRes.silo };
+    } else {
+      birthSource = { ...body, ...nestedBirth, activeSilo: schoolRes.silo };
+    }
+  } else {
+    birthSource = { ...body, activeSilo: schoolRes.silo };
+  }
   const parsedRes = parseAgentBirth(birthSource, 'Agent Subject', schoolRes.silo, targetYearRes.year);
   if (!parsedRes.ok) {
     return { ok: false, status: 400, code: 'VALIDATION_ERROR', message: parsedRes.message };
@@ -1077,9 +1150,34 @@ function runAskAction(body: Record<string, unknown>): AgentOracleResult {
     return { ok: false, status: 400, code: 'VALIDATION_ERROR', message: targetYearRes.message };
   }
 
-  const birthSource = nestedBirth
-    ? { ...body, ...nestedBirth, activeSilo: schoolRes.silo }
-    : { ...body, activeSilo: schoolRes.silo };
+  const nestedHasTemporal =
+    nestedBirth !== null &&
+    (nestedBirth.createdAt !== undefined ||
+      nestedBirth.timestamp !== undefined ||
+      nestedBirth.date !== undefined ||
+      nestedBirth.year !== undefined);
+  let birthSource: Record<string, unknown>;
+  if (nestedBirth) {
+    if (nestedHasTemporal) {
+      const {
+        createdAt: _c,
+        timestamp: _ts,
+        date: _d,
+        time: _t,
+        year: _y,
+        month: _m,
+        day: _day,
+        hour: _h,
+        minute: _min,
+        ...restBody
+      } = body;
+      birthSource = { ...restBody, ...nestedBirth, activeSilo: schoolRes.silo };
+    } else {
+      birthSource = { ...body, ...nestedBirth, activeSilo: schoolRes.silo };
+    }
+  } else {
+    birthSource = { ...body, activeSilo: schoolRes.silo };
+  }
   const parsedRes = parseAgentBirth(birthSource, 'Agent Subject', schoolRes.silo, targetYearRes.year);
   if (!parsedRes.ok) {
     return { ok: false, status: 400, code: 'VALIDATION_ERROR', message: parsedRes.message };

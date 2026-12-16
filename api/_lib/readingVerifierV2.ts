@@ -252,11 +252,17 @@ function validateSchemaV2(
   if (typeof obj.topic !== 'string' || !VALID_TOPICS.has(obj.topic as GroundedReadingTopic)) {
     violations.push(`schema:invalid_topic:${safeValuePreview(obj.topic)}`);
   }
-  const narrative = typeof obj.narrativeParagraphVi === 'string' ? obj.narrativeParagraphVi.trim() : '';
+  const narrative =
+    typeof obj.narrativeParagraphVi === 'string'
+      ? obj.narrativeParagraphVi.normalize('NFC').trim()
+      : '';
   if (!narrative || narrative.length > 3000) {
     violations.push('schema:invalid_narrativeParagraphVi');
   }
-  const practical = typeof obj.practicalImplicationVi === 'string' ? obj.practicalImplicationVi.trim() : '';
+  const practical =
+    typeof obj.practicalImplicationVi === 'string'
+      ? obj.practicalImplicationVi.normalize('NFC').trim()
+      : '';
   if (!practical || practical.length > 2000) {
     violations.push('schema:invalid_practicalImplicationVi');
   }
@@ -264,8 +270,11 @@ function validateSchemaV2(
   if (obj.crossCheckBridgeVi !== undefined) {
     if (typeof obj.crossCheckBridgeVi !== 'string' || obj.crossCheckBridgeVi.length > 2000) {
       violations.push('schema:invalid_crossCheckBridgeVi');
-    } else if (obj.crossCheckBridgeVi.trim()) {
-      crossCheckBridge = obj.crossCheckBridgeVi.trim();
+    } else {
+      const normalizedBridge = obj.crossCheckBridgeVi.normalize('NFC').trim();
+      if (normalizedBridge) {
+        crossCheckBridge = normalizedBridge;
+      }
     }
   }
   if (

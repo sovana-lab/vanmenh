@@ -24,23 +24,24 @@ import {
   READING_RULE_VERSION,
   type HydratedReadingEnhancementV2,
 } from '../../shared/contracts/readingDraftV2.js';
-import type { ReadingEvidencePacket } from '../../shared/groundedReadingTypes.js';
+import type { ReadingEvidencePacket } from '../../shared/contracts/groundedReadingTypes.js';
 
 function makeSamplePacket(): ReadingEvidencePacket {
   return {
     schemaVersion: '1.0.0',
-    topic: 'nghe',
+    topic: 'nghe-nghiep',
     topicLabelVi: 'Nghề nghiệp & Công danh',
     silo: 'nam-phai',
     hourKnown: true,
-    hourCertaintyMode: 'EXACT_TIME',
+    palaceName: 'Quan Lộc',
     facts: [
       {
-        id: 'F1',
-        category: 'palace_star',
+        factId: 'F1',
+        system: 'tuvi-nam-phai',
+        kind: 'direct_star',
         palace: 'Quan Lộc',
         branchVi: 'Thìn',
-        star: 'Thái Âm',
+        starName: 'Thái Âm',
         brightnessVi: 'Miếu',
         summaryVi: 'Thái Âm Miếu cư cung Quan Lộc tại Thìn',
       },
@@ -48,32 +49,46 @@ function makeSamplePacket(): ReadingEvidencePacket {
     matchedRules: [
       {
         ruleId: 'TB-NGHE-01',
-        sourceId: 'tan-bien',
-        sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
-        sectionRef: 'Tân Biên II.8.4',
-        titleVi: 'Thái Âm Miếu cư Quan Lộc',
+        system: 'tuvi-nam-phai',
+        section: 'II.8.4',
+        sourceId: 'TB-II.8.4',
+        sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên (II.8.4)',
+        palace: 'Quan Lộc',
+        term: 'Thái Âm Miếu cư Quan Lộc',
         conditionVi: 'Thái Âm Miếu tọa cung Quan Lộc tại Thìn',
+        placementVi: 'Thái Âm (Miếu) tại cung Quan Lộc (Thìn)',
+        flipConditionVi: 'Đổi hướng khi gặp sát tinh mạnh hoặc vận biến động.',
         meaningVi: 'Nền công việc bền bỉ, hợp môi trường có quy trình rõ ràng.',
         practicalCueVi: 'Ưu tiên tích lũy chuyên môn dài hạn.',
         direction: 'steady',
+        status: 'matched',
         factIds: ['F1'],
       },
     ],
+    blockedOrAbstained: [],
+    allowedSourceIds: ['TB-II.8.4', 'ZBZQ-01'],
+    allowedSourceBySystem: {
+      'tuvi-nam-phai': ['TB-II.8.4'],
+      'bazi-zbzq': ['ZBZQ-01'],
+    },
     crossCheck: {
       verdict: 'cung_huong',
       verdictLabelVi: 'Cùng hướng',
       tuviDirection: 'steady',
       baziDirection: 'steady',
+      baziSummaryVi: 'Chính Quan thanh thuần, nhịp sự nghiệp ổn định.',
       comparisonSummaryVi: 'Tử Vi và Bát Tự cùng cho thấy nhịp phát triển ổn định.',
       practicalShiftVi: 'Giữ kỷ luật kế hoạch trung hạn.',
+      baziSourceId: 'ZBZQ-01',
       baziSourceVi: 'Tử Bình Chân Thuyên',
+      flipConditionVi: 'Đổi hướng khi đại vận xung phá dụng thần.',
     },
     uncertainty: {
       hourKnown: true,
       hourCertaintyMode: 'EXACT_TIME',
       hasMatchedTuViRule: true,
       hasDeterminedBazi: true,
-      abstentionRequired: false,
+      missingSourceIds: [],
     },
   };
 }
@@ -83,7 +98,7 @@ function makeSampleEnhancement(
 ): HydratedReadingEnhancementV2 {
   return {
     schemaVersion: READING_DRAFT_V2_SCHEMA_VERSION,
-    topic: 'nghe',
+    topic: 'nghe-nghiep',
     narrativeParagraphVi:
       'Cung Quan Lộc tại Thìn có Thái Âm (Miếu) tạo nền tảng làm việc chỉn chu, theo đúng Tân Biên II.8.4.',
     practicalImplicationVi: 'Phù hợp xây dựng uy tín qua năng lực chuyên môn dài hạn.',
@@ -93,7 +108,7 @@ function makeSampleEnhancement(
     placementVi: 'Thái Âm (Miếu) tại cung Quan Lộc (Thìn)',
     flipConditionVi: 'Đổi hướng khi gặp sát tinh mạnh hoặc vận biến động.',
     citedRuleIds: ['TB-NGHE-01'],
-    citedSourceIds: ['tan-bien'],
+    citedSourceIds: ['TB-II.8.4'],
     modelId: 'gemini-2.5-flash',
     ...overrides,
   };
@@ -175,7 +190,7 @@ describe('Task 3B: Gemini Reading Client Guards, Versioned Upstash Cache & Daily
                     {
                       text: JSON.stringify({
                         schemaVersion: '2.0.0',
-                        topic: 'nghe',
+                        topic: 'nghe-nghiep',
                         narrativeParagraphVi: 'Mạch ổn định với [[S1]] tại [[P1]] theo [[R1]].',
                         practicalImplicationVi: 'Ưu tiên tích lũy chuyên môn.',
                         declaredPolarity: 'cung_huong',
@@ -241,18 +256,18 @@ describe('Task 3B: Gemini Reading Client Guards, Versioned Upstash Cache & Daily
       expect(READING_CACHE_TTL_SEC).toBe(2_592_000);
 
       const packetHash = 'b'.repeat(64);
-      const defaultKey = buildReadingCacheKey({ topic: 'nghe', packetHash });
+      const defaultKey = buildReadingCacheKey({ topic: 'nghe-nghiep', packetHash });
       expect(defaultKey).toBe(
-        `vm:read:v2:${READING_RULE_VERSION}:${READING_PROMPT_VERSION}:nghe:${packetHash}`,
+        `vm:read:v2:${READING_RULE_VERSION}:${READING_PROMPT_VERSION}:nghe-nghiep:${packetHash}`,
       );
 
       const customKey = buildReadingCacheKey({
-        topic: 'tinh-cam',
+        topic: 'phu-the',
         packetHash,
         ruleVersion: 'r9',
         promptVersion: 'p3',
       });
-      expect(customKey).toBe(`vm:read:v2:r9:p3:tinh-cam:${packetHash}`);
+      expect(customKey).toBe(`vm:read:v2:r9:p3:phu-the:${packetHash}`);
 
       process.env.UPSTASH_REDIS_REST_URL = 'https://cache.upstash.io';
       process.env.UPSTASH_REDIS_REST_TOKEN = 'secret-cache-token';
@@ -289,14 +304,14 @@ describe('Task 3B: Gemini Reading Client Guards, Versioned Upstash Cache & Daily
 
       // Initially miss
       const missRes = await getCachedReadingEnhancement(
-        { topic: 'nghe', packetHash },
+        { topic: 'nghe-nghiep', packetHash },
         { fetchImpl: redisFetch as unknown as typeof fetch },
       );
       expect(missRes).toEqual({ cacheStatus: 'miss', enhancement: null });
 
       // Write to cache
       const written = await setCachedReadingEnhancement(
-        { topic: 'nghe', packetHash, enhancement },
+        { topic: 'nghe-nghiep', packetHash, enhancement },
         { fetchImpl: redisFetch as unknown as typeof fetch },
       );
       expect(written).toBe(true);
@@ -311,7 +326,7 @@ describe('Task 3B: Gemini Reading Client Guards, Versioned Upstash Cache & Daily
       expect(geminiClient.canGenerate()).toBe(true);
 
       const hitRes = await getCachedReadingEnhancement(
-        { topic: 'nghe', packetHash },
+        { topic: 'nghe-nghiep', packetHash },
         { fetchImpl: redisFetch as unknown as typeof fetch },
       );
       if (hitRes.cacheStatus !== 'hit') {
@@ -320,7 +335,7 @@ describe('Task 3B: Gemini Reading Client Guards, Versioned Upstash Cache & Daily
       }
       expect(hitRes.cacheStatus).toBe('hit');
       expect(hitRes.enhancement).not.toBeNull();
-      expect(hitRes.enhancement?.topic).toBe('nghe');
+      expect(hitRes.enhancement?.topic).toBe('nghe-nghiep');
       expect(hitRes.enhancement?.schemaVersion).toBe('2.0.0');
       expect(hitRes.enhancement?.narrativeParagraphVi).toBe(enhancement.narrativeParagraphVi);
       expect(hitRes.enhancement?.cacheStatus).toBe('hit');
@@ -329,7 +344,7 @@ describe('Task 3B: Gemini Reading Client Guards, Versioned Upstash Cache & Daily
 
     it('returns bypass when Upstash is unconfigured or errors, and blocks writing PII to cache', async () => {
       const packetHash = 'c'.repeat(64);
-      const unconfigured = await getCachedReadingEnhancement({ topic: 'nghe', packetHash });
+      const unconfigured = await getCachedReadingEnhancement({ topic: 'nghe-nghiep', packetHash });
       expect(unconfigured).toEqual({ cacheStatus: 'bypass', enhancement: null });
 
       process.env.UPSTASH_REDIS_REST_URL = 'https://cache.upstash.io';
@@ -337,7 +352,7 @@ describe('Task 3B: Gemini Reading Client Guards, Versioned Upstash Cache & Daily
 
       const failingFetch = vi.fn(async () => new Response('Error', { status: 503 }));
       const bypassed = await getCachedReadingEnhancement(
-        { topic: 'nghe', packetHash },
+        { topic: 'nghe-nghiep', packetHash },
         { fetchImpl: failingFetch as unknown as typeof fetch },
       );
       expect(bypassed).toEqual({ cacheStatus: 'bypass', enhancement: null });
@@ -349,7 +364,7 @@ describe('Task 3B: Gemini Reading Client Guards, Versioned Upstash Cache & Daily
         fullName: 'Nguyen Van A',
       } as unknown as HydratedReadingEnhancementV2;
       const wrotePii = await setCachedReadingEnhancement(
-        { topic: 'nghe', packetHash, enhancement: tainted },
+        { topic: 'nghe-nghiep', packetHash, enhancement: tainted },
         { fetchImpl: spyFetch as unknown as typeof fetch },
       );
       expect(wrotePii).toBe(false);

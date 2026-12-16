@@ -793,6 +793,69 @@ describe('verifyAndHydrateReadingDraftV2 — adversarial rejections', () => {
     expect(baziWithTanBien.ok).toBe(false);
     expect(baziWithTanBien.violations.some((v) => v.includes('bazi_only_tan_bien_attribution_forbidden'))).toBe(true);
   });
+
+  it('normalizes NFD-decomposed Vietnamese prose to NFC before bare-entity and residency scanning', () => {
+    const { packet, catalog, draft } = makeValidBaseDraft();
+    const star = catalog.directStarHandles[0]!;
+    const palace = catalog.palaceHandles[0]!;
+    const rule = catalog.ruleHandles[0]!;
+    const borrowed = catalog.borrowedStarHandles[0]!;
+
+    // NFD-decomposed bare major star ("Tử Vi") and palace ("Quan Lộc") MUST still be rejected
+    const nfdStarRes = verifyAndHydrateReadingDraftV2(
+      {
+        ...draft,
+        narrativeParagraphVi: `${'Tử Vi'.normalize('NFD')} hỗ trợ mạnh cho ${palace.handle} theo ${rule.handle}.`,
+        usedHandleIds: [palace.handle, rule.handle],
+      },
+      packet,
+      catalog,
+    );
+    expect(nfdStarRes.ok).toBe(false);
+    expect(nfdStarRes.violations.some((v) => v.includes('bare_major_star'))).toBe(true);
+
+    const nfdPalaceRes = verifyAndHydrateReadingDraftV2(
+      {
+        ...draft,
+        practicalImplicationVi: `Cần tập trung cho cung ${'Quan Lộc'.normalize('NFD')} trong năm nay.`,
+      },
+      packet,
+      catalog,
+    );
+    expect(nfdPalaceRes.ok).toBe(false);
+    expect(nfdPalaceRes.violations.some((v) => v.includes('bare_palace'))).toBe(true);
+
+    // NFD-decomposed residency verb ("đóng tại") promoting borrowed star MUST still be rejected
+    const nfdBorrowedRes = verifyAndHydrateReadingDraftV2(
+      {
+        ...draft,
+        narrativeParagraphVi: `${borrowed.handle} ${'đóng tại'.normalize('NFD')} ${palace.handle} theo ${rule.handle}.`,
+        usedHandleIds: [borrowed.handle, palace.handle, rule.handle],
+      },
+      packet,
+      catalog,
+    );
+    expect(nfdBorrowedRes.ok).toBe(false);
+    expect(nfdBorrowedRes.violations.some((v) => v.includes('borrowed_star_promoted'))).toBe(true);
+
+    // Valid NFD-encoded everyday Vietnamese prose with handles normalizes cleanly to NFC and passes
+    const nfdValidRes = verifyAndHydrateReadingDraftV2(
+      {
+        ...draft,
+        narrativeParagraphVi: `${star.handle} ${'tạo nền tảng bền bỉ tại'.normalize('NFD')} ${palace.handle} theo ${rule.handle}.`,
+        practicalImplicationVi: 'Ưu tiên tích lũy chuyên môn dài hạn.'.normalize('NFD'),
+        usedHandleIds: [star.handle, palace.handle, rule.handle],
+      },
+      packet,
+      catalog,
+    );
+    expect(nfdValidRes.ok).toBe(true);
+    if (nfdValidRes.ok) {
+      expect(nfdValidRes.hydrated.narrativeParagraphVi).toBe(
+        nfdValidRes.hydrated.narrativeParagraphVi.normalize('NFC'),
+      );
+    }
+  });
 });
 
 describe('GeminiReadingClient & tokenized prompt builder', () => {

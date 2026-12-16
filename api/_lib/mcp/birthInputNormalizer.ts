@@ -50,6 +50,7 @@ export interface NormalizeBirthOptions {
   readonly defaultSchool?: ActiveSiloMode;
   readonly defaultTargetYear?: number;
   readonly defaultLocation?: string;
+  readonly preserveCallerIsoOffset?: boolean;
 }
 
 const CONTROL_CHAR_RE = /[\u0000-\u001F\u007F-\u009F]/u;
@@ -215,7 +216,37 @@ export function normalizeBirthInputV2(
   }
 
   const nestedBirth = isPlainObject(rawInput.birth) ? rawInput.birth : null;
-  const merged: Record<string, unknown> = nestedBirth ? { ...rawInput, ...nestedBirth } : rawInput;
+  const nestedHasTemporal =
+    nestedBirth !== null &&
+    (nestedBirth.utcIso !== undefined ||
+      nestedBirth.createdAt !== undefined ||
+      nestedBirth.timestamp !== undefined ||
+      nestedBirth.date !== undefined ||
+      nestedBirth.year !== undefined);
+  let merged: Record<string, unknown>;
+  if (nestedBirth) {
+    if (nestedHasTemporal) {
+      const {
+        utcIso: _u,
+        createdAt: _c,
+        timestamp: _ts,
+        date: _d,
+        time: _t,
+        year: _y,
+        month: _m,
+        day: _day,
+        hour: _h,
+        minute: _min,
+        second: _sec,
+        ...restTop
+      } = rawInput;
+      merged = { ...restTop, ...nestedBirth };
+    } else {
+      merged = { ...rawInput, ...nestedBirth };
+    }
+  } else {
+    merged = rawInput;
+  }
 
   // Reject malformed raw.date immediately even when year/month/day are also provided
   if (merged.date !== undefined && merged.date !== null && merged.date !== '') {
@@ -235,9 +266,15 @@ export function normalizeBirthInputV2(
     return { ok: false, message: "Field 'gender' must be 'male' or 'female'." };
   }
 
-  const schoolCandidate = [merged.activeSilo, merged.school, merged.silo].find(
-    (v) => v !== undefined && v !== null && v !== '',
-  );
+  // Nested birth school/activeSilo/silo takes precedence over top-level aliases
+  const schoolCandidate = [
+    nestedBirth?.activeSilo,
+    nestedBirth?.school,
+    nestedBirth?.silo,
+    rawInput.activeSilo,
+    rawInput.school,
+    rawInput.silo,
+  ].find((v) => v !== undefined && v !== null && v !== '');
   const schoolRes = parseSchoolMode(schoolCandidate, options.defaultSchool ?? 'nam-phai');
   if (!schoolRes.ok) return schoolRes;
 
@@ -324,7 +361,12 @@ export function normalizeBirthInputV2(
     if (!Number.isFinite(ms)) {
       return { ok: false, message: "Field 'utcIso'/'createdAt' must be a valid ISO-8601 timestamp." };
     }
-    const offsetMin = tzRes.value ?? 420; // Default UTC+7 Vietnam reference meridian
+    // On Eastern paths (preserveCallerIsoOffset !== true), normalizeBirthTemporal interprets
+    // wall clock under the Eastern calendar regime (CN_UTC8=+480, VN=+420) and drops caller
+    // timezoneOffsetMinutes — project the exact UTC instant into the Eastern reference offset
+    // so supplying timezoneOffsetMinutes alongside utcIso never shifts the UTC instant.
+    const easternRefOffsetMin = calModeRes.value === 'CN_UTC8' ? 480 : 420;
+    const offsetMin = options.preserveCallerIsoOffset ? (tzRes.value ?? 0) : easternRefOffsetMin;
     const wall = new Date(ms + offsetMin * 60_000);
     if (!Number.isFinite(wall.getTime())) {
       return { ok: false, message: 'Timestamp year must fall between 1900 and 2100.' };
@@ -542,6 +584,7 @@ export function toWestNatalInput(
     hasIso && flatSrc.timezoneOffsetMinutes == null && flatSrc.tzOffsetMinutes == null
       ? { ...flatSrc, timezoneOffsetMinutes: 0 }
       : flatSrc,
+    { preserveCallerIsoOffset: true },
   );
   if (!normalized.ok) return normalized;
 

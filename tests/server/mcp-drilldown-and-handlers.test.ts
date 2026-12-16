@@ -634,11 +634,12 @@ describe('Task 3: Lossless Batched Drill-Downs, Legacy Tool Fixes & Symmetric Re
       expect(rectCoordReject.message).toMatch(/resolve_vietnam_location|named 'location'/i);
     }
 
-    // CodeRabbit Major #1: ask_ziwei_master must NOT leak raw nested `birth` over normalized fields
-    // 1991-01-12T15:00:00Z with timezoneOffsetMinutes: 0 => normalized 1991-01-12 15:00 (not re-parsed as UTC+7 22:00)
-    const askFlatUtc = await executeMcpTool('ask_ziwei_master', {
+    // CodeRabbit Major #1 & #43 #6: ask_ziwei_master must NOT leak raw nested `birth` over normalized fields,
+    // and utcIso + timezoneOffsetMinutes: 0 + named location must preserve the UTC instant (15:00Z === 22:00 UTC+7).
+    const askFlatUtc7 = await executeMcpTool('ask_ziwei_master', {
       date: '1991-01-12',
-      time: '15:00',
+      time: '22:00',
+      activeSilo: 'toan-thu',
       gender: 'male',
       location: 'Huế',
       targetYear: 2026,
@@ -649,20 +650,83 @@ describe('Task 3: Lossless Batched Drill-Downs, Legacy Tool Fixes & Symmetric Re
       birth: {
         createdAt: '1991-01-12T15:00:00Z',
         timezoneOffsetMinutes: 0,
+        school: 'toan-thu',
         gender: 'male',
         location: 'Huế',
       },
+      activeSilo: 'nam-phai',
       targetYear: 2026,
       question: 'Sự nghiệp năm nay thế nào?',
       topic: 'career',
     });
-    expect(askFlatUtc.ok).toBe(true);
+    expect(askFlatUtc7.ok).toBe(true);
     expect(askNestedIsoUtc.ok).toBe(true);
-    if (askFlatUtc.ok && askNestedIsoUtc.ok) {
+    if (askFlatUtc7.ok && askNestedIsoUtc.ok) {
       expect(askNestedIsoUtc.structuredContent.focusPalaces).toEqual(
-        askFlatUtc.structuredContent.focusPalaces,
+        askFlatUtc7.structuredContent.focusPalaces,
       );
-      expect(askNestedIsoUtc.structuredContent.verdict).toBe(askFlatUtc.structuredContent.verdict);
+      expect(askNestedIsoUtc.structuredContent.verdict).toBe(askFlatUtc7.structuredContent.verdict);
+    }
+
+    // CodeRabbit #43 #2: normalizeWestBirthObject must reject partial coordinates even when location is supplied
+    const westPartialCoord = await executeMcpTool('cast_western_natal', {
+      birth: {
+        utcIso: '1991-01-12T15:00:00Z',
+        latitude: 16.46,
+        location: 'Huế',
+      },
+    });
+    expect(westPartialCoord.ok).toBe(false);
+    if (!westPartialCoord.ok) {
+      expect(westPartialCoord.message).toMatch(/partial coordinate|both 'latitude' and 'longitude'/i);
+    }
+
+    // CodeRabbit #43 #3: toOracleBirthPayload forwards lateZiPolicy/calendarMode/leapMonthPolicy to ask_ziwei_master
+    const askLateZiNext = await executeMcpTool('ask_ziwei_master', {
+      date: '1995-06-15',
+      time: '23:30',
+      lateZiPolicy: 'next-day',
+      gender: 'male',
+      location: 'Hà Nội',
+      targetYear: 2026,
+      question: 'Sự nghiệp năm nay thế nào?',
+      topic: 'career',
+    });
+    const askLateZiCurrent = await executeMcpTool('ask_ziwei_master', {
+      date: '1995-06-15',
+      time: '23:30',
+      lateZiPolicy: 'current-day',
+      gender: 'male',
+      location: 'Hà Nội',
+      targetYear: 2026,
+      question: 'Sự nghiệp năm nay thế nào?',
+      topic: 'career',
+    });
+    expect(askLateZiNext.ok).toBe(true);
+    expect(askLateZiCurrent.ok).toBe(true);
+    if (askLateZiNext.ok && askLateZiCurrent.ok) {
+      const shaNext = (askLateZiNext.structuredContent.verification as Record<string, unknown>).answerSha256;
+      const shaCurr = (askLateZiCurrent.structuredContent.verification as Record<string, unknown>).answerSha256;
+      expect(shaCurr).not.toBe(shaNext);
+    }
+
+    // CodeRabbit #43 #4: top-level createdAt must NOT override nested birth.date/time in executeAgentOracleAction
+    const nestedDateBeatsTopIso = executeAgentOracleAction({
+      action: 'chart',
+      createdAt: '1980-01-01T00:00:00Z',
+      birth: {
+        date: '1991-01-12',
+        time: '22:00',
+        gender: 'male',
+        location: 'Huế',
+      },
+      targetYear: 2026,
+    });
+    expect(nestedDateBeatsTopIso.ok).toBe(true);
+    if (nestedDateBeatsTopIso.ok) {
+      const subj = nestedDateBeatsTopIso.payload.subject as Record<string, unknown>;
+      expect(subj.solarDate).toBe('1991-01-12 22:00');
+      expect(subj.inputMode).toBe('civil_date');
     }
 
     // CodeRabbit Major #2: agentOracle TIME_WINDOW with supplied time must NOT claim exact PROVIDED_TIME

@@ -262,6 +262,45 @@ describe('Task 1: TypeScript MCP Registry, BirthInputV2 Normalizer & Bounded HMA
         latitude: 35.6762,
       });
       expect(partialCoord.ok).toBe(false);
+
+      // CodeRabbit #43 #1: nested birth.school takes precedence over top-level activeSilo
+      const nestedSchoolWins = normalizeBirthInputV2({
+        activeSilo: 'nam-phai',
+        birth: {
+          date: '1991-01-12',
+          time: '22:00',
+          school: 'toan-thu',
+          location: 'Huế',
+        },
+      });
+      expect(nestedSchoolWins.ok).toBe(true);
+      if (nestedSchoolWins.ok) {
+        expect(nestedSchoolWins.value.birthInput.activeSilo).toBe('toan-thu');
+      }
+
+      // CodeRabbit #43 #6: utcIso + explicit timezoneOffsetMinutes + named location must preserve UTC instant on Eastern path
+      const easternIsoWithOffset = normalizeBirthInputV2({
+        utcIso: '1991-01-12T15:00:00Z',
+        timezoneOffsetMinutes: 0,
+        location: 'Huế',
+      });
+      expect(easternIsoWithOffset.ok).toBe(true);
+      if (easternIsoWithOffset.ok) {
+        expect(easternIsoWithOffset.value.date).toBe('1991-01-12');
+        expect(easternIsoWithOffset.value.time).toBe('22:00');
+      }
+
+      const cnIsoWithOffset = normalizeBirthInputV2({
+        utcIso: '1991-01-12T15:00:00Z',
+        calendarMode: 'CN_UTC8',
+        timezoneOffsetMinutes: 0,
+        location: 'Hà Nội',
+      });
+      expect(cnIsoWithOffset.ok).toBe(true);
+      if (cnIsoWithOffset.ok) {
+        expect(cnIsoWithOffset.value.date).toBe('1991-01-12');
+        expect(cnIsoWithOffset.value.time).toBe('23:00');
+      }
     });
   });
 

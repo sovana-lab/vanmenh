@@ -252,7 +252,18 @@ export async function ensureServerDataReady(): Promise<void> {
         Promise.all([
           ensureKbRulesReady(),
           ensureRectificationReady(),
-          ensureZhouyiReady(),
+          ensureZhouyiReady().catch((err) => {
+            // Optional Zhouyi classic dataset: missing zhouyi_64.json must not break
+            // non-Zhouyi REST /api/agent actions (matching MCP optional Zhouyi loading).
+            if (
+              err instanceof Error &&
+              ((err as NodeJS.ErrnoException).code === 'ENOENT' ||
+                err.message.includes('Unable to locate asset'))
+            ) {
+              return;
+            }
+            throw err;
+          }),
         ]),
       )
       .then(() => undefined)
