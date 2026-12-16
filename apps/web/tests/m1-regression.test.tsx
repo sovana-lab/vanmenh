@@ -93,6 +93,8 @@ describe('Milestone M1 Regression Suite (R1 Audio, Blockers 1–3, R4 Social & E
 
     render(<App />);
 
+    fireEvent.click(screen.getByTestId('landing-start-chart-btn'));
+
     const nameInput = await waitFor(() => {
       const el = document.getElementById('vm-fullname') as HTMLInputElement | null;
       expect(el).not.toBeNull();

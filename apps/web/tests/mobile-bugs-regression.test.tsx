@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { domAnimation, LazyMotion } from 'motion/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../src/App';
@@ -195,16 +195,19 @@ describe('Mobile Critical Bug Regression Suite (LazyMotion freeze, VietQR modal,
     expect(screen.queryByRole('dialog')).toBeNull();
   }, 15_000);
 
-  it('keeps audio controls off the landing header', () => {
+  it('restores SacredAudioPopover audio controls in the landing header', () => {
     render(<App />);
-    expect(screen.queryByTestId('global-audio-toggle')).toBeNull();
+    expect(screen.getByTestId('global-audio-toggle')).toBeTruthy();
   });
 
-  it('uses wide .vm-workspace-column for 2-column Step 1 landing and widens desktop shell containers in app.css', () => {
+  it('uses .vm-sanctuary-page on landing, reveals #vm-fullname on demand, and widens desktop shell containers in app.css', () => {
     const { container } = render(<App />);
-    const workspaceWrap = container.querySelector('.vm-workspace-column');
-    expect(workspaceWrap).toBeTruthy();
-    expect(workspaceWrap!.querySelector('#vm-fullname')).toBeTruthy();
+    const sanctuaryWrap = container.querySelector('.vm-sanctuary-page');
+    expect(sanctuaryWrap).toBeTruthy();
+    expect(sanctuaryWrap!.querySelector('#vm-fullname')).toBeNull();
+
+    fireEvent.click(screen.getByTestId('landing-start-chart-btn'));
+    expect(sanctuaryWrap!.querySelector('#vm-fullname')).toBeTruthy();
 
     const css = readFileSync(resolve(process.cwd(), 'src/styles/app.css'), 'utf8');
     expect(css).toContain('.vm-workspace-column');
@@ -215,7 +218,7 @@ describe('Mobile Critical Bug Regression Suite (LazyMotion freeze, VietQR modal,
   it('exposes /skill.md link and author attribution in App footer without Ko-fi links', () => {
     const { container } = render(<App />);
 
-    const skillLink = container.querySelector('details a[href="/skill.md"]')!;
+    const skillLink = container.querySelector('.vm-sanctuary-dev-strip a[href="/skill.md"]')!;
     expect(skillLink.getAttribute('href')).toBe('/skill.md');
     expect(skillLink.getAttribute('target')).toBe('_blank');
     expect(container.querySelector('a[href*="ko-fi.com"]')).toBeNull();
@@ -239,8 +242,9 @@ describe('Mobile Critical Bug Regression Suite (LazyMotion freeze, VietQR modal,
 
     const ghLink = screen.getByTestId('header-github-link');
     expect(ghLink.getAttribute('href')).toBe('https://github.com/sovana-lab');
-    expect(screen.queryByTestId('header-agents-link')).toBeNull();
-    expect(screen.getByText('npx -y sovana-mcp').closest('details')?.open).toBe(false);
+    const agentsLink = screen.getByTestId('header-agents-link');
+    expect(agentsLink.getAttribute('href')).toBe('/agents');
+    expect(screen.getByTestId('landing-copy-mcp-btn').textContent).toContain('npx -y sovana-mcp');
   });
 
   it('defaults mobile Lưới 4×4 button to .is-mobile-overview without .vm-force-grid-mobile overflow at 100% zoom', async () => {
@@ -287,7 +291,9 @@ describe('Mobile Critical Bug Regression Suite (LazyMotion freeze, VietQR modal,
   it('prevents BirthProfileForm action footer from wrapping Lập lá số and enforces explicit h-[44px] on all selects', () => {
     const { container } = render(<App />);
 
-    const castBtn = screen.getByRole('button', { name: /Lập lá số/i });
+    fireEvent.click(screen.getByTestId('landing-start-chart-btn'));
+    const formPanel = screen.getByTestId('landing-inline-form-panel');
+    const castBtn = within(formPanel).getByRole('button', { name: /Lập lá số/i });
     expect(castBtn.className).toContain('whitespace-nowrap');
     const castLabel = castBtn.querySelector('span.relative');
     expect(castLabel?.className).toContain('whitespace-nowrap');
@@ -360,6 +366,7 @@ describe('Mobile Critical Bug Regression Suite (LazyMotion freeze, VietQR modal,
     }));
 
     const { container } = render(<App />);
+    fireEvent.click(screen.getByTestId('landing-start-chart-btn'));
     const certGroup = container.querySelector('.vm-certainty-tabs');
     expect(certGroup?.className).toContain('grid-cols-3');
     expect(certGroup?.className).not.toContain('grid-cols-1');
@@ -374,9 +381,10 @@ describe('Mobile Critical Bug Regression Suite (LazyMotion freeze, VietQR modal,
     expect(screen.queryByTestId('astrolabe-grid')).toBeNull();
     expect(screen.queryByRole('button', { name: /Quay lại lá số/i })).toBeNull();
 
-    // Navigating home MUST render fresh Lập Lá Số Mới form without "Chỉnh sửa ngày giờ sinh"
+    // Navigating home MUST render fresh sanctuary without "Chỉnh sửa ngày giờ sinh", and open fresh "Lập Lá Số Mới" on demand
     fireEvent.click(screen.getByRole('link', { name: /Về trang chủ VẬN MỆNH/i }));
     expect(screen.queryByText(/Chỉnh sửa ngày giờ sinh/i)).toBeNull();
-    expect(screen.getByText(/Lập Lá Số Mới/i)).toBeTruthy();
+    fireEvent.click(screen.getByTestId('landing-start-chart-btn'));
+    expect(within(screen.getByTestId('landing-inline-form-panel')).getByText('Lập Lá Số Mới')).toBeTruthy();
   }, 15_000);
 });

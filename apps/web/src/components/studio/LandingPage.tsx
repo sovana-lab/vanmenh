@@ -1,7 +1,22 @@
-import { useRef, useState } from 'react';
-import { ArrowRight, Check, Copy } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import {
+  ArrowRight,
+  BookOpenCheck,
+  Calendar,
+  Check,
+  Compass,
+  Copy,
+  FolderHeart,
+  MessageSquare,
+  Sparkles,
+  Terminal,
+  Users,
+  X,
+} from 'lucide-react';
 import '../../styles/motto-shimmer.css';
+import '../../styles/landing-sanctuary.css';
 import { copyTextWithFallback } from '../../lib/clipboard';
+import { sacredAudio } from '../../lib/sacredAudio';
 import type { BirthProfileState } from '../../lib/urlState';
 import type { WebTemporalViewModel } from '../../types/viewModels';
 import { BirthProfileForm } from './BirthProfileForm';
@@ -19,7 +34,36 @@ export interface LandingPageProps {
   onSkipToStep3: () => void;
   onOpenStudio: (demo?: boolean) => void;
   onOpenAgents: () => void;
+  onStartNewChart?: () => void;
+  onOpenGieoQue?: () => void;
+  onOpenTrachNhat?: () => void;
+  onOpenHopBan?: () => void;
+  onOpenAskExpert?: () => void;
+  onOpenSavedProfiles?: () => void;
+  savedProfilesCount?: number;
 }
+
+const MINI_PALACE_CELLS = [
+  { label: 'Tỵ', role: 'none' },
+  { label: 'Ngọ', role: 'tam-phuong' },
+  { label: 'Mùi', role: 'none' },
+  { label: 'Thân', role: 'tam-phuong' },
+  { label: 'Thìn', role: 'none' },
+  { label: 'Dậu', role: 'none' },
+  { label: 'Mão', role: 'none' },
+  { label: 'Tuất', role: 'tam-phuong' },
+  { label: 'Dần', role: 'menh' },
+  { label: 'Sửu', role: 'none' },
+  { label: 'Tý', role: 'none' },
+  { label: 'Hợi', role: 'none' },
+] as const;
+
+const PILLAR_SPECIMEN = [
+  { label: 'Năm', value: 'Giáp Tý', optional: false },
+  { label: 'Tháng', value: 'Bính Dần', optional: false },
+  { label: 'Ngày', value: 'Mậu Thìn', optional: false },
+  { label: 'Giờ', value: 'Tùy chọn', optional: true },
+] as const;
 
 export function LandingPage({
   profile,
@@ -32,152 +76,532 @@ export function LandingPage({
   onResetBlank,
   onProceedStep2,
   onSkipToStep3,
+  onOpenStudio,
   onOpenAgents,
+  onStartNewChart,
+  onOpenGieoQue,
+  onOpenTrachNhat,
+  onOpenHopBan,
+  onOpenAskExpert,
+  onOpenSavedProfiles,
+  savedProfilesCount,
 }: LandingPageProps) {
+  const [showInlineForm, setShowInlineForm] = useState(false);
   const [copiedMcp, setCopiedMcp] = useState(false);
 
+  const entryRef = useRef<HTMLElement>(null);
+  const startBtnRef = useRef<HTMLButtonElement>(null);
+  const wasInlineFormOpenRef = useRef(false);
+  const isMountedRef = useRef(true);
+  const copyTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+        copyTimerRef.current = null;
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (showInlineForm && !onStartNewChart) {
+      const entry = entryRef.current;
+      if (entry) {
+        entry.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
+        entry.querySelector<HTMLInputElement>('input[type="text"]')?.focus({ preventScroll: true });
+      }
+    } else if (wasInlineFormOpenRef.current && !showInlineForm) {
+      startBtnRef.current?.focus({ preventScroll: true });
+    }
+    wasInlineFormOpenRef.current = showInlineForm;
+  }, [showInlineForm, onStartNewChart]);
+
   const handleCopyMcp = async () => {
-    await copyTextWithFallback('npx -y sovana-mcp');
+    sacredAudio.playWoodblockTap();
+    const copied = await copyTextWithFallback('npx -y sovana-mcp');
+    if (!copied || !isMountedRef.current) return;
     setCopiedMcp(true);
-    window.setTimeout(() => setCopiedMcp(false), 2000);
+    if (copyTimerRef.current !== null) {
+      window.clearTimeout(copyTimerRef.current);
+    }
+    copyTimerRef.current = window.setTimeout(() => {
+      if (isMountedRef.current) {
+        setCopiedMcp(false);
+      }
+      copyTimerRef.current = null;
+    }, 2000);
   };
 
-  const entryRef = useRef<HTMLDivElement>(null);
+  const handleStartChart = () => {
+    sacredAudio.playWoodblockTap();
+    if (onStartNewChart) {
+      onStartNewChart();
+      return;
+    }
+    if (showInlineForm) {
+      const entry = entryRef.current;
+      if (entry) {
+        entry.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
+        entry.querySelector<HTMLInputElement>('input[type="text"]')?.focus({ preventScroll: true });
+      }
+      return;
+    }
+    setShowInlineForm(true);
+  };
 
-  function focusProfile() {
-    const entry = entryRef.current;
-    if (!entry) return;
-    entry.scrollIntoView?.({ block: 'start', behavior: 'instant' });
-    entry.querySelector<HTMLInputElement>('input[type="text"]')?.focus({ preventScroll: true });
+  const handleCollapseForm = () => {
+    sacredAudio.playWoodblockTap();
+    setShowInlineForm(false);
+  };
+
+  if (hasCast) {
+    return (
+      <div className="vm-sanctuary-page">
+        <section
+          ref={entryRef}
+          id="landing-profile"
+          data-testid="landing-inline-form-panel"
+          aria-label="Chỉnh sửa ngày giờ sinh"
+          className="vm-sanctuary-form-drawer"
+        >
+          <BirthProfileForm
+            variant="onboarding"
+            title="Chỉnh sửa ngày giờ sinh"
+            profile={profile}
+            temporal={temporal}
+            isLunarDivergentVnCn={isLunarDivergentVnCn}
+            onCloseTray={onCloseTray}
+            onUpdateProfile={onUpdateProfile}
+            onSelectPreset={onSelectPreset}
+            onResetBlank={onResetBlank}
+            onProceedStep2={onProceedStep2}
+            onSkipToStep3={onSkipToStep3}
+          />
+        </section>
+      </div>
+    );
   }
 
-  const form = (
-    <div ref={entryRef} id="landing-profile" className="min-w-0 scroll-mt-20 lg:col-start-2 lg:row-span-2 lg:row-start-1">
-      <BirthProfileForm
-        variant="onboarding"
-        title={hasCast ? 'Chỉnh sửa ngày giờ sinh' : 'Lập Lá Số Mới'}
-        profile={profile}
-        temporal={temporal}
-        isLunarDivergentVnCn={isLunarDivergentVnCn}
-        onCloseTray={onCloseTray}
-        onUpdateProfile={onUpdateProfile}
-        onSelectPreset={onSelectPreset}
-        onResetBlank={onResetBlank}
-        onProceedStep2={onProceedStep2}
-        onSkipToStep3={onSkipToStep3}
-      />
-    </div>
-  );
-
-  if (hasCast) return <div className="mx-auto w-full max-w-[560px] p-4">{form}</div>;
+  const tools = [
+    {
+      id: 'landing-tool-chart',
+      title: 'Luận giải & Toàn bàn 12 cung',
+      desc: 'Lập lá số Tử Vi & Bát Tự đối chiếu song hành, xem 6 chương phân tích và Đại Vận.',
+      icon: Compass,
+      onClick: handleStartChart,
+    },
+    {
+      id: 'landing-tool-expert',
+      title: 'Hỏi Chuyên Gia theo lá số',
+      desc: 'Đặt câu hỏi cụ thể về sự nghiệp, gia đạo, chuyển dịch và nhận giải đáp bám sát cung hạn.',
+      icon: MessageSquare,
+      onClick: () => {
+        sacredAudio.playWoodblockTap();
+        if (onOpenAskExpert) {
+          onOpenAskExpert();
+        } else {
+          onOpenStudio(false);
+        }
+      },
+    },
+    {
+      id: 'landing-tool-gieo-que',
+      title: 'Gieo Quẻ Lục Hào & Bát Tự',
+      desc: 'Gieo 6 hào đồng xu truyền thống, lập quẻ Chu Dịch kết hợp tiết khí ngày giờ hiện tại.',
+      icon: Sparkles,
+      onClick: () => {
+        sacredAudio.playWoodblockTap();
+        if (onOpenGieoQue) {
+          onOpenGieoQue();
+        } else {
+          onOpenStudio(false);
+        }
+      },
+    },
+    {
+      id: 'landing-tool-trach-nhat',
+      title: 'Chọn Ngày Tốt (Trạch Nhật)',
+      desc: 'Tra cứu ngày giờ cát lợi theo Đổng Công, Kiến Trừ và đối chiếu xung hợp với bản mệnh.',
+      icon: Calendar,
+      onClick: () => {
+        sacredAudio.playWoodblockTap();
+        if (onOpenTrachNhat) {
+          onOpenTrachNhat();
+        } else {
+          onOpenStudio(false);
+        }
+      },
+    },
+    {
+      id: 'landing-tool-hop-ban',
+      title: 'Hợp Bàn 2 Lá Số',
+      desc: 'Đối chiếu tương hợp phu thê hoặc cộng sự qua cấu trúc cung vị, Tứ Hóa và Ngũ Hành.',
+      icon: Users,
+      onClick: () => {
+        sacredAudio.playWoodblockTap();
+        if (onOpenHopBan) {
+          onOpenHopBan();
+        } else {
+          onOpenStudio(false);
+        }
+      },
+    },
+    {
+      id: 'landing-tool-agents',
+      title: 'Kết nối AI Agents / MCP',
+      desc: 'Tích hợp máy chủ MCP chuẩn 2025-06-18 để AI đọc lá số chính xác từ động cơ tính toán.',
+      icon: Terminal,
+      onClick: () => {
+        sacredAudio.playWoodblockTap();
+        onOpenAgents();
+      },
+    },
+  ] as const;
 
   return (
-    <div className="vm-workspace-column mx-auto max-w-[1180px] px-4 py-3 sm:px-6 sm:py-6">
-      <section className="mx-auto grid w-full max-w-[540px] grid-cols-1 gap-4 lg:max-w-none lg:grid-cols-[minmax(0,1fr)_minmax(0,520px)] lg:grid-rows-[auto_1fr] lg:gap-x-10 lg:gap-y-4">
-        <header className="min-w-0 lg:pt-1">
-          <p className="mb-3 hidden items-center gap-3 text-[13px] font-semibold uppercase tracking-[0.15em] text-[var(--astral-gold-ink)] lg:flex">
-            <span aria-hidden="true" className="h-px w-8 bg-[var(--astral-gold)]" />
-            Đọc lá số trong 30 giây
+    <div className="vm-sanctuary-page">
+      {/* Section 1: Above-the-Fold Hero Sanctuary */}
+      <section className="vm-sanctuary-hero" aria-labelledby="landing-hero-heading">
+        <div className="vm-sanctuary-editorial">
+          <p className="vm-sanctuary-eyebrow">
+            <span aria-hidden="true" className="vm-sanctuary-eyebrow-rule" />
+            <span>KHÂM THIÊN GIÁM · TỬ VI TÂN BIÊN &amp; BÁT TỰ ĐỘC LẬP</span>
           </p>
-          <h1 className="font-display text-[1.6rem] font-bold leading-tight tracking-[-0.015em] text-[var(--ink-deep)] sm:text-[2.35rem] lg:text-[2.5rem]">
-            Lập Lá Số Tử Vi &amp; Bát Tự
+
+          <h1 id="landing-hero-heading" className="vm-sanctuary-h1">
+            Soi lá số sâu từ cổ thư — minh bạch từng căn cứ
           </h1>
-          <p className="mt-2 max-w-[45ch] text-[1rem] leading-relaxed text-[var(--ink-secondary)] lg:text-[1.1rem]">
-            Nhập ngày sinh để xem lá số, kể cả khi chưa rõ giờ sinh.
+
+          <p className="vm-sanctuary-lead">
+            Luận giải 6 chương chuyên sâu đối chiếu <em>Tử Vi Đẩu Số Tân Biên</em> &amp;{' '}
+            <em>Tử Bình Chân Thuyên</em>, phân biệt rõ sao cư với sao mượn. Nếu chưa rõ giờ sinh,
+            bạn vẫn đọc được ngay 3 trụ theo ngày mà không bị ép đoán mò.
           </p>
-          <div className="vm-entry-actions">
-            <button type="button" aria-controls="landing-profile" onClick={focusProfile}>
-              <ArrowRight size={18} aria-hidden="true" className="rotate-90 lg:rotate-0" />
-              <span>Nhập ngày sinh</span>
+
+          <div className="vm-sanctuary-cta-row">
+            <button
+              ref={startBtnRef}
+              type="button"
+              data-testid="landing-start-chart-btn"
+              className="vm-sanctuary-cta-primary"
+              aria-expanded={onStartNewChart ? undefined : showInlineForm}
+              aria-controls={onStartNewChart ? undefined : 'landing-profile'}
+              onClick={handleStartChart}
+            >
+              <span>Lập lá số của bạn</span>
+              <ArrowRight size={18} aria-hidden="true" />
+            </button>
+
+            <button
+              type="button"
+              data-testid="landing-demo-chart-btn"
+              className="vm-sanctuary-cta-secondary"
+              onClick={() => {
+                sacredAudio.playWoodblockTap();
+                onOpenStudio(true);
+              }}
+            >
+              <BookOpenCheck size={17} aria-hidden="true" />
+              <span>Xem thử lá số mẫu</span>
             </button>
           </div>
-        </header>
 
-        {form}
+          <p className="vm-sanctuary-trust-strip">
+            <span>Miễn phí · Hồ sơ chỉ lưu trên máy bạn</span>
+            <span aria-hidden="true">·</span>
+            <span>Đọc theo ngày nếu chưa rõ giờ</span>
+            <span aria-hidden="true">·</span>
+            <span>Chuẩn MCP 2025-06-18 cho AI Agents</span>
+          </p>
 
-        <div className="vm-hero-scroll-card vm-imperial-card min-w-0 lg:col-start-1 lg:row-start-2" data-testid="hero-mountain-artwork">
-          <div className="vm-hero-mountain-frame flex-1">
-            <picture className="absolute inset-0">
-              <source srcSet="/brand/son-thuy-hero.webp" type="image/webp" />
-              <img
-                src="/brand/son-thuy-hero.jpg"
-                alt="Tranh sơn thủy thủy mặc núi non mây phủ trên giấy dó"
-                className="vm-hero-mountain-img"
-                loading="lazy"
-                decoding="async"
-              />
-            </picture>
-            <div aria-hidden="true" className="vm-hero-mountain-fade" />
-          </div>
+          {(savedProfilesCount ?? 0) > 0 && onOpenSavedProfiles ? (
+            <button
+              type="button"
+              data-testid="landing-saved-profiles-btn"
+              className="vm-sanctuary-saved-link"
+              onClick={() => {
+                sacredAudio.playWoodblockTap();
+                onOpenSavedProfiles();
+              }}
+            >
+              <FolderHeart size={16} aria-hidden="true" />
+              <span>Mở lại hồ sơ đã lưu ({savedProfilesCount})</span>
+            </button>
+          ) : null}
+        </div>
 
-          <aside
-            data-testid="humanistic-motto"
-            aria-label="Tâm pháp học thuật"
-            className="vm-motto-plaque"
+        <div className="vm-sanctuary-art-col">
+          <div
+            className="vm-hero-scroll-card vm-imperial-card min-w-0"
+            data-testid="hero-mountain-artwork"
           >
-            <span aria-hidden="true" className="vm-motto-sparkle vm-motto-sparkle--tl" />
-            <span aria-hidden="true" className="vm-motto-sparkle vm-motto-sparkle--tr" />
-            <span aria-hidden="true" className="vm-motto-sparkle vm-motto-sparkle--bl" />
-            <span aria-hidden="true" className="vm-motto-sparkle vm-motto-sparkle--br" />
-
-            <div className="vm-motto-inner">
-              <div className="vm-motto-seal-row" aria-hidden="true">
-                <span className="vm-motto-rule" />
-                <span lang="zh-Hant" className="vm-motto-seal">
-                  修
-                </span>
-                <span className="vm-motto-rule" />
-              </div>
-
-              <p className="vm-motto-couplet font-classical">
-                <span className="vm-motto-shimmer-text">Biết mệnh để tu tâm</span>
-                <span className="sr-only"> · </span>
-                <span className="vm-motto-shimmer-text vm-motto-shimmer-text--second">
-                  Hiểu thời để giữ mình
-                </span>
-              </p>
-
-              <p className="vm-motto-subtitle">
-                Soi lá số để tỏ lòng mình
-                <br />
-                Gặp sóng gió biết đường chuyển hóa
-              </p>
+            <div className="vm-hero-mountain-frame flex-1">
+              <picture className="absolute inset-0">
+                <source srcSet="/brand/son-thuy-hero.webp" type="image/webp" />
+                <img
+                  src="/brand/son-thuy-hero.jpg"
+                  alt="Tranh sơn thủy thủy mặc núi non mây phủ trên giấy dó"
+                  className="vm-hero-mountain-img"
+                  decoding="async"
+                />
+              </picture>
+              <div aria-hidden="true" className="vm-hero-mountain-fade" />
             </div>
-          </aside>
+
+            <aside
+              data-testid="humanistic-motto"
+              aria-label="Tâm pháp học thuật"
+              className="vm-motto-plaque"
+            >
+              <span aria-hidden="true" className="vm-motto-sparkle vm-motto-sparkle--tl" />
+              <span aria-hidden="true" className="vm-motto-sparkle vm-motto-sparkle--tr" />
+              <span aria-hidden="true" className="vm-motto-sparkle vm-motto-sparkle--bl" />
+              <span aria-hidden="true" className="vm-motto-sparkle vm-motto-sparkle--br" />
+
+              <div className="vm-motto-inner">
+                <div className="vm-motto-seal-row" aria-hidden="true">
+                  <span className="vm-motto-rule" />
+                  <span lang="zh-Hant" className="vm-motto-seal">
+                    修
+                  </span>
+                  <span className="vm-motto-rule" />
+                </div>
+
+                <p className="vm-motto-couplet font-classical">
+                  <span className="vm-motto-shimmer-text">Biết mệnh để tu tâm</span>
+                  <span className="sr-only"> · </span>
+                  <span className="vm-motto-shimmer-text vm-motto-shimmer-text--second">
+                    Hiểu thời để giữ mình
+                  </span>
+                </p>
+
+                <p className="vm-motto-subtitle">
+                  Soi lá số để tỏ lòng mình
+                  <br />
+                  Gặp sóng gió biết đường chuyển hóa
+                </p>
+              </div>
+            </aside>
+          </div>
         </div>
       </section>
 
-      <div className="mx-auto flex w-full max-w-[540px] flex-col items-start gap-2 border-t border-[var(--border-fine)] pt-2 text-[var(--ink-secondary)] lg:max-w-none lg:flex-row lg:justify-between">
-        <p className="py-2 text-sm leading-relaxed">
-          Miễn phí. Hồ sơ bạn chọn lưu chỉ nằm trong trình duyệt này.
-        </p>
-        <details className="min-w-0 text-sm">
-          <summary className="min-h-[44px] cursor-pointer py-2 font-semibold text-[var(--ink-secondary)]">
-            Tích hợp cho nhà phát triển
-          </summary>
-          <div className="flex flex-wrap items-center gap-2">
+      {/* Collapsible On-Demand Form Panel */}
+      {!onStartNewChart && showInlineForm ? (
+        <section
+          ref={entryRef}
+          id="landing-profile"
+          data-testid="landing-inline-form-panel"
+          aria-label="Nhập thông tin lập lá số"
+          className="vm-sanctuary-form-drawer"
+        >
+          <div className="vm-sanctuary-form-header">
+            <h2>Khởi lập lá số mới</h2>
             <button
               type="button"
-              aria-label={copiedMcp ? "Đã sao chép" : "Sao chép lệnh npx -y sovana-mcp"}
-              onClick={() => void handleCopyMcp()}
-              className="inline-flex min-h-[44px] items-center justify-between gap-2 rounded-lg border border-[var(--border-fine)] bg-[var(--bg-canvas)] px-3 py-1.5 font-code text-[13px] font-semibold text-[var(--ink-deep)] hover:border-[var(--border-strong)] cursor-pointer"
+              data-testid="landing-collapse-form-btn"
+              className="vm-sanctuary-form-collapse-btn"
+              onClick={handleCollapseForm}
             >
-              <span className="truncate">npx -y sovana-mcp</span>
-              {copiedMcp ? <Check size={14} className="shrink-0 text-[var(--jade-ink)]" /> : <Copy size={14} className="shrink-0" />}
+              <X size={16} aria-hidden="true" />
+              <span>Thu gọn</span>
             </button>
-            <a
-              href="/agents"
-              onClick={(e) => {
-                e.preventDefault();
-                onOpenAgents();
-              }}
-              className="inline-flex min-h-[44px] items-center rounded-lg border border-[var(--border-fine)] bg-[var(--bg-canvas)] px-3 py-1.5 text-[13px] font-semibold text-[var(--ink-deep)] no-underline hover:border-[var(--border-strong)]"
-            >
-              Hướng dẫn
-            </a>
-            <a href="/skill.md" target="_blank" rel="noopener noreferrer" className="vm-btn vm-btn-sm min-h-[44px]">API cho AI Agents</a>
           </div>
-        </details>
+
+          <BirthProfileForm
+            variant="onboarding"
+            title="Lập Lá Số Mới"
+            profile={profile}
+            temporal={temporal}
+            isLunarDivergentVnCn={isLunarDivergentVnCn}
+            onCloseTray={handleCollapseForm}
+            onUpdateProfile={onUpdateProfile}
+            onSelectPreset={onSelectPreset}
+            onResetBlank={onResetBlank}
+            onProceedStep2={onProceedStep2}
+            onSkipToStep3={onSkipToStep3}
+          />
+        </section>
+      ) : null}
+
+      {/* Section 2: Trải Nghiệm Bên Trong Một Lá Số */}
+      <section
+        data-testid="landing-preview-section"
+        aria-labelledby="landing-preview-heading"
+        className="vm-sanctuary-section"
+      >
+        <div className="vm-sanctuary-section-head">
+          <p className="vm-sanctuary-section-kicker">Cấu trúc bản luận</p>
+          <h2 id="landing-preview-heading" className="vm-sanctuary-section-title">
+            Trải nghiệm bên trong một lá số
+          </h2>
+          <p className="vm-sanctuary-section-subtitle">
+            Mỗi nhận định đều chỉ rõ gốc sao, cung vị, thế đối chiếu Bát Tự và nguồn cổ thư để bạn
+            tự kiểm chứng thay vì đọc lời phán mơ hồ.
+          </p>
+        </div>
+
+        <div className="vm-sanctuary-preview-grid">
+          <article className="vm-sanctuary-preview-card">
+            <div className="vm-sanctuary-card-index">01</div>
+            <h3 className="vm-sanctuary-card-title">Luận giải 6 chương sâu có dẫn nguồn</h3>
+            <p className="vm-sanctuary-card-body">
+              Tách rõ điểm <strong>Cùng hướng</strong> và <strong>Khác hướng</strong> giữa Tử Vi với
+              Bát Tự, không đánh đồng sao tọa thủ tại cung với sao chiếu từ xung chiếu.
+            </p>
+            <div className="vm-sanctuary-excerpt-box">
+              <p className="vm-sanctuary-excerpt-meta">
+                Cách cục chính: Cơ Nguyệt Đồng Lương · Sao cư Mệnh tách bạch sao mượn
+              </p>
+              <span className="vm-sanctuary-alignment-badge">Cùng hướng · Nhật chủ căn vượng</span>
+              <p className="vm-sanctuary-excerpt-cite">
+                Trích dẫn: Tử Vi Đẩu Số Tân Biên · Tử Bình Chân Thuyên
+              </p>
+            </div>
+          </article>
+
+          <article className="vm-sanctuary-preview-card">
+            <div className="vm-sanctuary-card-index">02</div>
+            <h3 className="vm-sanctuary-card-title">Toàn bàn 12 cung, Tứ Hóa &amp; Đại Vận</h3>
+            <p className="vm-sanctuary-card-body">
+              Hiển thị trực quan đường Tam Phương Tứ Chính, chuyển nhanh 3 hệ phái (Nam Phái · Toàn
+              Thư · Phi Tinh), soi Lưu Niên theo năm và xuất hồ sơ in A4.
+            </p>
+            <div className="vm-sanctuary-excerpt-box">
+              <div className="vm-sanctuary-mini-palace-grid" aria-hidden="true">
+                {MINI_PALACE_CELLS.map((cell) => (
+                  <span
+                    key={cell.label}
+                    data-menh={cell.role === 'menh' ? 'true' : undefined}
+                    data-tam-phuong={cell.role === 'tam-phuong' ? 'true' : undefined}
+                  >
+                    {cell.label}
+                  </span>
+                ))}
+              </div>
+              <p className="vm-sanctuary-excerpt-cite">
+                Tam Phương Tứ Chính · Nam Phái · Toàn Thư · Phi Tinh
+              </p>
+            </div>
+          </article>
+
+          <article className="vm-sanctuary-preview-card">
+            <div className="vm-sanctuary-card-index">03</div>
+            <h3 className="vm-sanctuary-card-title">Khảo giờ sinh &amp; Giữ nguyên tắc không bịa</h3>
+            <p className="vm-sanctuary-card-body">
+              Khi chưa chắc giờ sinh, hệ thống vẫn luận đầy đủ 3 trụ Năm · Tháng · Ngày và hỗ trợ
+              khảo đối chiếu biến cố để thu hẹp khung giờ mà không ép đoán mò.
+            </p>
+            <div className="vm-sanctuary-excerpt-box">
+              <div className="vm-sanctuary-pillar-row" aria-hidden="true">
+                {PILLAR_SPECIMEN.map((pillar) => (
+                  <div
+                    key={pillar.label}
+                    data-optional={pillar.optional ? 'true' : undefined}
+                  >
+                    <span>{pillar.label}</span>
+                    <strong>{pillar.value}</strong>
+                  </div>
+                ))}
+              </div>
+              <p className="vm-sanctuary-excerpt-cite">
+                Khảo giờ có kiểm chứng · Không suy diễn khi thiếu dữ kiện
+              </p>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      {/* Section 3: Không Gian Công Cụ Đông Phương */}
+      <section
+        data-testid="landing-tools-section"
+        aria-labelledby="landing-tools-heading"
+        className="vm-sanctuary-section"
+      >
+        <div className="vm-sanctuary-section-head">
+          <p className="vm-sanctuary-section-kicker">Hệ sinh thái Khâm Thiên Giám</p>
+          <h2 id="landing-tools-heading" className="vm-sanctuary-section-title">
+            Không gian công cụ Đông Phương
+          </h2>
+          <p className="vm-sanctuary-section-subtitle">
+            Mở nhanh từng công cụ chỉ với một chạm — dùng chung hồ sơ ngày sinh lưu cục bộ trên máy
+            của bạn.
+          </p>
+        </div>
+
+        <nav aria-label="Công cụ Đông Phương" className="vm-sanctuary-tools-grid">
+          {tools.map((tool) => {
+            const Icon = tool.icon;
+            return (
+              <button
+                key={tool.id}
+                type="button"
+                data-testid={tool.id}
+                className="vm-sanctuary-tool-card"
+                onClick={tool.onClick}
+              >
+                <span className="vm-sanctuary-tool-head">
+                  <span className="vm-sanctuary-tool-icon" aria-hidden="true">
+                    <Icon size={18} />
+                  </span>
+                  <span className="vm-sanctuary-tool-arrow" aria-hidden="true">
+                    <ArrowRight size={16} />
+                  </span>
+                </span>
+                <span className="vm-sanctuary-tool-title">{tool.title}</span>
+                <span className="vm-sanctuary-tool-desc">{tool.desc}</span>
+              </button>
+            );
+          })}
+        </nav>
+      </section>
+
+      {/* Developer & Privacy Footer Strip */}
+      <div className="vm-sanctuary-dev-strip">
+        <p className="text-sm leading-relaxed text-[var(--ink-secondary)]">
+          Miễn phí · Hồ sơ lưu cục bộ trên trình duyệt của bạn
+        </p>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            data-testid="landing-copy-mcp-btn"
+            aria-label={copiedMcp ? 'Đã sao chép lệnh MCP' : 'Sao chép lệnh npx -y sovana-mcp'}
+            onClick={() => void handleCopyMcp()}
+            className="vm-sanctuary-copy-btn"
+          >
+            <span className="truncate">npx -y sovana-mcp</span>
+            {copiedMcp ? (
+              <Check size={14} aria-hidden="true" className="shrink-0 text-[var(--jade-ink)]" />
+            ) : (
+              <Copy size={14} aria-hidden="true" className="shrink-0" />
+            )}
+          </button>
+
+          <a
+            href="/agents"
+            onClick={(e) => {
+              e.preventDefault();
+              sacredAudio.playWoodblockTap();
+              onOpenAgents();
+            }}
+            className="vm-sanctuary-dev-link"
+          >
+            Hướng dẫn MCP
+          </a>
+
+          <a
+            href="/skill.md"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="vm-sanctuary-dev-link"
+          >
+            API cho AI Agents
+          </a>
+        </div>
       </div>
     </div>
   );
