@@ -1,0 +1,1943 @@
+/**
+ * Pure deterministic Tử Vi Nam Phái rule extractors for the expanded grounded
+ * reading topics:
+ * - 'ban-than'  (Mệnh – Thân – Phúc Đức: menhThanReading + selfSourceReading + selfFocusReadings parity)
+ * - 'tai-dien'  (Tài Bạch – Điền Trạch: wealthSourceReadings parity; II.7.31 Đẩu Quân Điền Trạch stays BLOCKED)
+ * - 'theo-nam'  (Đại hạn – Tiểu hạn: annualScopeReading + annualFocusReadings parity; III.3.2.16–18 stays MISSING)
+ *
+ * Strictly zero-PII, zero Node/DOM dependencies, zero Tật Ách (II.11) medical rules.
+ */
+import type {
+  EvidenceBlockedRule,
+  EvidenceFact,
+  EvidenceMatchedRule,
+  HourCertaintyMode,
+  IndependentDirection,
+} from '../../contracts/groundedReadingTypes.js';
+import type { TopicBaziInput } from '../helpers/baziHelpers.js';
+import {
+  BRIGHT_RAW,
+  DIM_RAW,
+  HOA_KY_DAC_BRANCHES,
+  hasPalaceResident,
+  isPalaceClear,
+  type ExpandedTopicHelperKit,
+  type PalaceFactsBundle,
+  type TopicAnnualInput,
+  type TopicPalaceInput,
+  type TopicStarInput,
+} from '../helpers/palaceHelpers.js';
+import { matchDirectPairReading } from '../rules/pairReadings.js';
+import {
+  extractExpandedAnnualLuuDongRules,
+  extractExpandedAnnualRulesForTarget,
+  extractExpandedDienTrachRules,
+  extractExpandedMenhPhanCucRules,
+  extractExpandedMenhRules,
+  extractExpandedPhucDucRules,
+  extractExpandedTaiBachRules,
+  extractExpandedWealthPhanCucRules,
+} from '../rules/tanBienExpandedRules.js';
+import {
+  extractWave3AnnualRules,
+  extractWave3BanThanRules,
+  extractWave3TaiDienRules,
+} from '../rules/tanBienWave3Rules.js';
+
+export type { ExpandedTopicHelperKit, PalaceFactsBundle };
+
+export interface TopicChartInput {
+  readonly silo: 'nam-phai' | 'toan-thu' | 'bac-phai-phi-tinh';
+  readonly hourKnown: boolean;
+  readonly hourCertaintyMode: HourCertaintyMode;
+  readonly palacesByBranch: readonly TopicPalaceInput[];
+  readonly menhBranch?: number | undefined;
+  readonly thanBranch?: number | undefined;
+  readonly lunarYearStemVi?: string | undefined;
+  readonly lunarSeasonVi?: 'Xuân' | 'Hạ' | 'Thu' | 'Đông' | undefined;
+  readonly shichenBranchVi?: string | undefined;
+  readonly napAmElementVi?: 'Kim' | 'Mộc' | 'Thủy' | 'Hỏa' | 'Thổ' | undefined;
+  readonly annual?: TopicAnnualInput | undefined;
+  readonly bazi?: TopicBaziInput | undefined;
+}
+
+export interface ExpandedTopicExtractionResult {
+  readonly facts: EvidenceFact[];
+  readonly focusPalaces: string[];
+  readonly rules: EvidenceMatchedRule[];
+  readonly blockers: EvidenceBlockedRule[];
+  readonly extraAllowedSourceIds: string[];
+  readonly abstentionReasonVi?: string | undefined;
+  readonly tuviAnchorVi: string;
+}
+
+const ANNUAL_SAT_BLOCKERS = new Set([
+  'Kình Dương',
+  'Đà La',
+  'Hỏa Tinh',
+  'Linh Tinh',
+  'Địa Không',
+  'Địa Kiếp',
+  'Hóa Kỵ',
+]);
+
+function hasResident(palace: TopicPalaceInput, name: string): boolean {
+  return hasPalaceResident(palace, name);
+}
+
+function isClearOfAnnualSat(palace: TopicPalaceInput): boolean {
+  return (
+    !palace.tuanTrung &&
+    !palace.trietLo &&
+    ![...palace.majorStars, ...palace.minorStars].some(
+      (s) => ANNUAL_SAT_BLOCKERS.has(s.name) || s.sihuaTransform === 'Hóa Kỵ',
+    )
+  );
+}
+
+function factIdsForStars(
+  pf: PalaceFactsBundle,
+  starNames: readonly string[],
+  extraIds: readonly string[] = [],
+): string[] {
+  const out = [pf.palaceFactId];
+  for (const s of starNames) {
+    if (s === 'Hóa Kỵ' && pf.hoaKyFactId) {
+      if (!out.includes(pf.hoaKyFactId)) out.push(pf.hoaKyFactId);
+    } else {
+      const fid = pf.factIdByStarName.get(s);
+      if (fid && !out.includes(fid)) out.push(fid);
+    }
+  }
+  for (const id of extraIds) {
+    if (id && !out.includes(id)) out.push(id);
+  }
+  return out;
+}
+
+function buildMultiPalaceAbstention(
+  palaces: readonly (TopicPalaceInput | undefined)[],
+  topicLabel: string,
+  extraBlockers: readonly EvidenceBlockedRule[],
+  kit: ExpandedTopicHelperKit,
+): { blockers: EvidenceBlockedRule[]; abstentionReasonVi: string } {
+  const blockers: EvidenceBlockedRule[] = [...extraBlockers];
+  const seenBlocker = new Set(blockers.map((b) => b.ruleId));
+  const detailSentences: string[] = [];
+
+  for (const p of palaces) {
+    if (!p) continue;
+    const sub = kit.buildPalaceBlockers(p, topicLabel);
+    for (const b of sub.blockers) {
+      if (!seenBlocker.has(b.ruleId)) {
+        seenBlocker.add(b.ruleId);
+        blockers.push(b);
+      }
+    }
+    const prefix = `Chưa có quy tắc nguồn đã rà cho ${topicLabel} ở lá số này.`;
+    const stripped = sub.abstentionReasonVi.startsWith(prefix)
+      ? sub.abstentionReasonVi.slice(prefix.length).trim()
+      : sub.abstentionReasonVi;
+    if (stripped) detailSentences.push(stripped);
+  }
+
+  const lead = `Chưa có quy tắc nguồn đã rà cho ${topicLabel} ở lá số này.`;
+  return {
+    blockers,
+    abstentionReasonVi: detailSentences.length > 0 ? `${lead} ${detailSentences.join(' ')}` : lead,
+  };
+}
+
+function summarizeAnchor(
+  palaces: readonly (TopicPalaceInput | undefined)[],
+  rules: readonly EvidenceMatchedRule[],
+  fallbackLabel: string,
+): string {
+  const parts: string[] = [];
+  const seenBranches = new Set<number>();
+  for (const p of palaces) {
+    if (!p || seenBranches.has(p.branchIndex)) continue;
+    seenBranches.add(p.branchIndex);
+    const matchedInPalace = rules.filter((r) => r.system === 'tuvi-nam-phai' && r.palace === p.palaceName);
+    if (matchedInPalace.length === 0) continue;
+    const terms = [...new Set(matchedInPalace.map((r) => r.term))].join(', ');
+    parts.push(`cung ${p.palaceName} tại chi ${p.branchVi}${terms ? ` (${terms})` : ''}`);
+  }
+  return parts.length > 0 ? parts.join(' và ') : fallbackLabel;
+}
+
+// ---------------------------------------------------------------------------
+// 1. Bản thân (Mệnh – Thân – Phúc Đức)
+// ---------------------------------------------------------------------------
+
+const PHUC_DUC_PAIR_DIRECTION: Readonly<Record<string, IndependentDirection>> = {
+  'Tử Vi|Thiên Phủ': 'steady',
+  'Tử Vi|Thất Sát': 'undetermined',
+  'Tử Vi|Phá Quân': 'friction',
+  'Tử Vi|Thiên Tướng': 'steady',
+  'Thiên Cơ|Cự Môn': 'friction',
+  'Thiên Cơ|Thiên Lương': 'steady',
+  'Thái Dương|Thái Âm': 'friction',
+  'Vũ Khúc|Thiên Phủ': 'steady',
+  'Vũ Khúc|Tham Lang': 'steady',
+  'Liêm Trinh|Thất Sát': 'undetermined',
+};
+
+export function extractBanThanEvidence(
+  chart: TopicChartInput,
+  kit: ExpandedTopicHelperKit,
+): ExpandedTopicExtractionResult {
+  const palaces = chart.palacesByBranch;
+  const menh =
+    palaces.find((p) => p.isMenh && p.palaceName === 'Mệnh') ??
+    palaces.find((p) => chart.menhBranch !== undefined && p.branchIndex === chart.menhBranch && p.palaceName === 'Mệnh') ??
+    palaces.find((p) => p.palaceName === 'Mệnh');
+  const than =
+    palaces.find((p) => p.isThan) ??
+    (chart.thanBranch !== undefined ? palaces.find((p) => p.branchIndex === chart.thanBranch) : undefined);
+  const pd = palaces.find((p) => p.palaceName === 'Phúc Đức');
+
+  const facts: EvidenceFact[] = [];
+  const focusPalaces: string[] = [];
+  const rules: EvidenceMatchedRule[] = [];
+  const blockers: EvidenceBlockedRule[] = [];
+  const extraAllowedSourceIds: string[] = [];
+  const seenRuleIds = new Set<string>();
+  const seenSectionTerm = new Set<string>();
+
+  const pushRule = (rule: EvidenceMatchedRule) => {
+    const sk = `${rule.palace}|${rule.section}|${rule.term}`;
+    if (seenRuleIds.has(rule.ruleId) || seenSectionTerm.has(sk)) return;
+    seenRuleIds.add(rule.ruleId);
+    seenSectionTerm.add(sk);
+    rules.push(rule);
+  };
+  const pushSource = (sid: string) => {
+    if (!extraAllowedSourceIds.includes(sid)) extraAllowedSourceIds.push(sid);
+  };
+
+  const menhPf = menh ? kit.collectPalaceFacts(menh) : undefined;
+  const pdPf = pd ? kit.collectPalaceFacts(pd) : undefined;
+  if (menh && menhPf) {
+    facts.push(...menhPf.facts);
+    focusPalaces.push('Mệnh');
+  }
+  if (pd && pdPf) {
+    facts.push(...pdPf.facts);
+    focusPalaces.push('Phúc Đức');
+  }
+
+  let thanFactId: string | undefined;
+  if (than) {
+    if (than.palaceName === 'Mệnh' && menhPf) {
+      thanFactId = menhPf.palaceFactId;
+    } else if (than.palaceName === 'Phúc Đức' && pdPf) {
+      thanFactId = pdPf.palaceFactId;
+    } else {
+      thanFactId = `tuvi:than:${kit.slugifyId(than.palaceName)}`;
+      facts.push({
+        factId: thanFactId,
+        system: 'tuvi-nam-phai',
+        kind: 'palace_placement',
+        palace: than.palaceName,
+        branchVi: than.branchVi,
+        summaryVi: `Cung Thân đồng cư tại ${than.palaceName} (${than.branchVi}).`,
+      });
+    }
+  }
+
+  let lunarStemFactId: string | undefined;
+  if (chart.lunarYearStemVi) {
+    lunarStemFactId = 'tuvi:meta:lunar-year-stem';
+    facts.push({
+      factId: lunarStemFactId,
+      system: 'tuvi-nam-phai',
+      kind: 'palace_mark',
+      stemVi: chart.lunarYearStemVi,
+      summaryVi: `Can năm âm lịch: ${chart.lunarYearStemVi}.`,
+    });
+  }
+
+  const thanCue = than
+    ? than.palaceName === 'Mệnh'
+      ? 'Thân đồng cung Mệnh: theo mục 4.1.1, khi xem giai đoạn từ 30 tuổi trở đi, nguồn vẫn tập trung ngay tại cung Mệnh.'
+      : `Thân cư cung ${than.palaceName} (${than.branchVi}): theo mục 4.1.1, từ 30 tuổi trở đi cần xét thêm cung Thân nhưng vẫn giữ gốc cung Mệnh.`
+    : undefined;
+  const thanExtras = thanFactId ? [thanFactId] : [];
+
+  // 1a. menhThanReading.ts parity: Thiên Đồng (II.4.2.3) & Thiên Cơ (II.4.2.6) solo bright at Mệnh
+  if (menh && menhPf && than && !menh.voChinhDieu && menh.majorStars.length === 1 && isPalaceClear(menh)) {
+    const star = menh.majorStars[0]!;
+    const brRaw = star.brightness ?? '';
+    const brVi = kit.formatBrightnessVi(star.brightness);
+    if (BRIGHT_RAW.has(brRaw) && (star.name === 'Thiên Đồng' || star.name === 'Thiên Cơ')) {
+      const isDong = star.name === 'Thiên Đồng';
+      const section = isDong ? '4.2.3' : '4.2.6';
+      const thanText = than.palaceName === 'Mệnh'
+        ? 'Thân cùng vị trí với Mệnh: khi đọc giai đoạn từ 30 tuổi trở đi, nguồn vẫn xét ngay tại cung này.'
+        : `Thân nằm ở cung ${than.palaceName}: theo nguồn, từ 30 tuổi trở đi cần xem thêm cung này mà vẫn chú ý đến Mệnh.`;
+      pushSource('TB-II.4.1.1');
+      pushRule({
+        ruleId: `TB-II.${section}-${kit.slugifyId(star.name)}-menh-${kit.slugifyId(menh.branchVi)}`,
+        system: 'tuvi-nam-phai',
+        section: `II.${section}`,
+        sourceId: `TB-II.${section}`,
+        sourceLabelVi: `Tử Vi Đẩu Số Tân Biên, phần II mục ${section} và 4.1.1`,
+        palace: 'Mệnh',
+        term: star.name,
+        conditionVi: `${star.name} đơn thủ tại Mệnh ${menh.branchVi}, độ ${brVi ?? brRaw}`,
+        placementVi: kit.describePalacePlacement(menh, [star.name]),
+        flipConditionVi: kit.buildFlipCondition(
+          `chỉ áp dụng khi ${star.name} đơn thủ sáng (Miếu/Vượng/Đắc) cư trực tiếp tại Mệnh; đổi hướng nếu đồng cung chính tinh khác hoặc ở vị trí Hãm`,
+        ),
+        meaningVi: isDong
+          ? 'Theo cách đọc này, sự khoan hòa có thể đi cùng việc cân nhắc và thay đổi ý kiến trước khi quyết định.'
+          : 'Theo cách đọc này, điểm đáng chú ý là khả năng linh hoạt tìm cách ứng phó khi hoàn cảnh thay đổi.',
+        practicalCueVi: thanText,
+        direction: isDong ? 'undetermined' : 'steady',
+        status: 'matched',
+        factIds: factIdsForStars(menhPf, [star.name], thanExtras),
+      });
+    }
+  }
+
+  // 1b. selfFocusReadings.ts Mệnh focus stars: II.4.2.11 Thiên Tướng & II.4.2.13 Thất Sát (guarded against Thiên Hình)
+  if (menh && menhPf && !menh.voChinhDieu && isPalaceClear(menh)) {
+    const hasThienHinh = hasResident(menh, 'Thiên Hình');
+    const tt = menh.majorStars.find((s) => s.name === 'Thiên Tướng');
+    const ts = menh.majorStars.find((s) => s.name === 'Thất Sát');
+
+    if (hasThienHinh && (tt || ts)) {
+      blockers.push({
+        ruleId: 'BLOCK-menh-THIEN-HINH',
+        system: 'tuvi-nam-phai',
+        palace: 'Mệnh',
+        blockerCode: 'thien_hinh',
+        reasonVi: `Cung Mệnh tại chi ${menh.branchVi} có Thiên Hình đồng cung nên quy tắc Thiên Tướng/Thất Sát tại Mệnh (mục 4.2.11 / 4.2.13) bị chặn.`,
+        status: 'blocked',
+      });
+    } else {
+      if (tt) {
+        const brRaw = tt.brightness ?? '';
+        const brVi = kit.formatBrightnessVi(tt.brightness);
+        if (BRIGHT_RAW.has(brRaw)) {
+          pushSource('TB-II.4.1.1');
+          pushSource('TB-II.3.11');
+          pushRule({
+            ruleId: `TB-II.4.2.11-thien-tuong-menh-sang-${kit.slugifyId(menh.branchVi)}`,
+            system: 'tuvi-nam-phai',
+            section: 'II.4.2.11',
+            sourceId: 'TB-II.4.2.11',
+            sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên, phần II mục 4.2.11 và 4.1.1; đối chiếu độ sáng tại mục 3.11',
+            palace: 'Mệnh',
+            term: 'Thiên Tướng',
+            conditionVi: `Thiên Tướng cư trực tiếp tại Mệnh ${menh.branchVi}, độ ${brVi ?? brRaw}`,
+            placementVi: kit.describePalacePlacement(menh, ['Thiên Tướng']),
+            flipConditionVi: kit.buildFlipCondition(
+              'Thiên Tướng sáng (Miếu/Vượng/Đắc) khác với vị trí Hãm tại Mão/Dậu; đồng thời bị chặn hoặc đổi hướng nếu có Thiên Hình đồng cung',
+            ),
+            ...(thanCue ? { practicalCueVi: thanCue } : {}),
+            meaningVi:
+              'Nguồn mô tả khí chất thiên về đôn hậu, thẳng thắn, coi trọng chừng mực và hình thức; chuộng sự rõ ràng trong cách cư xử. Đây là diễn ý tính cách tham khảo, không gán nhãn cố định hay dự báo giàu sang, tuổi thọ.',
+            direction: 'steady',
+            status: 'matched',
+            factIds: factIdsForStars(menhPf, ['Thiên Tướng'], thanExtras),
+          });
+        } else if (DIM_RAW.has(brRaw) && ['Mão', 'Dậu'].includes(menh.branchVi)) {
+          pushSource('TB-II.4.1.1');
+          pushSource('TB-II.3.11');
+          pushRule({
+            ruleId: `TB-II.4.2.11-thien-tuong-menh-ham-${kit.slugifyId(menh.branchVi)}`,
+            system: 'tuvi-nam-phai',
+            section: 'II.4.2.11',
+            sourceId: 'TB-II.4.2.11',
+            sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên, phần II mục 4.2.11 và 4.1.1; đối chiếu độ Hãm tại mục 3.11',
+            palace: 'Mệnh',
+            term: 'Thiên Tướng',
+            conditionVi: `Thiên Tướng cư trực tiếp tại Mệnh ${menh.branchVi}, độ Hãm`,
+            placementVi: kit.describePalacePlacement(menh, ['Thiên Tướng']),
+            flipConditionVi: kit.buildFlipCondition(
+              'Thiên Tướng Hãm tại Mão/Dậu khác với các vị trí Miếu/Vượng/Đắc; đồng thời bị chặn nếu có Thiên Hình đồng cung',
+            ),
+            ...(thanCue ? { practicalCueVi: thanCue } : {}),
+            meaningVi:
+              'Nguồn mô tả bản tính vẫn có nét đôn hậu nhưng dễ đam mê nhất thời và đôi lúc thiếu tính toán đường dài nếu không tự giữ kỷ luật. Đây là diễn ý có điều kiện, không dự báo cuộc đời.',
+            direction: 'friction',
+            status: 'matched',
+            factIds: factIdsForStars(menhPf, ['Thiên Tướng'], thanExtras),
+          });
+        }
+      }
+
+      if (ts) {
+        const brRaw = ts.brightness ?? '';
+        const brVi = kit.formatBrightnessVi(ts.brightness);
+        if (BRIGHT_RAW.has(brRaw)) {
+          const posture = ['Dần', 'Thân'].includes(menh.branchVi)
+            ? ' (tại Dần/Thân nguồn xếp thế Triều Đẩu)'
+            : ['Tý', 'Ngọ'].includes(menh.branchVi)
+              ? ' (tại Tý/Ngọ nguồn xếp thế Ngưỡng Đẩu)'
+              : '';
+          pushSource('TB-II.4.1.1');
+          pushSource('TB-II.3.13');
+          pushRule({
+            ruleId: `TB-II.4.2.13-that-sat-menh-sang-${kit.slugifyId(menh.branchVi)}`,
+            system: 'tuvi-nam-phai',
+            section: 'II.4.2.13',
+            sourceId: 'TB-II.4.2.13',
+            sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên, phần II mục 4.2.13 và 4.1.1; đối chiếu độ sáng tại mục 3.13',
+            palace: 'Mệnh',
+            term: 'Thất Sát',
+            conditionVi: `Thất Sát cư trực tiếp tại Mệnh ${menh.branchVi}, độ ${brVi ?? brRaw}`,
+            placementVi: kit.describePalacePlacement(menh, ['Thất Sát']),
+            flipConditionVi: kit.buildFlipCondition(
+              'Thất Sát Miếu/Vượng/Đắc khác với vị trí Hãm tại Mão/Dậu/Thìn/Tuất (riêng Mão/Dậu tuổi can Ất/Tân có nhánh giảm bất lợi); đồng thời bị chặn nếu có Thiên Hình đồng cung',
+            ),
+            ...(thanCue ? { practicalCueVi: thanCue } : {}),
+            meaningVi: `Nguồn mô tả khí chất can đảm, cương nghị, dám gánh việc khó nhưng nhịp đời thường có nhiều bước lên xuống mạnh${posture}. Đây là diễn ý tính cách tham khảo, không dự báo biến cố hay tuổi thọ.`,
+            direction: 'undetermined',
+            status: 'matched',
+            factIds: factIdsForStars(menhPf, ['Thất Sát'], thanExtras),
+          });
+        } else if (DIM_RAW.has(brRaw) && ['Mão', 'Dậu', 'Thìn', 'Tuất'].includes(menh.branchVi)) {
+          const lunarStem = chart.lunarYearStemVi ?? '';
+          const isAtTanMaoDau = ['Mão', 'Dậu'].includes(menh.branchVi) && ['Ất', 'Tân'].includes(lunarStem);
+          pushSource('TB-II.4.1.1');
+          pushSource('TB-II.3.13');
+          pushRule({
+            ruleId: isAtTanMaoDau
+              ? `TB-II.4.2.13-that-sat-menh-ham-at-tan-${kit.slugifyId(menh.branchVi)}`
+              : `TB-II.4.2.13-that-sat-menh-ham-${kit.slugifyId(menh.branchVi)}`,
+            system: 'tuvi-nam-phai',
+            section: 'II.4.2.13',
+            sourceId: 'TB-II.4.2.13',
+            sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên, phần II mục 4.2.13 và 4.1.1; đối chiếu độ Hãm tại mục 3.13',
+            palace: 'Mệnh',
+            term: 'Thất Sát',
+            conditionVi: isAtTanMaoDau
+              ? `Thất Sát cư trực tiếp tại Mệnh ${menh.branchVi}, độ Hãm, tuổi can ${lunarStem}`
+              : `Thất Sát cư trực tiếp tại Mệnh ${menh.branchVi}, độ Hãm`,
+            placementVi: kit.describePalacePlacement(menh, ['Thất Sát']),
+            flipConditionVi: kit.buildFlipCondition(
+              isAtTanMaoDau
+                ? 'nhánh giảm bất lợi này chỉ áp dụng khi Thất Sát Hãm tại Mão/Dậu gặp tuổi can Ất hoặc Tân; ở can năm khác hoặc tại Thìn/Tuất sẽ đổi sang nhánh Hãm thông thường, và bị chặn nếu có Thiên Hình đồng cung'
+                : 'tại Mão/Dậu nếu thuộc tuổi can Ất hoặc Tân thì nguồn ghi nhận yếu tố ứng hợp đỡ bất lợi hơn; khác hẳn các vị trí Miếu/Vượng/Đắc và bị chặn nếu có Thiên Hình đồng cung',
+            ),
+            ...(thanCue ? { practicalCueVi: thanCue } : {}),
+            meaningVi: isAtTanMaoDau
+              ? 'Nguồn lưu ý Thất Sát ở vị trí Hãm thường nhiều vất vả, nhưng riêng tại Mão/Dậu với tuổi can Ất hoặc Tân thì có yếu tố ứng hợp giúp giảm bớt phần bất lợi so với các can tuổi khác. Đây là diễn ý có điều kiện, không dự báo biến cố hay tuổi thọ.'
+              : 'Nguồn lưu ý Thất Sát ở vị trí Hãm dễ tạo cảm giác vất vả, thiếu điểm tựa ổn định và phải tự xoay xở nhiều hơn so với các vị trí sáng. Đây là diễn ý tham khảo, không suy diễn tai họa hay số phận cố định.',
+            direction: isAtTanMaoDau ? 'undetermined' : 'friction',
+            status: 'matched',
+            factIds: factIdsForStars(
+              menhPf,
+              ['Thất Sát'],
+              [...thanExtras, ...(isAtTanMaoDau && lunarStemFactId ? [lunarStemFactId] : [])],
+            ),
+          });
+        }
+      }
+    }
+  }
+
+  // 1c. Expanded verified Mệnh 12 remaining major stars (+14 rules, completing 14/14 in II.4.2.1–14)
+  if (menh && menhPf) {
+    const expMenh = extractExpandedMenhRules(menh, menhPf, thanCue, thanExtras, kit);
+    for (const sid of expMenh.extraAllowedSourceIds) pushSource(sid);
+    for (const r of expMenh.rules) pushRule(r);
+
+    // 1d. Slice 5C + Wave 2B: II.19 Verified high & medium Phân cục patterns on Mệnh & Thân (27 patterns)
+    const expMenhPc = extractExpandedMenhPhanCucRules(palaces, menh, menhPf, kit, than, thanFactId);
+    const seenFactIds = new Set(facts.map((f) => f.factId));
+    for (const f of expMenhPc.extraFacts) {
+      if (!seenFactIds.has(f.factId)) {
+        seenFactIds.add(f.factId);
+        facts.push(f);
+      }
+    }
+    for (const sid of expMenhPc.extraAllowedSourceIds) pushSource(sid);
+    for (const r of expMenhPc.rules) pushRule(r);
+  }
+
+  // 2. Phúc Đức: selfSourceReading.ts + selfFocusReadings.ts parity
+  if (pd && pdPf) {
+    const pdMajors = pd.majorStars;
+    const pdNames = new Set(pdMajors.map((s) => s.name));
+
+    if (!pd.voChinhDieu && isPalaceClear(pd)) {
+      // 2a. II.6.1.11 Thiên Tướng (solo Đắc/Hãm, Liêm–Tướng Tý/Ngọ, Vũ–Tướng Dần/Thân)
+      if (pdMajors.length === 1 && pdMajors[0]?.name === 'Thiên Tướng') {
+        const br = kit.formatBrightnessVi(pdMajors[0].brightness);
+        if (['Tỵ', 'Hợi', 'Sửu', 'Mùi'].includes(pd.branchVi) && br === 'Đắc') {
+          pushSource('TB-II.3.11');
+          pushRule({
+            ruleId: `TB-II.6.1.11-thien-tuong-dac-${kit.slugifyId(pd.branchVi)}`,
+            system: 'tuvi-nam-phai',
+            section: 'II.6.1.11',
+            sourceId: 'TB-II.6.1.11',
+            sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên, phần II mục 6.1.11; đối chiếu độ Đắc tại mục 3.11',
+            palace: 'Phúc Đức',
+            term: 'Thiên Tướng',
+            conditionVi: `Thiên Tướng đơn thủ tại Phúc Đức ${pd.branchVi}, độ Đắc`,
+            placementVi: kit.describePalacePlacement(pd, ['Thiên Tướng']),
+            flipConditionVi: kit.buildFlipCondition(
+              'Thiên Tướng đơn thủ tại Tỵ/Hợi/Sửu/Mùi (Đắc) khác với Mão/Dậu (Hãm) hoặc khi đồng cung Tử Vi, Liêm Trinh, Vũ Khúc',
+            ),
+            meaningVi:
+              'Nguồn mô tả nền tinh thần và không khí họ hàng tương đối yên ổn, có điểm tựa để giữ sự bình tâm. Đây là diễn ý tham khảo, không dự báo tuổi thọ hay kết cục.',
+            direction: 'steady',
+            status: 'matched',
+            factIds: factIdsForStars(pdPf, ['Thiên Tướng']),
+          });
+        } else if (['Mão', 'Dậu'].includes(pd.branchVi) && br === 'Hãm') {
+          pushSource('TB-II.3.11');
+          pushRule({
+            ruleId: `TB-II.6.1.11-thien-tuong-ham-${kit.slugifyId(pd.branchVi)}`,
+            system: 'tuvi-nam-phai',
+            section: 'II.6.1.11',
+            sourceId: 'TB-II.6.1.11',
+            sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên, phần II mục 6.1.11; đối chiếu độ Hãm tại mục 3.11',
+            palace: 'Phúc Đức',
+            term: 'Thiên Tướng',
+            conditionVi: `Thiên Tướng đơn thủ tại Phúc Đức ${pd.branchVi}, độ Hãm`,
+            placementVi: kit.describePalacePlacement(pd, ['Thiên Tướng']),
+            flipConditionVi: kit.buildFlipCondition(
+              'Thiên Tướng đơn thủ tại Mão/Dậu (Hãm) khác với Tỵ/Hợi/Sửu/Mùi (Đắc) hoặc khi đồng cung Tử Vi, Liêm Trinh, Vũ Khúc',
+            ),
+            meaningVi:
+              'Nguồn lưu ý giai đoạn đầu dễ có trắc trở hoặc kém yên tâm về nền tinh thần, về sau có xu hướng thuận ổn hơn. Đây là diễn ý có điều kiện, không dự báo cố định.',
+            direction: 'friction',
+            status: 'matched',
+            factIds: factIdsForStars(pdPf, ['Thiên Tướng']),
+          });
+        }
+      } else if (pdMajors.length === 2 && pdNames.has('Thiên Tướng')) {
+        if (pdNames.has('Liêm Trinh') && ['Tý', 'Ngọ'].includes(pd.branchVi)) {
+          pushRule({
+            ruleId: `TB-II.6.1.11-liem-trinh-thien-tuong-${kit.slugifyId(pd.branchVi)}`,
+            system: 'tuvi-nam-phai',
+            section: 'II.6.1.11',
+            sourceId: 'TB-II.6.1.11',
+            sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên, phần II mục 6.1.11',
+            palace: 'Phúc Đức',
+            term: 'Liêm Trinh – Thiên Tướng',
+            conditionVi: `Liêm Trinh và Thiên Tướng đồng cung tại Phúc Đức ${pd.branchVi}`,
+            placementVi: kit.describePalacePlacement(pd, ['Liêm Trinh', 'Thiên Tướng']),
+            flipConditionVi: kit.buildFlipCondition(
+              'chỉ áp dụng khi Liêm Trinh và Thiên Tướng cùng cư trực tiếp tại Tý/Ngọ; khác với đơn thủ hay cặp Tử–Tướng, Vũ–Tướng',
+            ),
+            meaningVi:
+              'Nguồn lưu ý đời sống tinh thần dễ vướng bận lo toan và khó giữ nhịp nhàn tĩnh nếu ôm nhiều việc cùng lúc. Đây là diễn ý tham khảo, không gán nhãn cố định.',
+            direction: 'friction',
+            status: 'matched',
+            factIds: factIdsForStars(pdPf, ['Liêm Trinh', 'Thiên Tướng']),
+          });
+        } else if (pdNames.has('Vũ Khúc') && ['Dần', 'Thân'].includes(pd.branchVi)) {
+          pushRule({
+            ruleId: `TB-II.6.1.11-vu-khuc-thien-tuong-${kit.slugifyId(pd.branchVi)}`,
+            system: 'tuvi-nam-phai',
+            section: 'II.6.1.11',
+            sourceId: 'TB-II.6.1.11',
+            sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên, phần II mục 6.1.11',
+            palace: 'Phúc Đức',
+            term: 'Vũ Khúc – Thiên Tướng',
+            conditionVi: `Vũ Khúc và Thiên Tướng đồng cung tại Phúc Đức ${pd.branchVi}`,
+            placementVi: kit.describePalacePlacement(pd, ['Vũ Khúc', 'Thiên Tướng']),
+            flipConditionVi: kit.buildFlipCondition(
+              'chỉ áp dụng khi Vũ Khúc và Thiên Tướng cùng cư trực tiếp tại Dần/Thân; khác với đơn thủ hay cặp Tử–Tướng, Liêm–Tướng',
+            ),
+            meaningVi:
+              'Nguồn ghi nhận nền tảng gia đình và đời sống tinh thần có chỗ dựa thực tế, dễ duy trì nhịp sinh hoạt ngăn nắp. Đây là diễn ý tham khảo, không bảo đảm vật chất hay tuổi thọ.',
+            direction: 'steady',
+            status: 'matched',
+            factIds: factIdsForStars(pdPf, ['Vũ Khúc', 'Thiên Tướng']),
+          });
+        }
+      }
+
+      // 2b. II.6.1.13 Thất Sát (solo Miếu/Hãm & Vũ–Sát Mão/Dậu)
+      if (pdMajors.length === 1 && pdMajors[0]?.name === 'Thất Sát') {
+        const br = kit.formatBrightnessVi(pdMajors[0].brightness);
+        if (['Dần', 'Thân'].includes(pd.branchVi) && br === 'Miếu') {
+          pushSource('TB-II.3.13');
+          pushRule({
+            ruleId: `TB-II.6.1.13-that-sat-mieu-${kit.slugifyId(pd.branchVi)}`,
+            system: 'tuvi-nam-phai',
+            section: 'II.6.1.13',
+            sourceId: 'TB-II.6.1.13',
+            sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên, phần II mục 6.1.13; đối chiếu độ Miếu tại mục 3.13',
+            palace: 'Phúc Đức',
+            term: 'Thất Sát',
+            conditionVi: `Thất Sát đơn thủ tại Phúc Đức ${pd.branchVi}, độ Miếu`,
+            placementVi: kit.describePalacePlacement(pd, ['Thất Sát']),
+            flipConditionVi: kit.buildFlipCondition(
+              'Thất Sát đơn thủ tại Dần/Thân (Miếu) khác với Tý/Ngọ (Miếu), Thìn/Tuất (Hãm) hoặc khi đồng cung Tử Vi, Liêm Trinh, Vũ Khúc',
+            ),
+            meaningVi:
+              'Nguồn nhấn vào xu hướng tự lập, dễ tạo chỗ đứng riêng khi đi xa quê hoặc rời môi trường quen thuộc; họ hàng thường sống phân tán hơn là ở gần nhau. Đây là diễn ý tham khảo.',
+            direction: 'undetermined',
+            status: 'matched',
+            factIds: factIdsForStars(pdPf, ['Thất Sát']),
+          });
+        } else if (['Tý', 'Ngọ'].includes(pd.branchVi) && br === 'Miếu') {
+          pushSource('TB-II.3.13');
+          pushRule({
+            ruleId: `TB-II.6.1.13-that-sat-mieu-${kit.slugifyId(pd.branchVi)}`,
+            system: 'tuvi-nam-phai',
+            section: 'II.6.1.13',
+            sourceId: 'TB-II.6.1.13',
+            sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên, phần II mục 6.1.13; đối chiếu độ Miếu tại mục 3.13',
+            palace: 'Phúc Đức',
+            term: 'Thất Sát',
+            conditionVi: `Thất Sát đơn thủ tại Phúc Đức ${pd.branchVi}, độ Miếu`,
+            placementVi: kit.describePalacePlacement(pd, ['Thất Sát']),
+            flipConditionVi: kit.buildFlipCondition(
+              'Thất Sát đơn thủ tại Tý/Ngọ (Miếu) khác với Dần/Thân (Miếu), Thìn/Tuất (Hãm) hoặc khi đồng cung Tử Vi, Liêm Trinh, Vũ Khúc',
+            ),
+            meaningVi:
+              'Nguồn mô tả thuận lợi và trắc trở dễ đan xen, khuynh hướng tự lập xa nhà rõ nét hơn là dựa vào nền sẵn có. Đây là diễn ý có điều kiện, không dự báo biến cố.',
+            direction: 'undetermined',
+            status: 'matched',
+            factIds: factIdsForStars(pdPf, ['Thất Sát']),
+          });
+        } else if (['Thìn', 'Tuất'].includes(pd.branchVi) && br === 'Hãm') {
+          pushSource('TB-II.3.13');
+          pushRule({
+            ruleId: `TB-II.6.1.13-that-sat-ham-${kit.slugifyId(pd.branchVi)}`,
+            system: 'tuvi-nam-phai',
+            section: 'II.6.1.13',
+            sourceId: 'TB-II.6.1.13',
+            sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên, phần II mục 6.1.13; đối chiếu độ Hãm tại mục 3.13',
+            palace: 'Phúc Đức',
+            term: 'Thất Sát',
+            conditionVi: `Thất Sát đơn thủ tại Phúc Đức ${pd.branchVi}, độ Hãm`,
+            placementVi: kit.describePalacePlacement(pd, ['Thất Sát']),
+            flipConditionVi: kit.buildFlipCondition(
+              'Thất Sát đơn thủ tại Thìn/Tuất (Hãm) nặng áp lực lo toan hơn Dần/Thân hay Tý/Ngọ (Miếu), và đổi hướng khi đồng cung Tử Vi, Liêm Trinh, Vũ Khúc',
+            ),
+            meaningVi:
+              'Nguồn lưu ý đời sống tinh thần dễ chịu nhiều thử thách và áp lực lo toan hơn so với các vị trí sáng; cần chủ động giữ nhịp nghỉ ngơi và chỗ dựa lành mạnh. Không suy diễn tai họa hay tuổi thọ.',
+            direction: 'friction',
+            status: 'matched',
+            factIds: factIdsForStars(pdPf, ['Thất Sát']),
+          });
+        }
+      } else if (
+        pdMajors.length === 2 &&
+        pdNames.has('Thất Sát') &&
+        pdNames.has('Vũ Khúc') &&
+        ['Mão', 'Dậu'].includes(pd.branchVi)
+      ) {
+        pushRule({
+          ruleId: `TB-II.6.1.13-vu-khuc-that-sat-${kit.slugifyId(pd.branchVi)}`,
+          system: 'tuvi-nam-phai',
+          section: 'II.6.1.13',
+          sourceId: 'TB-II.6.1.13',
+          sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên, phần II mục 6.1.13',
+          palace: 'Phúc Đức',
+          term: 'Vũ Khúc – Thất Sát',
+          conditionVi: `Vũ Khúc và Thất Sát đồng cung tại Phúc Đức ${pd.branchVi}`,
+          placementVi: kit.describePalacePlacement(pd, ['Vũ Khúc', 'Thất Sát']),
+          flipConditionVi: kit.buildFlipCondition(
+            'chỉ áp dụng khi Vũ Khúc và Thất Sát cùng cư trực tiếp tại Mão/Dậu; khác với đơn thủ hay cặp Tử–Sát, Liêm–Sát',
+          ),
+          meaningVi:
+            'Nguồn lưu ý tâm thế dễ căng thẳng và nhiều lo toan khi tự gánh vác nhiều việc; nên tách rạch ròi giữa công việc và thời gian hồi phục tinh thần. Không suy diễn biến cố hay tuổi thọ.',
+          direction: 'friction',
+          status: 'matched',
+          factIds: factIdsForStars(pdPf, ['Vũ Khúc', 'Thất Sát']),
+        });
+      }
+
+      // 2c. All reviewed Phúc Đức pairReadings (covers both selfSourceReading II.6.1.1 and selfFocusReadings pairs)
+      if (pdMajors.length === 2) {
+        const pair = matchDirectPairReading(pd, 'Phúc Đức');
+        if (pair) {
+          const [, first, second, , section, reading] = pair;
+          const isSelfSourceTuViPair =
+            first === 'Tử Vi' && ['Thiên Phủ', 'Thất Sát', 'Phá Quân'].includes(second);
+          const extraFlip =
+            first === 'Thái Dương' && second === 'Thái Âm'
+              ? `chỉ áp dụng khi cặp Thái Dương – Thái Âm cư trực tiếp tại ${pd.branchVi} mà không có Hóa Kỵ; nếu thêm Hóa Kỵ đồng cung tại Sửu/Mùi thì nguồn đổi sang ngoại lệ mục 6.1.43`
+              : `chỉ áp dụng khi đúng cặp ${first} – ${second} cùng cư trực tiếp tại chi ${pd.branchVi}; nếu tách thành đơn thủ hoặc đổi cung thì cách đọc khác đi`;
+          pushRule({
+            ruleId: `TB-II.${section}-${kit.slugifyId(first)}-${kit.slugifyId(second)}-phuc-duc`,
+            system: 'tuvi-nam-phai',
+            section: `II.${section}`,
+            sourceId: `TB-II.${section}`,
+            sourceLabelVi: `Tử Vi Đẩu Số Tân Biên, phần II mục ${section}`,
+            palace: 'Phúc Đức',
+            term: `${first} – ${second}`,
+            conditionVi: `${first} và ${second} đồng cung tại Phúc Đức ${pd.branchVi}`,
+            placementVi: kit.describePalacePlacement(pd, [first, second]),
+            flipConditionVi: kit.buildFlipCondition(extraFlip),
+            meaningVi: isSelfSourceTuViPair
+              ? reading
+              : `${reading} Đây là diễn ý theo tổ hợp tại cung Phúc Đức, không dự báo số phận.`,
+            direction: PHUC_DUC_PAIR_DIRECTION[`${first}|${second}`] ?? 'undetermined',
+            status: 'matched',
+            factIds: factIdsForStars(pdPf, [first, second]),
+          });
+        }
+      }
+    }
+
+    // 2c-ext. Expanded verified Phúc Đức solo, pair, and Hóa Lộc rules (+7: 6.1.1, 6.1.3×2, 6.1.7, 6.1.8, 6.1.12, 6.1.22)
+    const expPd = extractExpandedPhucDucRules(pd, pdPf, kit);
+    for (const sid of expPd.extraAllowedSourceIds) pushSource(sid);
+    for (const r of expPd.rules) pushRule(r);
+
+    // 2d. Hóa Kỵ at Phúc Đức: II.6.1.43 (Nhật–Nguyệt–Kỵ Sửu/Mùi positive flip) vs II.6.1.25 (general)
+    const kyStar =
+      pd.majorStars.find((s) => s.sihuaTransform === 'Hóa Kỵ') ??
+      pd.minorStars.find((s) => s.sihuaTransform === 'Hóa Kỵ') ??
+      pd.minorStars.find((s) => s.name === 'Hóa Kỵ') ??
+      pd.majorStars.find((s) => s.name === 'Hóa Kỵ');
+    if (kyStar && !pd.tuanTrung && !pd.trietLo) {
+      const isNhatNguyetSuuMui =
+        ['Sửu', 'Mùi'].includes(pd.branchVi) && pdNames.has('Thái Dương') && pdNames.has('Thái Âm');
+      if (isNhatNguyetSuuMui) {
+        pushSource('TB-II.3.26');
+        pushRule({
+          ruleId: `TB-II.6.1.43-nhat-nguyet-hoa-ky-${kit.slugifyId(pd.branchVi)}`,
+          system: 'tuvi-nam-phai',
+          section: 'II.6.1.43',
+          sourceId: 'TB-II.6.1.43',
+          sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên, phần II mục 6.1.43; đối chiếu mục 3.26',
+          palace: 'Phúc Đức',
+          term: 'Thái Dương – Thái Âm – Hóa Kỵ',
+          conditionVi: `Hóa Kỵ đồng cung Thái Dương và Thái Âm tại Phúc Đức ${pd.branchVi}`,
+          placementVi: kit.describePalacePlacement(pd, ['Thái Dương', 'Thái Âm', 'Hóa Kỵ']),
+          flipConditionVi: kit.buildFlipCondition(
+            'ngoại lệ thuận này chỉ áp dụng khi Hóa Kỵ cùng Thái Dương và Thái Âm cư trực tiếp tại Sửu/Mùi; nếu thiếu một chính tinh hoặc khác chi sẽ đổi sang mục 6.1.25',
+            ['Hóa Kỵ'],
+          ),
+          meaningVi:
+            'Ngoại lệ thuận tại Phúc Đức: nguồn ghi nhận đời sống tinh thần dễ giữ được nền ổn định, đi xa quê có thể dễ xoay xở hơn dù họ hàng khó gần gũi thường xuyên. Đây là diễn ý có điều kiện, không dự báo tuổi thọ.',
+          direction: 'steady',
+          status: 'matched',
+          factIds: factIdsForStars(pdPf, ['Thái Dương', 'Thái Âm', 'Hóa Kỵ']),
+        });
+      } else {
+        const hasCompoundKyClause =
+          pdNames.has('Cự Môn') ||
+          hasResident(pd, 'Kình Dương') ||
+          hasResident(pd, 'Đà La') ||
+          (hasResident(pd, 'Địa Không') && hasResident(pd, 'Địa Kiếp'));
+        if (hasCompoundKyClause) {
+          blockers.push({
+            ruleId: 'BLOCK-phuc-duc-COMPOUND-HOA-KY',
+            system: 'tuvi-nam-phai',
+            palace: 'Phúc Đức',
+            blockerCode: 'compound_hoa_ky',
+            reasonVi: `Hóa Kỵ tại Phúc Đức (${pd.branchVi}) đi cùng Cự Môn, Kình Dương, Đà La hoặc Không–Kiếp nên rơi vào điều kiện hợp cách khác, chặn nhánh đơn lẻ mục 6.1.25.`,
+            status: 'blocked',
+          });
+        } else {
+          const dacNote = HOA_KY_DAC_BRANCHES.has(pd.branchVi)
+            ? ` Tại chi ${pd.branchVi}, mục 3.26 xếp Hóa Kỵ ở vị trí Đắc địa (đỡ nặng phần trở ngại hơn các chi khác).`
+            : '';
+          pushSource('TB-II.3.26');
+          pushRule({
+            ruleId: `TB-II.6.1.25-hoa-ky-phuc-duc-${kit.slugifyId(pd.branchVi)}`,
+            system: 'tuvi-nam-phai',
+            section: 'II.6.1.25',
+            sourceId: 'TB-II.6.1.25',
+            sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên, phần II mục 6.1.25; đối chiếu mục 3.26',
+            palace: 'Phúc Đức',
+            term: 'Hóa Kỵ',
+            conditionVi: `Hóa Kỵ cư trực tiếp tại Phúc Đức ${pd.branchVi}${kyStar.name !== 'Hóa Kỵ' ? ` (gắn với ${kyStar.name})` : ''}`,
+            placementVi: kit.describePalacePlacement(pd, ['Hóa Kỵ']),
+            flipConditionVi:
+              'Điều kiện làm đổi lời luận: nếu Hóa Kỵ đồng cung Thái Dương và Thái Âm tại Sửu/Mùi thì nguồn đổi sang ngoại lệ thuận mục 6.1.43; nếu gặp thêm Cự Môn, Kình Dương, Đà La, Không–Kiếp hoặc Tuần/Triệt thì rơi vào các điều kiện khác; đồng thời không áp dụng khi sao chỉ chiếu từ đối cung, thiếu giờ sinh hoặc đổi phái.',
+            meaningVi: `Nguồn lưu ý Hóa Kỵ tại Phúc Đức dễ đi cùng tâm lý bận lòng hoặc bất hòa trong quan hệ họ hàng.${dacNote} Một phụ tinh đơn lẻ không ấn định toàn bộ đời sống tinh thần hay tuổi thọ.`,
+            direction: 'friction',
+            status: 'matched',
+            factIds: factIdsForStars(pdPf, kyStar.name !== 'Hóa Kỵ' ? [kyStar.name, 'Hóa Kỵ'] : ['Hóa Kỵ']),
+          });
+        }
+      }
+    }
+  }
+
+  // 3. Wave 3 clean Bản thân rules (+13 sections: II.4.1.2/3, II.16.2/3.1, II.6.1.17/28/30/31/45, II.19.2.1/4, II.19.3.4, II.20.14)
+  const wave3Self = extractWave3BanThanRules(
+    {
+      palacesByBranch: chart.palacesByBranch,
+      menh,
+      menhPf,
+      than,
+      phucDuc: pd,
+      phucDucPf: pdPf,
+      hourKnown: chart.hourKnown,
+      lunarYearStemVi: chart.lunarYearStemVi,
+      lunarStemFactId,
+      napAmElementVi: chart.napAmElementVi,
+      lunarSeasonVi: chart.lunarSeasonVi,
+      shichenBranchVi: chart.shichenBranchVi,
+      thanFactId,
+    },
+    kit,
+  );
+  const seenSelfFacts = new Set(facts.map((f) => f.factId));
+  for (const f of wave3Self.extraFacts) {
+    if (!seenSelfFacts.has(f.factId)) {
+      seenSelfFacts.add(f.factId);
+      facts.push(f);
+    }
+  }
+  for (const sid of wave3Self.extraAllowedSourceIds) pushSource(sid);
+  for (const r of wave3Self.rules) pushRule(r);
+
+  if (rules.length === 0) {
+    const abs = buildMultiPalaceAbstention([menh, pd], 'Mệnh, Thân hoặc Phúc Đức', blockers, kit);
+    return {
+      facts,
+      focusPalaces,
+      rules,
+      blockers: abs.blockers,
+      extraAllowedSourceIds,
+      abstentionReasonVi: abs.abstentionReasonVi,
+      tuviAnchorVi: 'cung Mệnh – Phúc Đức',
+    };
+  }
+
+  const anchorPalaces = [menh, ...(than && (!menh || than.branchIndex !== menh.branchIndex) ? [than] : []), pd];
+  return {
+    facts,
+    focusPalaces,
+    rules,
+    blockers,
+    extraAllowedSourceIds,
+    tuviAnchorVi: summarizeAnchor(anchorPalaces, rules, 'cung Mệnh – Phúc Đức'),
+  };
+}
+
+// ---------------------------------------------------------------------------
+// 2. Tài–Điền (Tài Bạch – Điền Trạch)
+// ---------------------------------------------------------------------------
+
+const TAI_BACH_PAIR_DIRECTION: Readonly<Record<string, IndependentDirection>> = {
+  'Tử Vi|Thiên Phủ': 'steady',
+  'Tử Vi|Phá Quân': 'undetermined',
+  'Tử Vi|Thất Sát': 'undetermined',
+  'Tử Vi|Thiên Tướng': 'steady',
+  'Thiên Cơ|Cự Môn': 'undetermined',
+  'Thiên Cơ|Thiên Lương': 'steady',
+  'Vũ Khúc|Thiên Phủ': 'steady',
+  'Vũ Khúc|Tham Lang': 'steady',
+  'Liêm Trinh|Thất Sát': 'undetermined',
+};
+
+const DIEN_TRACH_PAIR_DIRECTION: Readonly<Record<string, IndependentDirection>> = {
+  'Tử Vi|Thiên Phủ': 'steady',
+  'Tử Vi|Phá Quân': 'undetermined',
+  'Tử Vi|Thất Sát': 'friction',
+  'Tử Vi|Thiên Tướng': 'steady',
+  'Thiên Cơ|Thiên Lương': 'undetermined',
+  'Thái Dương|Thái Âm': 'undetermined',
+  'Vũ Khúc|Thiên Phủ': 'steady',
+  'Vũ Khúc|Tham Lang': 'undetermined',
+  'Liêm Trinh|Thất Sát': 'undetermined',
+};
+
+export function extractTaiDienEvidence(
+  chart: TopicChartInput,
+  kit: ExpandedTopicHelperKit,
+): ExpandedTopicExtractionResult {
+  const taiBach = chart.palacesByBranch.find((p) => p.palaceName === 'Tài Bạch');
+  const dienTrach = chart.palacesByBranch.find((p) => p.palaceName === 'Điền Trạch');
+
+  const facts: EvidenceFact[] = [];
+  const focusPalaces: string[] = [];
+  const rules: EvidenceMatchedRule[] = [];
+  const blockers: EvidenceBlockedRule[] = [];
+  const extraAllowedSourceIds: string[] = [];
+  const seenRuleIds = new Set<string>();
+  const seenSectionTerm = new Set<string>();
+
+  const pushRule = (rule: EvidenceMatchedRule) => {
+    const sk = `${rule.palace}|${rule.section}|${rule.term}`;
+    if (seenRuleIds.has(rule.ruleId) || seenSectionTerm.has(sk)) return;
+    seenRuleIds.add(rule.ruleId);
+    seenSectionTerm.add(sk);
+    rules.push(rule);
+  };
+  const pushSource = (sid: string) => {
+    if (!extraAllowedSourceIds.includes(sid)) extraAllowedSourceIds.push(sid);
+  };
+
+  const tbPf = taiBach ? kit.collectPalaceFacts(taiBach) : undefined;
+  const dtPf = dienTrach ? kit.collectPalaceFacts(dienTrach) : undefined;
+  if (taiBach && tbPf) {
+    facts.push(...tbPf.facts);
+    focusPalaces.push('Tài Bạch');
+  }
+  if (dienTrach && dtPf) {
+    facts.push(...dtPf.facts);
+    focusPalaces.push('Điền Trạch');
+  }
+
+  // 1. Baseline minor-star rules (II.7.22 Lộc Tồn Điền Trạch, II.12.24 Thiên Mã Tài Bạch)
+  if (dienTrach && dtPf && isPalaceClear(dienTrach) && dienTrach.minorStars.some((s) => s.name === 'Lộc Tồn')) {
+    pushRule({
+      ruleId: `TB-II.7.22-loc-ton-dien-trach-${kit.slugifyId(dienTrach.branchVi)}`,
+      system: 'tuvi-nam-phai',
+      section: 'II.7.22',
+      sourceId: 'TB-II.7.22',
+      sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên, phần II mục 7.22: Lộc Tồn cư Điền Trạch',
+      palace: 'Điền Trạch',
+      term: 'Lộc Tồn',
+      conditionVi: `Lộc Tồn cư trực tiếp tại Điền Trạch ${dienTrach.branchVi}`,
+      placementVi: kit.describePalacePlacement(dienTrach, ['Lộc Tồn']),
+      flipConditionVi: kit.buildFlipCondition(
+        'chỉ xét khi Lộc Tồn cư trực tiếp tại Điền Trạch và sạch Tuần/Triệt/Kình Dương/Hóa Kỵ',
+      ),
+      meaningVi: 'Về nhà đất, cách đọc này chú ý phần tự gây dựng nhiều hơn phần được thừa kế.',
+      direction: 'undetermined',
+      status: 'matched',
+      factIds: factIdsForStars(dtPf, ['Lộc Tồn']),
+    });
+  }
+
+  if (taiBach && tbPf && isPalaceClear(taiBach) && taiBach.minorStars.some((s) => s.name === 'Thiên Mã')) {
+    pushRule({
+      ruleId: `TB-II.12.24-thien-ma-tai-bach-${kit.slugifyId(taiBach.branchVi)}`,
+      system: 'tuvi-nam-phai',
+      section: 'II.12.24',
+      sourceId: 'TB-II.12.24',
+      sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên, phần II mục 12.24: Thiên Mã cư Tài Bạch',
+      palace: 'Tài Bạch',
+      term: 'Thiên Mã',
+      conditionVi: `Thiên Mã cư trực tiếp tại Tài Bạch ${taiBach.branchVi}`,
+      placementVi: kit.describePalacePlacement(taiBach, ['Thiên Mã']),
+      flipConditionVi: kit.buildFlipCondition(
+        'chỉ xét khi Thiên Mã cư trực tiếp tại Tài Bạch và sạch Tuần/Triệt/Kình Dương/Hóa Kỵ; đổi chủ đề nếu ở Quan Lộc hay Phu Thê',
+      ),
+      meaningVi: 'Về tiền bạc, cách đọc này liên hệ việc tạo thu nhập với phương xa; điều đó không bảo đảm thu nhập.',
+      direction: 'undetermined',
+      status: 'matched',
+      factIds: factIdsForStars(tbPf, ['Thiên Mã']),
+    });
+  }
+
+  // 2. Joint Tuần + Triệt on Điền Trạch (II.7.33 — STRICTLY BOTH together)
+  if (dienTrach && dtPf && dienTrach.tuanTrung && dienTrach.trietLo) {
+    pushRule({
+      ruleId: `TB-II.7.33-tuan-triet-dien-trach-${kit.slugifyId(dienTrach.branchVi)}`,
+      system: 'tuvi-nam-phai',
+      section: 'II.7.33',
+      sourceId: 'TB-II.7.33',
+      sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên, phần II mục 7.33: Tuần và Triệt cùng án Điền Trạch',
+      palace: 'Điền Trạch',
+      term: 'Tuần và Triệt',
+      conditionVi: `Đồng thời có cả Tuần Trung và Triệt Lộ tại Điền Trạch ${dienTrach.branchVi}`,
+      placementVi: `Cung Điền Trạch tại chi ${dienTrach.branchVi}: có cả Tuần Trung và Triệt Lộ cùng án ngữ.`,
+      flipConditionVi:
+        'Điều kiện làm đổi lời luận: mục 7.33 chỉ áp dụng khi đồng thời có cả Tuần Trung và Triệt Lộ tại Điền Trạch; nếu chỉ có một trong hai (mục 7.32), thiếu giờ sinh hoặc đổi phái thì không áp dụng nhánh này.',
+      meaningVi:
+        'Ở Điền Trạch, cách đọc này nhấn vào phần chỗ ở tự gây dựng, không mặc định có sẵn nền nhà đất từ gia đình. Đây không phải dự đoán sở hữu nhà đất.',
+      direction: 'undetermined',
+      status: 'matched',
+      factIds: [
+        dtPf.palaceFactId,
+        'tuvi:mark:dien-trach:tuan-trung',
+        'tuvi:mark:dien-trach:triet-lo',
+      ],
+    });
+  }
+
+  // 3. Tài Bạch verified focus stars (II.12.29 Đẩu Quân, II.12.11, II.12.13, pairReadings, II.12.23 Hóa Kỵ)
+  if (taiBach && tbPf) {
+    const majors = taiBach.majorStars;
+    const majorNames = new Set(majors.map((s) => s.name));
+    const clear = isPalaceClear(taiBach);
+
+    if (clear && taiBach.minorStars.some((s) => s.name === 'Đẩu Quân')) {
+      pushRule({
+        ruleId: `TB-II.12.29-dau-quan-tai-bach-${kit.slugifyId(taiBach.branchVi)}`,
+        system: 'tuvi-nam-phai',
+        section: 'II.12.29',
+        sourceId: 'TB-II.12.29',
+        sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên, phần II mục 12.29: Đẩu Quân cư trực tiếp Tài Bạch',
+        palace: 'Tài Bạch',
+        term: 'Đẩu Quân',
+        conditionVi: `Đẩu Quân cư trực tiếp tại Tài Bạch ${taiBach.branchVi}`,
+        placementVi: kit.describePalacePlacement(taiBach, ['Đẩu Quân']),
+        flipConditionVi: kit.buildFlipCondition(
+          'chỉ áp dụng khi Đẩu Quân cư trực tiếp tại Tài Bạch (không suy sang Điền Trạch mục 7.31 vốn thiếu định lượng sao); dễ đổi chiều nếu gặp Song Hao, sát tinh, Tuần hoặc Triệt',
+        ),
+        meaningVi:
+          'Về quản lý tiền bạc, nguồn ghi nhận khuynh hướng giữ của chặt chẽ và có kỷ luật chi tiêu khi cung Tài Bạch không bị phá cách. Đây là nét tham khảo theo một phụ tinh, không bảo đảm tích lũy hay giàu có.',
+        direction: 'steady',
+        status: 'matched',
+        factIds: factIdsForStars(tbPf, ['Đẩu Quân']),
+      });
+    }
+
+    if (clear && !taiBach.voChinhDieu) {
+      // II.12.11 Thiên Tướng
+      if (majors.length === 1 && majors[0]?.name === 'Thiên Tướng') {
+        const br = kit.formatBrightnessVi(majors[0].brightness);
+        if (['Tỵ', 'Hợi', 'Sửu', 'Mùi'].includes(taiBach.branchVi) && br === 'Đắc') {
+          pushSource('TB-II.3.11');
+          pushRule({
+            ruleId: `TB-II.12.11-thien-tuong-dac-${kit.slugifyId(taiBach.branchVi)}`,
+            system: 'tuvi-nam-phai',
+            section: 'II.12.11',
+            sourceId: 'TB-II.12.11',
+            sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên, phần II mục 12.11; đối chiếu độ Đắc tại mục 3.11',
+            palace: 'Tài Bạch',
+            term: 'Thiên Tướng',
+            conditionVi: `Thiên Tướng đơn thủ tại Tài Bạch ${taiBach.branchVi}, độ Đắc`,
+            placementVi: kit.describePalacePlacement(taiBach, ['Thiên Tướng']),
+            flipConditionVi: kit.buildFlipCondition(
+              'Thiên Tướng đơn thủ tại Tỵ/Hợi/Sửu/Mùi (Đắc) khác với Mão/Dậu (Hãm) hoặc khi đồng cung Tử Vi, Liêm Trinh, Vũ Khúc',
+            ),
+            meaningVi:
+              'Nguồn mô tả dòng tiền và khả năng tích lũy có nền tảng tương đối vững, thiên về nguồn thu đều và quản lý bài bản. Đây là diễn ý tham khảo, không bảo đảm thu nhập.',
+            direction: 'steady',
+            status: 'matched',
+            factIds: factIdsForStars(tbPf, ['Thiên Tướng']),
+          });
+        } else if (['Mão', 'Dậu'].includes(taiBach.branchVi) && br === 'Hãm') {
+          pushSource('TB-II.3.11');
+          pushRule({
+            ruleId: `TB-II.12.11-thien-tuong-ham-${kit.slugifyId(taiBach.branchVi)}`,
+            system: 'tuvi-nam-phai',
+            section: 'II.12.11',
+            sourceId: 'TB-II.12.11',
+            sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên, phần II mục 12.11; đối chiếu độ Hãm tại mục 3.11',
+            palace: 'Tài Bạch',
+            term: 'Thiên Tướng',
+            conditionVi: `Thiên Tướng đơn thủ tại Tài Bạch ${taiBach.branchVi}, độ Hãm`,
+            placementVi: kit.describePalacePlacement(taiBach, ['Thiên Tướng']),
+            flipConditionVi: kit.buildFlipCondition(
+              'Thiên Tướng đơn thủ tại Mão/Dậu (Hãm) khác với Tỵ/Hợi/Sửu/Mùi (Đắc) hoặc khi đồng cung Tử Vi, Liêm Trinh, Vũ Khúc',
+            ),
+            meaningVi:
+              'Nguồn nhận xét mức tài chính ở độ trung bình, thiên về nguồn thu từ tay nghề kỹ thuật hoặc công nghệ hơn là nguồn đột biến. Đây là cách đọc tham khảo, không giới hạn thu nhập.',
+            direction: 'undetermined',
+            status: 'matched',
+            factIds: factIdsForStars(tbPf, ['Thiên Tướng']),
+          });
+        }
+      } else if (majors.length === 2 && majorNames.has('Thiên Tướng')) {
+        if (majorNames.has('Liêm Trinh') && ['Tý', 'Ngọ'].includes(taiBach.branchVi)) {
+          pushRule({
+            ruleId: `TB-II.12.11-liem-trinh-thien-tuong-${kit.slugifyId(taiBach.branchVi)}`,
+            system: 'tuvi-nam-phai',
+            section: 'II.12.11',
+            sourceId: 'TB-II.12.11',
+            sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên, phần II mục 12.11: Liêm Trinh và Thiên Tướng đồng cung Tài Bạch',
+            palace: 'Tài Bạch',
+            term: 'Liêm Trinh – Thiên Tướng',
+            conditionVi: `Liêm Trinh và Thiên Tướng đồng cung tại Tài Bạch ${taiBach.branchVi}`,
+            placementVi: kit.describePalacePlacement(taiBach, ['Liêm Trinh', 'Thiên Tướng']),
+            flipConditionVi: kit.buildFlipCondition(
+              'chỉ áp dụng khi Liêm Trinh và Thiên Tướng cùng cư trực tiếp tại Tý/Ngọ; khác với đơn thủ hay cặp Tử–Tướng, Vũ–Tướng',
+            ),
+            meaningVi:
+              'Nguồn lưu ý tạo nguồn thu có cơ sở thuận lợi nhưng cần chú ý kỷ luật giữ của bền và kiểm soát khoản chi phát sinh. Đây là diễn ý tham khảo.',
+            direction: 'undetermined',
+            status: 'matched',
+            factIds: factIdsForStars(tbPf, ['Liêm Trinh', 'Thiên Tướng']),
+          });
+        } else if (majorNames.has('Vũ Khúc') && ['Dần', 'Thân'].includes(taiBach.branchVi)) {
+          pushRule({
+            ruleId: `TB-II.12.11-vu-khuc-thien-tuong-${kit.slugifyId(taiBach.branchVi)}`,
+            system: 'tuvi-nam-phai',
+            section: 'II.12.11',
+            sourceId: 'TB-II.12.11',
+            sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên, phần II mục 12.11: Vũ Khúc và Thiên Tướng đồng cung Tài Bạch',
+            palace: 'Tài Bạch',
+            term: 'Vũ Khúc – Thiên Tướng',
+            conditionVi: `Vũ Khúc và Thiên Tướng đồng cung tại Tài Bạch ${taiBach.branchVi}`,
+            placementVi: kit.describePalacePlacement(taiBach, ['Vũ Khúc', 'Thiên Tướng']),
+            flipConditionVi: kit.buildFlipCondition(
+              'chỉ áp dụng khi Vũ Khúc và Thiên Tướng cùng cư trực tiếp tại Dần/Thân; khác với đơn thủ hay cặp Tử–Tướng, Liêm–Tướng',
+            ),
+            meaningVi:
+              'Nguồn ghi nhận việc gây dựng nguồn thu có thuận lợi và dễ gặp người hỗ trợ khi giữ cách làm rõ ràng. Đây là diễn ý tham khảo, không bảo đảm tài sản.',
+            direction: 'steady',
+            status: 'matched',
+            factIds: factIdsForStars(tbPf, ['Vũ Khúc', 'Thiên Tướng']),
+          });
+        }
+      }
+
+      // II.12.13 Thất Sát
+      if (majors.length === 1 && majors[0]?.name === 'Thất Sát') {
+        const br = kit.formatBrightnessVi(majors[0].brightness);
+        if (['Dần', 'Thân'].includes(taiBach.branchVi) && br === 'Miếu') {
+          pushSource('TB-II.3.13');
+          pushRule({
+            ruleId: `TB-II.12.13-that-sat-mieu-${kit.slugifyId(taiBach.branchVi)}`,
+            system: 'tuvi-nam-phai',
+            section: 'II.12.13',
+            sourceId: 'TB-II.12.13',
+            sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên, phần II mục 12.13; đối chiếu độ Miếu tại mục 3.13',
+            palace: 'Tài Bạch',
+            term: 'Thất Sát',
+            conditionVi: `Thất Sát đơn thủ tại Tài Bạch ${taiBach.branchVi}, độ Miếu`,
+            placementVi: kit.describePalacePlacement(taiBach, ['Thất Sát']),
+            flipConditionVi: kit.buildFlipCondition(
+              'Thất Sát đơn thủ tại Dần/Thân (Miếu) khác với Tý/Ngọ (Miếu), Thìn/Tuất (Hãm) hoặc khi đồng cung Tử Vi, Liêm Trinh, Vũ Khúc',
+            ),
+            meaningVi:
+              'Nguồn nêu nhịp tài chính có xu hướng trước ít sau tăng, càng có kinh nghiệm thực chiến càng dễ xây nền vững hơn. Đây là diễn ý tham khảo, không bảo đảm thu nhập.',
+            direction: 'steady',
+            status: 'matched',
+            factIds: factIdsForStars(tbPf, ['Thất Sát']),
+          });
+        } else if (['Tý', 'Ngọ'].includes(taiBach.branchVi) && br === 'Miếu') {
+          pushSource('TB-II.3.13');
+          pushRule({
+            ruleId: `TB-II.12.13-that-sat-mieu-${kit.slugifyId(taiBach.branchVi)}`,
+            system: 'tuvi-nam-phai',
+            section: 'II.12.13',
+            sourceId: 'TB-II.12.13',
+            sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên, phần II mục 12.13; đối chiếu độ Miếu tại mục 3.13',
+            palace: 'Tài Bạch',
+            term: 'Thất Sát',
+            conditionVi: `Thất Sát đơn thủ tại Tài Bạch ${taiBach.branchVi}, độ Miếu`,
+            placementVi: kit.describePalacePlacement(taiBach, ['Thất Sát']),
+            flipConditionVi: kit.buildFlipCondition(
+              'Thất Sát đơn thủ tại Tý/Ngọ (Miếu) khác với Dần/Thân (Miếu), Thìn/Tuất (Hãm) hoặc khi đồng cung Tử Vi, Liêm Trinh, Vũ Khúc',
+            ),
+            meaningVi:
+              'Nguồn lưu ý dòng tiền dễ tụ tán thất thường, có thể xuất hiện khoản thu bất ngờ nhưng cần kế hoạch giữ quỹ dự phòng. Đây là diễn ý tham khảo.',
+            direction: 'undetermined',
+            status: 'matched',
+            factIds: factIdsForStars(tbPf, ['Thất Sát']),
+          });
+        } else if (['Thìn', 'Tuất'].includes(taiBach.branchVi) && br === 'Hãm') {
+          pushSource('TB-II.3.13');
+          pushRule({
+            ruleId: `TB-II.12.13-that-sat-ham-${kit.slugifyId(taiBach.branchVi)}`,
+            system: 'tuvi-nam-phai',
+            section: 'II.12.13',
+            sourceId: 'TB-II.12.13',
+            sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên, phần II mục 12.13; đối chiếu độ Hãm tại mục 3.13',
+            palace: 'Tài Bạch',
+            term: 'Thất Sát',
+            conditionVi: `Thất Sát đơn thủ tại Tài Bạch ${taiBach.branchVi}, độ Hãm`,
+            placementVi: kit.describePalacePlacement(taiBach, ['Thất Sát']),
+            flipConditionVi: kit.buildFlipCondition(
+              'Thất Sát đơn thủ tại Thìn/Tuất (Hãm) khác hẳn Dần/Thân hay Tý/Ngọ (Miếu), và đổi hướng khi đồng cung Tử Vi, Liêm Trinh, Vũ Khúc',
+            ),
+            meaningVi:
+              'Nguồn lưu ý dễ chịu áp lực thiếu hụt hoặc dòng tiền căng thẳng nếu thiếu kế hoạch tích lũy và giới hạn rủi ro. Đây là cảnh báo có điều kiện, không ấn định tình trạng tài chính.',
+            direction: 'friction',
+            status: 'matched',
+            factIds: factIdsForStars(tbPf, ['Thất Sát']),
+          });
+        }
+      } else if (
+        majors.length === 2 &&
+        majorNames.has('Thất Sát') &&
+        majorNames.has('Vũ Khúc') &&
+        ['Mão', 'Dậu'].includes(taiBach.branchVi)
+      ) {
+        pushRule({
+          ruleId: `TB-II.12.13-vu-khuc-that-sat-${kit.slugifyId(taiBach.branchVi)}`,
+          system: 'tuvi-nam-phai',
+          section: 'II.12.13',
+          sourceId: 'TB-II.12.13',
+          sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên, phần II mục 12.13: Vũ Khúc và Thất Sát đồng cung Tài Bạch',
+          palace: 'Tài Bạch',
+          term: 'Vũ Khúc – Thất Sát',
+          conditionVi: `Vũ Khúc và Thất Sát đồng cung tại Tài Bạch ${taiBach.branchVi}`,
+          placementVi: kit.describePalacePlacement(taiBach, ['Vũ Khúc', 'Thất Sát']),
+          flipConditionVi: kit.buildFlipCondition(
+            'chỉ áp dụng khi Vũ Khúc và Thất Sát cùng cư trực tiếp tại Mão/Dậu; khác với đơn thủ hay cặp Tử–Sát, Liêm–Sát',
+          ),
+          meaningVi:
+            'Nguồn mô tả khuynh hướng tự lập gây dựng tài chính, giai đoạn đầu dễ vất vả nhưng về sau dần ổn hơn khi vào guồng. Đây là diễn ý tham khảo.',
+          direction: 'undetermined',
+          status: 'matched',
+          factIds: factIdsForStars(tbPf, ['Vũ Khúc', 'Thất Sát']),
+        });
+      }
+
+      // Reviewed pairReadings for Tài Bạch
+      if (majors.length === 2) {
+        const pair = matchDirectPairReading(taiBach, 'Tài Bạch');
+        if (pair) {
+          const [, first, second, , section, reading] = pair;
+          pushRule({
+            ruleId: `TB-II.${section}-${kit.slugifyId(first)}-${kit.slugifyId(second)}-tai-bach`,
+            system: 'tuvi-nam-phai',
+            section: `II.${section}`,
+            sourceId: `TB-II.${section}`,
+            sourceLabelVi: `Tử Vi Đẩu Số Tân Biên, phần II mục ${section}: ${first} và ${second} đồng cung Tài Bạch`,
+            palace: 'Tài Bạch',
+            term: `${first} – ${second}`,
+            conditionVi: `${first} và ${second} đồng cung tại Tài Bạch ${taiBach.branchVi}`,
+            placementVi: kit.describePalacePlacement(taiBach, [first, second]),
+            flipConditionVi: kit.buildFlipCondition(
+              `chỉ áp dụng khi đúng cặp ${first} – ${second} cùng cư trực tiếp tại chi ${taiBach.branchVi}; nếu tách thành đơn thủ hoặc đổi cung thì cách đọc khác đi`,
+            ),
+            meaningVi: `${reading} Đây là diễn ý theo tổ hợp tại cung Tài Bạch, không bảo đảm kết quả tài chính.`,
+            direction: TAI_BACH_PAIR_DIRECTION[`${first}|${second}`] ?? 'undetermined',
+            status: 'matched',
+            factIds: factIdsForStars(tbPf, [first, second]),
+          });
+        }
+      }
+    }
+
+    // Expanded Tài Bạch rules (+11: 12.1–8, 12.12, 12.14, 12.39)
+    const expTb = extractExpandedTaiBachRules(taiBach, tbPf, kit);
+    for (const sid of expTb.extraAllowedSourceIds) pushSource(sid);
+    for (const r of expTb.rules) pushRule(r);
+
+    // II.12.23 Hóa Kỵ Tài Bạch ("Tán tài"), guarded against II.3.26 exceptions
+    const tbResidents = [...taiBach.majorStars, ...taiBach.minorStars];
+    const tbKy = tbResidents.find((s) => s.name === 'Hóa Kỵ' || s.sihuaTransform === 'Hóa Kỵ');
+    if (tbKy && !taiBach.tuanTrung && !taiBach.trietLo) {
+      const isNhatNguyetSuuMui =
+        ['Sửu', 'Mùi'].includes(taiBach.branchVi) && majorNames.has('Thái Dương') && majorNames.has('Thái Âm');
+      const isLiemThamTyHoi =
+        ['Tỵ', 'Hợi'].includes(taiBach.branchVi) && majorNames.has('Liêm Trinh') && majorNames.has('Tham Lang');
+      if (isNhatNguyetSuuMui || isLiemThamTyHoi) {
+        blockers.push({
+          ruleId: 'BLOCK-tai-bach-HOA-KY-EXCEPTION',
+          system: 'tuvi-nam-phai',
+          palace: 'Tài Bạch',
+          blockerCode: 'hoa_ky_exception',
+          reasonVi: `Hóa Kỵ tại Tài Bạch (${taiBach.branchVi}) rơi vào ngoại lệ chế hóa mục 3.26 (Nhật–Nguyệt Sửu/Mùi hoặc Liêm–Tham Tỵ/Hợi) nên chặn nhánh hao tán thông thường mục 12.23.`,
+          status: 'blocked',
+        });
+      } else {
+        const dacNote = HOA_KY_DAC_BRANCHES.has(taiBach.branchVi)
+          ? ` Tại chi ${taiBach.branchVi}, mục 3.26 xếp Hóa Kỵ ở vị trí Đắc địa nên mức thất thoát đỡ gắt hơn các chi khác.`
+          : '';
+        const hasDispute = hasResident(taiBach, 'Thái Tuế') && hasResident(taiBach, 'Đà La');
+        const disputeNote = hasDispute
+          ? ' Khi hội thêm Thái Tuế và Đà La (mục 12.50), nguồn lưu ý thêm nguy cơ tranh chấp tiền bạc cần giấy tờ minh bạch.'
+          : '';
+        pushSource('TB-II.3.26');
+        if (hasDispute) pushSource('TB-II.12.50');
+        pushRule({
+          ruleId: `TB-II.12.23-hoa-ky-tai-bach-${kit.slugifyId(taiBach.branchVi)}`,
+          system: 'tuvi-nam-phai',
+          section: 'II.12.23',
+          sourceId: 'TB-II.12.23',
+          sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên, phần II mục 12.23; đối chiếu mục 3.26',
+          palace: 'Tài Bạch',
+          term: 'Hóa Kỵ',
+          conditionVi: `Hóa Kỵ cư trực tiếp tại Tài Bạch ${taiBach.branchVi}`,
+          placementVi: kit.describePalacePlacement(taiBach, ['Hóa Kỵ']),
+          flipConditionVi:
+            'Điều kiện làm đổi lời luận: nếu Hóa Kỵ đồng cung Thái Dương – Thái Âm tại Sửu/Mùi hoặc Liêm Trinh – Tham Lang tại Tỵ/Hợi thì nguồn xét cơ chế chế hóa riêng (mục 3.26); tại Điền Trạch (mục 7.25) Hóa Kỵ lại đổi hẳn sang ý giữ nhà đất bền vững; ngoài ra, nếu cung gặp Tuần hoặc Triệt, sao chỉ là sao mượn, thiếu giờ sinh hoặc đổi phái thì không áp dụng.',
+          meaningVi: `Nguồn lưu ý Hóa Kỵ tại Tài Bạch dễ đi cùng tình trạng hao tán hoặc thất thoát dòng tiền nếu quản lý lỏng tay.${dacNote}${disputeNote} Đây là điểm cần rà soát kỷ luật chi tiêu, không ấn định thua lỗ.`,
+          direction: 'friction',
+          status: 'matched',
+          factIds: factIdsForStars(tbPf, ['Hóa Kỵ', ...(hasDispute ? ['Thái Tuế', 'Đà La'] : [])]),
+        });
+      }
+    }
+  }
+
+  // 4. Điền Trạch verified focus stars (II.7.10, II.7.2, II.7.4, II.7.13, pairReadings, II.7.25 Hóa Kỵ positive; II.7.31 stays BLOCKED!)
+  if (dienTrach && dtPf) {
+    const majors = dienTrach.majorStars;
+    const majorNames = new Set(majors.map((s) => s.name));
+    const clear = isPalaceClear(dienTrach);
+
+    if (clear && !dienTrach.voChinhDieu) {
+      if (majors.length === 1 && majors[0]?.name === 'Thiên Tướng') {
+        const br = kit.formatBrightnessVi(majors[0].brightness);
+        if (['Sửu', 'Mùi', 'Tỵ', 'Hợi'].includes(dienTrach.branchVi) && br === 'Đắc') {
+          pushSource('TB-II.3.11');
+          pushRule({
+            ruleId: `TB-II.7.10-thien-tuong-dac-${kit.slugifyId(dienTrach.branchVi)}`,
+            system: 'tuvi-nam-phai',
+            section: 'II.7.10',
+            sourceId: 'TB-II.7.10',
+            sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên, phần II mục 7.10; đối chiếu độ Đắc tại mục 3.11',
+            palace: 'Điền Trạch',
+            term: 'Thiên Tướng',
+            conditionVi: `Thiên Tướng đơn thủ tại Điền Trạch ${dienTrach.branchVi}, độ Đắc`,
+            placementVi: kit.describePalacePlacement(dienTrach, ['Thiên Tướng']),
+            flipConditionVi: kit.buildFlipCondition(
+              'Thiên Tướng đơn thủ tại Sửu/Mùi/Tỵ/Hợi (Đắc) khác với Mão/Dậu (Hãm) hoặc khi đồng cung Tử Vi (7.10), Liêm Trinh (7.2), Vũ Khúc (7.4)',
+            ),
+            meaningVi:
+              'Nguồn ghi nhận nền tảng nhà đất và chỗ ở có cơ sở ổn định, dễ từng bước giữ gìn và mở rộng không gian sống. Đây là diễn ý tham khảo, không bảo đảm sở hữu tài sản.',
+            direction: 'steady',
+            status: 'matched',
+            factIds: factIdsForStars(dtPf, ['Thiên Tướng']),
+          });
+        } else if (['Mão', 'Dậu'].includes(dienTrach.branchVi) && br === 'Hãm') {
+          pushSource('TB-II.3.11');
+          pushRule({
+            ruleId: `TB-II.7.10-thien-tuong-ham-${kit.slugifyId(dienTrach.branchVi)}`,
+            system: 'tuvi-nam-phai',
+            section: 'II.7.10',
+            sourceId: 'TB-II.7.10',
+            sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên, phần II mục 7.10; đối chiếu độ Hãm tại mục 3.11',
+            palace: 'Điền Trạch',
+            term: 'Thiên Tướng',
+            conditionVi: `Thiên Tướng đơn thủ tại Điền Trạch ${dienTrach.branchVi}, độ Hãm`,
+            placementVi: kit.describePalacePlacement(dienTrach, ['Thiên Tướng']),
+            flipConditionVi: kit.buildFlipCondition(
+              'Thiên Tướng đơn thủ tại Mão/Dậu (Hãm) khác với Sửu/Mùi/Tỵ/Hợi (Đắc) hoặc khi đồng cung Tử Vi, Liêm Trinh, Vũ Khúc',
+            ),
+            meaningVi:
+              'Nguồn lưu ý phần nền tảng nhà đất từ gia đình có thể khó giữ nguyên trạng, thiên về tự gây dựng chỗ ở riêng về sau. Đây là diễn ý tham khảo.',
+            direction: 'undetermined',
+            status: 'matched',
+            factIds: factIdsForStars(dtPf, ['Thiên Tướng']),
+          });
+        }
+      } else if (majors.length === 2 && majorNames.has('Thiên Tướng')) {
+        if (majorNames.has('Liêm Trinh') && ['Tý', 'Ngọ'].includes(dienTrach.branchVi)) {
+          pushRule({
+            ruleId: `TB-II.7.2-liem-trinh-thien-tuong-${kit.slugifyId(dienTrach.branchVi)}`,
+            system: 'tuvi-nam-phai',
+            section: 'II.7.2',
+            sourceId: 'TB-II.7.2',
+            sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên, phần II mục 7.2: Liêm Trinh và Thiên Tướng đồng cung Điền Trạch',
+            palace: 'Điền Trạch',
+            term: 'Liêm Trinh – Thiên Tướng',
+            conditionVi: `Liêm Trinh và Thiên Tướng đồng cung tại Điền Trạch ${dienTrach.branchVi}`,
+            placementVi: kit.describePalacePlacement(dienTrach, ['Liêm Trinh', 'Thiên Tướng']),
+            flipConditionVi: kit.buildFlipCondition(
+              'chỉ áp dụng khi Liêm Trinh và Thiên Tướng cùng cư trực tiếp tại Tý/Ngọ (mục 7.2, tách riêng với mục 7.10); đổi hướng nếu tách đơn thủ hoặc gặp Tuần/Triệt/Kình/Kỵ',
+            ),
+            meaningVi:
+              'Nguồn nêu quá trình gây dựng chỗ ở có xu hướng giai đoạn đầu còn mỏng, về sau mới tích lũy dần thêm. Đây là diễn ý tham khảo.',
+            direction: 'undetermined',
+            status: 'matched',
+            factIds: factIdsForStars(dtPf, ['Liêm Trinh', 'Thiên Tướng']),
+          });
+        } else if (majorNames.has('Vũ Khúc') && ['Dần', 'Thân'].includes(dienTrach.branchVi)) {
+          pushRule({
+            ruleId: `TB-II.7.4-vu-khuc-thien-tuong-${kit.slugifyId(dienTrach.branchVi)}`,
+            system: 'tuvi-nam-phai',
+            section: 'II.7.4',
+            sourceId: 'TB-II.7.4',
+            sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên, phần II mục 7.4: Vũ Khúc và Thiên Tướng đồng cung Điền Trạch',
+            palace: 'Điền Trạch',
+            term: 'Vũ Khúc – Thiên Tướng',
+            conditionVi: `Vũ Khúc và Thiên Tướng đồng cung tại Điền Trạch ${dienTrach.branchVi}`,
+            placementVi: kit.describePalacePlacement(dienTrach, ['Vũ Khúc', 'Thiên Tướng']),
+            flipConditionVi: kit.buildFlipCondition(
+              'chỉ áp dụng khi Vũ Khúc và Thiên Tướng cùng cư trực tiếp tại Dần/Thân (mục 7.4, tách riêng với mục 7.10); đổi hướng nếu tách đơn thủ hoặc gặp Tuần/Triệt/Kình/Kỵ',
+            ),
+            meaningVi:
+              'Nguồn mô tả giai đoạn đầu chuyện mua bán hoặc đổi nơi ở dễ có nhịp thất thường, về sau ổn định dần hơn. Đây là diễn ý tham khảo.',
+            direction: 'undetermined',
+            status: 'matched',
+            factIds: factIdsForStars(dtPf, ['Vũ Khúc', 'Thiên Tướng']),
+          });
+        }
+      }
+
+      // II.7.13 Thất Sát
+      if (majors.length === 1 && majors[0]?.name === 'Thất Sát') {
+        const br = kit.formatBrightnessVi(majors[0].brightness);
+        if (['Dần', 'Thân'].includes(dienTrach.branchVi) && br === 'Miếu') {
+          pushSource('TB-II.3.13');
+          pushRule({
+            ruleId: `TB-II.7.13-that-sat-mieu-${kit.slugifyId(dienTrach.branchVi)}`,
+            system: 'tuvi-nam-phai',
+            section: 'II.7.13',
+            sourceId: 'TB-II.7.13',
+            sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên, phần II mục 7.13; đối chiếu độ Miếu tại mục 3.13',
+            palace: 'Điền Trạch',
+            term: 'Thất Sát',
+            conditionVi: `Thất Sát đơn thủ tại Điền Trạch ${dienTrach.branchVi}, độ Miếu`,
+            placementVi: kit.describePalacePlacement(dienTrach, ['Thất Sát']),
+            flipConditionVi: kit.buildFlipCondition(
+              'Thất Sát đơn thủ tại Dần/Thân (Miếu) khác với Tý/Ngọ (Miếu), Thìn/Tuất (Hãm) hoặc khi đồng cung Tử Vi, Liêm Trinh, Vũ Khúc',
+            ),
+            meaningVi:
+              'Nguồn nhấn vào xu hướng tự gây dựng chỗ ở bằng sức mình thay vì dựa vào nền tảng sẵn có. Đây là diễn ý tham khảo.',
+            direction: 'undetermined',
+            status: 'matched',
+            factIds: factIdsForStars(dtPf, ['Thất Sát']),
+          });
+        } else if (['Tý', 'Ngọ'].includes(dienTrach.branchVi) && br === 'Miếu') {
+          pushSource('TB-II.3.13');
+          pushRule({
+            ruleId: `TB-II.7.13-that-sat-mieu-${kit.slugifyId(dienTrach.branchVi)}`,
+            system: 'tuvi-nam-phai',
+            section: 'II.7.13',
+            sourceId: 'TB-II.7.13',
+            sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên, phần II mục 7.13; đối chiếu độ Miếu tại mục 3.13',
+            palace: 'Điền Trạch',
+            term: 'Thất Sát',
+            conditionVi: `Thất Sát đơn thủ tại Điền Trạch ${dienTrach.branchVi}, độ Miếu`,
+            placementVi: kit.describePalacePlacement(dienTrach, ['Thất Sát']),
+            flipConditionVi: kit.buildFlipCondition(
+              'Thất Sát đơn thủ tại Tý/Ngọ (Miếu) khác với Dần/Thân (Miếu), Thìn/Tuất (Hãm) hoặc khi đồng cung Tử Vi, Liêm Trinh, Vũ Khúc',
+            ),
+            meaningVi:
+              'Nguồn nêu chuyện đổi chỗ ở hoặc giao dịch nhà đất dễ trải qua nhịp thất thường rồi tự dựng nền ổn định hơn về sau. Đây là diễn ý tham khảo.',
+            direction: 'undetermined',
+            status: 'matched',
+            factIds: factIdsForStars(dtPf, ['Thất Sát']),
+          });
+        } else if (['Thìn', 'Tuất'].includes(dienTrach.branchVi) && br === 'Hãm') {
+          pushSource('TB-II.3.13');
+          pushRule({
+            ruleId: `TB-II.7.13-that-sat-ham-${kit.slugifyId(dienTrach.branchVi)}`,
+            system: 'tuvi-nam-phai',
+            section: 'II.7.13',
+            sourceId: 'TB-II.7.13',
+            sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên, phần II mục 7.13; đối chiếu độ Hãm tại mục 3.13',
+            palace: 'Điền Trạch',
+            term: 'Thất Sát',
+            conditionVi: `Thất Sát đơn thủ tại Điền Trạch ${dienTrach.branchVi}, độ Hãm`,
+            placementVi: kit.describePalacePlacement(dienTrach, ['Thất Sát']),
+            flipConditionVi: kit.buildFlipCondition(
+              'Thất Sát đơn thủ tại Thìn/Tuất (Hãm) khác hẳn Dần/Thân hay Tý/Ngọ (Miếu), và đổi hướng khi đồng cung Tử Vi, Liêm Trinh, Vũ Khúc',
+            ),
+            meaningVi:
+              'Nguồn lưu ý việc giữ ổn định nhà đất gặp nhiều biến động và cần thận trọng pháp lý, tài chính trước khi cam kết mua bán lớn. Không dùng câu sách để suy diễn biến cố hay tuổi thọ.',
+            direction: 'friction',
+            status: 'matched',
+            factIds: factIdsForStars(dtPf, ['Thất Sát']),
+          });
+        }
+      } else if (
+        majors.length === 2 &&
+        majorNames.has('Thất Sát') &&
+        majorNames.has('Vũ Khúc') &&
+        ['Mão', 'Dậu'].includes(dienTrach.branchVi)
+      ) {
+        pushRule({
+          ruleId: `TB-II.7.13-vu-khuc-that-sat-${kit.slugifyId(dienTrach.branchVi)}`,
+          system: 'tuvi-nam-phai',
+          section: 'II.7.13',
+          sourceId: 'TB-II.7.13',
+          sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên, phần II mục 7.13: Vũ Khúc và Thất Sát đồng cung Điền Trạch',
+          palace: 'Điền Trạch',
+          term: 'Vũ Khúc – Thất Sát',
+          conditionVi: `Vũ Khúc và Thất Sát đồng cung tại Điền Trạch ${dienTrach.branchVi}`,
+          placementVi: kit.describePalacePlacement(dienTrach, ['Vũ Khúc', 'Thất Sát']),
+          flipConditionVi: kit.buildFlipCondition(
+            'chỉ áp dụng khi Vũ Khúc và Thất Sát cùng cư trực tiếp tại Mão/Dậu; khác với đơn thủ hay cặp Tử–Sát, Liêm–Sát',
+          ),
+          meaningVi:
+            'Nguồn nêu giai đoạn đầu khó tích lũy nhà đất sớm, thiên về tự lo nơi ở từng bước theo thực lực. Đây là diễn ý tham khảo.',
+          direction: 'undetermined',
+          status: 'matched',
+          factIds: factIdsForStars(dtPf, ['Vũ Khúc', 'Thất Sát']),
+        });
+      }
+
+      // Reviewed pairReadings for Điền Trạch
+      if (majors.length === 2) {
+        const pair = matchDirectPairReading(dienTrach, 'Điền Trạch');
+        if (pair) {
+          const [, first, second, , section, reading] = pair;
+          pushRule({
+            ruleId: `TB-II.${section}-${kit.slugifyId(first)}-${kit.slugifyId(second)}-dien-trach`,
+            system: 'tuvi-nam-phai',
+            section: `II.${section}`,
+            sourceId: `TB-II.${section}`,
+            sourceLabelVi: `Tử Vi Đẩu Số Tân Biên, phần II mục ${section}: ${first} và ${second} đồng cung Điền Trạch`,
+            palace: 'Điền Trạch',
+            term: `${first} – ${second}`,
+            conditionVi: `${first} và ${second} đồng cung tại Điền Trạch ${dienTrach.branchVi}`,
+            placementVi: kit.describePalacePlacement(dienTrach, [first, second]),
+            flipConditionVi: kit.buildFlipCondition(
+              `chỉ áp dụng khi đúng cặp ${first} – ${second} cùng cư trực tiếp tại chi ${dienTrach.branchVi}; nếu tách thành đơn thủ hoặc đổi cung thì cách đọc khác đi`,
+            ),
+            meaningVi: `${reading} Đây là diễn ý theo tổ hợp tại cung Điền Trạch, không dự đoán sở hữu nhà đất.`,
+            direction: DIEN_TRACH_PAIR_DIRECTION[`${first}|${second}`] ?? 'undetermined',
+            status: 'matched',
+            factIds: factIdsForStars(dtPf, [first, second]),
+          });
+        }
+      }
+    }
+
+    // Expanded Điền Trạch rules (+8: 7.1, 7.3, 7.4, 7.5, 7.8, 7.11, 7.26, 7.29; II.7.31 stays BLOCKED!)
+    const expDt = extractExpandedDienTrachRules(dienTrach, dtPf, kit);
+    for (const sid of expDt.extraAllowedSourceIds) pushSource(sid);
+    for (const r of expDt.rules) pushRule(r);
+
+    // II.7.25 Hóa Kỵ Điền Trạch — POSITIVE polarity ("Nhà đất bền vững")
+    const dtResidents = [...dienTrach.majorStars, ...dienTrach.minorStars];
+    const dtKy = dtResidents.find((s) => s.name === 'Hóa Kỵ' || s.sihuaTransform === 'Hóa Kỵ');
+    if (dtKy && !dienTrach.tuanTrung && !dienTrach.trietLo && !hasResident(dienTrach, 'Kình Dương')) {
+      pushSource('TB-II.3.26');
+      pushRule({
+        ruleId: `TB-II.7.25-hoa-ky-dien-trach-${kit.slugifyId(dienTrach.branchVi)}`,
+        system: 'tuvi-nam-phai',
+        section: 'II.7.25',
+        sourceId: 'TB-II.7.25',
+        sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên, phần II mục 7.25; đối chiếu mục 3.26',
+        palace: 'Điền Trạch',
+        term: 'Hóa Kỵ',
+        conditionVi: `Hóa Kỵ cư trực tiếp tại Điền Trạch ${dienTrach.branchVi}`,
+        placementVi: kit.describePalacePlacement(dienTrach, ['Hóa Kỵ']),
+        flipConditionVi:
+          'Điều kiện làm đổi lời luận: nếu Điền Trạch gặp Tuần Trung hoặc Triệt Lộ (mục 7.32) hay Kình Dương và các sát tinh đồng cung thì chiều bền vững này đổi hẳn nên quy tắc bị chặn; khác hẳn với Hóa Kỵ ở Tài Bạch (mục 12.23) hay Quan Lộc (mục 8.19); không áp dụng khi sao chỉ chiếu từ đối cung, thiếu giờ sinh hoặc đổi phái.',
+        meaningVi:
+          'Khác với cách đọc ở Tài Bạch hay Quan Lộc, nguồn xếp Hóa Kỵ cư trực tiếp tại Điền Trạch theo hướng giữ nhà đất bền vững, ít muốn xáo trộn chỗ ở. Đây là diễn ý tham khảo theo một sao, không bảo đảm sở hữu tài sản.',
+        direction: 'steady',
+        status: 'matched',
+        factIds: factIdsForStars(dtPf, ['Hóa Kỵ']),
+      });
+    }
+  }
+
+  // 5. Slice 5C: II.19.1 Verified high-priority Phú cục patterns on Tài Bạch & Điền Trạch (19.1.3, 19.1.4, 19.1.5)
+  const seenWealthFactIds = new Set(facts.map((f) => f.factId));
+  for (const [palace, pf] of [
+    [taiBach, tbPf],
+    [dienTrach, dtPf],
+  ] as const) {
+    if (!palace || !pf) continue;
+    const expPc = extractExpandedWealthPhanCucRules(chart.palacesByBranch, palace, pf, kit);
+    for (const f of expPc.extraFacts) {
+      if (!seenWealthFactIds.has(f.factId)) {
+        seenWealthFactIds.add(f.factId);
+        facts.push(f);
+      }
+    }
+    for (const sid of expPc.extraAllowedSourceIds) pushSource(sid);
+    for (const r of expPc.rules) pushRule(r);
+  }
+
+  // Wave 3 clean Tài–Điền rules (+16 sections: II.7.14/16/17/18/20/28, II.12.16/17/20/21/42/44/48/51/55, II.20.3)
+  const wave3Wealth = extractWave3TaiDienRules(
+    {
+      palacesByBranch: chart.palacesByBranch,
+      taiBach,
+      taiBachPf: tbPf,
+      dienTrach,
+      dienTrachPf: dtPf,
+      menh: chart.palacesByBranch.find((p) => p.isMenh || p.palaceName === 'Mệnh'),
+      than: chart.palacesByBranch.find((p) => p.isThan) ??
+        (chart.thanBranch !== undefined ? chart.palacesByBranch.find((p) => p.branchIndex === chart.thanBranch) : undefined),
+    },
+    kit,
+  );
+  for (const f of wave3Wealth.extraFacts) {
+    if (!seenWealthFactIds.has(f.factId)) {
+      seenWealthFactIds.add(f.factId);
+      facts.push(f);
+    }
+  }
+  for (const sid of wave3Wealth.extraAllowedSourceIds) pushSource(sid);
+  for (const r of wave3Wealth.rules) pushRule(r);
+
+  if (rules.length === 0) {
+    const abs = buildMultiPalaceAbstention([taiBach, dienTrach], 'Tài Bạch hoặc Điền Trạch', blockers, kit);
+    return {
+      facts,
+      focusPalaces,
+      rules,
+      blockers: abs.blockers,
+      extraAllowedSourceIds,
+      abstentionReasonVi: abs.abstentionReasonVi,
+      tuviAnchorVi: 'cung Tài Bạch – Điền Trạch',
+    };
+  }
+
+  return {
+    facts,
+    focusPalaces,
+    rules,
+    blockers,
+    extraAllowedSourceIds,
+    tuviAnchorVi: summarizeAnchor([taiBach, dienTrach], rules, 'cung Tài Bạch – Điền Trạch'),
+  };
+}
+
+// ---------------------------------------------------------------------------
+// 3. Theo năm (Đại hạn – Tiểu hạn, Phần III) — III.3.2.16–18 STRICTLY MISSING!
+// ---------------------------------------------------------------------------
+
+function describeAnnualFocusBlockers(
+  palace: TopicPalaceInput,
+  scopeSlug: string,
+): EvidenceBlockedRule[] {
+  const out: EvidenceBlockedRule[] = [];
+  const residents: readonly TopicStarInput[] = [...palace.majorStars, ...palace.minorStars];
+  const hasFocusStar = palace.majorStars.some((s) => s.name === 'Thiên Tướng' || s.name === 'Thất Sát');
+  if (!hasFocusStar && !palace.voChinhDieu) return out;
+
+  if (palace.voChinhDieu) {
+    out.push({
+      ruleId: `BLOCK-annual-${scopeSlug}-VCD`,
+      system: 'tuvi-nam-phai',
+      palace: palace.palaceName,
+      blockerCode: 'vo_chinh_dieu',
+      reasonVi: `Cung nhập hạn ${palace.palaceName} (${palace.branchVi}) là Vô Chính Diệu; sao mượn không áp dụng cho quy tắc nhập hạn phần III.`,
+      status: 'blocked',
+    });
+  }
+  if (palace.tuanTrung) {
+    out.push({
+      ruleId: `BLOCK-annual-${scopeSlug}-TUAN`,
+      system: 'tuvi-nam-phai',
+      palace: palace.palaceName,
+      blockerCode: 'tuan_trung',
+      reasonVi: `Cung nhập hạn ${palace.palaceName} (${palace.branchVi}) có Tuần Trung án ngữ nên chặn quy tắc sao nhập hạn sạch sát tinh.`,
+      status: 'blocked',
+    });
+  }
+  if (palace.trietLo) {
+    out.push({
+      ruleId: `BLOCK-annual-${scopeSlug}-TRIET`,
+      system: 'tuvi-nam-phai',
+      palace: palace.palaceName,
+      blockerCode: 'triet_lo',
+      reasonVi: `Cung nhập hạn ${palace.palaceName} (${palace.branchVi}) có Triệt Lộ án ngữ nên chặn quy tắc sao nhập hạn sạch sát tinh.`,
+      status: 'blocked',
+    });
+  }
+  if (residents.some((s) => s.name === 'Kình Dương')) {
+    out.push({
+      ruleId: `BLOCK-annual-${scopeSlug}-KINH`,
+      system: 'tuvi-nam-phai',
+      palace: palace.palaceName,
+      blockerCode: 'kinh_duong',
+      reasonVi: `Cung nhập hạn ${palace.palaceName} (${palace.branchVi}) có Kình Dương đồng cung nên chặn quy tắc sao nhập hạn.`,
+      status: 'blocked',
+    });
+  }
+  if (residents.some((s) => s.name === 'Hóa Kỵ' || s.sihuaTransform === 'Hóa Kỵ')) {
+    out.push({
+      ruleId: `BLOCK-annual-${scopeSlug}-HOA-KY`,
+      system: 'tuvi-nam-phai',
+      palace: palace.palaceName,
+      blockerCode: 'hoa_ky',
+      reasonVi: `Cung nhập hạn ${palace.palaceName} (${palace.branchVi}) có Hóa Kỵ đồng cung nên chặn quy tắc sao nhập hạn.`,
+      status: 'blocked',
+    });
+  }
+  if (
+    residents.some((s) =>
+      ['Đà La', 'Hỏa Tinh', 'Linh Tinh', 'Địa Không', 'Địa Kiếp'].includes(s.name),
+    )
+  ) {
+    out.push({
+      ruleId: `BLOCK-annual-${scopeSlug}-SAT-TINH`,
+      system: 'tuvi-nam-phai',
+      palace: palace.palaceName,
+      blockerCode: 'sat_tinh',
+      reasonVi: `Cung nhập hạn ${palace.palaceName} (${palace.branchVi}) có sát tinh đồng cung nên chặn quy tắc sao nhập hạn phần III.`,
+      status: 'blocked',
+    });
+  }
+  return out;
+}
+
+export function extractTheoNamEvidence(
+  chart: TopicChartInput,
+  kit: ExpandedTopicHelperKit,
+): ExpandedTopicExtractionResult {
+  const annual: TopicAnnualInput | undefined = chart.annual;
+  const palaces = chart.palacesByBranch;
+  const decade =
+    annual && annual.activeDaiHanPalaceBranch != null
+      ? palaces.find((p) => p.branchIndex === annual.activeDaiHanPalaceBranch)
+      : undefined;
+  const minor =
+    annual && annual.tieuHanPalaceBranch != null
+      ? palaces.find((p) => p.branchIndex === annual.tieuHanPalaceBranch)
+      : undefined;
+
+  if (!annual || !Number.isInteger(annual.targetYear) || !decade || !minor) {
+    const abstentionReasonVi =
+      'Chưa có quy tắc nguồn hoặc dữ liệu lưu niên–tiểu hạn đã xác định cho phần Theo năm ở lá số này.';
+    return {
+      facts: [],
+      focusPalaces: [],
+      rules: [],
+      blockers: [
+        {
+          ruleId: 'ABSTAIN-THEO-NAM-MISSING-ANNUAL',
+          system: 'tuvi-nam-phai',
+          palace: 'Đại hạn – Tiểu hạn',
+          blockerCode: 'missing_annual_summary',
+          reasonVi: abstentionReasonVi,
+          status: 'abstained',
+        },
+      ],
+      extraAllowedSourceIds: [],
+      abstentionReasonVi,
+      tuviAnchorVi: 'phạm vi Đại hạn – Tiểu hạn',
+    };
+  }
+
+  const facts: EvidenceFact[] = [];
+  const focusPalaces: string[] = [];
+  const rules: EvidenceMatchedRule[] = [];
+  const blockers: EvidenceBlockedRule[] = [];
+  const extraAllowedSourceIds: string[] = [];
+  const pushSource = (sid: string) => {
+    if (!extraAllowedSourceIds.includes(sid)) extraAllowedSourceIds.push(sid);
+  };
+
+  const sameBranch = decade.branchIndex === minor.branchIndex;
+  const scopeFactId = 'tuvi:annual:scope';
+  facts.push({
+    factId: scopeFactId,
+    system: 'tuvi-nam-phai',
+    kind: 'annual_scope',
+    palace: minor.palaceName,
+    branchVi: minor.branchVi,
+    summaryVi: sameBranch
+      ? `Năm ${annual.targetYear}${annual.yearCanChiVi ? ` (${annual.yearCanChiVi})` : ''}: Đại hạn và Tiểu hạn cùng nhập cung ${minor.palaceName} (${minor.branchVi}).`
+      : `Năm ${annual.targetYear}${annual.yearCanChiVi ? ` (${annual.yearCanChiVi})` : ''}: Đại hạn nhập cung ${decade.palaceName} (${decade.branchVi}); Tiểu hạn nhập cung ${minor.palaceName} (${minor.branchVi}).`,
+  });
+
+  const decadePf = kit.collectPalaceFacts(decade);
+  facts.push(...decadePf.facts);
+  focusPalaces.push(decade.palaceName);
+
+  const minorPf = sameBranch ? decadePf : kit.collectPalaceFacts(minor);
+  if (!sameBranch) {
+    facts.push(...minorPf.facts);
+    focusPalaces.push(minor.palaceName);
+  }
+
+  // 1. annualScopeReading.ts parity (TB-III.1.1-1.2)
+  const topicText = (name: string) => (name === 'Quan Lộc' ? 'công việc (cung Quan Lộc)' : `chủ đề cung ${name}`);
+  const scopeReading = sameBranch
+    ? `Năm ${annual.targetYear}, đại hạn và tiểu hạn cùng ở cung ${minor.palaceName}: ${topicText(minor.palaceName)} được xem ở cả tầng dài hạn và tầng của năm.`
+    : `Năm ${annual.targetYear}, đại hạn đặt nền dài hạn ở ${topicText(decade.palaceName)}; tiểu hạn năm hướng việc xem vào ${topicText(minor.palaceName)}.`;
+  rules.push({
+    ruleId: sameBranch
+      ? `TB-III.1.1-1.2-scope-same-${kit.slugifyId(minor.palaceName)}`
+      : `TB-III.1.1-1.2-scope-${kit.slugifyId(decade.palaceName)}-${kit.slugifyId(minor.palaceName)}`,
+    system: 'tuvi-nam-phai',
+    section: 'III.1.1–1.2',
+    sourceId: 'TB-III.1.1-1.2',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên, phần III mục 1.1–1.2: xét hạn trong phạm vi cung nhập hạn',
+    palace: sameBranch ? minor.palaceName : `${decade.palaceName} – ${minor.palaceName}`,
+    term: 'Phạm vi Đại hạn – Tiểu hạn',
+    conditionVi: sameBranch
+      ? `Năm ${annual.targetYear}: Đại hạn và Tiểu hạn cùng nhập cung ${minor.palaceName} (${minor.branchVi})`
+      : `Năm ${annual.targetYear}: Đại hạn nhập ${decade.palaceName} (${decade.branchVi}), Tiểu hạn nhập ${minor.palaceName} (${minor.branchVi})`,
+    placementVi: sameBranch
+      ? `Năm ${annual.targetYear}, Đại hạn và Tiểu hạn cùng nhập cung ${minor.palaceName} tại chi ${minor.branchVi}.`
+      : `Năm ${annual.targetYear}, Đại hạn nhập cung ${decade.palaceName} tại chi ${decade.branchVi}; Tiểu hạn nhập cung ${minor.palaceName} tại chi ${minor.branchVi}.`,
+    flipConditionVi:
+      'Điều kiện làm đổi lời luận: phạm vi đọc thay đổi theo năm xem hạn, bước chuyển đại hạn 10 năm và địa chi tiểu hạn từng năm; không áp dụng khi thiếu giờ sinh hoặc đổi phái.',
+    meaningVi: `${scopeReading} Đây là phạm vi cần xem, chưa kết luận sự việc sẽ xảy ra.`,
+    direction: 'undetermined',
+    status: 'matched',
+    factIds: sameBranch
+      ? [scopeFactId, minorPf.palaceFactId]
+      : [scopeFactId, decadePf.palaceFactId, minorPf.palaceFactId],
+  });
+
+  // 2. annualFocusReadings.ts parity (III.3.2.11 Thiên Tướng & III.3.2.13 Thất Sát bright only)
+  const targets: Array<{ scopeLabelVi: string; scopeSlug: string; palace: TopicPalaceInput; pf: PalaceFactsBundle }> =
+    sameBranch
+      ? [{ scopeLabelVi: `Đại hạn và Tiểu hạn năm ${annual.targetYear}`, scopeSlug: 'dai-tieu', palace: minor, pf: minorPf }]
+      : [
+          { scopeLabelVi: `Đại hạn (nền 10 năm đang xét năm ${annual.targetYear})`, scopeSlug: 'dai-han', palace: decade, pf: decadePf },
+          { scopeLabelVi: `Tiểu hạn năm ${annual.targetYear}`, scopeSlug: 'tieu-han', palace: minor, pf: minorPf },
+        ];
+
+  const seenAnnualKeys = new Set<string>();
+  const pushAnnualRule = (r: EvidenceMatchedRule) => {
+    const k = `${r.placementVi.split(' — ')[0]}|${r.section}|${r.palace}`;
+    if (seenAnnualKeys.has(k)) return;
+    seenAnnualKeys.add(k);
+    rules.push(r);
+  };
+
+  for (const { scopeLabelVi, scopeSlug, palace, pf } of targets) {
+    if (!isClearOfAnnualSat(palace)) {
+      blockers.push(...describeAnnualFocusBlockers(palace, scopeSlug));
+      continue;
+    }
+
+    if (palace.voChinhDieu) {
+      blockers.push(...describeAnnualFocusBlockers(palace, scopeSlug));
+    } else {
+      const tt = palace.majorStars.find((s) => s.name === 'Thiên Tướng');
+      if (tt) {
+        if (hasResident(palace, 'Thiên Khôi') && hasResident(palace, 'Thiên Hình')) {
+          blockers.push({
+            ruleId: `BLOCK-annual-${scopeSlug}-KHOI-HINH`,
+            system: 'tuvi-nam-phai',
+            palace: palace.palaceName,
+            blockerCode: 'khoi_hinh',
+            reasonVi: `Cung nhập hạn ${palace.palaceName} (${palace.branchVi}) có Thiên Khôi và Thiên Hình đồng cung nên chặn quy tắc Thiên Tướng nhập hạn mục III.3.2.11.`,
+            status: 'blocked',
+          });
+        } else {
+          const brRaw = tt.brightness ?? '';
+          const brVi = kit.formatBrightnessVi(tt.brightness);
+          if (BRIGHT_RAW.has(brRaw)) {
+            pushSource('TB-III.2.1');
+            pushSource('TB-III.3.1');
+            pushSource('TB-II.3.11');
+            pushAnnualRule({
+              ruleId: `TB-III.3.2.11-${scopeSlug}-thien-tuong-sang-${kit.slugifyId(palace.branchVi)}`,
+              system: 'tuvi-nam-phai',
+              section: 'III.3.2.11',
+              sourceId: 'TB-III.3.2.11',
+              sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên, phần III mục 3.2.11, 2.1 và 3.1; đối chiếu độ sáng tại phần II mục 3.11',
+              palace: palace.palaceName,
+              term: 'Thiên Tướng',
+              conditionVi: `${scopeLabelVi} nhập cung ${palace.palaceName} (${palace.branchVi}) có Thiên Tướng độ ${brVi ?? brRaw}`,
+              placementVi: `${scopeLabelVi} — ${kit.describePalacePlacement(palace, ['Thiên Tướng'])}`,
+              flipConditionVi:
+                'Điều kiện làm đổi lời luận: nếu cung nhập hạn gặp Tuần, Triệt (cũng làm đổi nhịp nửa đầu/nửa sau theo mục III.3.1), Kình Dương, Đà La, Hỏa/Linh, Địa Không/Địa Kiếp, Hóa Kỵ hoặc bộ Thiên Khôi – Thiên Hình đồng cung thì cách đọc này bị chặn; vị trí Hãm tại Mão/Dậu đổi sắc thái; không áp dụng khi sao chỉ là sao mượn, thiếu giờ sinh hoặc đổi phái.',
+              meaningVi:
+                'Thiên Tướng (Nam Đẩu tinh) ở vị trí sáng khi nhập hạn, sạch sát tinh và Tuần/Triệt: nguồn nhận xét thuận nhịp cho việc mưu sự trong phạm vi cung nhập hạn, tác động rõ nét hơn về nửa sau giai đoạn (mục III.3.1). Đây là diễn ý tham khảo, không bảo đảm kết quả hay tài lộc.',
+              direction: 'steady',
+              status: 'matched',
+              factIds: factIdsForStars(pf, ['Thiên Tướng'], [scopeFactId]),
+            });
+          } else if (DIM_RAW.has(brRaw) && ['Mão', 'Dậu'].includes(palace.branchVi)) {
+            pushSource('TB-III.2.1');
+            pushSource('TB-III.3.1');
+            pushSource('TB-II.3.11');
+            pushAnnualRule({
+              ruleId: `TB-III.3.2.11-${scopeSlug}-thien-tuong-ham-${kit.slugifyId(palace.branchVi)}`,
+              system: 'tuvi-nam-phai',
+              section: 'III.3.2.11',
+              sourceId: 'TB-III.3.2.11',
+              sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên, phần III mục 3.2.11, 2.1 và 3.1; đối chiếu độ Hãm tại phần II mục 3.11',
+              palace: palace.palaceName,
+              term: 'Thiên Tướng',
+              conditionVi: `${scopeLabelVi} nhập cung ${palace.palaceName} (${palace.branchVi}) có Thiên Tướng độ Hãm`,
+              placementVi: `${scopeLabelVi} — ${kit.describePalacePlacement(palace, ['Thiên Tướng'])}`,
+              flipConditionVi:
+                'Điều kiện làm đổi lời luận: nếu Thiên Tướng Hãm nhập hạn gặp thêm sát tinh (Kình/Đà/Hỏa/Linh/Không/Kiếp), Hóa Kỵ, Tuần/Triệt hoặc bộ Thiên Khôi – Thiên Hình thì mức trở ngại đổi hẳn nên quy tắc này bị chặn; khác với vị trí Miếu/Vượng/Đắc; không áp dụng cho sao mượn, thiếu giờ sinh hoặc đổi phái.',
+              meaningVi:
+                'Thiên Tướng ở vị trí Hãm khi nhập hạn nhưng chưa gặp sát tinh, Tuần/Triệt hay Khôi–Hình đồng cung: nguồn nhận xét không đáng lo ngại khi giữ nhịp thận trọng trong phạm vi cung nhập hạn (Nam Đẩu tinh thường rõ hơn về nửa sau giai đoạn theo mục III.3.1). Đây là diễn ý có điều kiện, không dự báo biến cố.',
+              direction: 'undetermined',
+              status: 'matched',
+              factIds: factIdsForStars(pf, ['Thiên Tướng'], [scopeFactId]),
+            });
+          }
+        }
+      }
+
+      const ts = palace.majorStars.find((s) => s.name === 'Thất Sát');
+      if (ts) {
+        const brRaw = ts.brightness ?? '';
+        if (DIM_RAW.has(brRaw)) {
+          blockers.push({
+            ruleId: `BLOCK-annual-${scopeSlug}-THAT-SAT-HAM`,
+            system: 'tuvi-nam-phai',
+            palace: palace.palaceName,
+            blockerCode: 'that_sat_ham_blocked',
+            reasonVi: `Thất Sát ở vị trí Hãm tại cung nhập hạn ${palace.palaceName} (${palace.branchVi}) bị chặn không diễn giải theo chính sách an toàn mục III.3.2.13.`,
+            status: 'blocked',
+          });
+        } else if (
+          hasResident(palace, 'Đại Hao') ||
+          hasResident(palace, 'Tiểu Hao') ||
+          hasResident(palace, 'Thiên Hình')
+        ) {
+          blockers.push({
+            ruleId: `BLOCK-annual-${scopeSlug}-HAO-OR-HINH`,
+            system: 'tuvi-nam-phai',
+            palace: palace.palaceName,
+            blockerCode: 'song_hao_or_thien_hinh',
+            reasonVi: `Cung nhập hạn ${palace.palaceName} (${palace.branchVi}) có Đại Hao, Tiểu Hao hoặc Thiên Hình đồng cung nên chặn quy tắc Thất Sát nhập hạn mục III.3.2.13.`,
+            status: 'blocked',
+          });
+        } else if (BRIGHT_RAW.has(brRaw)) {
+          const brVi = kit.formatBrightnessVi(ts.brightness);
+          const danThanNote = ['Dần', 'Thân'].includes(palace.branchVi)
+            ? ' Tại vị trí Dần/Thân, nguồn nhấn thêm tiến độ xử lý việc trọng tâm có phần nhanh hơn.'
+            : '';
+          pushSource('TB-III.2.1');
+          pushSource('TB-III.3.1');
+          pushSource('TB-II.3.13');
+          pushAnnualRule({
+            ruleId: `TB-III.3.2.13-${scopeSlug}-that-sat-sang-${kit.slugifyId(palace.branchVi)}`,
+            system: 'tuvi-nam-phai',
+            section: 'III.3.2.13',
+            sourceId: 'TB-III.3.2.13',
+            sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên, phần III mục 3.2.13, 2.1 và 3.1; đối chiếu độ sáng tại phần II mục 3.13',
+            palace: palace.palaceName,
+            term: 'Thất Sát',
+            conditionVi: `${scopeLabelVi} nhập cung ${palace.palaceName} (${palace.branchVi}) có Thất Sát độ ${brVi ?? brRaw}`,
+            placementVi: `${scopeLabelVi} — ${kit.describePalacePlacement(palace, ['Thất Sát'])}`,
+            flipConditionVi:
+              'Điều kiện làm đổi lời luận: chỉ áp dụng khi Thất Sát ở vị trí sáng (Miếu/Vượng/Đắc); vị trí Hãm (Mão/Dậu/Thìn/Tuất) bị chặn không diễn giải; đồng thời bị chặn nếu cung nhập hạn có Kình Dương, Đà La, Hỏa/Linh, Địa Không/Địa Kiếp, Hóa Kỵ, Đại/Tiểu Hao, Thiên Hình hoặc Tuần/Triệt; không áp dụng cho sao mượn, thiếu giờ sinh hoặc đổi phái.',
+            meaningVi: `Thất Sát (Nam Đẩu tinh) ở vị trí sáng khi nhập hạn, sạch sát tinh, Song Hao, Thiên Hình và Tuần/Triệt: nguồn nhận xét thuận cho việc giữ hòa khí và xử lý việc trọng tâm trong phạm vi cung nhập hạn, rõ nét hơn về nửa sau giai đoạn (mục III.3.1).${danThanNote} Đây là diễn ý tham khảo, không bảo đảm diễn biến xảy ra.`,
+            direction: 'steady',
+            status: 'matched',
+            factIds: factIdsForStars(pf, ['Thất Sát'], [scopeFactId]),
+          });
+        }
+      }
+    }
+
+    // Expanded 22 Part III rules (major stars strictly non-VCD; minor stars allowed on clean VCD; zero III.3.2.16–18!)
+    const expAnnual = extractExpandedAnnualRulesForTarget(
+      palace,
+      palaces,
+      pf,
+      scopeLabelVi,
+      scopeSlug,
+      scopeFactId,
+      kit,
+    );
+    const existingFactIds = new Set(facts.map((f) => f.factId));
+    for (const f of expAnnual.extraFacts) {
+      if (!existingFactIds.has(f.factId)) {
+        existingFactIds.add(f.factId);
+        facts.push(f);
+      }
+    }
+    for (const sid of expAnnual.extraAllowedSourceIds) pushSource(sid);
+    for (const r of expAnnual.rules) pushAnnualRule(r);
+  }
+
+  // 3. Slice 5C: Part III.4 — 5 verified clean dynamic annual star (Sao lưu động) rules on palace.luuDongTinh
+  const expLuu = extractExpandedAnnualLuuDongRules(palaces, annual, scopeFactId, kit);
+  const seenAnnualFactIds = new Set(facts.map((f) => f.factId));
+  for (const f of expLuu.extraFacts) {
+    if (!seenAnnualFactIds.has(f.factId)) {
+      seenAnnualFactIds.add(f.factId);
+      facts.push(f);
+    }
+  }
+  for (const sid of expLuu.extraAllowedSourceIds) pushSource(sid);
+  for (const r of expLuu.rules) pushAnnualRule(r);
+
+  // 4. Wave 3 clean Part III rules (+2 sections: III.2.2 Tiểu–Lưu Nguyệt layering, III.3.2.39 Tướng Quân)
+  const wave3Annual = extractWave3AnnualRules(
+    {
+      annual,
+      scopeFactId,
+      minorPalace: minor,
+      minorPf,
+      targets,
+    },
+    kit,
+  );
+  for (const f of wave3Annual.extraFacts) {
+    if (!seenAnnualFactIds.has(f.factId)) {
+      seenAnnualFactIds.add(f.factId);
+      facts.push(f);
+    }
+  }
+  for (const sid of wave3Annual.extraAllowedSourceIds) pushSource(sid);
+  for (const r of wave3Annual.rules) pushAnnualRule(r);
+
+  const tuviAnchorVi = sameBranch
+    ? `Đại hạn và Tiểu hạn năm ${annual.targetYear} cùng tại cung ${minor.palaceName} (${minor.branchVi})`
+    : `Đại hạn tại cung ${decade.palaceName} (${decade.branchVi}) và Tiểu hạn năm ${annual.targetYear} tại cung ${minor.palaceName} (${minor.branchVi})`;
+
+  return {
+    facts,
+    focusPalaces,
+    rules,
+    blockers,
+    extraAllowedSourceIds,
+    tuviAnchorVi,
+  };
+}
