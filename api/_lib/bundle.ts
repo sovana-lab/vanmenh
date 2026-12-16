@@ -535,7 +535,22 @@ function sanitizeConflicts(conflicts: readonly ParaconsistentConflict[]): Paraco
 }
 
 type MappedZiweiSheet = ReturnType<typeof mapZiweiSheet> | ReturnType<typeof buildMaskedZiweiSheet>;
-type MappedBaziView = Omit<ReturnType<typeof mapBaziViewModel>, 'pillars' | 'mingGong'> & {
+const UNKNOWN_HOUR_STRENGTH_LABEL_VI = 'Chưa xác định (thiếu giờ sinh)';
+type MappedBaziView = Omit<
+  ReturnType<typeof mapBaziViewModel>,
+  | 'pillars'
+  | 'mingGong'
+  | 'dayMasterScoreBps'
+  | 'strengthClass'
+  | 'phuUcDungThan'
+  | 'dungThanSynthesis'
+  | 'strengthBreakdown'
+> & {
+  dayMasterScoreBps: number | null;
+  strengthClass: ReturnType<typeof mapBaziViewModel>['strengthClass'] | null;
+  phuUcDungThan?: ReturnType<typeof mapBaziViewModel>['phuUcDungThan'] | undefined;
+  dungThanSynthesis?: ReturnType<typeof mapBaziViewModel>['dungThanSynthesis'] | undefined;
+  strengthBreakdown?: ReturnType<typeof mapBaziViewModel>['strengthBreakdown'] | undefined;
   mingGong?: ReturnType<typeof mapBaziViewModel>['mingGong'] | undefined;
   pillars: Array<
     Omit<ReturnType<typeof mapBaziPillar>, 'stemElement' | 'branchElement' | 'trangSinhVi'> & {
@@ -828,15 +843,25 @@ function buildDomainSections(
   }
 
   const sec5Items = [
-    makeBaselineChip(
-      'CORE-BAZI-DIEUHAU',
-      `Bát Tự · Nhật Chủ ${bazi.dayMasterStemVi} (${bazi.strengthLabelVi}) · Cùng Thông Bảo Giám`,
-      'bazi',
-      `Nhật Chủ ${bazi.dayMasterStemVi} (${bazi.dayMasterElement}) đạt tỷ trọng nâng đỡ ${(bazi.dayMasterScoreBps / 100).toFixed(1)}% (${bazi.strengthLabelVi}). Theo phép Điều Hậu: ${bazi.dieuHauSummaryVi}`,
-      `${bazi.climateAuditNoteVi || 'Điều tiết nhịp sinh hoạt, giấc ngủ và môi trường làm việc hài hòa với khí hậu thực địa.'}`,
-      'Cùng Thông Bảo Giám & Uyên Hải Tử Bình',
-      `dayMaster=${bazi.dayMasterStemVi} ∧ scoreBps=${bazi.dayMasterScoreBps} ∧ month=${bazi.pillars[1]!.branchVi}`,
-    ),
+    isInvariantIntersection
+      ? makeBaselineChip(
+          'CORE-BAZI-DIEUHAU',
+          `Bát Tự · Nhật Chủ ${bazi.dayMasterStemVi} (${bazi.strengthLabelVi}) · Cùng Thông Bảo Giám`,
+          'bazi',
+          `Nhật Chủ ${bazi.dayMasterStemVi} (${bazi.dayMasterElement}) đang ở chế độ bảo toàn 3 trụ (chưa đủ dữ kiện trụ Giờ để xác định cường độ Nhật Chủ hay Dụng Thần Phù Ức). Theo phép Điều Hậu: ${bazi.dieuHauSummaryVi}`,
+          `${bazi.climateAuditNoteVi || 'Điều tiết nhịp sinh hoạt, giấc ngủ và môi trường làm việc hài hòa với khí hậu thực địa.'}`,
+          'Cùng Thông Bảo Giám',
+          `dayMaster=${bazi.dayMasterStemVi} ∧ hourKnown=false ∧ month=${bazi.pillars[1]!.branchVi}`,
+        )
+      : makeBaselineChip(
+          'CORE-BAZI-DIEUHAU',
+          `Bát Tự · Nhật Chủ ${bazi.dayMasterStemVi} (${bazi.strengthLabelVi}) · Cùng Thông Bảo Giám`,
+          'bazi',
+          `Nhật Chủ ${bazi.dayMasterStemVi} (${bazi.dayMasterElement}) đạt tỷ trọng nâng đỡ ${((bazi.dayMasterScoreBps ?? 0) / 100).toFixed(1)}% (${bazi.strengthLabelVi}). Theo phép Điều Hậu: ${bazi.dieuHauSummaryVi}`,
+          `${bazi.climateAuditNoteVi || 'Điều tiết nhịp sinh hoạt, giấc ngủ và môi trường làm việc hài hòa với khí hậu thực địa.'}`,
+          'Cùng Thông Bảo Giám & Uyên Hải Tử Bình',
+          `dayMaster=${bazi.dayMasterStemVi} ∧ scoreBps=${bazi.dayMasterScoreBps ?? 0} ∧ month=${bazi.pillars[1]!.branchVi}`,
+        ),
     ...byDomain(['tat_ach']),
   ];
 
@@ -1231,6 +1256,12 @@ export function computeServerChartBundle(
   const wireBazi: MappedBaziView = isInvariantIntersection
     ? {
         ...baziVm,
+        dayMasterScoreBps: null,
+        strengthClass: null,
+        strengthLabelVi: UNKNOWN_HOUR_STRENGTH_LABEL_VI,
+        phuUcDungThan: undefined,
+        dungThanSynthesis: undefined,
+        strengthBreakdown: undefined,
         mingGong: undefined,
         pillars: baziVm.pillars.map((p) =>
           p.roleVi === 'Giờ'
@@ -1276,7 +1307,7 @@ export function computeServerChartBundle(
       : input.activeSilo === 'toan-thu'
         ? chart.ziweiToanThu
         : chart.ziweiNamPhai;
-  const baseExpertReport = isInvariantIntersection
+  const rawBaseExpertReport = isInvariantIntersection
     ? buildInvariantExpertReport({
         targetYear: input.targetYear,
         birthYear: effectiveTemporal.lunarActive.lunarYear || input.year,
@@ -1295,6 +1326,29 @@ export function computeServerChartBundle(
         solverReport,
         kbRuleMap,
       });
+  const baseExpertReport = isInvariantIntersection
+    ? {
+        ...rawBaseExpertReport,
+        headline: {
+          ...rawBaseExpertReport.headline,
+          cucMenhPlainVi:
+            'Chưa xác định cường độ Nhật Chủ và Dụng Thần Phù Ức (thiếu giờ sinh); cần xác nhận giờ sinh để luận đủ Tứ Trụ.',
+        },
+        ...(rawBaseExpertReport.invariantFallback
+          ? {
+              invariantFallback: {
+                ...rawBaseExpertReport.invariantFallback,
+                baziHighlightsVi: [
+                  `Nhật Chủ (trụ Ngày): ${wireBazi.dayMasterStemVi} thuộc hành ${wireBazi.dayMasterElement} — chưa xác định cường độ Nhật Chủ và Dụng Thần Phù Ức vì thiếu trụ Giờ.`,
+                  wireBazi.dieuHauSummaryVi ||
+                    'Cân bằng nếp sinh hoạt theo mùa giúp duy trì sức bền ổn định.',
+                  `Ba trụ Năm – Tháng – Ngày (${wireBazi.pillars[0]!.stemVi} ${wireBazi.pillars[0]!.branchVi} · ${wireBazi.pillars[1]!.stemVi} ${wireBazi.pillars[1]!.branchVi} · ${wireBazi.pillars[2]!.stemVi} ${wireBazi.pillars[2]!.branchVi}) hoàn toàn bất biến, không phụ thuộc giờ sinh.`,
+                ],
+              },
+            }
+          : {}),
+      }
+    : rawBaseExpertReport;
   const expertReport = isInvariantIntersection
     ? baseExpertReport
     : {
@@ -1380,7 +1434,7 @@ export function computeServerChartBundle(
         nguyenThan: liuyaoVm.nguyenThan,
         kyThan: liuyaoVm.kyThan,
         cuuThan: liuyaoVm.cuuThan,
-        zhouyiClassic: null,
+        zhouyiClassic: liuyaoVm.zhouyiClassic,
         linesBottomToTop: liuyaoVm.linesBottomToTop,
       };
 

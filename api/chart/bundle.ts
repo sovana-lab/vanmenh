@@ -132,16 +132,16 @@ export async function handleChartBundleRequest(
       hasKnownHourPacket &&
       Object.keys(topicHashes).length > 0;
 
-    // Keep default wire payload slim (<= 250 KB) during Dark Launch (canEnhance === false);
-    // attach full groundedReadings when AI enhancement is actively enabled (so the client
-    // has the exact signed packet matching enhanceToken) or when includeDebugFacts is set,
-    // and slimmed groundedReadings when includeXray is requested.
-    const wireGroundedReadings =
-      canEnhance || reqCheck.data.includeDebugFacts
-        ? groundedReadings
-        : reqCheck.data.includeXray
-          ? stripFactsFromGroundedReadings(groundedReadings)
-          : undefined;
+    // Keep default wire payload slim (<= 250 KB) even when live AI enhancement is enabled
+    // (canEnhance === true): attach full groundedReadings ONLY when includeDebugFacts is
+    // explicitly requested, and slimmed groundedReadings when includeXray is requested.
+    // enhanceToken + readingDocument remain attached so enhancement flows stay verifiable
+    // without duplicating ~100–137 KB of debug groundedReadings on production requests.
+    const wireGroundedReadings = reqCheck.data.includeDebugFacts
+      ? groundedReadings
+      : reqCheck.data.includeXray
+        ? stripFactsFromGroundedReadings(groundedReadings)
+        : undefined;
 
     let responsePayload: Record<string, unknown>;
     if (canEnhance && secret) {

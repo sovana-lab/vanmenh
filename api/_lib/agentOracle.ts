@@ -656,16 +656,16 @@ function runChartAction(body: Record<string, unknown>): AgentOracleResult {
     bazi: {
       dayMasterStemVi: string;
       dayMasterElement: string;
-      strengthLabelVi: string;
+      strengthLabelVi: string | null;
       dieuHauSummaryVi: string;
       phuUcDungThan?: {
         dungThanElementVi?: string;
         hyThanElementVi?: string;
-      };
+      } | null;
       dungThanSynthesis?: {
         dungThanElementVi?: string;
         hyThanElementVi?: string;
-      };
+      } | null;
       pillars: Array<{
         roleVi: string;
         stemVi: string;
@@ -710,7 +710,9 @@ function runChartAction(body: Record<string, unknown>): AgentOracleResult {
     };
   });
 
-  const isExactHour = birthInput.hourCertaintyMode === 'EXACT_TIME';
+  const isExactHour =
+    birthInput.hourCertaintyMode === 'EXACT_TIME' &&
+    b.expertReport.mode !== 'INVARIANT_ONLY';
   const lv = b.temporal.lunarActive;
   const lunarDate = `${String(lv.lunarDay).padStart(2, '0')}/${String(lv.lunarMonth).padStart(2, '0')}${lv.isLeapMonth ? ' (leap)' : ''}/${lv.lunarYear}`;
   const solarDate = `${birthInput.year}-${String(birthInput.month).padStart(2, '0')}-${String(birthInput.day).padStart(2, '0')}${isExactHour ? ` ${String(birthInput.hour).padStart(2, '0')}:${String(birthInput.minute).padStart(2, '0')}` : ''}`;
@@ -724,10 +726,12 @@ function runChartAction(body: Record<string, unknown>): AgentOracleResult {
   const menhPalace = b.activeSheet.palacesByBranch[b.activeSheet.menhBranch];
   const thanPalace = b.activeSheet.palacesByBranch[b.activeSheet.thanBranch];
 
-  const syn = b.bazi.dungThanSynthesis ?? b.bazi.phuUcDungThan;
-  const favorableElements = Array.from(
-    new Set([syn?.dungThanElementVi, syn?.hyThanElementVi].filter((x): x is string => Boolean(x))),
-  );
+  const syn = isExactHour ? (b.bazi.dungThanSynthesis ?? b.bazi.phuUcDungThan) : null;
+  const favorableElements = isExactHour
+    ? Array.from(
+        new Set([syn?.dungThanElementVi, syn?.hyThanElementVi].filter((x): x is string => Boolean(x))),
+      )
+    : [];
 
   const groundedReadings = Object.fromEntries(
     GROUNDED_READING_TOPICS.map((topic: GroundedReadingTopic) => [
@@ -779,7 +783,8 @@ function runChartAction(body: Record<string, unknown>): AgentOracleResult {
           : {}),
         dayMaster: b.bazi.dayMasterStemVi,
         dayMasterElement: b.bazi.dayMasterElement,
-        strength: b.bazi.strengthLabelVi,
+        strength: isExactHour ? b.bazi.strengthLabelVi : null,
+        dungThan: isExactHour ? (syn?.dungThanElementVi ?? null) : null,
         climateNote: b.bazi.dieuHauSummaryVi,
         favorableElements,
         pillars: b.bazi.pillars.map((p) => ({
@@ -793,7 +798,9 @@ function runChartAction(body: Record<string, unknown>): AgentOracleResult {
       groundedReadings,
       expertHighlights: {
         oneMinuteVerdict: b.expertReport.headline.oneMinuteVerdictVi,
-        cucMenhSummary: b.expertReport.headline.cucMenhPlainVi,
+        cucMenhSummary: isExactHour
+          ? b.expertReport.headline.cucMenhPlainVi
+          : 'Phạm vi 3 trụ theo ngày sinh (Năm – Tháng – Ngày); tạm giữ lại đánh giá mạnh yếu và hành điều tiết toàn cục cho đến khi xác nhận giờ sinh.',
         activeDaiHan: b.expertReport.headline.activeDaiHanSummaryVi,
         tuHuyet: {
           palace: b.expertReport.headline.tuHuyetAlert.palaceName,
@@ -1302,12 +1309,14 @@ export function renderAgentMarkdown(res: AgentOracleSuccess): string {
       .map((row) => `| ${row.palace} (${row.branch}) | ${row.score}/100 | ${row.majorStars.join(', ') || 'Vô Chính Diệu'} |`)
       .join('\n');
 
+    const strengthSuffix =
+      typeof bz.strength === 'string' && bz.strength.length > 0 ? `, ${bz.strength}` : '';
     return [
       `# Vận Mệnh Chart — ${escapeMarkdownInline(subj.name)}`,
       '',
       `- **Solar:** ${String(subj.solarDate)} · **Lunar:** ${String(subj.lunarDate)} · **Shichen:** ${String(subj.shichen)}`,
       `- **Archetype:** ${String(zw.archetype)} · **Cục:** ${String(zw.cuc)} · **Bản Mệnh:** ${String(zw.banMenhNapAm)}`,
-      `- **BaZi Four Pillars:** ${pillars} · **Day Master:** ${String(bz.dayMaster)} (${String(bz.dayMasterElement)}, ${String(bz.strength)})`,
+      `- **BaZi Four Pillars:** ${pillars} · **Day Master:** ${String(bz.dayMaster)} (${String(bz.dayMasterElement)}${strengthSuffix})`,
       '',
       '## Key Verdict',
       String(eh.oneMinuteVerdict),
