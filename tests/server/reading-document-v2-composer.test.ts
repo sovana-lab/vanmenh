@@ -12,6 +12,12 @@ import {
   buildReadingEvidencePacket,
   findForbiddenPiiKeys,
 } from '../../api/_lib/readingEvidenceBuilder.js';
+import {
+  canonicalJson,
+  composeChapterFromPacket,
+  isRuleBorrowedOrAspect,
+} from '../../shared/engine/composer/discourseComposer.js';
+import { buildTopicEvidencePacketCore } from '../../shared/engine/composer/topicEvidenceCore.js';
 import { synthesizeGroundedTopicReadingSync } from '../../api/_lib/readingAgent.js';
 
 function makeBirthInput(overrides: Record<string, unknown> = {}) {
@@ -344,5 +350,121 @@ describe('Task 4: Deterministic Discourse Composer & ReadingDocumentV2 (5 Behavi
       expect(selfCh.baziBlock).toBeDefined();
       expect(careerCh.baziBlock).toBeDefined();
     }
+  });
+
+  it('CodeRabbit Composer Hardening (#13–#18): canonicalJson, VCD resident vs structural formatting, mixed contrast budget, null-Bát-Tự fallback, missing-palace Bát Tự, and Tài-month label accuracy', () => {
+    // #18 canonicalJson handles sparse arrays and rejects non-JSON top-level values
+    const sparse = new Array(2);
+    sparse[1] = 'x';
+    expect(canonicalJson(sparse)).toBe('[null,"x"]');
+    expect(() => canonicalJson(undefined)).toThrow(TypeError);
+
+    // #17 resident aux star inside a VCD palace is NOT marked borrowed; structural rule omits "cư trực tiếp"
+    const vcdResidentAux = {
+      ruleId: 'TEST-AUX-VCD',
+      system: 'tuvi-nam-phai' as const,
+      palace: 'Quan Lộc',
+      section: 'II.8.22',
+      term: 'Thiên Mã',
+      placementVi: 'Cung Quan Lộc (Vô Chính Diệu) tại chi Tỵ: Thiên Mã cư trực tiếp.',
+      conditionVi: 'Thiên Mã cư trực tiếp tại cung Vô Chính Diệu.',
+      meaningVi: 'Nguồn liên hệ đường nghề với công việc có tính di chuyển.',
+      sourceId: 'TB-II.8.22',
+      sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên, phần II mục 8.22',
+      flipConditionVi: 'Đổi chiều khi gặp Tuần/Triệt.',
+      direction: 'steady' as const,
+      factIds: ['f1'],
+    };
+    expect(isRuleBorrowedOrAspect(vcdResidentAux, ['Quan Lộc'])).toBe(false);
+
+    // #13 mixed favorable + friction ALWAYS keeps both contrast clauses in leadParagraphVi
+    const frictionRule = {
+      ...vcdResidentAux,
+      ruleId: 'TEST-FRIC',
+      section: 'II.8.19',
+      term: 'Hóa Kỵ',
+      placementVi: 'Cung Quan Lộc tại chi Tỵ: Hóa Kỵ cư trực tiếp.',
+      conditionVi: 'Hóa Kỵ cư trực tiếp.',
+      meaningVi: 'Nguồn lưu ý dễ gặp thị phi và gián đoạn nhịp công việc nếu thiếu kiểm chứng.',
+      direction: 'friction' as const,
+    };
+    const structuralRule = {
+      ...vcdResidentAux,
+      ruleId: 'TEST-STRUCT',
+      section: 'III.1.1-1.2',
+      term: 'Phạm vi Đại hạn – Tiểu hạn',
+      placementVi: 'Phạm vi Đại hạn tại Dần và Tiểu hạn tại Tỵ.',
+      conditionVi: 'Phạm vi hạn năm 2026.',
+      meaningVi: 'Nguồn nhấn mạnh cần xét Đại hạn làm nền trước khi kết luận Tiểu hạn.',
+      direction: 'steady' as const,
+    };
+    const { bundle } = buildBundleAndDoc({ year: 1996, month: 4, day: 12, hour: 2, minute: 15 });
+    const basePacket = buildReadingEvidencePacket(bundle, 'nghe-nghiep');
+    const mixedChapter = composeChapterFromPacket({
+      id: 'nghe',
+      titleVi: 'Công việc & Đường nghề',
+      packet: {
+        ...basePacket,
+        matchedRules: [vcdResidentAux, structuralRule, frictionRule],
+      },
+      supportingExcerpts: [],
+      palaces: [],
+      primaryPalaceNames: ['Quan Lộc'],
+      silo: 'nam-phai',
+    });
+    expect(mixedChapter.leadParagraphVi).toContain('Về mặt thuận lợi');
+    expect(mixedChapter.leadParagraphVi).toContain('Ở chiều ngược lại');
+    expect(mixedChapter.leadParagraphVi).not.toContain('Phạm vi Đại hạn – Tiểu hạn cư trực tiếp');
+
+    // #14 practical fallback when packet.crossCheck is null must NOT direct readers to independent Bát Tự
+    const noBaziChapter = composeChapterFromPacket({
+      id: 'tinh-cam',
+      titleVi: 'Tình cảm & Bạn đời',
+      packet: { ...basePacket, topic: 'phu-the', matchedRules: [], crossCheck: null },
+      supportingExcerpts: [],
+      palaces: [],
+      primaryPalaceNames: ['Phu Thê'],
+      silo: 'nam-phai',
+    });
+    expect(noBaziChapter.practicalImplicationVi).not.toMatch(/Bát Tự độc lập/i);
+
+    // #15 missing Phu Thê palace still runs common Bát Tự evaluator
+    const missingPalacePacket = buildTopicEvidencePacketCore(
+      {
+        silo: 'nam-phai',
+        hourKnown: true,
+        hourCertaintyMode: 'EXACT_TIME',
+        palacesByBranch: [],
+        bazi: bundle.bazi,
+      },
+      'phu-the',
+    );
+    expect(missingPalacePacket.blockedOrAbstained.some((b) => b.ruleId === 'ABSTAIN-MISSING-PALACE-PHU-THE')).toBe(true);
+    expect(missingPalacePacket.crossCheck).not.toBeNull();
+    expect(missingPalacePacket.crossCheck!.baziSummaryVi.length).toBeGreaterThan(20);
+
+    // #16 career Tài-month with Chính Quan + Thương Quan (disqualifies Quan) + Thực Thần (clean) selects 'Tài phùng Thực sinh'
+    const syntheticBazi = structuredClone(bundle.bazi);
+    syntheticBazi.strengthClass = 'THAN_VUONG';
+    syntheticBazi.pillars[0].branchVi = 'Sửu';
+    syntheticBazi.pillars[1].branchVi = 'Mão';
+    syntheticBazi.pillars[2].branchVi = 'Hợi';
+    syntheticBazi.pillars[3].branchVi = 'Mùi';
+    syntheticBazi.pillars[0].tenGodStemVi = 'Chính Quan';
+    syntheticBazi.pillars[1].tenGodStemVi = 'Thương Quan';
+    syntheticBazi.pillars[3].tenGodStemVi = 'Thực Thần';
+    syntheticBazi.pillars[1].hiddenStems = [{ stemVi: 'Ất', elementVi: 'Mộc', tenGodVi: 'Chính Tài', weightPct: 100 }];
+    const taiMonthPacket = buildTopicEvidencePacketCore(
+      {
+        silo: 'nam-phai',
+        hourKnown: true,
+        hourCertaintyMode: 'EXACT_TIME',
+        palacesByBranch: bundle.activeSheet.palacesByBranch,
+        bazi: syntheticBazi,
+      },
+      'nghe-nghiep',
+    );
+    expect(taiMonthPacket.crossCheck?.baziSummaryVi).toContain('Tài phùng Thực sinh');
+    expect(taiMonthPacket.crossCheck?.baziSummaryVi).not.toContain('Tài vượng sinh Quan');
   });
 });

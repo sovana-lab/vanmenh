@@ -520,6 +520,7 @@ describe('Slice 1: Grounded Phu Thê Reading Agent (Zero-PII, Verifier, RAG Safe
       }),
       rectStatus: 'INVARIANT_INTERSECTION',
       rectAnswers: [],
+      includeDebugFacts: true,
     };
 
     // 1. POST /api/chart/bundle
@@ -600,7 +601,10 @@ describe('Slice 1: Grounded Phu Thê Reading Agent (Zero-PII, Verifier, RAG Safe
       new Request('http://localhost/api/chart/bundle', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify(makeBirthPayload({ hour: 22, minute: 0 })),
+        body: JSON.stringify({
+          birthInput: makeBirthPayload({ hour: 22, minute: 0 }),
+          includeDebugFacts: true,
+        }),
       }),
       { modelClient: validClient },
     );

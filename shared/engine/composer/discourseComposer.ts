@@ -155,18 +155,44 @@ export function sha256HexUtf8(input: string): string {
 }
 
 export function canonicalJson(value: unknown): string {
+  if (
+    value === undefined ||
+    typeof value === 'function' ||
+    typeof value === 'symbol' ||
+    typeof value === 'bigint'
+  ) {
+    throw new TypeError(`canonicalJson: unsupported top-level value of type ${typeof value}`);
+  }
   if (value === null || typeof value !== 'object') {
-    return JSON.stringify(value);
+    const serialized = JSON.stringify(value);
+    if (serialized === undefined) {
+      throw new TypeError(`canonicalJson: value cannot be serialized to JSON`);
+    }
+    return serialized;
   }
   if (Array.isArray(value)) {
-    return `[${value.map((item) => (item === undefined ? 'null' : canonicalJson(item))).join(',')}]`;
+    const items: string[] = [];
+    for (let i = 0; i < value.length; i += 1) {
+      const item = value[i];
+      if (
+        !(i in value) ||
+        item === undefined ||
+        typeof item === 'function' ||
+        typeof item === 'symbol'
+      ) {
+        items.push('null');
+      } else {
+        items.push(canonicalJson(item));
+      }
+    }
+    return `[${items.join(',')}]`;
   }
   const obj = value as Record<string, unknown>;
   const keys = Object.keys(obj).sort();
   const pairs: string[] = [];
   for (const k of keys) {
     const v = obj[k];
-    if (v === undefined) continue;
+    if (v === undefined || typeof v === 'function' || typeof v === 'symbol') continue;
     pairs.push(`${JSON.stringify(k)}:${canonicalJson(v)}`);
   }
   return `{${pairs.join(',')}}`;
@@ -266,14 +292,26 @@ function lowerFirstVi(text: string): string {
 // ---------------------------------------------------------------------------
 
 const BORROWED_OR_ASPECT_RE =
-  /sao mượn|Vô Chính Diệu|xung\/hợp chiếu|hội chiếu|tam phương|tam hợp chiếu|đối cung/i;
+  /sao mượn|xung\/hợp chiếu|hội chiếu|tam phương|tam hợp chiếu|đối cung|chiếu sang/i;
+
+const DIRECT_RESIDENT_RE = /cư trực tiếp|tọa thủ/i;
+
+const STRUCTURAL_RULE_RE =
+  /phạm vi|đại hạn|tiểu hạn|lưu niên|mùa sinh|nạp âm|nhập cung|hạn năm/i;
 
 export function isRuleBorrowedOrAspect(
   rule: EvidenceMatchedRule,
   primaryPalaces: readonly string[],
 ): boolean {
-  if (BORROWED_OR_ASPECT_RE.test(rule.placementVi) || BORROWED_OR_ASPECT_RE.test(rule.conditionVi)) {
+  const combined = `${rule.placementVi} ${rule.conditionVi}`;
+  if (BORROWED_OR_ASPECT_RE.test(combined)) {
     return true;
+  }
+  if (DIRECT_RESIDENT_RE.test(rule.placementVi)) {
+    if (primaryPalaces.length > 0 && !primaryPalaces.some((p) => rule.palace.includes(p))) {
+      return true;
+    }
+    return false;
   }
   if (primaryPalaces.length > 0 && !primaryPalaces.some((p) => rule.palace.includes(p))) {
     return true;
@@ -325,6 +363,16 @@ function describePalaceFactualHeader(palace: TopicPalaceInput): string {
   return `cung ${palace.palaceName} tại chi ${palace.branchVi} thuộc thế Vô Chính Diệu${markSuffix}`;
 }
 
+function isStructuralEvidenceRule(rule: EvidenceMatchedRule): boolean {
+  if (/^III\.[12](?:\.|$)/.test(rule.section) || /^II\.(?:16|22)(?:\.|$)/.test(rule.section)) {
+    return true;
+  }
+  return (
+    STRUCTURAL_RULE_RE.test(rule.term) ||
+    (!DIRECT_RESIDENT_RE.test(rule.placementVi) && STRUCTURAL_RULE_RE.test(rule.placementVi))
+  );
+}
+
 function formatRuleClause(
   rule: EvidenceMatchedRule,
   isBorrowed: boolean,
@@ -333,9 +381,11 @@ function formatRuleClause(
     .replace(/^Nguồn\s+(?:ghi nhận|mô tả|nêu|lưu ý|xếp|xét|gợi|nhấn|đề cập|liên hệ|bàn đến|nhận xét)\s+/i, '')
     .replace(/^Theo cách đọc này,\s*/i, '')
     .replace(/^Cách đọc này\s+/i, '');
-  const scopeTag = isBorrowed
-    ? `${rule.term} (diện chiếu/liên cung ở ${rule.palace})`
-    : `${rule.term} cư trực tiếp tại ${rule.palace}`;
+  const scopeTag = isStructuralEvidenceRule(rule)
+    ? `${rule.term} (${rule.palace})`
+    : isBorrowed
+      ? `${rule.term} (diện chiếu/liên cung ở ${rule.palace})`
+      : `${rule.term} cư trực tiếp tại ${rule.palace}`;
   return ensureSentence(`${scopeTag} cho thấy ${lowerFirstVi(meaning)}`);
 }
 
@@ -366,7 +416,22 @@ function trimClauseToWordBudget(text: string, maxWords: number): string {
       kept.push(c);
       words += w;
     }
-    return ensureSentence(kept.join('; '));
+    const joinedClauses = ensureSentence(kept.join('; '));
+    if (countWordsVi(joinedClauses) <= maxWords) return joinedClauses;
+  }
+  const commaParts = firstSentence.split(/,\s+/).filter(Boolean);
+  if (commaParts.length > 1) {
+    const kept: string[] = [];
+    let words = 0;
+    for (const part of commaParts) {
+      const w = countWordsVi(part);
+      if (kept.length > 0 && words + w > maxWords && words >= 16) break;
+      kept.push(part);
+      words += w;
+    }
+    if (kept.length < commaParts.length) {
+      return ensureSentence(kept.join(', '));
+    }
   }
   return ensureSentence(firstSentence);
 }
@@ -415,16 +480,21 @@ function buildFallbackPracticalByChapter(
   id: ReadingChapterId,
   palaces: readonly TopicPalaceInput[],
   hasTuViRules: boolean,
+  hasBaziBlock: boolean,
   silo: ReadingSiloId,
   targetYear?: number,
 ): string {
   const anchor = palaces[0] ? `cung ${palaces[0].palaceName} (${palaces[0].branchVi})` : 'mục này';
   if (silo !== 'nam-phai') {
     const siloName = silo === 'toan-thu' ? 'Toàn Thư' : 'Bắc Phái Phi Tinh';
-    return `Khi đối chiếu theo ${siloName}, ưu tiên đọc trực tiếp cấu trúc sao tại ${anchor} trên Toàn bàn 12 cung song song với tín hiệu Bát Tự độc lập, giữ nhịp rà soát theo thực tế thay vì gộp quy tắc khác hệ phái.`;
+    return hasBaziBlock
+      ? `Khi đối chiếu theo ${siloName}, ưu tiên đọc trực tiếp cấu trúc sao tại ${anchor} trên Toàn bàn 12 cung song song với tín hiệu Bát Tự độc lập, giữ nhịp rà soát theo thực tế thay vì gộp quy tắc khác hệ phái.`
+      : `Khi đối chiếu theo ${siloName}, ưu tiên đọc trực tiếp cấu trúc sao tại ${anchor} và tam phương tứ chính trên Toàn bàn 12 cung, giữ nhịp rà soát theo thực tế thay vì gộp quy tắc khác hệ phái.`;
   }
   if (!hasTuViRules) {
-    return `Vì ${anchor} hiện không kích hoạt quy tắc nguồn trực tiếp của Tân Biên, giữ kết quả Bát Tự độc lập làm mốc quan sát thực tế và kiểm chứng thêm toàn bộ tam phương tứ chính trên Toàn bàn 12 cung trước khi rút nhận định.`;
+    return hasBaziBlock
+      ? `Vì ${anchor} hiện không kích hoạt quy tắc nguồn trực tiếp của Tân Biên, giữ kết quả Bát Tự độc lập làm mốc quan sát thực tế và kiểm chứng thêm toàn bộ tam phương tứ chính trên Toàn bàn 12 cung trước khi rút nhận định.`
+      : `Vì ${anchor} hiện không kích hoạt quy tắc nguồn trực tiếp của Tân Biên, ưu tiên đối chiếu trực tiếp cấu trúc sao và tam phương tứ chính trên Toàn bàn 12 cung theo bối cảnh thực tế trước khi rút nhận định.`;
   }
   switch (id) {
     case 'ban-than':
@@ -525,20 +595,44 @@ export function composeChapterFromPacket(params: ComposeChapterParams): ChapterD
     if (factualLead) sentences.push(factualLead);
 
     if (favorable.length > 0 && friction.length > 0) {
+      // Reserve 85-word budget room for concise primary palace header + 1 favorable + 1 friction contrast BEFORE adding secondary clauses
+      const mixedSentences: string[] = [];
+      const conciseLead = palaces[0]
+        ? `Xét trên lá số, ${describePalaceFactualHeader(palaces[0])}.`
+        : '';
+      if (conciseLead) mixedSentences.push(trimClauseToWordBudget(conciseLead, 26));
       const favLead = favorable[0]!;
       const favBorrowed = isRuleBorrowedOrAspect(favLead, primaryPalaceNames);
-      sentences.push(`Về mặt thuận lợi, ${lowerFirstVi(formatRuleClause(favLead, favBorrowed))}`);
-      if (favorable[1]) {
-        const fav2Borrowed = isRuleBorrowedOrAspect(favorable[1], primaryPalaceNames);
-        sentences.push(`Bổ trợ thêm cho trục này, ${lowerFirstVi(formatRuleClause(favorable[1], fav2Borrowed))}`);
-      }
+      const favSentence = trimClauseToWordBudget(
+        `Về mặt thuận lợi, ${lowerFirstVi(formatRuleClause(favLead, favBorrowed))}`,
+        26,
+      );
       const fricLead = friction[0]!;
       const fricBorrowed = isRuleBorrowedOrAspect(fricLead, primaryPalaceNames);
-      sentences.push(`Ở chiều ngược lại, cần tính trước lực cản khi ${lowerFirstVi(formatRuleClause(fricLead, fricBorrowed))}`);
+      const fricSentence = trimClauseToWordBudget(
+        `Ở chiều ngược lại, cần tính trước lực cản khi ${lowerFirstVi(formatRuleClause(fricLead, fricBorrowed))}`,
+        26,
+      );
+      mixedSentences.push(favSentence, fricSentence);
+      const secondary: string[] = [];
+      if (favorable[1]) {
+        const fav2Borrowed = isRuleBorrowedOrAspect(favorable[1], primaryPalaceNames);
+        secondary.push(`Bổ trợ thêm cho trục này, ${lowerFirstVi(formatRuleClause(favorable[1], fav2Borrowed))}`);
+      }
       if (friction[1]) {
         const fric2Borrowed = isRuleBorrowedOrAspect(friction[1], primaryPalaceNames);
-        sentences.push(`Đồng thời cũng cần lưu ý thêm rằng ${lowerFirstVi(formatRuleClause(friction[1], fric2Borrowed))}`);
+        secondary.push(`Đồng thời cũng cần lưu ý thêm rằng ${lowerFirstVi(formatRuleClause(friction[1], fric2Borrowed))}`);
       }
+      let usedWords = mixedSentences.reduce((sum, s) => sum + countWordsVi(s), 0);
+      for (const extra of secondary) {
+        const w = countWordsVi(extra);
+        if (usedWords + w <= 85) {
+          mixedSentences.push(extra);
+          usedWords += w;
+        }
+      }
+      // Keep lead paragraph crisp while guaranteeing both favorable and friction clauses stay present
+      leadParagraphVi = mixedSentences.join(' ');
     } else if (favorable.length > 0) {
       const picked = [...favorable.slice(0, 2), ...neutral.slice(0, 1)];
       picked.forEach((r, idx) => {
@@ -563,7 +657,9 @@ export function composeChapterFromPacket(params: ComposeChapterParams): ChapterD
     }
 
     // Keep lead paragraph crisp so chapter stays within ~150-250 word window
-    leadParagraphVi = trimSentenceListToWordBudget(sentences, 85);
+    if (!leadParagraphVi) {
+      leadParagraphVi = trimSentenceListToWordBudget(sentences, 85);
+    }
   } else if (silo !== 'nam-phai') {
     const siloLabel = silo === 'toan-thu' ? 'Tử Vi Đẩu Số Toàn Thư' : 'Bắc Phái Phi Tinh Tứ Hóa';
     const baseSentence = factualLead
@@ -613,6 +709,7 @@ export function composeChapterFromPacket(params: ComposeChapterParams): ChapterD
       id,
       palaces,
       tuviRules.length > 0,
+      Boolean(baziBlock),
       silo,
       targetYear,
     );

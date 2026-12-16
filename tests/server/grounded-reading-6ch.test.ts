@@ -359,6 +359,7 @@ describe('Slice 3: Grounded 5-Topic Pipeline (Bản thân, Tài–Điền, Theo 
       }),
       rectStatus: 'INVARIANT_INTERSECTION',
       rectAnswers: [],
+      includeDebugFacts: true,
     };
 
     const bundleRes = await chartBundleRoute.fetch(
@@ -702,7 +703,10 @@ describe('Slice 3: Grounded 5-Topic Pipeline (Bản thân, Tài–Điền, Theo 
       new Request('http://localhost/api/chart/bundle', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify(makeBirthPayload({ year: 1990, month: 5, day: 25, hour: 0, minute: 0 })),
+        body: JSON.stringify({
+          birthInput: makeBirthPayload({ year: 1990, month: 5, day: 25, hour: 0, minute: 0 }),
+          includeDebugFacts: true,
+        }),
       }),
       { modelClient: validEchoClient() },
     );

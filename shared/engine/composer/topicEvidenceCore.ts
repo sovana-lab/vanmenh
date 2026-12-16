@@ -1918,12 +1918,10 @@ function evaluateBaziCareer(
         factIds: monthFacts,
       };
     }
-    if (
-      bazi.strengthClass !== 'THAN_NHUOC' &&
-      !hasGod('Thất Sát') &&
-      ((hasGod('Chính Quan') && !hasGod('Thương Quan')) || (hasGod('Thực Thần') && !hasGod('Kiếp Tài')))
-    ) {
-      const mode = hasGod('Chính Quan') ? 'Tài vượng sinh Quan' : 'Tài phùng Thực sinh';
+    const quanClean = hasGod('Chính Quan') && !hasGod('Thương Quan');
+    const thucClean = hasGod('Thực Thần') && !hasGod('Kiếp Tài');
+    if (bazi.strengthClass !== 'THAN_NHUOC' && !hasGod('Thất Sát') && (quanClean || thucClean)) {
+      const mode = quanClean ? 'Tài vượng sinh Quan' : 'Tài phùng Thực sinh';
       return {
         direction: 'steady',
         summaryVi: `Bát Tự nguyệt lệnh ${god} (${main.stemVi} tại ${mo.branchVi}) đủ thế ${mode}, không bị Thất Sát phá cách hay hình/xung chi tháng — nghiêng về hướng công việc thực tế, có chỗ dựa ổn định.`,
@@ -2526,71 +2524,53 @@ export function buildTopicEvidencePacketCore(
     const palace = chart.palacesByBranch.find((p) => p.palaceName === palaceName);
     if (!palace) {
       const abstentionReasonVi = `Chưa có dữ kiện cung ${palaceName} trong lá số nên không đủ căn cứ luận ${topicLabelVi}.`;
-      return {
-        schemaVersion: '1.0.0',
-        topic,
-        topicLabelVi,
-        silo: chart.silo,
-        hourKnown: true,
-        palaceName,
-        focusPalaces: [palaceName],
-        facts: baziFacts,
-        matchedRules: [],
-        blockedOrAbstained: [
-          {
-            ruleId: `ABSTAIN-MISSING-PALACE-${topic.toUpperCase()}`,
-            system: 'tuvi-nam-phai',
-            palace: palaceName,
-            blockerCode: 'no_verified_rule',
-            reasonVi: abstentionReasonVi,
-            status: 'abstained',
-          },
-        ],
-        allowedSourceIds: [],
-        allowedSourceBySystem: { 'tuvi-nam-phai': [], 'bazi-zbzq': [] },
-        crossCheck: null,
-        uncertainty: {
-          hourKnown: true,
-          hourCertaintyMode: chart.hourCertaintyMode,
-          hasMatchedTuViRule: false,
-          hasDeterminedBazi: false,
-          abstentionReasonVi,
-          missingSourceIds: MISSING_CLASSICAL_SOURCE_IDS,
-        },
-      };
-    }
-
-    const { facts: palaceFacts, palaceFactId, factIdByStarName, hoaKyFactId } = collectPalaceFacts(palace);
-    focusPalaces = [palaceName];
-
-    if (chart.silo !== 'nam-phai') {
-      const abstentionReasonVi = `Chưa có quy tắc nguồn đã rà cho ${palaceName} ở hệ phái ${chart.silo}; tập đối chiếu Tân Biên hiện chỉ áp dụng cho Nam Phái.`;
-      tuviFacts = palaceFacts;
+      focusPalaces = [palaceName];
+      tuviFacts = [];
       tuviRules = [];
       preBlockers = [
         {
-          ruleId: `BLOCK-SILO-${topic.toUpperCase()}`,
+          ruleId: `ABSTAIN-MISSING-PALACE-${topic.toUpperCase()}`,
           system: 'tuvi-nam-phai',
           palace: palaceName,
-          blockerCode: 'non_nam_phai_silo',
+          blockerCode: 'no_verified_rule',
           reasonVi: abstentionReasonVi,
-          status: 'blocked',
+          status: 'abstained',
         },
       ];
       tuviAbstentionReasonVi = abstentionReasonVi;
     } else {
-      const extracted = topic === 'nghe-nghiep'
-        ? extractQuanLocTuViRules(palace, chart.palacesByBranch, palaceFactId, factIdByStarName, hoaKyFactId, chart.thanBranch)
-        : extractPhuTheTuViRules(palace, chart.palacesByBranch, palaceFactId, factIdByStarName, hoaKyFactId);
-      tuviFacts = [...palaceFacts, ...extracted.extraFacts];
-      tuviRules = extracted.rules;
-      extraAllowedSourceIds = extracted.extraAllowedSourceIds;
-      if (tuviRules.length === 0) {
-        const built = buildPalaceBlockers(palace, abstentionTopicLabel);
-        preBlockers = built.blockers;
-        tuviAbstentionReasonVi = built.abstentionReasonVi;
+      const { facts: palaceFacts, palaceFactId, factIdByStarName, hoaKyFactId } = collectPalaceFacts(palace);
+      focusPalaces = [palaceName];
+
+      if (chart.silo !== 'nam-phai') {
+        const abstentionReasonVi = `Chưa có quy tắc nguồn đã rà cho ${palaceName} ở hệ phái ${chart.silo}; tập đối chiếu Tân Biên hiện chỉ áp dụng cho Nam Phái.`;
+        tuviFacts = palaceFacts;
+        tuviRules = [];
+        preBlockers = [
+          {
+            ruleId: `BLOCK-SILO-${topic.toUpperCase()}`,
+            system: 'tuvi-nam-phai',
+            palace: palaceName,
+            blockerCode: 'non_nam_phai_silo',
+            reasonVi: abstentionReasonVi,
+            status: 'blocked',
+          },
+        ];
+        tuviAbstentionReasonVi = abstentionReasonVi;
       } else {
-        tuviAnchor = describeTuViAnchor(palace, tuviRules);
+        const extracted = topic === 'nghe-nghiep'
+          ? extractQuanLocTuViRules(palace, chart.palacesByBranch, palaceFactId, factIdByStarName, hoaKyFactId, chart.thanBranch)
+          : extractPhuTheTuViRules(palace, chart.palacesByBranch, palaceFactId, factIdByStarName, hoaKyFactId);
+        tuviFacts = [...palaceFacts, ...extracted.extraFacts];
+        tuviRules = extracted.rules;
+        extraAllowedSourceIds = extracted.extraAllowedSourceIds;
+        if (tuviRules.length === 0) {
+          const built = buildPalaceBlockers(palace, abstentionTopicLabel);
+          preBlockers = built.blockers;
+          tuviAbstentionReasonVi = built.abstentionReasonVi;
+        } else {
+          tuviAnchor = describeTuViAnchor(palace, tuviRules);
+        }
       }
     }
   } else {

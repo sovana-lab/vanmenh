@@ -74,12 +74,15 @@ export async function handleChartBundleRequest(
       hourCertaintyMode: reqCheck.data.birthInput.hourCertaintyMode,
       targetYear: reqCheck.data.birthInput.targetYear,
     });
+    const includeGrounded = Boolean(reqCheck.data.includeDebugFacts || reqCheck.data.includeXray);
     const wireGroundedReadings = reqCheck.data.includeDebugFacts
       ? groundedReadings
-      : stripFactsFromGroundedReadings(groundedReadings);
+      : reqCheck.data.includeXray
+        ? stripFactsFromGroundedReadings(groundedReadings)
+        : undefined;
     return jsonResponse({
       ...result.bundle,
-      groundedReadings: wireGroundedReadings,
+      ...(includeGrounded && wireGroundedReadings ? { groundedReadings: wireGroundedReadings } : {}),
       readingDocument,
     });
   } catch {

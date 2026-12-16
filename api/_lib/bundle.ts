@@ -1184,8 +1184,10 @@ export function computeServerChartBundle(
           : wireNamPhaiSheet;
   } else {
     const includePhiOnNonBacPhai = includeXray;
+    const needNamPhaiFallback =
+      input.activeSilo === 'bac-phai-phi-tinh' && !chart.ziweiBacPhaiPhiTinh;
     const namPhaiSheet =
-      includeAltSilos || input.activeSilo === 'nam-phai'
+      includeAltSilos || input.activeSilo === 'nam-phai' || needNamPhaiFallback
         ? mapZiweiSheet(
             chart.ziweiNamPhai,
             chart.ziweiToanThu,

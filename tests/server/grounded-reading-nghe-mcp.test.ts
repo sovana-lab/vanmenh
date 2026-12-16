@@ -167,7 +167,10 @@ describe('Slice 2: Grounded Nghề Nghiệp Agent, Track B Parity & Shared MCP O
       new Request('http://localhost/api/chart/bundle', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify(makeBirthPayload({ year: 1991, month: 1, day: 12, hour: 22, minute: 0 })),
+        body: JSON.stringify({
+          birthInput: makeBirthPayload({ year: 1991, month: 1, day: 12, hour: 22, minute: 0 }),
+          includeDebugFacts: true,
+        }),
       }),
       { modelClient: validClient },
     );
@@ -468,6 +471,7 @@ describe('Slice 2: Grounded Nghề Nghiệp Agent, Track B Parity & Shared MCP O
           }),
           rectStatus: 'INVARIANT_INTERSECTION',
           rectAnswers: [],
+          includeDebugFacts: true,
         }),
       }),
     );

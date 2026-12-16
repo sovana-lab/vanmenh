@@ -749,6 +749,7 @@ describe('Slice 1 Blind QA — Phu Thê Grounded Reading End-to-End Server Contr
         rectAnswers: [],
         rectStatus: null,
         inquiryNowMs: Date.UTC(2026, 4, 15),
+        includeDebugFacts: true,
       }),
       { modelClient },
     );
@@ -926,6 +927,7 @@ describe('Slice 1 Blind QA — Phu Thê Grounded Reading End-to-End Server Contr
         rectAnswers: [],
         rectStatus: null,
         inquiryNowMs: Date.UTC(2026, 4, 15),
+        includeDebugFacts: true,
       }),
       { modelClient: spyClient },
     );
@@ -1390,6 +1392,7 @@ describe('Slice 2 Blind QA — Nghề nghiệp Grounded Reading (a)–(e) & MCP 
         rectAnswers: [],
         rectStatus: null,
         inquiryNowMs: Date.UTC(2026, 4, 15),
+        includeDebugFacts: true,
       }),
       { modelClient },
     );
@@ -1804,6 +1807,7 @@ describe('Slice 2 Blind QA — Nghề nghiệp Grounded Reading (a)–(e) & MCP 
         rectAnswers: [],
         rectStatus: null,
         inquiryNowMs: Date.UTC(2026, 4, 15),
+        includeDebugFacts: true,
       }),
     );
     const bundleData = (await bundleRes.json()) as Record<string, any>;
