@@ -14,6 +14,7 @@ import './plainReading.css';
 import type { BirthProfileState } from '../../lib/urlState';
 import type { WebFullBundle } from '../../types/viewModels';
 import { InlineStarRatingBar, type FeedbackChartContext } from '../FeedbackWidget';
+import { ChapterAiEnhancementPanel } from './ChapterAiEnhancementPanel';
 import { LifeCardSheetBody } from './LifeCardSheet';
 import { buildContinuousReadingChapters } from './continuousReadingChapters';
 import { describeReviewedCardContext } from './groundedNote';
@@ -485,6 +486,15 @@ export function PlainReadingView(props: PlainReadingViewProps) {
               </div>
             </div>
           );
+          const aiEnhancementPanel = chapter.groundedReading ? (
+            <ChapterAiEnhancementPanel
+              topic={chapter.groundedReading.topic}
+              chapterLabelVi={chapter.titleVi}
+              reading={chapter.groundedReading}
+              enhanceToken={bundle.enhanceToken}
+              aiEnhancementAvailable={bundle.aiEnhancementAvailable}
+            />
+          ) : null;
           if (chapter.id === 'ban-than') {
             const verifiedSelfAgent =
               chapter.groundedReading?.mode === 'agent_verified' && chapter.groundedReading.verified
@@ -557,6 +567,7 @@ export function PlainReadingView(props: PlainReadingViewProps) {
                   </details>
                 </div>
               )}
+              {aiEnhancementPanel}
             </section>
             );
           }
@@ -604,6 +615,7 @@ export function PlainReadingView(props: PlainReadingViewProps) {
                   </>
                 )}
               </section>
+              {aiEnhancementPanel}
             </section>
             );
           }
@@ -647,6 +659,7 @@ export function PlainReadingView(props: PlainReadingViewProps) {
                   </>
                 )}
               </section>
+              {aiEnhancementPanel}
             </section>
             );
           }
@@ -694,6 +707,7 @@ export function PlainReadingView(props: PlainReadingViewProps) {
                   </>
                 )}
               </section>
+              {aiEnhancementPanel}
             </section>
             );
           }
@@ -760,6 +774,7 @@ export function PlainReadingView(props: PlainReadingViewProps) {
                   {!chapter.supported && chapter.abstentionVi && <p data-testid="chapter-abstention-theo-nam" className="vm-plain-prose text-[var(--ink-secondary)]">{chapter.abstentionVi}</p>}
                 </>
               )}
+              {aiEnhancementPanel}
             </section>
             );
           }
