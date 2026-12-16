@@ -77,8 +77,8 @@ const REMOTE_MCP_CLIENTS: readonly ClientConfigSpec<RemoteClientId>[] = [
   {
     id: 'chatgpt',
     label: 'ChatGPT Connectors',
-    filePath: 'ChatGPT Settings → Connectors / Custom MCP',
-    note: 'Chọn Add → Custom MCP server → dán Server URL, chọn Authentication: No authentication → Create. Hỗ trợ cả gói ChatGPT Free & Plus.',
+    filePath: 'ChatGPT Settings → Apps & Connectors → Custom MCP',
+    note: 'Chọn Settings → Apps & Connectors → Create custom MCP server → dán Server URL, chọn Authentication: No authentication → Create (dành cho tài khoản ChatGPT Business, Enterprise hoặc Edu được bật quyền Custom Connectors trong workspace).',
     snippet: JSON.stringify(
       {
         name: 'sovana-vanmenh-mcp',
@@ -202,8 +202,8 @@ const HTTP_CURL_EXAMPLE = `curl -sS -X POST https://vanmenh-tuvi.vercel.app/api/
 const REMOTE_MCP_TOOLS_CATALOG: readonly { name: string; scope: string; desc: string }[] = [
   {
     name: 'cast_ziwei_bazi_chart',
-    scope: 'Tử Vi & Bát Tự',
-    desc: 'Lập lá số Tử Vi + Bát Tự gọn (< 8 KB), nhận chuẩn BirthInputV2, tôn trọng Giờ Mặt Trời thật (true-solar) và tự giữ 3 trụ khi chưa biết giờ sinh.',
+    scope: 'Tử Vi & Tứ Trụ Bát Tự',
+    desc: 'Lập lá số Tử Vi + Tứ Trụ Bát Tự gọn (< 8 KB), nhận chuẩn BirthInputV2, tôn trọng Giờ Mặt Trời thật (true-solar) và tự giữ 3 trụ khi chưa biết giờ sinh.',
   },
   {
     name: 'inspect_ziwei_detail',
@@ -552,7 +552,7 @@ export function AgentsGuidePage({ onBack }: AgentsGuidePageProps) {
               >
                 <code>{selectedRemote.snippet}</code>
               </pre>
-              <p className="m-0 border-t border-[var(--border-fine)] px-3.5 py-2.5 text-xs leading-relaxed text-[var(--ink-secondary)]">
+              <p className="m-0 border-t border-[var(--border-fine)] px-3.5 py-2.5 text-[13px] leading-relaxed text-[var(--ink-secondary)]">
                 {selectedRemote.note}
               </p>
             </div>
@@ -582,7 +582,7 @@ export function AgentsGuidePage({ onBack }: AgentsGuidePageProps) {
                 <code className="break-all font-code text-[13px] font-bold text-[var(--vermilion-ink)]">
                   {tool.name}
                 </code>
-                <span className="rounded-md border border-[var(--border-fine)] bg-[var(--bg-surface)] px-2 py-0.5 text-[11px] font-semibold text-[var(--ink-secondary)]">
+                <span className="rounded-md border border-[var(--border-fine)] bg-[var(--bg-surface)] px-2 py-0.5 text-[13px] font-semibold text-[var(--ink-secondary)]">
                   {tool.scope}
                 </span>
               </div>
@@ -605,7 +605,7 @@ export function AgentsGuidePage({ onBack }: AgentsGuidePageProps) {
                 <code className="break-all font-code text-[13px] font-bold text-[var(--astral-gold-ink)]">
                   {tpl.uriTemplate}
                 </code>
-                <span className="rounded-md border border-[var(--border-fine)] bg-[var(--bg-surface)] px-2 py-0.5 text-[11px] font-semibold text-[var(--ink-secondary)]">
+                <span className="rounded-md border border-[var(--border-fine)] bg-[var(--bg-surface)] px-2 py-0.5 text-[13px] font-semibold text-[var(--ink-secondary)]">
                   {tpl.label}
                 </span>
               </div>
@@ -628,7 +628,7 @@ export function AgentsGuidePage({ onBack }: AgentsGuidePageProps) {
                 <code className="break-all font-code text-[13px] font-bold text-[var(--ink-deep)]">
                   {prompt.name}
                 </code>
-                <span className="rounded-md border border-[var(--border-fine)] bg-[var(--bg-surface)] px-2 py-0.5 text-[11px] font-semibold text-[var(--ink-secondary)]">
+                <span className="rounded-md border border-[var(--border-fine)] bg-[var(--bg-surface)] px-2 py-0.5 text-[13px] font-semibold text-[var(--ink-secondary)]">
                   {prompt.title}
                 </span>
               </div>
@@ -720,7 +720,7 @@ export function AgentsGuidePage({ onBack }: AgentsGuidePageProps) {
           >
             <code>{selectedLocal.snippet}</code>
           </pre>
-          <p className="m-0 border-t border-[var(--border-fine)] px-3.5 py-2.5 text-xs leading-relaxed text-[var(--ink-secondary)]">
+          <p className="m-0 border-t border-[var(--border-fine)] px-3.5 py-2.5 text-[13px] leading-relaxed text-[var(--ink-secondary)]">
             {selectedLocal.note}
           </p>
         </div>
@@ -732,7 +732,7 @@ export function AgentsGuidePage({ onBack }: AgentsGuidePageProps) {
           role="region"
           aria-label="So sánh Lộ trình 1 Remote MCP và Lộ trình 2 Local Stdio MCP"
         >
-          <table className="w-full border-collapse text-left text-xs sm:text-[13.5px]">
+          <table className="w-full border-collapse text-left text-[13px] sm:text-[13.5px]">
             <thead>
               <tr className="border-b border-[var(--border-fine)] bg-[var(--bg-recessed)] text-[var(--ink-deep)]">
                 <th className="p-3 font-bold">Tiêu chí</th>
@@ -816,7 +816,7 @@ export function AgentsGuidePage({ onBack }: AgentsGuidePageProps) {
             className="flex flex-col gap-1 rounded-lg border border-[var(--border-fine)] bg-[var(--bg-canvas)] p-3.5 no-underline transition-colors hover:border-[var(--border-strong)]"
           >
             <strong className="text-sm text-[var(--ink-deep)]">/.well-known/mcp.json &amp; /openapi.json</strong>
-            <span className="text-xs leading-relaxed text-[var(--ink-secondary)]">
+            <span className="text-[13px] leading-relaxed text-[var(--ink-secondary)]">
               Tệp tự phát hiện Remote MCP 2025-06-18 và đặc tả OpenAPI 3.1 công khai cho AI clients
             </span>
           </a>
@@ -828,7 +828,7 @@ export function AgentsGuidePage({ onBack }: AgentsGuidePageProps) {
             className="flex flex-col gap-1 rounded-lg border border-[var(--border-fine)] bg-[var(--bg-canvas)] p-3.5 no-underline transition-colors hover:border-[var(--border-strong)]"
           >
             <strong className="text-sm text-[var(--ink-deep)]">sovana-lab/sovana (AGPL-3.0)</strong>
-            <span className="text-xs leading-relaxed text-[var(--ink-secondary)]">
+            <span className="text-[13px] leading-relaxed text-[var(--ink-secondary)]">
               Lõi tính toán tất định mã nguồn mở (Rust + WASM + TS + Python lockstep) &amp; sovana-mcp v0.7.0
             </span>
           </a>
@@ -840,7 +840,7 @@ export function AgentsGuidePage({ onBack }: AgentsGuidePageProps) {
             className="flex flex-col gap-1 rounded-lg border border-[var(--border-fine)] bg-[var(--bg-canvas)] p-3.5 no-underline transition-colors hover:border-[var(--border-strong)]"
           >
             <strong className="text-sm text-[var(--ink-deep)]">SOVANA × VẬN MỆNH Discussions</strong>
-            <span className="text-xs leading-relaxed text-[var(--ink-secondary)]">
+            <span className="text-[13px] leading-relaxed text-[var(--ink-secondary)]">
               Cộng đồng góp ý, hỏi đáp MCP &amp; đối chiếu lá số trên GitHub Discussions
             </span>
           </a>

@@ -124,8 +124,23 @@
           "202": {
             "description": "Accepted JSON-RPC notification"
           },
+          "400": {
+            "description": "Bad Request (invalid or empty JSON-RPC payload; error code -32600 or -32700)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "jsonrpc": { "type": "string", "const": "2.0" },
+                    "id": { "type": ["string", "number", "null"] },
+                    "error": { "type": "object" }
+                  }
+                }
+              }
+            }
+          },
           "413": {
-            "description": "Payload exceeds 24 KB limit"
+            "description": "Payload exceeds 24 KB limit (JSON-RPC -32600)"
           },
           "429": {
             "description": "Rate limit exceeded (check Retry-After header)"
@@ -137,8 +152,8 @@
         "operationId": "closeRemoteMcpSession",
         "summary": "Stateless MCP session termination",
         "responses": {
-          "200": {
-            "description": "Stateless session acknowledgement"
+          "204": {
+            "description": "Stateless session acknowledgement (No Content)"
           }
         }
       }
@@ -417,16 +432,29 @@
       "McpDiscoveryManifest": {
         "type": "object",
         "properties": {
-          "name": { "type": "string", "const": "sovana-vanmenh-mcp" },
-          "version": { "type": "string", "const": "2.0.0" },
+          "ok": { "type": "boolean", "const": true },
+          "server": {
+            "type": "object",
+            "properties": {
+              "name": { "type": "string", "const": "sovana-vanmenh-mcp" },
+              "version": { "type": "string", "const": "2.0.0" }
+            }
+          },
           "protocolVersion": { "type": "string", "const": "2025-06-18" },
+          "supportedProtocolVersions": {
+            "type": "array",
+            "items": { "type": "string", "enum": ["2025-06-18", "2025-03-26"] }
+          },
           "transport": { "type": "string", "const": "streamable-http" },
+          "authentication": { "type": "string", "enum": ["none", "optional-api-key"] },
+          "endpoint": { "type": "string", "const": "https://vanmenh-tuvi.vercel.app/api/mcp" },
           "tools": {
             "type": "array",
             "items": {
               "type": "object",
               "properties": {
-                "name": { "$ref": "#/components/schemas/McpToolName" }
+                "name": { "$ref": "#/components/schemas/McpToolName" },
+                "title": { "type": "string" }
               }
             }
           },
@@ -444,10 +472,13 @@
             "items": {
               "type": "object",
               "properties": {
-                "name": { "$ref": "#/components/schemas/McpPromptName" }
+                "name": { "$ref": "#/components/schemas/McpPromptName" },
+                "title": { "type": "string" },
+                "description": { "type": "string" }
               }
             }
-          }
+          },
+          "howToConnect": { "type": "string" }
         }
       },
       "McpJsonRpcRequest": {

@@ -39,7 +39,24 @@ LLMs hallucinate lunar calendars, solar terms (*Tiết Khí*), pre-1975 Vietname
 
 ### 1-Click Remote MCP Client Configs
 
-**Cursor (`.cursor/mcp.json`) / Claude Code / Antigravity:**
+**Claude Code (`.mcp.json` or CLI):**
+
+```bash
+claude mcp add --transport http sovana https://vanmenh-tuvi.vercel.app/api/mcp
+```
+
+```json
+{
+  "mcpServers": {
+    "sovana": {
+      "type": "http",
+      "url": "https://vanmenh-tuvi.vercel.app/api/mcp"
+    }
+  }
+}
+```
+
+**Cursor (`.cursor/mcp.json`) / Antigravity:**
 
 ```json
 {
@@ -106,6 +123,7 @@ LLMs hallucinate lunar calendars, solar terms (*Tiết Khí*), pre-1975 Vietname
 ## Hosted Direct HTTP Endpoints & Discovery (`/api/agent`, `/api/west/*`, `/api/hop-ban`, `/api/trach-nhat`)
 
 - **Interactive AI Agents Guide:** `https://vanmenh-tuvi.vercel.app/agents`
+- **Human Web App:** `https://vanmenh-tuvi.vercel.app` (Offline-First PWA with Studio East *Tổng Quan*, *Lá Số 12 Cung*, *Công Cụ* and West Celestial Astrolabe)
 - **Discovery Manifest:** `GET` / `HEAD` `https://vanmenh-tuvi.vercel.app/api/agent`
 - **Oracle Action Endpoint:** `POST https://vanmenh-tuvi.vercel.app/api/agent`
 - **Western & Vedic Endpoints (Same-Origin Web UI):** `POST https://vanmenh-tuvi.vercel.app/api/west/{natal,transits,synastry,vedic}` (external agents should use `cast_western_natal`, `compute_transits`, `compute_synastry`, `compute_profections`, `cast_vedic_chart` on `/api/mcp`)
@@ -270,9 +288,9 @@ Example payload (`{"action":"chart","date":"1990-06-15","time":"14:30","gender":
 }
 ```
 
-- **`400 VALIDATION_ERROR`:** Invalid calendar date, unsupported `action`, or malformed fields.
-- **`405 METHOD_NOT_ALLOWED`:** Returned on unsupported HTTP methods (including `GET /api/mcp` with `Accept: text/event-stream`).
-- **`413 PAYLOAD_TOO_LARGE`:** Request exceeds `24 KB` (`/api/mcp`), `16 KB` (`/api/agent`), or `32 KB` (`/api/trach-nhat`).
+- **`400 VALIDATION_ERROR` / JSON-RPC `-32600` & `-32700`:** Invalid calendar date, unsupported `action`, or malformed/empty JSON-RPC body on `/api/mcp` (`-32700` parse error, `-32600` invalid request or rejected JSON-RPC batch array).
+- **`405 METHOD_NOT_ALLOWED` (`SSE_NOT_SUPPORTED`):** Returned on unsupported HTTP methods, and on `GET /api/mcp` when `Accept: text/event-stream` is sent (`error.code: "SSE_NOT_SUPPORTED"` with `Allow: POST, GET, HEAD, DELETE, OPTIONS`).
+- **`413 PAYLOAD_TOO_LARGE`:** Request exceeds `24 KB` on `/api/mcp` (returns HTTP `413` with JSON-RPC error code `-32600`), `16 KB` on `/api/agent`, or `32 KB` on `/api/trach-nhat`.
 - **`429 RATE_LIMITED` + `Retry-After`:** Respect `Retry-After` seconds + jitter or switch to Track 2 Local Stdio MCP (`npx -y sovana-mcp`) for unlimited offline execution.
 
 ---
