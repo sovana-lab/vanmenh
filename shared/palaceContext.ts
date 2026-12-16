@@ -215,7 +215,12 @@ function directNotes(p: Place, name: string, local: ReturnType<typeof inspect>):
 
 // Distinguish hợp chiếu from xung chiếu, and both from a direct conjunction.
 // A missing branch never establishes absence of a modifying star.
-function menhNotes(p: Place, chart: readonly Place[], local: ReturnType<typeof inspect>): Note[] {
+function menhNotes(
+  p: Place,
+  chart: readonly Place[],
+  local: ReturnType<typeof inspect>,
+  includeNamPhaiExceptions: boolean,
+): Note[] {
   const notes: Note[] = [];
   const at = (offset:number) => chart.find(x => x.branchIndex === (p.branchIndex + offset) % 12);
   const opposite = at(6);
@@ -257,7 +262,9 @@ function menhNotes(p: Place, chart: readonly Place[], local: ReturnType<typeof i
       ? 'Bạn có thể được ghi nhận về năng lực trước khi thu nhập theo kịp.'
       : 'Cơ hội được ghi nhận có thể đến từ môi trường bên ngoài.']);
     if (pair(p,'Cự Môn','Thái Dương') && here('Lộc Tồn')) {
-      local.support = local.support.filter(s => s !== 'Lộc Tồn');
+      if (includeNamPhaiExceptions) {
+        local.support = local.support.filter(s => s !== 'Lộc Tồn');
+      }
       notes.push(['4.2.10',sees('Hóa Quyền') && sees('Phượng Các')
         ? 'Khi có thêm sự hỗ trợ từ bên ngoài, bạn có thể vừa được ghi nhận vừa cải thiện thu nhập.'
         : 'Có nguồn lực trong tay chưa chắc đã đạt điều mong muốn. Cần xét thêm quyền quyết định và sự hỗ trợ bên ngoài.']);
@@ -312,15 +319,25 @@ function friendNote(p: Place, chart: readonly Place[]): Note | undefined {
   return ['9.1','Bạn có thể nhận được sự hỗ trợ thiết thực từ người cùng làm việc.'];
 }
 
-export function palaceContext(p: Place, chart: readonly Place[] = []) {
+export interface PalaceContextOptions {
+  includeNamPhaiExceptions?: boolean;
+}
+
+export function palaceContext(
+  p: Place,
+  chart: readonly Place[] = [],
+  options?: PalaceContextOptions,
+) {
+  const includeNamPhaiExceptions = options?.includeNamPhaiExceptions ?? true;
   const name = p.palaceName === 'Giao Hữu' ? 'Nô Bộc' : p.palaceName;
   const local = inspect(p,'Tại');
   const linked = [4,8,6].flatMap(offset => {
     const other = chart.find(x => x.branchIndex === (p.branchIndex + offset) % 12);
     return other ? [inspect(other, (offset === 6 ? 'Xung chiếu' : 'Tam hợp') + ' từ')] : [];
   });
-  // Sections 6.1.43, 10.5 and 12.5 are local exceptions only. Hóa Kỵ on another branch retains its own context.
-  const exception = ['Tài Bạch','Thiên Di','Phúc Đức'].includes(name) && [1,7].includes(p.branchIndex) &&
+  // Sections 6.1.43, 10.5 and 12.5 are local Nam Phái Tân Biên exceptions only. Hóa Kỵ on another branch retains its own context.
+  const exception = includeNamPhaiExceptions &&
+    ['Tài Bạch','Thiên Di','Phúc Đức'].includes(name) && [1,7].includes(p.branchIndex) &&
     p.majorStars.length === 2 && p.majorStars.every(s => ['Thái Dương','Thái Âm'].includes(s.name)) &&
     local.names.has('Thái Dương') && local.names.has('Thái Âm') && local.names.has('Hóa Kỵ');
   if (exception) {
@@ -349,15 +366,17 @@ export function palaceContext(p: Place, chart: readonly Place[] = []) {
     const note = friendNote(p,chart);
     if (note && !notes.some(([section]) => section === note[0])) notes.push(note);
   }
-  if (name === 'Mệnh') notes.unshift(...menhNotes(p,chart,local));
-  for (const [section] of notes) {
-    const exceptions = ['4.2.9','6.1.45','19.2.9'].includes(section)
-      ? ['Hỏa Tinh','Linh Tinh'].filter(star => section !== '19.2.9' || star === 'Hỏa Tinh')
-      : section === '8.25' ? ['Kình Dương'] : [];
-    for (const star of exceptions) {
-      if (!local.pressure.includes(star)) continue;
-      local.pressure = local.pressure.filter(n => n !== star);
-      local.support.push(star + ' trong tổ hợp mục ' + section);
+  if (name === 'Mệnh') notes.unshift(...menhNotes(p,chart,local,includeNamPhaiExceptions));
+  if (includeNamPhaiExceptions) {
+    for (const [section] of notes) {
+      const exceptions = ['4.2.9','6.1.45','19.2.9'].includes(section)
+        ? ['Hỏa Tinh','Linh Tinh'].filter(star => section !== '19.2.9' || star === 'Hỏa Tinh')
+        : section === '8.25' ? ['Kình Dương'] : [];
+      for (const star of exceptions) {
+        if (!local.pressure.includes(star)) continue;
+        local.pressure = local.pressure.filter(n => n !== star);
+        local.support.push(star + ' trong tổ hợp mục ' + section);
+      }
     }
   }
   const solarPair = p.majorStars.length === 2 && [1,7].includes(p.branchIndex) &&
@@ -383,16 +402,20 @@ export function palaceContext(p: Place, chart: readonly Place[] = []) {
     ['Phu Thê','Tử Tức','Huynh Đệ'].includes(name) ||
     (name === 'Thiên Di' && !solarPair) || (name === 'Điền Trạch' && !!p.trietLo && !!p.tuanTrung) ||
     (name === 'Mệnh' && [5,11].includes(p.branchIndex) && local.names.has('Tử Vi') && local.names.has('Thất Sát')));
-  const trineGroups = [local, ...linked.filter((g) => g.title.startsWith('Tam hợp'))];
+  const remoteTrines = linked.filter((g) => g.title.startsWith('Tam hợp'));
+  const trineGroups = [local, ...remoteTrines];
   const groups = [local,...linked];
   for (const rule of auxiliaryRules) {
     if (name === 'Điền Trạch' && p.tuanTrung && p.trietLo) break;
     if (rule.palace !== name) continue;
-    const matched = rule.scope === 'tam_phuong'
-      ? rule.stars.every(star => groups.some(group => group.names.has(star)))
-      : rule.scope === 'tam_hop'
-        ? rule.stars.every(star => trineGroups.some(group => group.names.has(star)))
-        : rule.stars.every(star => local.names.has(star));
+    const matched = rule.section === '8.40'
+      ? (local.names.has('Thiên Riêu') && local.names.has('Thiên Y') && remoteTrines.some((g) => g.names.has('Thiên Hình'))) ||
+        (local.names.has('Thiên Hình') && remoteTrines.some((g) => g.names.has('Thiên Riêu') && g.names.has('Thiên Y')))
+      : rule.scope === 'tam_phuong'
+        ? rule.stars.every(star => groups.some(group => group.names.has(star)))
+        : rule.scope === 'tam_hop'
+          ? rule.stars.every(star => trineGroups.some(group => group.names.has(star)))
+          : rule.stars.every(star => local.names.has(star));
     if (!matched) continue;
     if (rule.branches && !rule.branches.includes(p.branchIndex)) continue;
     if (notes.some(([section]) => section === rule.section)) continue;

@@ -604,6 +604,7 @@ describe('All 45 Legacy Integrated-But-Untested Tân Biên Branches (tich_hop=ye
 
   it('organically hits real WASM charts across all 5 legacy palaces without synthetic star injection', () => {
     const organicHits = new Set<string>();
+    const organicPalaces = new Set<string>();
     const samples: Array<[number, number, number, number]> = [
       [1995, 9, 15, 18], // II.6.1.1 Tử–Phủ Phúc Đức
       [1995, 3, 15, 12], // II.7.2 Liêm–Tướng Điền Trạch
@@ -619,9 +620,15 @@ describe('All 45 Legacy Integrated-But-Untested Tân Biên Branches (tich_hop=ye
     for (const [y, m, d, h] of samples) {
       const b = cast(y, m, d, h, 'male');
       for (const c of LEGACY_45_CASES) {
-        if (hasBranchMatch(b, c).matched) organicHits.add(`${c.palace}:${c.csvSection}`);
+        if (hasBranchMatch(b, c).matched) {
+          organicHits.add(`${c.palace}:${c.csvSection}`);
+          organicPalaces.add(c.palace);
+        }
       }
     }
     expect(organicHits.size).toBeGreaterThanOrEqual(8);
+    expect([...organicPalaces].sort()).toEqual(
+      ['Điền Trạch', 'Phu Thê', 'Phúc Đức', 'Quan Lộc', 'Tài Bạch'].sort(),
+    );
   });
 });

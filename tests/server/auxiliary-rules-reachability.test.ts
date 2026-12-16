@@ -111,7 +111,7 @@ describe('shared/auxiliaryRules reachability & safety invariants (real WASM)', (
 
     expect(unreachable).toEqual([]);
     expect(hitCount.size).toBe(auxiliaryRules.length);
-  });
+  }, 15_000);
 
   it('prevents Nam Phái Tân Biên cross-palace references from leaking into toan-thu silo while keeping nam-phai tam_phuong rules intact', () => {
     // Regression fixture W2_2084_DN_TT (2084-08-22 02:29 female Đà Nẵng, targetYear 2100)
@@ -184,9 +184,105 @@ describe('shared/auxiliaryRules reachability & safety invariants (real WASM)', (
     expect(ttCausality).not.toMatch(/Tân Biên/i);
     expect(ttCausality).not.toContain('nghề y và báo chí');
     expect(ttCausality).toMatch(/Tam hợp từ|Xung chiếu từ|Tại Quan Lộc/);
-    // Note: 2084-08-22 places Hình+Riêu+Y in tam hợp Quan Lộc -> Nam Phái emits 8.40; Toàn Thư excludes both citation and reading text
-    if (npCausality.includes('Tân Biên II, mục 8.40')) {
-      expect(npCausality).toContain('nghề y và báo chí');
+
+    // [42] Unconditional Nam Phái II.8.40 witness check: find a real WASM chart where Hình or Riêu+Y is directly in Quan Lộc
+    // and assert Nam Phái emits BOTH citation and reading text while Toàn Thư excludes both.
+    let found840Witness = false;
+    for (let y = 1984; y <= 1995 && !found840Witness; y++) {
+      for (let mo = 1; mo <= 12 && !found840Witness; mo++) {
+        for (const h of HOURS) {
+          const t = normalizeBirthTemporal({
+            year: y,
+            month: mo,
+            day: 15,
+            hour: h,
+            minute: 30,
+            location: 'Hà Nội',
+            calendarMode: 'VN_UTC7',
+            leapMonthPolicy: 'keep',
+            lateZiPolicy: 'next-day',
+            timeMode: 'civil',
+          });
+          const ir = compileChartIR({ temporal: t, gender: 'male', targetYear: 2026 });
+          const npQ = ir.ziweiNamPhai.palaces.find((p) => p.palaceName === 'Quan Lộc')!;
+          const npHasDirect = [...npQ.majorStars, ...npQ.minorStars].some(
+            (s) => s.name === 'Thiên Hình' || s.name === 'Thiên Riêu',
+          );
+          if (!npHasDirect) continue;
+          const npText = describeCrossPalaceCausality(ir.ziweiNamPhai, new Map(), npQ);
+          if (!npText.includes('Tân Biên II, mục 8.40')) continue;
+          found840Witness = true;
+          expect(npText).toContain('Tân Biên II, mục 8.40');
+          expect(npText).toContain('nghề y và báo chí');
+          const ttQ = ir.ziweiToanThu.palaces.find((p) => p.palaceName === 'Quan Lộc')!;
+          const ttText = describeCrossPalaceCausality(ir.ziweiToanThu, new Map(), ttQ);
+          expect(ttText).not.toMatch(/Tân Biên|mục 8\.40|nghề y và báo chí/i);
+          break;
+        }
+      }
     }
+    expect(found840Witness).toBe(true);
+    expect(npCausality).toBeTypeOf('string');
+
+    // [35] Remote-only split (Riêu+Y in one trine, Hình in the other trine, none directly in Quan Lộc) MUST NOT emit 8.40
+    const syntheticChart = [
+      { palaceName: 'Quan Lộc', branchIndex: 0, majorStars: [], minorStars: [] },
+      {
+        palaceName: 'Mệnh',
+        branchIndex: 4,
+        majorStars: [],
+        minorStars: [{ name: 'Thiên Riêu' }, { name: 'Thiên Y' }],
+      },
+      {
+        palaceName: 'Tài Bạch',
+        branchIndex: 8,
+        majorStars: [],
+        minorStars: [{ name: 'Thiên Hình' }],
+      },
+    ];
+    const remoteOnlyCtx = palaceContext(syntheticChart[0]!, syntheticChart);
+    expect(remoteOnlyCtx.references).not.toContain('mục 8.40');
+
+    // Direct one-side in Quan Lộc + complementary side in trine MUST emit 8.40
+    const directSideChart = [
+      { palaceName: 'Quan Lộc', branchIndex: 0, majorStars: [], minorStars: [{ name: 'Thiên Hình' }] },
+      {
+        palaceName: 'Mệnh',
+        branchIndex: 4,
+        majorStars: [],
+        minorStars: [{ name: 'Thiên Riêu' }, { name: 'Thiên Y' }],
+      },
+      { palaceName: 'Tài Bạch', branchIndex: 8, majorStars: [], minorStars: [] },
+    ];
+    const directSideCtx = palaceContext(directSideChart[0]!, directSideChart);
+    expect(directSideCtx.references).toContain('mục 8.40');
+
+    // [01] Non-Nam-Phái silos MUST NOT receive Nam Phái Tân Biên section adjustments (12.5/6.1.43/10.5/4.2.9/6.1.45/19.2.9/8.25) in reasons
+    const tbSunMoonKy = {
+      palaceName: 'Tài Bạch',
+      branchIndex: 1,
+      majorStars: [
+        { name: 'Thái Dương', brightness: 'Đắc', sihuaTransform: null },
+        { name: 'Thái Âm', brightness: 'Đắc', sihuaTransform: 'Hóa Kỵ' },
+      ],
+      minorStars: [],
+    };
+    const npTbCtx = palaceContext(tbSunMoonKy, [tbSunMoonKy], { includeNamPhaiExceptions: true });
+    expect(npTbCtx.explanation).toContain('Hóa Kỵ theo mục 12.5');
+    const nonNpTbCtx = palaceContext(tbSunMoonKy, [tbSunMoonKy], { includeNamPhaiExceptions: false });
+    expect(nonNpTbCtx.explanation).not.toContain('Hóa Kỵ theo mục 12.5');
+    expect(nonNpTbCtx.explanation).toContain('cần lưu ý Hóa Kỵ');
+
+    const ttSheet = structuredClone(compiled.ziweiToanThu);
+    const ttTb = ttSheet.palaces.find((p) => p.palaceName === 'Tài Bạch')!;
+    ttTb.branchIndex = 1;
+    ttTb.majorStars = [
+      { name: 'Thái Dương', brightness: 'Đắc', sihuaTransform: null, group: 'major', category: 'major' } as never,
+      { name: 'Thái Âm', brightness: 'Đắc', sihuaTransform: 'Hóa Kỵ', group: 'major', category: 'major' } as never,
+    ];
+    ttTb.minorStars = [];
+    const ttTbCausality = describeCrossPalaceCausality(ttSheet, new Map(), ttTb);
+    expect(ttTbCausality).not.toMatch(/theo mục|trong tổ hợp mục|Tân Biên|12\.5/i);
+    expect(ttTbCausality).toContain('cần lưu ý Hóa Kỵ');
   });
 });

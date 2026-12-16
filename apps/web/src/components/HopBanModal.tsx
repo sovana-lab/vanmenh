@@ -176,17 +176,18 @@ export function HopBanModal({
 
   useEffect(() => {
     return () => {
+      seqRef.current++;
       abortRef.current?.abort();
+      abortRef.current = null;
     };
   }, []);
 
   useEffect(() => {
-    if (!isOpen) {
-      abortRef.current?.abort();
-      abortRef.current = null;
-      setLoading(false);
-      return;
-    }
+    seqRef.current++;
+    abortRef.current?.abort();
+    abortRef.current = null;
+    setLoading(false);
+    if (!isOpen) return;
     setReport(null);
     setErrorMsg(null);
     setPersonA(profileToForm(currentProfile, 'Người thứ nhất (A)', currentProfile.gender));
@@ -194,6 +195,15 @@ export function HopBanModal({
       ? profileToForm(initialPartnerProfile, 'Người thứ hai (B)', initialPartnerProfile.gender)
       : emptyPartner(currentProfile.gender));
   }, [isOpen, currentProfile, initialPartnerProfile]);
+
+  function invalidatePendingReport() {
+    seqRef.current++;
+    abortRef.current?.abort();
+    abortRef.current = null;
+    setReport(null);
+    setErrorMsg(null);
+    setLoading(false);
+  }
 
   const dialogRef = useRef<HTMLDivElement | null>(null);
   useDialogA11y(isOpen, onClose, dialogRef);
@@ -268,11 +278,7 @@ export function HopBanModal({
     update: (next: CompactPersonForm) => void,
   ) {
     function onChange(next: CompactPersonForm) {
-      seqRef.current++;
-      abortRef.current?.abort();
-      setReport(null);
-      setErrorMsg(null);
-      setLoading(false);
+      invalidatePendingReport();
       update(next);
     }
     const idPrefix = `hopban-${tag.toLowerCase()}`;
@@ -602,7 +608,10 @@ export function HopBanModal({
                   className="vm-select h-[44px] max-w-full min-w-0"
                   style={{ width: 'auto', minHeight: '44px', height: '44px' }}
                   value={silo}
-                  onChange={(e) => setSilo(e.target.value === 'toan-thu' ? 'toan-thu' : 'nam-phai')}
+                  onChange={(e) => {
+                    invalidatePendingReport();
+                    setSilo(e.target.value === 'toan-thu' ? 'toan-thu' : 'nam-phai');
+                  }}
                 >
                   <option value="nam-phai">Tử Vi Nam Phái (VN)</option>
                   <option value="toan-thu">Đẩu Số Toàn Thư</option>
@@ -620,7 +629,10 @@ export function HopBanModal({
                   className="vm-input mono"
                   style={{ width: '96px', minHeight: '44px' }}
                   value={targetYearDraft}
-                  onChange={(e) => setTargetYearDraft(digitsOnly(e.target.value, 4))}
+                  onChange={(e) => {
+                    invalidatePendingReport();
+                    setTargetYearDraft(digitsOnly(e.target.value, 4));
+                  }}
                 />
               </div>
 

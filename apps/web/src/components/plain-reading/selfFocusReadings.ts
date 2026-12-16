@@ -1223,7 +1223,7 @@ export function selfFocusReadings(bundle: WebFullBundle): GroundedReadingNote[] 
         palace: 'Mệnh',
         condition: `${rule.star} cư trực tiếp tại Mệnh ${menh.branchVi}, độ ${brVi}`,
         placementVi: describePalacePlacement(menh, [rule.star]),
-        flipConditionVi: buildFlipCondition(rule.flip),
+        flipConditionVi: buildFlipCondition(rule.flip, tuanTrietAllowed ? ['Tuần', 'Triệt'] : undefined),
         practicalCueVi: thanCue ? `${rule.cue} ${thanCue}` : rule.cue,
         meaning: `${prefix}${rule.meaning}`,
         source: `Tử Vi Đẩu Số Tân Biên, phần II mục ${rule.section} và 4.1.1; đối chiếu độ ${brVi} tại mục ${rule.brRef}.`,

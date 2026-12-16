@@ -135,6 +135,7 @@ export interface WealthSourceReading {
   source: string;
   placementVi: string;
   flipConditionVi: string;
+  direction?: 'steady' | 'friction' | 'undetermined';
 }
 
 function hasResident(palace: WebPalaceViewModel, name: string): boolean {
@@ -736,7 +737,12 @@ export function wealthSourceReadings(bundle: WebFullBundle): WealthSourceReading
             placementVi: describePalacePlacement(taiBach, flipActive && hasKy ? ['Thái Dương', 'Thái Âm', 'Hóa Kỵ'] : ['Thái Dương', 'Thái Âm']),
             flipConditionVi: 'Điều kiện làm đổi lời luận: cặp Nhật–Nguyệt tại Sửu/Mùi có cơ chế đảo chiều riêng khi gặp Hóa Kỵ đồng cung hoặc Tuần/Triệt án ngữ (không rơi vào tán tài mục 12.23); khác với Thái Dương ở Dần–Ngọ (sáng, bị chặn khi gặp Tuần/Triệt/Kỵ) hoặc Thân–Tý (Hãm); bị chặn nếu có Kình Dương, sao mượn, thiếu giờ sinh hoặc đổi phái.',
           });
-        } else if (['Dần', 'Mão', 'Thìn', 'Tỵ', 'Ngọ'].includes(taiBach.branchVi) && !hasTT && !hasKy) {
+        } else if (
+          ['Dần', 'Mão', 'Thìn', 'Tỵ', 'Ngọ'].includes(taiBach.branchVi) &&
+          BRIGHT_LEVELS.has(td.brightness ?? '') &&
+          !hasTT &&
+          !hasKy
+        ) {
           push({
             palace: 'Tài Bạch',
             star: 'Thái Dương',

@@ -713,7 +713,9 @@ export function describeCrossPalaceCausality(
   _scoreMap: Map<number, ExpertPalaceScore>,
   palace: ZiweiPalaceIR,
 ): string {
-  const context = palaceContext(palace, sheet.palaces);
+  const context = palaceContext(palace, sheet.palaces, {
+    includeNamPhaiExceptions: sheet.silo === 'nam-phai',
+  });
   const explanation = formatPalaceContextExplanation(sheet.silo, context);
   const opposite = sheet.palaces.find(p => p.branchIndex === (palace.branchIndex + 6) % 12);
   const anchor = opposite && !opposite.majorStars.length

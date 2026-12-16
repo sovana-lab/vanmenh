@@ -575,7 +575,27 @@ describe('Slice 3: Grounded 5-Topic Pipeline (Bản thân, Tài–Điền, Theo 
       { label: 'timeout', client: makeMockModelClient(() => ({ ok: false, reason: 'timeout' })), expectedReason: 'timeout' },
       { label: 'quota_429', client: makeMockModelClient(() => ({ ok: false, reason: 'quota_exceeded', statusCode: 429 })), expectedReason: 'quota_exceeded' },
       { label: 'bad_json', client: makeMockModelClient(() => ({ ok: true, rawText: '{broken' })), expectedReason: 'schema_invalid' },
-      { label: 'hallucinated_rule', client: makeMockModelClient(() => ({ ok: true, parsedJson: missingSrcDraft })), expectedReason: 'verification_failed' },
+      {
+        label: 'hallucinated_rule',
+        client: makeMockModelClient((req) => {
+          const sameTopicBase = buildDeterministicReadingDraft(req.payload.packet, req.payload.supportingExcerpts);
+          return {
+            ok: true,
+            parsedJson: {
+              ...sameTopicBase,
+              claims: [
+                {
+                  ...sameTopicBase.claims[0]!,
+                  explanationVi: 'Theo mục III.3.2.16, năm nay có biến động lớn.',
+                  citedSourceIds: ['TB-III.3.2.16'],
+                },
+                ...sameTopicBase.claims.slice(1),
+              ],
+            },
+          };
+        }),
+        expectedReason: 'verification_failed',
+      },
       {
         label: 'retriever_error',
         retriever: {
@@ -604,6 +624,19 @@ describe('Slice 3: Grounded 5-Topic Pipeline (Bản thân, Tài–Điền, Theo 
         expect(res.verified, `${topic}:${fc.label}`).toBe(true);
         expect(res.fallbackReason, `${topic}:${fc.label}`).toBe(fc.expectedReason);
         expect(res.draft.claims.length, `${topic}:${fc.label}`).toBeGreaterThan(0);
+        if (fc.label === 'hallucinated_rule') {
+          expect(
+            (res.verificationViolations ?? []).some((v) => v.includes('missing_classical_source_forbidden')),
+            `${topic}:hallucinated_rule must fail specifically on missing_classical_source_forbidden`,
+          ).toBe(true);
+          expect(
+            (res.verificationViolations ?? []).some((v) => v.includes('topic_mismatch')),
+            `${topic}:hallucinated_rule must not fail due to topic mismatch`,
+          ).toBe(false);
+        }
+        const fallbackVer = verifyReadingDraft(res.draft, res.packet, res.supportingExcerpts);
+        expect(fallbackVer.violations, `${topic}:${fc.label} fallback verifier violations`).toEqual([]);
+        expect(fallbackVer.ok, `${topic}:${fc.label} fallback verifier ok`).toBe(true);
       }
     }
   });

@@ -191,6 +191,25 @@ it('enforces exact local vs tam_phuong scope for every additional auxiliary read
   for(const rule of auxiliaryRules){
     const i=rule.branches?.[0] ?? 1;
     const reading=(stars:string[])=>palaceContext(make(rule.palace,i,[],stars));
+    if(rule.section==='8.40'){
+      // Grounded II.8.40 requires at least one side directly in Quan Lộc:
+      // (local Riêu+Y && trine Hình) || (local Hình && a single trine palace with Riêu+Y).
+      for(const offset of [4,8]){
+        expect(palaceContext(make(rule.palace,i,[],['Thiên Riêu','Thiên Y']),[make('Khác',(i+offset)%12,[],['Thiên Hình'])]).references).toContain(rule.text);
+        expect(palaceContext(make(rule.palace,i,[],['Thiên Hình']),[make('Khác',(i+offset)%12,[],['Thiên Riêu','Thiên Y'])]).references).toContain(rule.text);
+      }
+      // Remote-only placements (neither side directly in Quan Lộc) must NOT match
+      expect(palaceContext(make(rule.palace,i,[],[]),[make('Mệnh',(i+4)%12,[],['Thiên Riêu','Thiên Y']),make('Tài Bạch',(i+8)%12,[],['Thiên Hình'])]).references).not.toContain(rule.text);
+      expect(palaceContext(make(rule.palace,i,[],[]),[make('Khác',(i+4)%12,[],['Thiên Hình','Thiên Riêu','Thiên Y'])]).references).not.toContain(rule.text);
+      // Split Riêu / Y across palaces must NOT match
+      expect(palaceContext(make(rule.palace,i,[],['Thiên Riêu']),[make('Khác',(i+4)%12,[],['Thiên Hình','Thiên Y'])]).references).not.toContain(rule.text);
+      // Opposite palace (+6) and non-trine offsets must NOT match
+      for(const nonTh of [1,2,3,5,6,7,9,10,11]){
+        expect(palaceContext(make(rule.palace,i,[],['Thiên Hình']),[make('Khác',(i+nonTh)%12,[],['Thiên Riêu','Thiên Y'])]).references).not.toContain(rule.text);
+        expect(palaceContext(make(rule.palace,i,[],['Thiên Riêu','Thiên Y']),[make('Khác',(i+nonTh)%12,[],['Thiên Hình'])]).references).not.toContain(rule.text);
+      }
+      continue;
+    }
     expect(reading([...rule.stars].reverse()).references).toContain(rule.text);
     if(rule.scope==='tam_phuong'){
       for(let mask=0;mask<(1<<rule.stars.length)-1;mask++){

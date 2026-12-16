@@ -273,10 +273,14 @@ describe('Slice 5A: III.4 Sao lưu động (5 rules) + II.19 Phân cục (14 hig
         expect(annualFocusReadings(b2).some((n) => n.section === 'III.4.4')).toBe(false);
       }
 
-      // Sát tinh (Kình Dương / Hóa Kỵ / Lưu Đà La) blocks strong III.4.4 combo
+      // Sát tinh (Kình Dương / Hóa Kỵ / Hỏa / Linh / Lưu Đà La) blocks strong III.4.4 combo
+      // and cleanly falls back to the general Lưu Thiên Mã movement note (while Tuần/Triệt blocks ALL III.4.4)
       const satBlocked = structuredClone(strong);
       byBranch(satBlocked, 'Thân').luuDongTinh.push('Lưu Đà La');
-      expect(annualFocusReadings(satBlocked).some((n) => n.section === 'III.4.4')).toBe(false);
+      const satBlockedNotes = annualFocusReadings(satBlocked).filter((n) => n.section === 'III.4.4');
+      expect(satBlockedNotes.some((n) => n.term === 'Lưu Thiên Mã – Mã/Lộc')).toBe(false);
+      expect(satBlockedNotes.map((n) => n.term)).toEqual(['Lưu Thiên Mã']);
+      expect(satBlockedNotes[0]!.meaning).toMatch(/dấu hiệu di chuyển/i);
 
       // STRICT SAFETY BLOCK: Lưu Tang Môn, Lưu Bạch Hổ, Lưu Thiên Khốc, Lưu Thiên Hư, Lưu Kình/Đà emit ZERO notes
       const forbiddenLuu = cleanBase();

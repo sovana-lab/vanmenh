@@ -164,8 +164,10 @@ function summarizeAnchor(
   fallbackLabel: string,
 ): string {
   const parts: string[] = [];
+  const seenBranches = new Set<number>();
   for (const p of palaces) {
-    if (!p) continue;
+    if (!p || seenBranches.has(p.branchIndex)) continue;
+    seenBranches.add(p.branchIndex);
     const matchedInPalace = rules.filter((r) => r.system === 'tuvi-nam-phai' && r.palace === p.palaceName);
     if (matchedInPalace.length === 0) continue;
     const terms = [...new Set(matchedInPalace.map((r) => r.term))].join(', ');
@@ -696,8 +698,11 @@ export function extractBanThanEvidence(
     for (const r of expPd.rules) pushRule(r);
 
     // 2d. Hóa Kỵ at Phúc Đức: II.6.1.43 (Nhật–Nguyệt–Kỵ Sửu/Mùi positive flip) vs II.6.1.25 (general)
-    const pdResidents = [...pd.majorStars, ...pd.minorStars];
-    const kyStar = pdResidents.find((s) => s.name === 'Hóa Kỵ' || s.sihuaTransform === 'Hóa Kỵ');
+    const kyStar =
+      pd.majorStars.find((s) => s.sihuaTransform === 'Hóa Kỵ') ??
+      pd.minorStars.find((s) => s.sihuaTransform === 'Hóa Kỵ') ??
+      pd.minorStars.find((s) => s.name === 'Hóa Kỵ') ??
+      pd.majorStars.find((s) => s.name === 'Hóa Kỵ');
     if (kyStar && !pd.tuanTrung && !pd.trietLo) {
       const isNhatNguyetSuuMui =
         ['Sửu', 'Mùi'].includes(pd.branchVi) && pdNames.has('Thái Dương') && pdNames.has('Thái Âm');
@@ -715,6 +720,7 @@ export function extractBanThanEvidence(
           placementVi: kit.describePalacePlacement(pd, ['Thái Dương', 'Thái Âm', 'Hóa Kỵ']),
           flipConditionVi: kit.buildFlipCondition(
             'ngoại lệ thuận này chỉ áp dụng khi Hóa Kỵ cùng Thái Dương và Thái Âm cư trực tiếp tại Sửu/Mùi; nếu thiếu một chính tinh hoặc khác chi sẽ đổi sang mục 6.1.25',
+            ['Hóa Kỵ'],
           ),
           meaningVi:
             'Ngoại lệ thuận tại Phúc Đức: nguồn ghi nhận đời sống tinh thần dễ giữ được nền ổn định, đi xa quê có thể dễ xoay xở hơn dù họ hàng khó gần gũi thường xuyên. Đây là diễn ý có điều kiện, không dự báo tuổi thọ.',
@@ -757,7 +763,7 @@ export function extractBanThanEvidence(
             meaningVi: `Nguồn lưu ý Hóa Kỵ tại Phúc Đức dễ đi cùng tâm lý bận lòng hoặc bất hòa trong quan hệ họ hàng.${dacNote} Một phụ tinh đơn lẻ không ấn định toàn bộ đời sống tinh thần hay tuổi thọ.`,
             direction: 'friction',
             status: 'matched',
-            factIds: factIdsForStars(pdPf, ['Hóa Kỵ']),
+            factIds: factIdsForStars(pdPf, kyStar.name !== 'Hóa Kỵ' ? [kyStar.name, 'Hóa Kỵ'] : ['Hóa Kỵ']),
           });
         }
       }
@@ -777,13 +783,14 @@ export function extractBanThanEvidence(
     };
   }
 
+  const anchorPalaces = [menh, ...(than && (!menh || than.branchIndex !== menh.branchIndex) ? [than] : []), pd];
   return {
     facts,
     focusPalaces,
     rules,
     blockers,
     extraAllowedSourceIds,
-    tuviAnchorVi: summarizeAnchor([menh, ...(than ? [than] : []), pd], rules, 'cung Mệnh – Phúc Đức'),
+    tuviAnchorVi: summarizeAnchor(anchorPalaces, rules, 'cung Mệnh – Phúc Đức'),
   };
 }
 

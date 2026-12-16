@@ -10,6 +10,7 @@ export interface GroundedReadingNote {
   practicalCueVi?: string;
   meaning: string;
   source: string;
+  direction?: 'steady' | 'friction' | 'undetermined';
 }
 
 const BRIGHTNESS_VI: Readonly<Record<string, string>> = {
@@ -45,11 +46,13 @@ export function formatStarLabel(star: WebStarViewModel): string {
 export function describePalacePlacement(palace: WebPalaceViewModel, focusStars: readonly string[]): string {
   const residents = [...palace.majorStars, ...palace.minorStars];
   const focusSet = new Set(focusStars);
+  const resolvedTransformHosts = new Set<string>();
 
   const matchedStars = focusStars.flatMap((name) => {
     if (name === 'Hóa Kỵ' || name === 'Hóa Quyền' || name === 'Hóa Lộc' || name === 'Hóa Khoa') {
       const host = residents.find((s) => s.sihuaTransform === name || s.name === name);
       if (!host) return [];
+      resolvedTransformHosts.add(host.name);
       if (host.name === name) return [name];
       const br = formatBrightnessVi(host.brightness);
       return [`${name} (gắn với ${host.name}${br ? `, ${br}` : ''})`];
@@ -61,7 +64,7 @@ export function describePalacePlacement(palace: WebPalaceViewModel, focusStars: 
   });
 
   const otherMajors = palace.majorStars
-    .filter((s) => !focusSet.has(s.name) && !(focusSet.has('Hóa Kỵ') && s.sihuaTransform === 'Hóa Kỵ'))
+    .filter((s) => !focusSet.has(s.name) && !resolvedTransformHosts.has(s.name))
     .map(formatStarLabel);
   const coNote = otherMajors.length > 0
     ? `đồng cung với ${otherMajors.join(', ')}`
