@@ -105,7 +105,7 @@ function createPolishReport(targetYear = 2026): WebExpertReportViewModel {
     })),
     annualTransitSummary: {
       targetYear,
-      yearCanChiVi: targetYear === 2028 ? 'Mậu Thân' : 'Bính Ngọ',
+      yearCanChiVi: targetYear === 2026 ? 'Bính Ngọ' : 'Mậu Thân',
       nominalAge: targetYear - 2006 + 1,
       luuNienPalaceName: 'Quan Lộc',
       luuNienBranchIndex: 9,
@@ -330,13 +330,16 @@ describe('Gen-2 Expert Tabs Editorial Polish', () => {
   });
 
   it('ExpertOverviewTab: shows Can Chi & lunar age in top-right meta without duplicating "12 Lưu Nguyệt năm {year}", uses compact right-aligned toggle, and renders hairline metadata', () => {
+    const currentVnYear = new Date(Date.now() + 7 * 60 * 60 * 1000).getUTCFullYear();
+    const customTargetYear = currentVnYear + 2;
     const bundle = createMockBundle();
-    const report2028 = createPolishReport(2028);
+    const reportCustom = createPolishReport(customTargetYear);
+    const expectedMeta = `${reportCustom.annualTransitSummary!.yearCanChiVi} · ${reportCustom.nominalAge} tuổi Âm`;
 
     const { container } = render(
       <ExpertOverviewTab
         bundle={bundle}
-        report={report2028}
+        report={reportCustom}
         readingMode="expert"
         onInspectPalace={vi.fn()}
         onGoToHandbook={vi.fn()}
@@ -359,9 +362,9 @@ describe('Gen-2 Expert Tabs Editorial Polish', () => {
     // Freemium copy purged; top-right editorial meta shows Can Chi + lunar age (not duplicate 12 Lưu Nguyệt)
     expect(screen.queryByText(/Mở miễn phí đủ 12\/12 tháng/i)).toBeNull();
     const editorialMeta = screen.getByTestId('annual-editorial-meta');
-    expect(editorialMeta.textContent).toContain('Mậu Thân · 23 tuổi Âm');
+    expect(editorialMeta.textContent).toContain(expectedMeta);
     expect(editorialMeta.textContent).not.toMatch(/12 lưu nguyệt năm/i);
-    expect(editorialMeta.textContent).toContain('Đang xem riêng năm 2028');
+    expect(editorialMeta.textContent).toContain(`Đang xem riêng năm ${customTargetYear}`);
     // Hairline typographic metadata — no boxed pill background on the custom-year label
     const customYearLabel = within(editorialMeta).getByTestId('custom-year-badge');
     expect(customYearLabel.className).not.toContain('bg-[');
@@ -372,10 +375,12 @@ describe('Gen-2 Expert Tabs Editorial Polish', () => {
     expect(toggleBar.className).toContain('flex-wrap');
     expect(toggleBar.className).toContain('border-t');
     const toggleHeader = within(toggleBar).getByTestId('annual-months-toggle-header');
-    expect(toggleHeader.textContent).toBe('12 Lưu Nguyệt năm 2028 · Điểm nhấn theo tháng');
+    expect(toggleHeader.textContent).toBe(`12 Lưu Nguyệt năm ${customTargetYear} · Điểm nhấn theo tháng`);
     expect(toggleHeader.querySelector('span')?.className).toContain('uppercase');
     const annualMatches =
-      screen.getByTestId('annual-focus-section').textContent?.match(/12 lưu nguyệt năm 2028/gi) ?? [];
+      screen
+        .getByTestId('annual-focus-section')
+        .textContent?.match(new RegExp(`12 lưu nguyệt năm ${customTargetYear}`, 'gi')) ?? [];
     expect(annualMatches).toHaveLength(1);
     const toggleBtn = within(toggleBar).getByTestId('toggle-all-months-btn');
     expect(toggleBtn.className).toContain('ml-auto');
@@ -395,8 +400,8 @@ describe('Gen-2 Expert Tabs Editorial Polish', () => {
     expect(siloEl.className).not.toContain('bg-[');
 
     // Quick year pills satisfy >=44px touch target floor
-    const pill2028 = screen.getByTestId('annual-year-pill-2028');
-    expect(pill2028.className).toContain('min-h-[44px]');
+    const pillCustomYear = screen.getByTestId(`annual-year-pill-${customTargetYear}`);
+    expect(pillCustomYear.className).toContain('min-h-[44px]');
   });
 
   it('ExpertOverviewTab (plain mode): renders zero sparkles in annual focus & hero, non-duplicated 12 Lưu Nguyệt anchor, and compact toggle', () => {

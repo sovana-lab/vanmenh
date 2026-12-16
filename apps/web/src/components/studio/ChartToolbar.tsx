@@ -266,8 +266,8 @@ export function YearCalendarPopover({
           title={`Chọn năm Lưu Niên (${clampedTargetYear} · ${targetYearCanChi})`}
           className={cn(
             compact
-              ? 'inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-0.5 rounded-md border px-1.5 text-[11px] sm:text-[12px] font-semibold transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--astral-gold)]'
-              : 'inline-flex min-h-[44px] min-w-[44px] items-center gap-1.5 border-x border-[var(--border-fine)] px-2.5 text-[12px] font-semibold transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--astral-gold)]',
+              ? 'inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-0.5 rounded-md border px-1 sm:px-1.5 text-[13px] font-semibold transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--astral-gold)]'
+              : 'inline-flex min-h-[44px] min-w-[44px] items-center gap-1.5 border-x border-[var(--border-fine)] px-2.5 text-[13px] font-semibold transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--astral-gold)]',
             yearPickerOpen
               ? compact
                 ? 'border-[var(--vermilion-border)] bg-[var(--vermilion-soft)] text-[var(--vermilion-ink)]'
@@ -298,7 +298,7 @@ export function YearCalendarPopover({
           e.preventDefault();
           focusCalendarCell(clampedTargetYear);
         }}
-        className="w-[min(292px,calc(100vw-2rem))] p-3 flex flex-col gap-2.5"
+        className="w-[min(312px,calc(100vw-1.5rem))] p-3 flex flex-col gap-2.5"
       >
         {/* Calendar Header: 12-year cycle navigation */}
         <div className="flex items-center justify-between gap-1">
@@ -312,18 +312,18 @@ export function YearCalendarPopover({
               setCalendarPageStart(next);
               setFocusedCalendarYear(next);
             }}
-            className="inline-flex h-10 w-10 lg:h-8 lg:w-8 items-center justify-center rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)] text-[var(--ink-secondary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-elevated)] hover:text-[var(--ink-deep)] active:scale-95 disabled:opacity-35 disabled:pointer-events-none cursor-pointer"
+            className="inline-flex min-h-[44px] min-w-[44px] lg:min-h-[32px] lg:min-w-[32px] lg:h-8 lg:w-8 items-center justify-center rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)] text-[var(--ink-secondary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-elevated)] hover:text-[var(--ink-deep)] active:scale-95 disabled:opacity-35 disabled:pointer-events-none cursor-pointer"
           >
             <ChevronLeft size={15} aria-hidden="true" />
           </button>
-          <div className="flex flex-col items-center leading-tight">
+          <div className="flex flex-col items-center text-center leading-tight min-w-0">
             <span
               data-testid="year-calendar-range-label"
               className="mono text-[13px] font-bold text-[var(--ink-deep)]"
             >
               {calendarPageStart} – {calendarPageEnd}
             </span>
-            <span className="text-[10px] font-medium text-[var(--ink-muted)]">
+            <span className="text-[13px] font-medium text-[var(--ink-muted)]">
               Lịch năm Lưu Niên (12 Chi)
             </span>
           </div>
@@ -337,7 +337,7 @@ export function YearCalendarPopover({
               setCalendarPageStart(next);
               setFocusedCalendarYear(next);
             }}
-            className="inline-flex h-10 w-10 lg:h-8 lg:w-8 items-center justify-center rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)] text-[var(--ink-secondary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-elevated)] hover:text-[var(--ink-deep)] active:scale-95 disabled:opacity-35 disabled:pointer-events-none cursor-pointer"
+            className="inline-flex min-h-[44px] min-w-[44px] lg:min-h-[32px] lg:min-w-[32px] lg:h-8 lg:w-8 items-center justify-center rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)] text-[var(--ink-secondary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-elevated)] hover:text-[var(--ink-deep)] active:scale-95 disabled:opacity-35 disabled:pointer-events-none cursor-pointer"
           >
             <ChevronRight size={15} aria-hidden="true" />
           </button>
@@ -374,7 +374,7 @@ export function YearCalendarPopover({
                       onFocus={() => setFocusedCalendarYear(year)}
                       onKeyDown={(e) => handleCalendarCellKeyDown(e, year)}
                       className={cn(
-                        'group relative flex min-h-[44px] w-full flex-col items-center justify-center rounded-sm border px-1.5 py-2 text-center transition-all duration-150 cursor-pointer active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--astral-gold)]',
+                        'group relative flex min-h-[44px] min-w-[44px] w-full flex-col items-center justify-center rounded-sm border px-1 py-2 text-center transition-all duration-150 cursor-pointer active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--astral-gold)]',
                         isSelected
                           ? 'border-[var(--vermilion-border)] bg-[var(--vermilion-soft)] text-[var(--vermilion-ink)] shadow-xs'
                           : isCurrent
@@ -385,7 +385,7 @@ export function YearCalendarPopover({
                       <span className="mono text-[13px] font-bold leading-tight">{year}</span>
                       <span
                         className={cn(
-                          'mt-0.5 text-[10px] leading-tight whitespace-nowrap',
+                          'mt-0.5 text-[13px] leading-tight whitespace-nowrap',
                           isSelected ? 'text-[var(--vermilion-ink)] font-semibold' : 'text-[var(--ink-muted)]',
                         )}
                       >
@@ -411,12 +411,12 @@ export function YearCalendarPopover({
             type="button"
             data-testid="year-calendar-today-btn"
             onClick={() => handleSelectCalendarYear(currentCalendarYear)}
-            className="inline-flex min-h-[38px] lg:min-h-[32px] items-center gap-1 rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)] px-2.5 text-[11px] font-semibold text-[var(--ink-deep)] transition-colors hover:border-[var(--astral-gold-border)] hover:bg-[var(--astral-gold-soft)] hover:text-[var(--astral-gold-ink)] active:scale-[0.98] cursor-pointer"
+            className="inline-flex min-h-[44px] min-w-[44px] lg:min-h-[32px] items-center gap-1 rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)] px-2.5 text-[13px] font-semibold text-[var(--ink-deep)] transition-colors hover:border-[var(--astral-gold-border)] hover:bg-[var(--astral-gold-soft)] hover:text-[var(--astral-gold-ink)] active:scale-[0.98] cursor-pointer"
           >
-            <RotateCcw size={11} aria-hidden="true" />
+            <RotateCcw size={12} aria-hidden="true" />
             <span>Năm nay ({currentCalendarYear})</span>
           </button>
-          <span className="text-[11px] font-medium text-[var(--ink-muted)] whitespace-nowrap">
+          <span className="text-[13px] font-medium text-[var(--ink-muted)] whitespace-nowrap">
             {targetYearCanChi}
             {birthYear !== undefined && clampedTargetYear >= birthYear
               ? ` · ${clampedTargetYear - birthYear + 1}t`
@@ -508,7 +508,7 @@ export function ChartCustomizePopover({
           aria-expanded={customizeOpen}
           aria-haspopup="dialog"
           className={cn(
-            'inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border text-[12px] font-semibold transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--astral-gold)]',
+            'inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border text-[13px] font-semibold transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--astral-gold)]',
             includeMobileControls
               ? customizeOpen
                 ? 'border-[var(--astral-gold-border)] bg-[var(--astral-gold-soft)] text-[var(--astral-gold-ink)] px-2'

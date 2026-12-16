@@ -39,7 +39,7 @@ export interface ExpertQaTabProps {
 }
 
 const AI_OFFLINE_FRIENDLY_NOTE =
-  'AI mở rộng cần kết nối máy chủ AI; phần trả lời theo lá số phía trên luôn hoạt động ngay lập tức.';
+  'AI mở rộng cần kết nối máy chủ AI; phần trả lời theo lá số phía trên luôn hoạt động ngay lập tức qua bộ máy đối chiếu lá số cục bộ, không phụ thuộc kết nối AI đám mây.';
 
 /**
  * Normalizes topic hints and palace citations so orphan leading separators (`|`, `·`)
@@ -78,7 +78,7 @@ class AiCardErrorBoundary extends Component<
         <p
           role="status"
           data-testid="expert-qa-ai-fallback"
-          className="m-0 rounded-lg border border-[var(--border-fine)] bg-[var(--bg-recessed)] px-3.5 py-3 text-sm leading-relaxed text-[var(--ink-secondary)]"
+          className="m-0 border-l-2 border-[var(--border-strong)] pl-3.5 py-1 text-sm leading-relaxed text-[var(--ink-secondary)]"
         >
           {AI_OFFLINE_FRIENDLY_NOTE}
         </p>
@@ -176,8 +176,8 @@ export function ExpertQaTab({
   };
 
   return (
-    <div className="mx-auto flex w-full min-w-0 max-w-[880px] flex-col gap-5">
-      {/* Flat Editorial Ask Section */}
+    <div className="mx-auto flex w-full min-w-0 max-w-[760px] flex-col gap-6">
+      {/* Open Editorial Ask Section */}
       <section
         className="vm-qa-form-card min-w-0 border-b border-[var(--border-fine)] pb-6"
         aria-labelledby="expert-qa-heading"
@@ -188,12 +188,16 @@ export function ExpertQaTab({
           </h2>
         </div>
 
-        <p className="mb-4 mt-1 text-[14.5px] leading-relaxed text-[var(--ink-secondary)]">
-          Chọn chủ đề rồi nhập câu hỏi của bạn.
+        <p className="mb-5 mt-1.5 max-w-[62ch] text-[14.5px] leading-relaxed text-[var(--ink-secondary)]">
+          Chọn chủ đề rồi nhập câu hỏi — hệ thống đối chiếu trực tiếp cung, sao và lưu niên trên lá số của bạn để trả lời tức thì.
         </p>
 
-        {/* Clean 7 Topic Pills (No Han seals) */}
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Chọn chủ đề hỏi chuyên gia">
+        {/* Open Hairline Topic Tabs (No boxed pill clutter or Han seals) */}
+        <div
+          className="flex flex-wrap gap-x-1 gap-y-0.5 border-b border-[var(--border-fine)]"
+          role="group"
+          aria-label="Chọn chủ đề hỏi chuyên gia"
+        >
           {topics.map((topic) => {
             const isSelected = selectedTopic === topic.id;
             return (
@@ -203,10 +207,10 @@ export function ExpertQaTab({
                 aria-pressed={isSelected}
                 onClick={() => handlePickTopic(topic.id)}
                 className={cn(
-                  'inline-flex min-h-[44px] items-center rounded-lg border px-3.5 py-2 text-sm font-semibold transition-colors cursor-pointer',
+                  'inline-flex min-h-[44px] items-center border-b-2 bg-transparent px-3 py-2 text-sm font-semibold transition-colors cursor-pointer -mb-px',
                   isSelected
-                    ? 'border-[var(--vermilion-border)] bg-[var(--vermilion-soft)] text-[var(--vermilion-ink)]'
-                    : 'border-[var(--border-fine)] bg-[var(--bg-surface)] text-[var(--ink-deep)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-recessed)]',
+                    ? 'border-[var(--vermilion-anchor)] text-[var(--vermilion-ink)]'
+                    : 'border-transparent text-[var(--ink-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--ink-deep)]',
                 )}
               >
                 <span>{topic.labelVi}</span>
@@ -215,34 +219,34 @@ export function ExpertQaTab({
           })}
         </div>
 
-        {/* Compact Inline Chart-Aware Hint */}
+        {/* Quiet Hairline Chart-Aware Hint */}
         {formattedTopicHint && (
           <p
             data-testid="expert-qa-topic-hint"
-            className="mt-3.5 mb-0 flex items-start gap-2 rounded-lg border border-[var(--border-fine)] bg-[var(--bg-recessed)]/60 px-3.5 py-2.5 text-[13.5px] leading-relaxed text-[var(--ink-secondary)]"
+            className="mt-4 mb-0 flex max-w-[62ch] items-start gap-2 border-l-2 border-[var(--border-strong)] pl-3.5 py-0.5 text-[13.5px] leading-relaxed text-[var(--ink-secondary)]"
           >
             <BookOpen size={14} className="mt-1 shrink-0 text-[var(--ink-muted)]" aria-hidden="true" />
             <span className="min-w-0 break-words">{formattedTopicHint}</span>
           </p>
         )}
 
-        {/* Personalized Suggested Questions */}
+        {/* Personalized Suggested Questions — Hairline Book-Index Rows */}
         {suggestedQuestions.length > 0 && (
-          <div className="mt-4">
+          <div className="mt-5">
             <div className="mb-2 text-xs font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
               Gợi ý theo lá số của bạn
             </div>
-            <div className="flex flex-wrap gap-2">
+            <div className="divide-y divide-[var(--border-fine)] border-y border-[var(--border-fine)]">
               {suggestedQuestions.map((sq, idx) => (
                 <button
                   key={idx}
                   type="button"
                   disabled={loading}
                   onClick={() => handlePickSuggested(sq.topicId, sq.questionVi)}
-                  className="inline-flex min-h-[44px] max-w-full items-center gap-2 rounded-lg border border-[var(--border-fine)] bg-[var(--bg-surface)] px-3.5 py-2 text-left text-[13.5px] font-medium text-[var(--ink-deep)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-recessed)] disabled:opacity-50 cursor-pointer"
+                  className="flex min-h-[44px] w-full max-w-full items-center justify-between gap-3 bg-transparent px-1 py-2.5 text-left text-[14px] font-medium text-[var(--ink-deep)] transition-colors hover:bg-[var(--bg-recessed)]/50 hover:text-[var(--vermilion-ink)] disabled:opacity-50 cursor-pointer"
                 >
-                  <ArrowUpRight size={14} className="shrink-0 text-[var(--ink-muted)]" aria-hidden="true" />
                   <span className="min-w-0 break-words">{formatExpertPalaceCopy(sq.labelVi)}</span>
+                  <ArrowUpRight size={15} className="shrink-0 text-[var(--ink-muted)]" aria-hidden="true" />
                 </button>
               ))}
             </div>
@@ -250,7 +254,7 @@ export function ExpertQaTab({
         )}
 
         {/* Free-Text Question Input & Single Primary Submit */}
-        <form onSubmit={handleSubmit} className="mt-4 flex flex-col gap-3">
+        <form onSubmit={handleSubmit} className="mt-6 flex flex-col gap-3">
           <label htmlFor="vm-expert-question-input" className="text-sm font-semibold text-[var(--ink-deep)]">
             Câu hỏi của bạn
           </label>
@@ -261,7 +265,7 @@ export function ExpertQaTab({
             value={questionText}
             onChange={(e) => setQuestionText(e.target.value)}
             placeholder="Nhập câu hỏi bạn muốn xem theo lá số..."
-            className="w-full min-h-[88px] resize-y rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3.5 py-2.5 text-base leading-relaxed text-[var(--ink-deep)] placeholder:text-[var(--ink-muted)] focus:border-[var(--ink-deep)] focus:outline-none"
+            className="w-full min-h-[88px] resize-y rounded-lg border border-[var(--border-fine)] bg-[var(--bg-surface)] px-3.5 py-2.5 text-base leading-relaxed text-[var(--ink-deep)] placeholder:text-[var(--ink-muted)] transition-colors focus:border-[var(--vermilion-anchor)] focus:outline-none"
           />
 
           {errorMsg && (
@@ -273,7 +277,7 @@ export function ExpertQaTab({
           <button
             type="submit"
             disabled={loading}
-            className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-lg bg-[var(--vermilion-anchor)] px-4 py-2.5 text-sm font-semibold text-[var(--vermilion-cta-text)] transition-colors hover:bg-[var(--vermilion-hover)] disabled:opacity-50 cursor-pointer"
+            className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-lg bg-[var(--vermilion-anchor)] px-5 py-2.5 text-sm font-semibold text-[var(--vermilion-cta-text)] transition-colors hover:bg-[var(--vermilion-hover)] disabled:opacity-50 cursor-pointer sm:w-auto sm:self-start"
           >
             {loading ? (
               <Loader2 size={17} className="animate-spin" aria-hidden="true" />
@@ -291,21 +295,21 @@ export function ExpertQaTab({
         <details
           open={showAi}
           onToggle={(event) => setShowAi(event.currentTarget.open)}
-          className="vm-print-hide rounded-xl border border-[var(--border-fine)] bg-[var(--bg-surface)] px-4 py-1"
+          className="vm-print-hide border-y border-[var(--border-fine)] bg-transparent py-1"
         >
           <summary className="flex min-h-[44px] cursor-pointer items-center justify-between gap-2 py-2.5 text-sm font-semibold text-[var(--ink-deep)]">
             <span className="inline-flex items-center gap-2">
               <MessageSquare size={15} className="shrink-0 text-[var(--ink-muted)]" aria-hidden="true" />
               <span>Mở rộng cùng AI Thầy Số</span>
             </span>
-            <span className="text-xs font-normal text-[var(--ink-secondary)]">Tùy chọn</span>
+            <span className="text-[13px] font-normal text-[var(--ink-secondary)]">Tùy chọn</span>
           </summary>
           {showAi && (
             <div className="space-y-3 pb-4 pt-1">
               <p
                 role="note"
                 data-testid="expert-qa-ai-status-note"
-                className="m-0 rounded-lg border border-[var(--border-fine)] bg-[var(--bg-recessed)] px-3.5 py-2.5 text-xs leading-relaxed text-[var(--ink-secondary)]"
+                className="m-0 max-w-[62ch] border-l-2 border-[var(--border-strong)] pl-3.5 py-1 text-[13px] leading-relaxed text-[var(--ink-secondary)]"
               >
                 {AI_OFFLINE_FRIENDLY_NOTE}
               </p>
@@ -316,10 +320,10 @@ export function ExpertQaTab({
           )}
         </details>
       )}
-      {/* Brief Real-Time Reading Progress Card */}
+      {/* Brief Real-Time Reading Progress */}
       {loading && (
         <section
-          className="rounded-xl bg-[var(--bg-recessed)] p-5"
+          className="border-y border-[var(--border-fine)] py-5"
           aria-live="polite"
         >
           <div className="flex flex-col items-center text-center">
@@ -372,7 +376,7 @@ export function ExpertQaTab({
             <strong>Câu hỏi:</strong> {activeAnswer.questionEchoVi}
           </div>
 
-          <div className="space-y-3.5 text-[15.5px] leading-[1.78] text-[var(--ink-deep)] max-w-[65ch]">
+          <div className="space-y-3.5 text-[15.5px] leading-[1.78] text-[var(--ink-deep)] max-w-[62ch]">
             <p className="m-0 font-medium">
               <GlossaryText text={activeAnswer.verdictVi} enabled={isPlain} />
             </p>
@@ -388,7 +392,7 @@ export function ExpertQaTab({
           </div>
 
           {activeAnswer.specialNoticeVi && (
-            <div className="mt-4 rounded-xl bg-[var(--bg-recessed)] p-4">
+            <div className="mt-5 max-w-[62ch] border-y border-[var(--border-fine)] border-l-2 border-l-[var(--vermilion-anchor)] bg-transparent py-3.5 pl-4">
               <div className="mb-1 text-sm font-bold text-[var(--vermilion-ink)]">
                 {activeAnswer.specialNoticeVi.titleVi}
               </div>
@@ -412,7 +416,7 @@ export function ExpertQaTab({
                     type="button"
                     data-testid={`qa-inspect-palace-${fp.branchIndex}`}
                     onClick={() => onInspectPalace(fp.branchIndex)}
-                    className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-2 text-xs font-semibold text-[var(--ink-deep)] transition-colors hover:bg-[var(--bg-recessed)] cursor-pointer"
+                    className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[var(--border-fine)] bg-transparent px-3 py-2 text-[13px] font-semibold text-[var(--ink-deep)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-recessed)]/60 cursor-pointer"
                   >
                     <Compass size={14} aria-hidden="true" />
                     <span>
@@ -431,7 +435,7 @@ export function ExpertQaTab({
             onSelectBranch={onInspectPalace}
           />
 
-          <p className="mb-3.5 mt-4 text-[13.5px] leading-relaxed text-[var(--ink-muted)]">
+          <p className="mb-3.5 mt-4 max-w-[62ch] text-[13.5px] leading-relaxed text-[var(--ink-muted)]">
             {activeAnswer.disclaimerVi}
           </p>
 
@@ -443,7 +447,7 @@ export function ExpertQaTab({
               <button
                 type="button"
                 onClick={() => window.print()}
-                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[var(--border-fine)] bg-[var(--bg-canvas)] px-3 py-2 text-xs font-semibold text-[var(--ink-deep)] hover:border-[var(--border-strong)] cursor-pointer"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[var(--border-fine)] bg-transparent px-3 py-2 text-[13px] font-semibold text-[var(--ink-deep)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-recessed)]/60 cursor-pointer"
               >
                 <Printer size={14} aria-hidden="true" />
                 <span>In bài</span>
@@ -455,7 +459,7 @@ export function ExpertQaTab({
                   const el = document.getElementById('vm-expert-question-input');
                   el?.focus();
                 }}
-                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[var(--border-fine)] bg-[var(--bg-canvas)] px-3 py-2 text-xs font-semibold text-[var(--ink-deep)] hover:border-[var(--border-strong)] cursor-pointer"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[var(--border-fine)] bg-transparent px-3 py-2 text-[13px] font-semibold text-[var(--ink-deep)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-recessed)]/60 cursor-pointer"
               >
                 <RotateCcw size={14} aria-hidden="true" />
                 <span>Hỏi câu khác</span>
@@ -471,17 +475,17 @@ export function ExpertQaTab({
           <div className="mb-2.5 text-xs font-bold uppercase tracking-wider text-[var(--ink-muted)]">
             Các câu đã hỏi trong phiên ({history.length})
           </div>
-          <div className="flex flex-col gap-2">
+          <div className="divide-y divide-[var(--border-fine)] border-y border-[var(--border-fine)]">
             {history.map((item) => (
               <button
                 key={item.code}
                 type="button"
                 onClick={() => setActiveAnswer(item)}
                 className={cn(
-                  'flex min-h-[44px] w-full items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left text-sm transition-colors cursor-pointer',
+                  'flex min-h-[44px] w-full items-center justify-between gap-2 bg-transparent px-2 py-2.5 text-left text-sm transition-colors cursor-pointer',
                   activeAnswer?.code === item.code
-                    ? 'border-[var(--vermilion-border)] bg-[var(--vermilion-soft)]'
-                    : 'border-[var(--border-fine)] bg-[var(--bg-surface)] hover:border-[var(--border-strong)]',
+                    ? 'border-l-2 border-l-[var(--vermilion-anchor)] pl-3 text-[var(--vermilion-ink)]'
+                    : 'hover:bg-[var(--bg-recessed)]/50',
                 )}
               >
                 <strong className="truncate text-[var(--ink-deep)]">

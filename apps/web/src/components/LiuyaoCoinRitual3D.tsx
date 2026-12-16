@@ -817,7 +817,7 @@ export function LiuyaoCoinRitual3D({
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] min-w-0">
           {/* Left: Engraved Square-Hole Bronze Coins & Session Status */}
           <div className="vm-chest-inline-card min-w-0">
-            <div className="flex flex-wrap items-center justify-between gap-2 text-[12px] text-[var(--ink-secondary)]">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[13px] text-[var(--ink-secondary)]">
               <span className="font-semibold uppercase tracking-wider">
                 3 đồng xu Cảnh Hưng
               </span>
@@ -904,7 +904,7 @@ export function LiuyaoCoinRitual3D({
           >
             <div
               data-testid="coin-ritual-tower-header"
-              className="mb-1 flex items-center justify-between gap-2 border-b border-[var(--border-fine)] pb-1.5 text-[12px] font-semibold text-[var(--ink-secondary)]"
+              className="mb-1 flex items-center justify-between gap-2 border-b border-[var(--border-fine)] pb-1.5 text-[13px] font-semibold text-[var(--ink-secondary)]"
             >
               <span className="truncate">
                 {showingActiveHexagramPreview
@@ -934,7 +934,7 @@ export function LiuyaoCoinRitual3D({
               return (
                 <div
                   key={lineNum}
-                  className={`flex items-center justify-between gap-1.5 rounded-xs px-2 py-1 text-[12px] min-w-0 sm:gap-2 ${
+                  className={`flex items-center justify-between gap-1.5 rounded-xs px-2 py-1 text-[13px] min-w-0 sm:gap-2 ${
                     isNext
                       ? 'bg-[var(--vermilion-soft)] text-[var(--vermilion-ink)] font-semibold'
                       : meta?.isMoving
@@ -943,10 +943,10 @@ export function LiuyaoCoinRitual3D({
                   }`}
                 >
                   <span className="mono text-[12px] shrink-0">Hào {lineNum}</span>
-                  <span className="mono font-bold tracking-wider text-center shrink-0">
+                  <span className="mono text-[12px] font-bold tracking-wider text-center shrink-0">
                     {meta ? meta.symbol : isNext ? '· · · sắp gieo' : '────────'}
                   </span>
-                  <span className="text-[12px] truncate text-right min-w-0">
+                  <span className="text-[13px] truncate text-right min-w-0">
                     {meta ? meta.label : isNext ? 'Tiếp theo' : 'Chưa tung'}
                   </span>
                 </div>

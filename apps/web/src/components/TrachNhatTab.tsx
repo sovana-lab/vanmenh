@@ -223,7 +223,10 @@ export function TrachNhatTab({ profile }: TrachNhatTabProps) {
   };
 
   const applyQuickSpan = (days: number) => {
-    const base = ISO_DATE_RE.test(startDate) ? startDate : getDefaultVietnamDateRange().startDate;
+    const candidateBase = queryMode === 'single' ? singleDate : startDate;
+    const base = ISO_DATE_RE.test(candidateBase)
+      ? candidateBase
+      : getDefaultVietnamDateRange().startDate;
     setQueryMode('range');
     setStartDate(base);
     setEndDate(addDaysToIso(base, days - 1));

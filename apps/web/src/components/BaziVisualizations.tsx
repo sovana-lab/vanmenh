@@ -92,10 +92,10 @@ const PENTAGON_COORDS: ReadonlyArray<{
   badgeDy: number;
 }> = [
   { el: 'Mộc', x: 170, y: 88, lx: 170, ly: 18, anchor: 'middle', badgeDx: 0.78, badgeDy: 0.62 },
-  { el: 'Hỏa', x: 252, y: 152, lx: 280, ly: 84, anchor: 'middle', badgeDx: 0.82, badgeDy: 0.58 },
+  { el: 'Hỏa', x: 252, y: 152, lx: 278, ly: 84, anchor: 'middle', badgeDx: 0.82, badgeDy: 0.58 },
   { el: 'Thổ', x: 221, y: 244, lx: 244, ly: 300, anchor: 'middle', badgeDx: 0.82, badgeDy: 0.52 },
   { el: 'Kim', x: 119, y: 244, lx: 96, ly: 300, anchor: 'middle', badgeDx: -0.82, badgeDy: 0.52 },
-  { el: 'Thủy', x: 88, y: 152, lx: 60, ly: 84, anchor: 'middle', badgeDx: -0.82, badgeDy: 0.58 },
+  { el: 'Thủy', x: 88, y: 152, lx: 62, ly: 84, anchor: 'middle', badgeDx: -0.82, badgeDy: 0.58 },
 ];
 
 // Generating cycle (Sinh): 0->1->2->3->4->0
@@ -247,7 +247,7 @@ export function DayMasterStrengthGaugeSvg({
         Vượng Suy Nhật Chủ · {dayMasterStemVi} ({dayMasterElement})
       </div>
       <svg
-        viewBox="0 0 260 144"
+        viewBox="0 0 260 148"
         width="100%"
         style={{ maxWidth: '260px', height: 'auto', display: 'block' }}
         role="img"
@@ -328,19 +328,19 @@ export function DayMasterStrengthGaugeSvg({
           x={cx}
           y={110}
           textAnchor="middle"
-          fontSize="13.5"
+          fontSize="14.5"
           fontWeight="700"
           fill={accent}
         >
           {strengthLabelVi}
         </text>
-        <text x="24" y="138" textAnchor="start" fontSize="13" fill="var(--ink-secondary)">
+        <text x="24" y="139" textAnchor="start" fontSize="14.5" fill="var(--ink-secondary)">
           Nhược
         </text>
-        <text x={cx} y="17" textAnchor="middle" fontSize="13" fill="var(--ink-secondary)">
+        <text x={cx} y="18" textAnchor="middle" fontSize="14.5" fill="var(--ink-secondary)">
           Trung Hòa
         </text>
-        <text x="236" y="138" textAnchor="end" fontSize="13" fill="var(--ink-secondary)">
+        <text x="236" y="139" textAnchor="end" fontSize="14.5" fill="var(--ink-secondary)">
           Vượng
         </text>
       </svg>
@@ -402,13 +402,13 @@ export function FiveElementsPentagonSvg({
         >
           Ngũ Hành Sinh Khắc {isInvariantOnly ? '(3 trụ theo ngày)' : '· 8 Chữ & Dụng Thần'}
         </span>
-        <span style={{ fontSize: '0.75rem', color: 'var(--ink-muted)' }}>
+        <span style={{ fontSize: '0.8125rem', color: 'var(--ink-muted)' }}>
           Nét liền: Tương Sinh · Nét đứt: Tương Khắc
         </span>
       </div>
 
       <svg
-        viewBox="0 0 340 326"
+        viewBox="0 0 340 328"
         width="100%"
         style={{ maxWidth: '360px', height: 'auto', display: 'block', margin: '0 auto' }}
         role="img"
@@ -540,7 +540,7 @@ export function FiveElementsPentagonSvg({
                 x={node.x}
                 y={node.y + 13}
                 textAnchor="middle"
-                fontSize="15"
+                fontSize="15.5"
                 fontWeight="700"
                 fill="var(--ink-deep)"
               >
@@ -551,7 +551,7 @@ export function FiveElementsPentagonSvg({
               <circle
                 cx={badgeCx}
                 cy={badgeCy}
-                r="11"
+                r="11.5"
                 fill={st.count === 0 ? 'var(--bg-recessed)' : meta.color}
                 stroke="var(--bg-canvas)"
                 strokeWidth="1.5"
@@ -561,14 +561,14 @@ export function FiveElementsPentagonSvg({
                 y={badgeCy + 0.5}
                 textAnchor="middle"
                 dominantBaseline="central"
-                fontSize="15"
+                fontSize="15.5"
                 fontWeight="700"
                 fill={st.count === 0 ? 'var(--ink-muted)' : 'var(--bg-canvas)'}
               >
                 {st.count}
               </text>
 
-              {/* External label & role tag (>= 12px effective rendered legibility on mobile & desktop) */}
+              {/* External label & role tag (>= 13px effective rendered legibility at mobile 288px & desktop) */}
               <text
                 x={node.lx}
                 y={node.ly}
@@ -584,7 +584,7 @@ export function FiveElementsPentagonSvg({
                 x={node.lx}
                 y={node.ly + 18}
                 textAnchor={node.anchor}
-                fontSize="15"
+                fontSize="15.5"
                 fontWeight={isDungThan || isHyThan || isKyThan ? '700' : '500'}
                 fill={
                   isDungThan
