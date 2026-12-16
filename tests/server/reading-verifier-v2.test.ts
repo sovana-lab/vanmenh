@@ -531,9 +531,25 @@ describe('verifyAndHydrateReadingDraftV2 — adversarial rejections', () => {
       expect(matchingRes.ok, `Expected matching palace to pass: ${okSentence}`).toBe(true);
     }
 
-    // Wrong palace MUST be rejected (verb forms, standalone tại/ở, and reversed order)
+    // Everyday Vietnamese "gợi mở" (contains "ở" inside "mở") MUST NOT false-positive against [[P2]]
+    const goiMoRes = verifyAndHydrateReadingDraftV2(
+      {
+        schemaVersion: '2.0.0',
+        topic: 'nghe-nghiep',
+        narrativeParagraphVi: `${starQuanLoc.handle} gợi mở góc nhìn về ${palaceTaiBach.handle} theo ${rule.handle}.`,
+        practicalImplicationVi: 'Giữ nhịp tích lũy chuyên môn sâu.',
+        declaredPolarity: 'khac_huong',
+        usedHandleIds: [starQuanLoc.handle, palaceTaiBach.handle, rule.handle],
+      },
+      twoPalacePacket,
+      catalog,
+    );
+    expect(goiMoRes.ok).toBe(true);
+
+    // Wrong palace MUST be rejected (verb forms, standalone tại/ở, appositive comma, and reversed order)
     for (const badSentence of [
       `${starQuanLoc.handle} tọa thủ tại ${palaceTaiBach.handle} theo ${rule.handle} tạo nền tảng.`,
+      `${starQuanLoc.handle}, vốn tọa thủ tại ${palaceTaiBach.handle} theo ${rule.handle} tạo nền tảng.`,
       `${starQuanLoc.handle} đóng tại ${palaceTaiBach.handle} theo ${rule.handle} tạo nền tảng.`,
       `${starQuanLoc.handle} tại ${palaceTaiBach.handle} theo ${rule.handle} tạo nền tảng.`,
       `${starQuanLoc.handle} ở ${palaceTaiBach.handle} theo ${rule.handle} tạo nền tảng.`,
@@ -670,7 +686,7 @@ describe('verifyAndHydrateReadingDraftV2 — adversarial rejections', () => {
     expect(tabAux.ok).toBe(false);
     expect(tabAux.violations.some((v) => v.includes('bare_auxiliary_star:Lộc Tồn'))).toBe(true);
 
-    // Comma-separated clause: [[S1]] tọa thủ tại [[P1]], còn [[B_S1]] chỉ dùng để tham khảo MUST PASS
+    // Comma-separated clause switch: [[S1]] tọa thủ tại [[P1]], còn [[B_S1]] chỉ dùng để tham khảo MUST PASS
     const commaBorrowedOk = verifyAndHydrateReadingDraftV2(
       {
         ...draft,
@@ -681,6 +697,19 @@ describe('verifyAndHydrateReadingDraftV2 — adversarial rejections', () => {
       catalog,
     );
     expect(commaBorrowedOk.ok).toBe(true);
+
+    // Appositive comma bypass on borrowed star MUST BE REJECTED
+    const appositiveBorrowedBad = verifyAndHydrateReadingDraftV2(
+      {
+        ...draft,
+        narrativeParagraphVi: `${borrowed.handle}, vốn đóng tại ${palace.handle} theo ${rule.handle}, tạo ảnh hưởng lớn.`,
+        usedHandleIds: [borrowed.handle, palace.handle, rule.handle],
+      },
+      packet,
+      catalog,
+    );
+    expect(appositiveBorrowedBad.ok).toBe(false);
+    expect(appositiveBorrowedBad.violations.some((v) => v.includes('borrowed_star_promoted'))).toBe(true);
 
     // bazi_only draft MUST NOT attribute claims to Tân Biên
     const baziOnlyPacket = makePacket({

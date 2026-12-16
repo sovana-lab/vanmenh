@@ -138,12 +138,22 @@ const UNAMBIGUOUS_TITLE_BRANCH_RE =
 const SAFE_BORROWED_NEGATION_RE =
   /không\s+(?:phải|tính\s+như)\s+sao\s+cư\s+trực\s+tiếp/gi;
 const RESIDENCY_VERB_ALT =
-  '(?:đóng\\s+(?:tại|ở)|cư\\s+(?:tại|ở|trực\\s+tiếp)|tọa\\s+(?:thủ(?:\\s+(?:tại|ở))?|tại|ở)|an\\s+(?:tại|ở)|chính\\s+cư(?:\\s+(?:tại|ở))?|đơn\\s+thủ(?:\\s+(?:tại|ở))?|đồng\\s+cung)';
+  '(?<![\\p{L}])(?:đóng\\s+(?:tại|ở)|cư\\s+(?:tại|ở|trực\\s+tiếp)|tọa\\s+(?:thủ(?:\\s+(?:tại|ở))?|tại|ở)|an\\s+(?:tại|ở)|chính\\s+cư(?:\\s+(?:tại|ở))?|đơn\\s+thủ(?:\\s+(?:tại|ở))?|đồng\\s+cung)(?![\\p{L}])';
 const DIRECT_STAR_RESIDENCY_ALT =
-  '(?:đóng\\s+(?:tại|ở)|cư\\s+(?:tại|ở|trực\\s+tiếp)|tọa\\s+(?:thủ(?:\\s+(?:tại|ở))?|tại|ở)|an\\s+(?:tại|ở)|chính\\s+cư(?:\\s+(?:tại|ở))?|đơn\\s+thủ(?:\\s+(?:tại|ở))?|tại|ở)';
+  '(?<![\\p{L}])(?:đóng\\s+(?:tại|ở)|cư\\s+(?:tại|ở|trực\\s+tiếp)|tọa\\s+(?:thủ(?:\\s+(?:tại|ở))?|tại|ở)|an\\s+(?:tại|ở)|chính\\s+cư(?:\\s+(?:tại|ở))?|đơn\\s+thủ(?:\\s+(?:tại|ở))?|tại|ở)(?![\\p{L}])';
 const DIRECT_STAR_RESIDENCY_SHORT_ALT =
-  '(?:đóng|cư|tọa\\s+(?:thủ|tại|ở)|an|chính\\s+cư|đơn\\s+thủ)';
+  '(?<![\\p{L}])(?:đóng|cư|tọa\\s+(?:thủ|tại|ở)|an|chính\\s+cư|đơn\\s+thủ)(?![\\p{L}])';
+const CLAUSE_SWITCH_CONJUNCTION_RE =
+  /(?<![\p{L}])(?:còn|nhưng|trong\s+khi|tuy\s+nhiên|mặt\s+khác)(?![\p{L}])/iu;
+const HANDLE_TOKEN_RE = /\[\[[A-Za-z0-9_]+\]\]/;
 const TAN_BIEN_ATTRIBUTION_RE = /tân\s+biên/i;
+
+function isCleanAppositiveGap(gap: string): boolean {
+  if (/[.;:\n]/.test(gap)) return false;
+  if (HANDLE_TOKEN_RE.test(gap)) return false;
+  if (CLAUSE_SWITCH_CONJUNCTION_RE.test(gap)) return false;
+  return true;
+}
 
 const UNKNOWN_HOUR_FORBIDDEN_RE = new RegExp(
   `(?:(?:Đại\\s+hạn|Tiểu\\s+hạn|Lưu\\s+niên\\s+(?:tại|đóng|cư|nhập))|giờ\\s+(?:${ALL_BRANCHES_ALT})(?![\\p{L}])|cung\\s+(?:${CANONICAL_PALACES.map(escapeRegExp).join('|')})(?![\\p{L}]))`,
@@ -545,6 +555,7 @@ export function verifyAndHydrateReadingDraftV2(
   checkPolarity(draft, packet, violations);
 
   // Cross-palace direct-star residency check: reject binding [[S*]] to a non-matching [[P*]]
+  // Allows appositive commas in the gap when no clause-switch conjunction or intervening handle appears.
   for (const directEntry of catalog.directStarHandles) {
     if (!directEntry.palace) continue;
     const escapedStar = escapeRegExp(directEntry.handle);
@@ -552,15 +563,30 @@ export function verifyAndHydrateReadingDraftV2(
       if (!palaceEntry.palace || palaceEntry.palace === directEntry.palace) continue;
       const escapedPalace = escapeRegExp(palaceEntry.handle);
       const starToWrongPalaceRe = new RegExp(
-        `${escapedStar}[^.,;:\\n]{0,20}${DIRECT_STAR_RESIDENCY_ALT}[^.,;:\\n]{0,15}${escapedPalace}`,
-        'iu',
+        `${escapedStar}([^.;:\\n]{0,25})${DIRECT_STAR_RESIDENCY_ALT}([^.;:\\n]{0,18})${escapedPalace}`,
+        'giu',
       );
       const wrongPalaceHasStarRe = new RegExp(
-        `(?:tại|ở)\\s+${escapedPalace}[^.,;:\\n]{0,15}(?:có\\s+${escapedStar}|${escapedStar}[^.,;:\\n]{0,20}${DIRECT_STAR_RESIDENCY_SHORT_ALT})`,
-        'iu',
+        `(?<![\\p{L}])(?:tại|ở)(?![\\p{L}])\\s+${escapedPalace}([^.;:\\n]{0,18})(?:(?<![\\p{L}])có(?![\\p{L}])\\s+${escapedStar}|${escapedStar}([^.;:\\n]{0,22})${DIRECT_STAR_RESIDENCY_SHORT_ALT})`,
+        'giu',
       );
       for (const [fieldLabel, text] of textFields) {
-        if (starToWrongPalaceRe.test(text) || wrongPalaceHasStarRe.test(text)) {
+        let mismatched = false;
+        for (const m of text.matchAll(starToWrongPalaceRe)) {
+          if (isCleanAppositiveGap(m[1] ?? '') && isCleanAppositiveGap(m[2] ?? '')) {
+            mismatched = true;
+            break;
+          }
+        }
+        if (!mismatched) {
+          for (const m of text.matchAll(wrongPalaceHasStarRe)) {
+            if (isCleanAppositiveGap(m[1] ?? '') && isCleanAppositiveGap(m[2] ?? '')) {
+              mismatched = true;
+              break;
+            }
+          }
+        }
+        if (mismatched) {
           violations.push(
             `${fieldLabel}:cross_palace_residency_mismatch:${directEntry.handle}->${palaceEntry.handle}`,
           );
@@ -571,12 +597,27 @@ export function verifyAndHydrateReadingDraftV2(
 
   for (const borrowedEntry of catalog.borrowedStarHandles) {
     const escapedHandle = escapeRegExp(borrowedEntry.handle);
-    const afterRe = new RegExp(`${escapedHandle}[^.,;:\\n]{0,35}${RESIDENCY_VERB_ALT}`, 'iu');
-    const beforeRe = new RegExp(`${RESIDENCY_VERB_ALT}[^.,;:\\n]{0,35}${escapedHandle}`, 'iu');
+    const afterRe = new RegExp(`${escapedHandle}([^.;:\\n]{0,35})${RESIDENCY_VERB_ALT}`, 'giu');
+    const beforeRe = new RegExp(`${RESIDENCY_VERB_ALT}([^.;:\\n]{0,35})${escapedHandle}`, 'giu');
 
     for (const [fieldLabel, text] of textFields) {
       const cleanedNeg = text.replace(SAFE_BORROWED_NEGATION_RE, ' ');
-      if (afterRe.test(cleanedNeg) || beforeRe.test(cleanedNeg)) {
+      let promoted = false;
+      for (const m of cleanedNeg.matchAll(afterRe)) {
+        if (isCleanAppositiveGap(m[1] ?? '')) {
+          promoted = true;
+          break;
+        }
+      }
+      if (!promoted) {
+        for (const m of cleanedNeg.matchAll(beforeRe)) {
+          if (isCleanAppositiveGap(m[1] ?? '')) {
+            promoted = true;
+            break;
+          }
+        }
+      }
+      if (promoted) {
         violations.push(`${fieldLabel}:borrowed_star_promoted:${borrowedEntry.handle}`);
       }
     }
