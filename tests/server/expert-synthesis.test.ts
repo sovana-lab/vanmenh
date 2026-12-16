@@ -39,6 +39,7 @@ function makeBundleRequest(overrides: Record<string, unknown> = {}, extraBody: R
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       birthInput: { ...USER_BIRTH_INPUT, ...overrides },
+      includeXray: true,
       ...extraBody,
     }),
   });

@@ -45,6 +45,7 @@ describe('Zhouyi 64 Hexagrams & 384 Lines Clean-Room Classic Integration', () =>
       },
       customCoinLines: [9, 9, 9, 9, 9, 9],
       inquiryNowMs: Date.UTC(2026, 11, 8, 12, 0, 0),
+      includeXray: true,
     });
     expect('response' in reqCheck).toBe(false);
     if ('response' in reqCheck) return;

@@ -15,7 +15,7 @@ async function postChartBundle(payload: Record<string, unknown>) {
     new Request('http://localhost/api/chart/bundle', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(payload),
+      body: JSON.stringify({ includeXray: true, ...payload }),
     }),
   );
   expect(res.status).toBe(200);
