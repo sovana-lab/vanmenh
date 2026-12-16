@@ -137,8 +137,8 @@ export function toBirthInputPayload(profile: BirthProfileState): BirthInputPaylo
     leapMonthPolicy: profile.leapMonthPolicy,
     lateZiPolicy: profile.lateZiPolicy,
     timeMode: profile.timeMode ?? 'civil',
-    birthLocation: profile.birthLocation.trim() || 'Hà Nội',
-    currentLocation: profile.currentLocation.trim(),
+    birthLocation: (typeof profile.birthLocation === 'string' ? profile.birthLocation.trim() : '') || 'Hà Nội',
+    currentLocation: typeof profile.currentLocation === 'string' ? profile.currentLocation.trim() : '',
     activeSilo: profile.activeSilo,
     targetYear: profile.targetYear,
     birthTimeMode: profile.hourCertaintyMode,
@@ -268,7 +268,7 @@ export async function fetchChartBundle(
   req: ChartBundleRequest,
   signal?: AbortSignal,
 ): Promise<WebFullBundle> {
-  const turnstileToken = await getTurnstileToken('chart_bundle');
+  const turnstileToken = await getTurnstileToken('chart_bundle', signal);
   const includeXray = req.includeXray ?? isXrayQueryEnabled();
   const payload: ChartBundleRequest = includeXray ? { ...req, includeXray: true } : req;
   return requestJson('/api/chart/bundle', {

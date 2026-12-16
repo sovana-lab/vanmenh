@@ -27,6 +27,7 @@ import {
 } from 'sovana-kernel';
 import {
   computeInvariantIntersection,
+  type ConditionAST,
   type ParaconsistentConflict,
   type ProvenanceNode,
   type SolverReportIR,
@@ -245,9 +246,9 @@ function mapZiweiSheet(
     daiHanSihua: multiSihua.daiHanSihua,
     daiHanCycles,
     luuNguyetSihua: multiSihua.luuNguyetSihua,
-    ...(primary.silo === 'bac-phai-phi-tinh'
+    ...(primary.silo === 'bac-phai-phi-tinh' && includePhiCungMatrix
       ? {
-          ...(includePhiCungMatrix ? { phiCungMatrix: multiSihua.phiCungMatrix } : {}),
+          phiCungMatrix: multiSihua.phiCungMatrix,
           outboundPhiTinhByBranch: multiSihua.outboundPhiTinhByBranch,
         }
       : {}),
@@ -865,7 +866,9 @@ function buildDomainSections(
           'Cùng Thông Bảo Giám & Uyên Hải Tử Bình',
           `dayMaster=${bazi.dayMasterStemVi} ∧ scoreBps=${bazi.dayMasterScoreBps ?? 0} ∧ month=${bazi.pillars[1]!.branchVi}`,
         ),
-    ...byDomain(['tat_ach']),
+    // Security H1 cultural-only boundary: filter out Ziwei/non-Bazi tat_ach organ/pathology rules,
+    // keeping only Bazi dieuHau / lifestyle wellness balance chips (matches palaceEvidence.ts & expertSynthesis.ts).
+    ...byDomain(['tat_ach']).filter((chip) => chip.silo === 'bazi'),
   ];
 
   const mig = chart.temporal.migration;
@@ -1173,6 +1176,126 @@ function extractServerSiloMatchedRules(
   return out;
 }
 
+export function buildSolverSafeInvariantBazi(invariantBazi: BaziChartIR): BaziChartIR {
+  // Rust WASM sovana-solver@0.7.0 requires unsigned indices (>= 0) and valid serde shapes;
+  // strip hour-dependent strength & Phù Ức Dụng Thần fields so known-hour values never leak
+  // into downstream solver or invariant rule evaluation.
+  return {
+    ...invariantBazi,
+    dayMasterScoreBps: 0,
+    strengthClass: 'CAN_BANG',
+    phuUcDungThan: {
+      method: 'CAN_BANG_DIEU_TIET',
+      dungThanElementVi: '',
+      hyThanElementVi: '',
+      kyThanElementsVi: [],
+      thieuHanhElementsVi: [],
+      summaryVi: '',
+    },
+    dungThanSynthesis: {
+      priorityMode: 'DIEU_HAU_PRIMARY',
+      dungThanElementVi: '',
+      hyThanElementVi: '',
+      nhanThanElementVi: '',
+      kyThanElementsVi: [],
+      dieuHauPrimaryStemsVi: [...invariantBazi.dieuHau.primaryGodStemsVi],
+      thongQuanElementVi: null,
+      specialPattern: 'NONE',
+      benhDuocSummaryVi: '',
+    },
+    strengthBreakdown: {
+      dacLenh: false,
+      monthPhaseVi: '',
+      dacDia: false,
+      rootedPositions: [],
+      dacTro: false,
+      supportScoreBps: 0,
+      tietHaoKhacScoreBps: 0,
+      interactionAdjustmentBps: 0,
+      effectiveDayMasterScoreBps: 0,
+      effectiveStrengthClass: 'CAN_BANG',
+      specialPattern: 'NONE',
+      specialPatternLabelVi: '',
+    },
+    hourPillar: {
+      ...invariantBazi.hourPillar,
+      pillar: {
+        ...invariantBazi.hourPillar.pillar,
+        stemIndex: Math.max(0, invariantBazi.hourPillar.pillar.stemIndex),
+        branchIndex: Math.max(0, invariantBazi.hourPillar.pillar.branchIndex),
+      },
+      tuanKhongBranches: [
+        Math.max(0, invariantBazi.hourPillar.tuanKhongBranches[0]),
+        Math.max(0, invariantBazi.hourPillar.tuanKhongBranches[1]),
+      ],
+    },
+  };
+}
+
+function conditionUsesHourDependentBaziStrength(cond: ConditionAST | undefined): boolean {
+  if (!cond) return false;
+  if (
+    cond.op === 'bazi_strength_is' ||
+    cond.op === 'bazi_dung_than_is' ||
+    cond.op === 'bazi_special_pattern_is'
+  ) {
+    return true;
+  }
+  if (cond.op === 'and' || cond.op === 'or') {
+    return cond.args.some((arg) => conditionUsesHourDependentBaziStrength(arg));
+  }
+  if (cond.op === 'not') {
+    return conditionUsesHourDependentBaziStrength(cond.arg);
+  }
+  return false;
+}
+
+function stripHourDependentBaziStrengthFromReport(
+  report: SolverReportIR,
+  kbRuleMap: Map<string, VanmenhRuleIR>,
+): SolverReportIR {
+  const blockedIds = new Set<string>();
+  for (const node of report.nodes) {
+    const rule = kbRuleMap.get(node.nodeId);
+    const hasStrengthFact = node.matchedFacts.some(
+      (f) =>
+        f.startsWith('bazi:strength:') ||
+        f.startsWith('bazi:dung_than:') ||
+        f.startsWith('bazi:special_pattern:'),
+    );
+    if (hasStrengthFact || conditionUsesHourDependentBaziStrength(rule?.when)) {
+      blockedIds.add(node.nodeId);
+    }
+  }
+  // Propagate removal to any derived nodes whose parent was stripped.
+  let changed = true;
+  while (changed) {
+    changed = false;
+    for (const node of report.nodes) {
+      if (blockedIds.has(node.nodeId)) continue;
+      if (node.parentNodeIds.some((pid) => blockedIds.has(pid))) {
+        blockedIds.add(node.nodeId);
+        changed = true;
+      }
+    }
+  }
+  if (blockedIds.size === 0) return report;
+  const nodes = report.nodes.filter((n) => !blockedIds.has(n.nodeId));
+  const keptIdSet = new Set(nodes.map((n) => n.nodeId));
+  const conflicts = report.conflicts
+    .map((cf) => ({
+      ...cf,
+      positiveNodeIds: cf.positiveNodeIds.filter((id) => keptIdSet.has(id)),
+      negativeNodeIds: cf.negativeNodeIds.filter((id) => keptIdSet.has(id)),
+    }))
+    .filter((cf) => cf.positiveNodeIds.length > 0 && cf.negativeNodeIds.length > 0);
+  return {
+    ...report,
+    nodes,
+    conflicts,
+  };
+}
+
 export function computeServerChartBundle(
   req: ValidatedChartBundleRequest,
 ):
@@ -1212,23 +1335,8 @@ export function computeServerChartBundle(
   }
   const liuyaoIr: LiuyaoChartIR = inquiry.liuyao;
   const invariantBazi = isInvariantIntersection ? projectInvariantThreePillarBazi(chart.bazi) : null;
-  // Rust WASM sovana-solver@0.7.0 requires unsigned indices (>= 0); sanitize masked -1 sentinels for solver calls only
   const solverSafeInvariantBazi: BaziChartIR | null = invariantBazi
-    ? {
-        ...invariantBazi,
-        hourPillar: {
-          ...invariantBazi.hourPillar,
-          pillar: {
-            ...invariantBazi.hourPillar.pillar,
-            stemIndex: Math.max(0, invariantBazi.hourPillar.pillar.stemIndex),
-            branchIndex: Math.max(0, invariantBazi.hourPillar.pillar.branchIndex),
-          },
-          tuanKhongBranches: [
-            Math.max(0, invariantBazi.hourPillar.tuanKhongBranches[0]),
-            Math.max(0, invariantBazi.hourPillar.tuanKhongBranches[1]),
-          ],
-        },
-      }
+    ? buildSolverSafeInvariantBazi(invariantBazi)
     : null;
   const evalChart: ChartIR = {
     ...chart,
@@ -1286,11 +1394,12 @@ export function computeServerChartBundle(
         };
       }
     }
-    solverReport =
+    const rawInvariantReport =
       intersectedReport ??
       evaluateChartRules(evalChart, {
         careerCategory: input.careerCategory,
       }, true);
+    solverReport = stripHourDependentBaziStrengthFromReport(rawInvariantReport, kbRuleMap);
   } else {
     solverReport = evaluateChartRules(evalChart, {
       careerCategory: input.careerCategory,

@@ -39,20 +39,30 @@ export function useEastRectification({ profile, setProfile, active, onRead }: Pa
   const key = JSON.stringify({ ...toBirthInputPayload(profile), targetYear: undefined });
   const [session, setSession] = useState<Session | null>(null);
   const controller = useRef<AbortController | null>(null);
+  const requestSeqRef = useRef<number>(0);
+  const latestEvidenceRef = useRef<{ key: string; evidence: Evidence } | null>(null);
   const current = session?.key === key ? session : null;
   const evidence = current?.evidence ?? emptyEvidence;
   const rectification = current?.result ?? null;
 
+  const getLatestEvidence = useCallback((): Evidence => {
+    return latestEvidenceRef.current?.key === key ? latestEvidenceRef.current.evidence : evidence;
+  }, [key, evidence]);
+
   const clearRectificationState = useCallback(() => {
+    requestSeqRef.current += 1;
     controller.current?.abort();
     controller.current = null;
+    latestEvidenceRef.current = null;
     setSession(null);
   }, []);
 
   const run = useCallback(async (next: Evidence) => {
-    if (controller.current) return;
+    controller.current?.abort();
     const ctrl = new AbortController();
     controller.current = ctrl;
+    const reqSeq = ++requestSeqRef.current;
+    latestEvidenceRef.current = { key, evidence: next };
     const input = toBirthInputPayload(profile);
     setSession(prev => ({
       key, evidence: next, result: prev?.key === key ? prev.result : null, pending: true, error: null,
@@ -64,13 +74,13 @@ export function useEastRectification({ profile, setProfile, active, onRead }: Pa
             ...(next.choice ? { headToHeadChoice: next.choice } : {}),
           })
         : await initRectification(input, ctrl.signal, next.events);
-      if (ctrl.signal.aborted) return;
+      if (ctrl.signal.aborted || requestSeqRef.current !== reqSeq) return;
       setSession({
         key, evidence: next, pending: false, error: null,
         result: next.choice ? { ...result, headToHeadChoice: next.choice, headToHeadChallenge: null } : result,
       });
     } catch (err) {
-      if (ctrl.signal.aborted) return;
+      if (ctrl.signal.aborted || requestSeqRef.current !== reqSeq) return;
       setSession({
         key, evidence: next, pending: false, result: null,
         error: err instanceof Error ? err.message : 'Không thể cập nhật câu trả lời.',
@@ -82,7 +92,11 @@ export function useEastRectification({ profile, setProfile, active, onRead }: Pa
 
   useEffect(() => {
     setSession(prev => prev?.key === key ? prev : null);
+    if (latestEvidenceRef.current?.key !== key) {
+      latestEvidenceRef.current = null;
+    }
     return () => {
+      requestSeqRef.current += 1;
       controller.current?.abort();
       controller.current = null;
     };
@@ -96,9 +110,10 @@ export function useEastRectification({ profile, setProfile, active, onRead }: Pa
   }, [active, current, run]);
 
   function handleAnswerRectQuestion(questionId: string, optionId: string) {
-    const index = evidence.answers.findIndex(answer => answer.questionId === questionId);
-    const prefix = index === -1 ? evidence.answers : evidence.answers.slice(0, index);
-    return run({ ...evidence, consecutiveSkips: 0, choice: undefined, answers: [...prefix, { questionId, optionId }] });
+    const base = getLatestEvidence();
+    const index = base.answers.findIndex(answer => answer.questionId === questionId);
+    const prefix = index === -1 ? base.answers : base.answers.slice(0, index);
+    return run({ ...base, consecutiveSkips: 0, choice: undefined, answers: [...prefix, { questionId, optionId }] });
   }
 
   function handleSelectAndOpenRectificationBranch(branch: number, origin: 'manual' | 'estimated' = 'manual') {
@@ -142,8 +157,10 @@ export function useEastRectification({ profile, setProfile, active, onRead }: Pa
         skippedQuestionIds: [...evidence.skippedQuestionIds, questionId],
       };
       if (nextEvidence.consecutiveSkips >= 3) {
+        requestSeqRef.current += 1;
         controller.current?.abort();
         controller.current = null;
+        latestEvidenceRef.current = { key, evidence: nextEvidence };
         setSession(prev => ({
           key,
           evidence: nextEvidence,
@@ -155,11 +172,15 @@ export function useEastRectification({ profile, setProfile, active, onRead }: Pa
       }
       return run(nextEvidence);
     },
-    retryRectification: () => run(evidence),
-    handleBackRectification: () =>
-      run({ ...evidence, consecutiveSkips: 0, choice: undefined, answers: evidence.answers.slice(0, -1) }),
-    handleLifeEventsChange: (events: RectificationLifeEventAnchor[]) =>
-      run({ ...evidence, consecutiveSkips: 0, choice: undefined, events: events.slice(0, 3) }),
-    handleHeadToHeadChoice: (choice: RectificationHeadToHeadChoice) => run({ ...evidence, choice }),
+    retryRectification: () => run(getLatestEvidence()),
+    handleBackRectification: () => {
+      const base = getLatestEvidence();
+      return run({ ...base, consecutiveSkips: 0, choice: undefined, answers: base.answers.slice(0, -1) });
+    },
+    handleLifeEventsChange: (events: RectificationLifeEventAnchor[]) => {
+      const base = getLatestEvidence();
+      return run({ ...base, consecutiveSkips: 0, choice: undefined, events: events.slice(0, 3) });
+    },
+    handleHeadToHeadChoice: (choice: RectificationHeadToHeadChoice) => run({ ...getLatestEvidence(), choice }),
   };
 }

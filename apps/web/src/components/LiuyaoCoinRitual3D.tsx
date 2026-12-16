@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom';
 import { BookOpen, Coins, Compass, Layers, RotateCcw, X } from 'lucide-react';
 import { useReducedMotion } from 'motion/react';
 import { sacredAudio } from '../lib/sacredAudio';
+import { useDialogA11y } from '../lib/useDialogA11y';
 import type { LiuyaoLineValue } from '../types/viewModels';
 import '../styles/coin-chest.css';
 
@@ -441,6 +442,7 @@ export function LiuyaoCoinRitual3D({
   const [wasQuickBurst, setWasQuickBurst] = useState(false);
   const audioTimersRef = useRef<number[]>([]);
   const readyLinesRef = useRef<readonly LiuyaoLineValue[] | null>(null);
+  const cinemaDialogRef = useRef<HTMLDivElement | null>(null);
 
   const handleCloseCinema = useCallback(() => {
     sacredAudio.playWoodblockTap();
@@ -465,24 +467,8 @@ export function LiuyaoCoinRitual3D({
     };
   }, []);
 
-  // Lock body scroll and wire Escape key cleanly while cinema overlay is open
-  useEffect(() => {
-    if (!cinemaOpen || typeof document === 'undefined') return;
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        handleCloseCinema();
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => {
-      document.body.style.overflow = prevOverflow;
-      window.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [cinemaOpen, handleCloseCinema]);
+  // Ref-counted body scroll lock, focus trap, and Escape handling while cinema overlay is open
+  useDialogA11y(cinemaOpen, handleCloseCinema, cinemaDialogRef);
 
   const scheduleCoinClinkEcho = (baseIntensity: number) => {
     clearAudioTimers();
@@ -564,6 +550,8 @@ export function LiuyaoCoinRitual3D({
     cinemaOpen && typeof document !== 'undefined'
       ? createPortal(
           <div
+            ref={cinemaDialogRef}
+            tabIndex={-1}
             data-testid="coin-cinema-overlay"
             role="dialog"
             aria-modal="true"

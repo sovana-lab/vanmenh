@@ -32,9 +32,8 @@ const INTERACTIVE_TIMEOUT_MS = 60_000;
 let scriptLoadPromise: Promise<TurnstileApi | null> | null = null;
 
 function getTurnstileSiteKey(): string {
-  const raw = (import.meta as unknown as { env?: Record<string, string | undefined> }).env
-    ?.VITE_TURNSTILE_SITE_KEY;
-  return (raw ?? '').trim();
+  const raw = import.meta.env?.VITE_TURNSTILE_SITE_KEY;
+  return typeof raw === 'string' ? raw.trim() : '';
 }
 
 function loadTurnstileScript(): Promise<TurnstileApi | null> {
@@ -73,24 +72,68 @@ function loadTurnstileScript(): Promise<TurnstileApi | null> {
   return scriptLoadPromise;
 }
 
+function createAbortError(): Error {
+  if (typeof DOMException === 'function') {
+    const domErr = new DOMException('The operation was aborted.', 'AbortError');
+    if (domErr instanceof Error) return domErr;
+  }
+  const err = new Error('The operation was aborted.');
+  err.name = 'AbortError';
+  return err;
+}
+
+async function awaitWithAbort<T>(promise: Promise<T>, signal?: AbortSignal): Promise<T> {
+  if (!signal) return promise;
+  if (signal.aborted) throw createAbortError();
+  return new Promise<T>((resolve, reject) => {
+    const onAbort = () => reject(createAbortError());
+    signal.addEventListener('abort', onAbort, { once: true });
+    promise.then(
+      (value) => {
+        signal.removeEventListener('abort', onAbort);
+        resolve(value);
+      },
+      (err) => {
+        signal.removeEventListener('abort', onAbort);
+        reject(err);
+      },
+    );
+  });
+}
+
 /**
  * Acquires a single-use Cloudflare Turnstile token in Managed + interaction-only mode.
  * Stays invisible during normal verification and surfaces a centered verification card
  * only if Cloudflare explicitly requests interactive confirmation (e.g., Brave Shields / VPN).
  * Returns `null` immediately when `VITE_TURNSTILE_SITE_KEY` is unset.
  */
-export async function getTurnstileToken(action: 'chart_bundle' | 'ai_synthesize'): Promise<string | null> {
+export async function getTurnstileToken(
+  action: 'chart_bundle' | 'ai_synthesize',
+  signal?: AbortSignal,
+): Promise<string | null> {
+  if (signal?.aborted) {
+    throw createAbortError();
+  }
+
   const siteKey = getTurnstileSiteKey();
   if (!siteKey || typeof window === 'undefined' || typeof document === 'undefined') {
     return null;
   }
 
-  const api = await loadTurnstileScript();
+  const api = window.turnstile ?? (await awaitWithAbort(loadTurnstileScript(), signal));
+  if (signal?.aborted) {
+    throw createAbortError();
+  }
   if (!api) {
     return null;
   }
 
-  return new Promise<string | null>((resolve) => {
+  return new Promise<string | null>((resolve, reject) => {
+    if (signal?.aborted) {
+      reject(createAbortError());
+      return;
+    }
+
     const overlay = document.createElement('div');
     overlay.style.position = 'fixed';
     overlay.style.inset = '0';
@@ -129,9 +172,14 @@ export async function getTurnstileToken(action: 'chart_bundle' | 'ai_synthesize'
 
     let settled = false;
     let widgetId: string | null = null;
-    let timer = globalThis.setTimeout(() => finish(null), SILENT_TIMEOUT_MS);
+    let timer: ReturnType<typeof globalThis.setTimeout> | null = null;
 
     const cleanup = () => {
+      if (timer !== null) {
+        globalThis.clearTimeout(timer);
+        timer = null;
+      }
+      signal?.removeEventListener('abort', onAbort);
       if (widgetId !== null) {
         try {
           api.remove(widgetId);
@@ -146,10 +194,19 @@ export async function getTurnstileToken(action: 'chart_bundle' | 'ai_synthesize'
     const finish = (token: string | null) => {
       if (settled) return;
       settled = true;
-      globalThis.clearTimeout(timer);
       cleanup();
       resolve(token);
     };
+
+    const onAbort = () => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      reject(createAbortError());
+    };
+
+    signal?.addEventListener('abort', onAbort, { once: true });
+    timer = globalThis.setTimeout(() => finish(null), SILENT_TIMEOUT_MS);
 
     try {
       widgetId = api.render(host, {
@@ -160,18 +217,30 @@ export async function getTurnstileToken(action: 'chart_bundle' | 'ai_synthesize'
         retry: 'never',
         callback: (token: string) => finish(token || null),
         'before-interactive-callback': () => {
+          if (settled) return;
           overlay.style.opacity = '1';
           overlay.style.pointerEvents = 'auto';
-          globalThis.clearTimeout(timer);
+          if (timer !== null) {
+            globalThis.clearTimeout(timer);
+          }
           timer = globalThis.setTimeout(() => finish(null), INTERACTIVE_TIMEOUT_MS);
         },
         'after-interactive-callback': () => {
+          if (settled) return;
           overlay.style.opacity = '0';
           overlay.style.pointerEvents = 'none';
         },
         'error-callback': () => finish(null),
         'expired-callback': () => finish(null),
       });
+      if (settled && widgetId !== null) {
+        try {
+          api.remove(widgetId);
+        } catch {
+          // ignore cleanup errors
+        }
+        widgetId = null;
+      }
     } catch {
       finish(null);
     }

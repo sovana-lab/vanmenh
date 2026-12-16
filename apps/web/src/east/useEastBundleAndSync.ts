@@ -97,9 +97,13 @@ export function useEastBundleAndSync({
   const [copiedAiPromptToast, setCopiedAiPromptToast] = useState(false);
   const aiPromptToastTimerRef = useRef<number | null>(null);
   const prevFetchedTargetYearRef = useRef<number>(profile.targetYear);
+  const bundleRequestSeqRef = useRef<number>(0);
+  const isMountedRef = useRef<boolean>(true);
 
   useEffect(() => {
+    isMountedRef.current = true;
     return () => {
+      isMountedRef.current = false;
       if (aiPromptToastTimerRef.current !== null) {
         window.clearTimeout(aiPromptToastTimerRef.current);
       }
@@ -108,14 +112,23 @@ export function useEastBundleAndSync({
 
   // The chart is independent of pending questionnaire answers.
   useEffect(() => {
-    if (!shouldFetchBundle) return;
+    if (!shouldFetchBundle) {
+      bundleRequestSeqRef.current += 1;
+      setBundleLoading(false);
+      setBundleError(null);
+      return;
+    }
+    const requestSeq = ++bundleRequestSeqRef.current;
     const requestIdentityKey = currentIdentityKey;
     const ctrl = new AbortController();
     const isTargetYearStep = prevFetchedTargetYearRef.current !== profile.targetYear;
     prevFetchedTargetYearRef.current = profile.targetYear;
     const delayMs = isLandingRoute ? 350 : isTargetYearStep ? 160 : 0;
 
+    setBundleError(null);
+
     const timer = window.setTimeout(() => {
+      if (ctrl.signal.aborted || bundleRequestSeqRef.current !== requestSeq) return;
       setBundleLoading(true);
       setBundleError(null);
 
@@ -129,14 +142,14 @@ export function useEastBundleAndSync({
         ctrl.signal,
       )
         .then((res) => {
-          if (!ctrl.signal.aborted) {
+          if (!ctrl.signal.aborted && bundleRequestSeqRef.current === requestSeq) {
             setBundle(res);
             setBundleIdentityKey(requestIdentityKey);
             setBundleLoading(false);
           }
         })
         .catch((err) => {
-          if (!ctrl.signal.aborted) {
+          if (!ctrl.signal.aborted && bundleRequestSeqRef.current === requestSeq) {
             setBundleError(err instanceof Error ? err.message : 'Không thể lập lá số lúc này.');
             setBundleLoading(false);
           }
@@ -146,6 +159,13 @@ export function useEastBundleAndSync({
     return () => {
       window.clearTimeout(timer);
       ctrl.abort();
+      if (bundleRequestSeqRef.current === requestSeq) {
+        bundleRequestSeqRef.current += 1;
+      }
+      if (isMountedRef.current) {
+        setBundleLoading(false);
+        setBundleError(null);
+      }
     };
   }, [
     hasCast,
@@ -192,7 +212,8 @@ export function useEastBundleAndSync({
       }
 
       const tabOverride = parseTabOverrideFromUrl(search, hash);
-      const hashHasView = hash.includes('=') && new URLSearchParams(hash.replace(/^#/, '')).has('view');
+      const hashParams = hash.includes('=') ? new URLSearchParams(hash.replace(/^#/, '')) : null;
+      const hashHasView = Boolean(hashParams?.has('view'));
       const destinationHash =
         searchView && !hashHasView
           ? hash && hash.includes('=')
@@ -212,10 +233,21 @@ export function useEastBundleAndSync({
         }
         setHasCast(parsed.step >= 2 || parsed.realm !== 'thien-thoi' || tabOverride !== null);
       } else {
-        setProfile(createBlankBirthProfile());
-        clearRectificationState();
-        setSelectedBranch(null);
-        setHasCast(view === 'bat-tu' || view === 'gieo-que' || view === 'chon-ngay' || view === 'hop-ban');
+        const hasLoadedProfile = profileRef.current.hasBirthDate !== false;
+        const isStandaloneToolDest =
+          view === 'chon-ngay' || view === 'gieo-que' || view === 'hop-ban';
+        const hashHasStep = Boolean(hashParams?.has('step'));
+        const shouldResetToBlank =
+          !hasLoadedProfile || (!hasExplicitSearchNav && hashHasStep && !isStandaloneToolDest);
+
+        if (shouldResetToBlank) {
+          setProfile(createBlankBirthProfile());
+          clearRectificationState();
+          setSelectedBranch(null);
+          setHasCast(view === 'bat-tu' || view === 'gieo-que' || view === 'chon-ngay' || view === 'hop-ban');
+        } else {
+          setHasCast(true);
+        }
       }
     };
     window.addEventListener('popstate', syncFromPopState);
@@ -272,13 +304,14 @@ export function useEastBundleAndSync({
   const isBundleMatched = shouldFetchBundle && bundle !== null && bundleIdentityKey === currentIdentityKey;
   const effectiveBundle = isBundleMatched ? bundle : null;
   const effectiveBundleLoading =
-    bundleLoading || (shouldFetchBundle && !isBundleMatched && !bundleError);
+    shouldFetchBundle && (bundleLoading || (!isBundleMatched && !bundleError));
+  const effectiveBundleError = shouldFetchBundle ? bundleError : null;
 
   return {
     bundle: effectiveBundle,
     setBundle,
     bundleLoading: effectiveBundleLoading,
-    bundleError,
+    bundleError: effectiveBundleError,
     setRetrySeed,
     copiedUrlToast,
     copiedDossierToast,

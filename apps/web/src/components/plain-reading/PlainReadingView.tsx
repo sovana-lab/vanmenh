@@ -857,6 +857,7 @@ export function PlainReadingView(props: PlainReadingViewProps) {
     if (!progressEl) return;
 
     let rafId: number | null = null;
+    let scrollRafId: number | null = null;
     const settleTimers = new Set<number>();
     let lastProgress = '';
     let lastOpacity = '';
@@ -928,8 +929,23 @@ export function PlainReadingView(props: PlainReadingViewProps) {
       progressEl.style.opacity = opacity;
     };
 
+    const cancelScrollRaf = () => {
+      if (scrollRafId !== null && typeof window.cancelAnimationFrame === 'function') {
+        window.cancelAnimationFrame(scrollRafId);
+        scrollRafId = null;
+      }
+    };
+
     const handleScrollOrResize = () => {
-      applyProgress();
+      if (typeof window.requestAnimationFrame !== 'function') {
+        applyProgress();
+        return;
+      }
+      if (scrollRafId !== null) return;
+      scrollRafId = window.requestAnimationFrame(() => {
+        scrollRafId = null;
+        applyProgress();
+      });
     };
 
     const clearSettleTimers = () => {
@@ -988,6 +1004,7 @@ export function PlainReadingView(props: PlainReadingViewProps) {
 
     return () => {
       syncProgressRef.current = null;
+      cancelScrollRaf();
       clearSettleTimers();
       window.removeEventListener('scroll', handleScrollOrResize);
       window.removeEventListener('resize', handleScrollOrResize);

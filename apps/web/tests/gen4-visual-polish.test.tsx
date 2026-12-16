@@ -181,6 +181,24 @@ describe('Gen-4 Visual 48+ Micro-Polish Verification Suite', () => {
         get: () => scrollHeightValue,
       });
 
+      const rafQueue = new Map<number, FrameRequestCallback>();
+      let nextRafId = 1;
+      vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb: FrameRequestCallback) => {
+        const id = nextRafId++;
+        rafQueue.set(id, cb);
+        return id;
+      });
+      vi.spyOn(window, 'cancelAnimationFrame').mockImplementation((id: number) => {
+        rafQueue.delete(id);
+      });
+      const flushRaf = () => {
+        const entries = Array.from(rafQueue.entries());
+        rafQueue.clear();
+        for (const [, cb] of entries) {
+          cb(16);
+        }
+      };
+
       try {
         render(
           <PlainReadingView
@@ -209,12 +227,14 @@ describe('Gen-4 Visual 48+ Micro-Polish Verification Suite', () => {
         // ScrollY = 40 -> still <= 40 threshold -> 0% width, opacity 0
         scrollYValue = 40;
         fireEvent(window, new Event('scroll'));
+        flushRaf();
         expect(progress.style.width).toBe('0%');
         expect(progress.style.opacity).toBe('0');
 
         // Scrolled into Chapter 1 (scrollY = 80 -> raw 8%, clamped to visible >= 14%)
         scrollYValue = 80;
         fireEvent(window, new Event('scroll'));
+        flushRaf();
         const ch1Width = Number.parseFloat(progress.style.width);
         expect(ch1Width).toBeGreaterThanOrEqual(14);
         expect(ch1Width).toBeLessThan(100);
@@ -223,12 +243,14 @@ describe('Gen-4 Visual 48+ Micro-Polish Verification Suite', () => {
         // Scrolled partway down (scrollY = 600 -> 60%)
         scrollYValue = 600;
         fireEvent(window, new Event('scroll'));
+        flushRaf();
         expect(progress.style.width).toBe('60%');
         expect(progress.style.opacity).toBe('1');
 
         // Scrolled to bottom (scrollY = 1000 -> 100%)
         scrollYValue = 1000;
         fireEvent(window, new Event('scroll'));
+        flushRaf();
         expect(progress.style.width).toBe('100%');
         expect(progress.style.opacity).toBe('1');
 
