@@ -53,6 +53,10 @@ function tierColor(tier: WebExpertPalaceScore['tierVi']): string {
 
 const CORE_PALACE_ORDER = ['Mệnh', 'Quan Lộc', 'Tài Bạch', 'Phu Thê'];
 
+function formatPlainLunarMonthLabel(lunarMonth: number): string {
+  return `Tháng ${lunarMonth} ÂL`;
+}
+
 function buildSelfCultivationCueVi(palaceName: string): string {
   switch (palaceName) {
     case 'Mệnh':
@@ -406,12 +410,12 @@ export function ExpertOverviewTab({
                       )}
                       {entry === currentEntry && (
                         <span className="text-xs font-semibold text-[var(--ink-muted)]">
-                          Tháng hiện tại (Tháng {entry.lunarMonth} ÂL)
+                          Tháng hiện tại ({formatPlainLunarMonthLabel(entry.lunarMonth)})
                         </span>
                       )}
                     </div>
                     <h3 className="m-0 mb-1.5 text-[15px] font-bold text-[var(--ink-deep)]">
-                      {entry.headlineVi}
+                      {formatPlainLunarMonthLabel(entry.lunarMonth)}
                     </h3>
                     <p className="m-0 mb-2 text-[13.5px] leading-relaxed text-[var(--ink-secondary)]">
                       <GlossaryText
@@ -624,7 +628,9 @@ export function ExpertOverviewTab({
             {monthlyWave.map((m) => (
               <div key={m.lunarMonth} className="py-3">
                 <div className="mb-1 flex items-center justify-between gap-2">
-                  <strong className="text-sm text-[var(--ink-deep)]">{m.headlineVi}</strong>
+                  <strong className="text-sm text-[var(--ink-deep)]">
+                    {isPlain ? formatPlainLunarMonthLabel(m.lunarMonth) : m.headlineVi}
+                  </strong>
                   <span
                     className="text-xs font-bold"
                     style={{

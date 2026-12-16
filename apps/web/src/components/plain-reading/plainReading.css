@@ -1,5 +1,5 @@
 .vm-plain-prose {
-  max-width: 64ch;
+  max-width: 62ch;
   font-family: var(--vm-reading-font);
   font-size: calc(17px * var(--vm-reading-scale));
   line-height: var(--vm-reading-leading);
@@ -144,7 +144,8 @@
   max-width: 100%;
   min-height: 44px;
   overflow: visible;
-  padding: 0;
+  padding-block: 3px;
+  scroll-padding-inline: 0.5rem;
   background: var(--bg-canvas);
   border-bottom: 1px solid var(--border-fine);
 }
@@ -160,8 +161,10 @@
   overflow-x: auto;
   overscroll-behavior-x: contain;
   scroll-snap-type: x proximity;
+  scroll-padding-inline: 0.5rem;
   scrollbar-width: none;
-  padding: 0;
+  padding-block: 3px;
+  padding-inline: 4px;
 }
 
 .vm-chapter-nav-track::-webkit-scrollbar {
@@ -683,6 +686,11 @@
   outline-offset: 2px;
 }
 
+.vm-chapter-jump-link:focus-visible,
+.vm-chapter-jump-btn:focus-visible {
+  outline-offset: 1px;
+}
+
 .vm-ai-enhance-root {
   max-width: 100%;
   padding-top: 0.25rem;
@@ -725,7 +733,7 @@
 
 .vm-ai-enhance-status {
   margin: 0;
-  max-width: 64ch;
+  max-width: 62ch;
   font-size: max(13px, 0.875rem);
   line-height: 1.55;
   color: var(--ink-secondary);
@@ -791,7 +799,7 @@
 
 .vm-ai-enhance-meta-line {
   margin: 0;
-  max-width: 64ch;
+  max-width: 62ch;
   font-size: max(13px, 0.875rem);
   line-height: 1.55;
   color: var(--ink-secondary);
@@ -800,7 +808,7 @@
 
 .vm-ai-enhance-meta-sources {
   margin: 0;
-  max-width: 64ch;
+  max-width: 62ch;
   font-family: var(--font-code);
   font-size: 12px;
   line-height: 1.5;

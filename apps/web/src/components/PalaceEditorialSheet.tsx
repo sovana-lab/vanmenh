@@ -491,7 +491,7 @@ export function PalaceEditorialSheet({
             onClick={() => {
               setMobileBoardMode(zoomPct > 100 ? 'full-grid' : 'overview');
             }}
-            className={`min-h-[44px] min-w-[44px] rounded-md px-1.5 text-[11px] sm:text-[12px] font-semibold transition-colors cursor-pointer ${
+            className={`min-h-[44px] min-w-[44px] rounded-md px-1 sm:px-2 text-[13px] font-semibold transition-colors cursor-pointer ${
               mobileBoardMode !== 'cards'
                 ? 'border border-[var(--vermilion-border)] bg-[var(--vermilion-soft)] text-[var(--vermilion-ink)]'
                 : 'border border-transparent bg-transparent text-[var(--ink-secondary)] hover:bg-[var(--bg-recessed)]'
@@ -507,7 +507,7 @@ export function PalaceEditorialSheet({
               setZoomPct(100);
               setMobileZoom(1);
             }}
-            className={`min-h-[44px] min-w-[44px] rounded-md px-1.5 text-[11px] sm:text-[12px] font-semibold transition-colors cursor-pointer ${
+            className={`min-h-[44px] min-w-[44px] rounded-md px-1 sm:px-2 text-[13px] font-semibold transition-colors cursor-pointer ${
               mobileBoardMode === 'cards'
                 ? 'border border-[var(--vermilion-border)] bg-[var(--vermilion-soft)] text-[var(--vermilion-ink)]'
                 : 'border border-transparent bg-transparent text-[var(--ink-secondary)] hover:bg-[var(--bg-recessed)]'
@@ -517,7 +517,7 @@ export function PalaceEditorialSheet({
           </button>
         </div>
 
-        <div className="inline-flex items-center gap-1 shrink-0">
+        <div className="inline-flex items-center gap-0.5 sm:gap-1 shrink-0">
           {onChangeTargetYear && (
             <YearCalendarPopover
               targetYear={displayTargetYear}
@@ -535,7 +535,7 @@ export function PalaceEditorialSheet({
             aria-pressed={showAllStars}
             aria-label="Hiện đủ 105 sao"
             onClick={() => setShowAllStars((v) => !v)}
-            className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1 rounded-md border px-1.5 text-[11px] sm:text-[12px] font-semibold transition-colors cursor-pointer ${
+            className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-0.5 sm:gap-1 rounded-md border px-1 sm:px-2 text-[13px] font-semibold transition-colors cursor-pointer ${
               showAllStars
                 ? 'border-[var(--vermilion-border)] bg-[var(--vermilion-soft)] text-[var(--vermilion-ink)]'
                 : 'border-[var(--hairline-subtle,var(--border-fine))] bg-[var(--bg-canvas)] text-[var(--ink-secondary)] hover:bg-[var(--bg-recessed)]'
@@ -585,7 +585,7 @@ export function PalaceEditorialSheet({
               aria-expanded={isCustomizeOpen}
               aria-haspopup="dialog"
               onClick={() => setIsCustomizeOpen((v) => !v)}
-              className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border px-2 text-[12px] font-semibold transition-colors cursor-pointer ${
+              className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border px-2 text-[13px] font-semibold transition-colors cursor-pointer ${
                 isCustomizeOpen
                   ? 'border-[var(--astral-gold-border)] bg-[var(--astral-gold-soft)] text-[var(--astral-gold-ink)]'
                   : 'border-[var(--hairline-subtle,var(--border-fine))] bg-[var(--bg-canvas)] text-[var(--ink-secondary)] hover:bg-[var(--bg-recessed)]'
