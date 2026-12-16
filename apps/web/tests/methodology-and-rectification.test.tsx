@@ -63,7 +63,8 @@ describe('MethodologyPage & Upgraded Step2Rectification UI', () => {
     expect(text).toContain('Đã kiểm chứng cổ thư');
     expect(text).toContain('Tổng hợp kỹ thuật');
     expect(container.querySelector('[data-testid="methodology-section-dynamic-rectification"]')).not.toBeNull();
-    expect(text).toContain('12 lá số');
+    expect(text).toContain('Kiểm tra nguồn giờ sinh');
+    expect(text).toContain('đọc theo ngày');
     const scoreboard = container.querySelector('[data-testid="methodology-benchmark-scoreboard"]');
     expect(scoreboard?.textContent).toContain('kiểm thử nội bộ');
     expect(scoreboard?.textContent).toContain('không đo độ chính xác');

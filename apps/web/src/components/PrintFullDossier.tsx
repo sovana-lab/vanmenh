@@ -1,7 +1,10 @@
+import { buildDayOnlyBaziObservations } from '../../../../shared/baziZbzqEvaluators';
+import { buildTanBienBirthContext } from '../../../../shared/tanBienExpandedRules';
 import { collectDisplayMinorStars, getStarElement, SHA_STAR_NAMES } from '../lib/starMetadata';
 import { describeBirthHour, describeTemporalBirth } from '../lib/textDossier';
 import type { BirthProfileState } from '../lib/urlState';
 import type { FiveElementVi, WebFullBundle, WebPalaceViewModel } from '../types/viewModels';
+import { buildContinuousReadingChapters } from './plain-reading/continuousReadingChapters';
 
 interface PrintFullDossierProps {
   profile: BirthProfileState;
@@ -247,6 +250,20 @@ export function PrintFullDossier({ profile, bundle }: PrintFullDossierProps) {
   const solarDateOnly =
     temporal.inputEcho.isoWallClock.slice(0, 10) ||
     `${String(profile.year).padStart(4, '0')}-${String(profile.month).padStart(2, '0')}-${String(profile.day).padStart(2, '0')}`;
+  const dayOnlyBazi = isInvariantOnly
+    ? buildDayOnlyBaziObservations(bazi, sheet.luuNienSummary?.targetYear)
+    : null;
+  const tanBienBirthContext = buildTanBienBirthContext({
+    napAmVi: sheet.napAmVi,
+    lunarMonth: temporal.lunarActive?.effectiveLunarMonth ?? temporal.lunarActive?.lunarMonth,
+    isLeapMonth: temporal.lunarActive?.isLeapMonth,
+    lunarYearCanChiVi: temporal.pillars?.lunarYearPillar?.labelVi,
+    silo: sheet.silo,
+  });
+  const groundedChapters =
+    !isInvariantOnly && sheet.silo === 'nam-phai'
+      ? buildContinuousReadingChapters(bundle, profile)
+      : null;
 
   return (
     <aside
@@ -446,7 +463,7 @@ export function PrintFullDossier({ profile, bundle }: PrintFullDossierProps) {
       <section className="vm-print-section vm-print-page-break">
         <h2 className="vm-print-h2">
           {isInvariantOnly
-            ? `Bát Tự 3 Trụ Bất Biến · Nhật Chủ ${bazi.dayMasterStemVi} (${bazi.dayMasterElement} · Chế độ bảo toàn 3 trụ)`
+            ? `Bát Tự 3 Trụ Theo Ngày · Nhật Chủ ${bazi.dayMasterStemVi} (${bazi.dayMasterElement} · Chế độ bảo toàn 3 trụ)`
             : `Tứ Trụ Bát Tự · Nhật Chủ ${bazi.dayMasterStemVi} (${bazi.dayMasterElement} · ${bazi.strengthLabelVi})`}
         </h2>
 
@@ -558,11 +575,173 @@ export function PrintFullDossier({ profile, bundle }: PrintFullDossierProps) {
                   ))}
                 </ul>
               )}
+            {dayOnlyBazi && dayOnlyBazi.observations.length > 0 && (
+              <div data-testid="print-day-only-bazi">
+                <h4 className="vm-print-h3">Quan sát Bát Tự từ 3 trụ đã biết (Tử Bình Chân Thuyên)</h4>
+                <ul className="vm-print-invariant-list">
+                  {dayOnlyBazi.observations.map((obs) => (
+                    <li key={obs.observationId} className="vm-print-prose">
+                      <strong>{obs.titleVi}:</strong> {obs.textVi}
+                    </li>
+                  ))}
+                </ul>
+                {dayOnlyBazi.caveats.map((cav) => (
+                  <p key={cav.caveatId} className="vm-print-prose">
+                    <strong>{cav.titleVi}:</strong> {cav.textVi}
+                  </p>
+                ))}
+                <p className="vm-print-citations">{dayOnlyBazi.sourceSummaryVi}</p>
+              </div>
+            )}
+            {tanBienBirthContext && (tanBienBirthContext.seasonNote || tanBienBirthContext.napAmNote) && (
+              <div data-testid="print-day-only-tan-bien">
+                <h4 className="vm-print-h3">Bối cảnh Bản Mệnh và Mùa sinh (Tử Vi Đẩu Số Tân Biên)</h4>
+                {tanBienBirthContext.seasonNote && (
+                  <p className="vm-print-prose">
+                    <strong>{tanBienBirthContext.seasonNote.titleVi}:</strong>{' '}
+                    {tanBienBirthContext.seasonNote.summaryVi} {tanBienBirthContext.seasonNote.detailVi}
+                  </p>
+                )}
+                {tanBienBirthContext.napAmNote && (
+                  <p className="vm-print-prose">
+                    <strong>{tanBienBirthContext.napAmNote.titleVi}:</strong>{' '}
+                    {tanBienBirthContext.napAmNote.summaryVi} {tanBienBirthContext.napAmNote.detailVi}
+                  </p>
+                )}
+                <p className="vm-print-citations">{tanBienBirthContext.sourceSummaryVi}</p>
+              </div>
+            )}
           </article>
+        </section>
+      ) : groundedChapters ? (
+        <section
+          className="vm-print-section vm-print-page-break"
+          data-testid="print-six-chapters-grounded"
+        >
+          <h2 className="vm-print-h2">Luận giải 6 chương có căn cứ ({sheet.siloLabelVi})</h2>
+          {groundedChapters.map((ch, idx) => (
+            <article key={ch.id} id={`chapter-print-${ch.id}`} className="vm-print-chapter">
+              <h3 className="vm-print-h3">
+                Chương {idx + 1} · {ch.titleVi}
+              </h3>
+              {ch.id === 'suc-khoe' ? (
+                <>
+                  {ch.healthFactualVi && <p className="vm-print-prose">{ch.healthFactualVi}</p>}
+                  {ch.abstentionVi && <p className="vm-print-prose">{ch.abstentionVi}</p>}
+                </>
+              ) : (
+                <>
+                  {ch.menhThan && (
+                    <>
+                      <p className="vm-print-prose">{ch.menhThan.meaning}</p>
+                      <p className="vm-print-prose">{ch.menhThan.thanText}</p>
+                      <div className="vm-print-citations">{ch.menhThan.source}</div>
+                    </>
+                  )}
+                  {ch.selfReading && (
+                    <>
+                      <p className="vm-print-prose">{ch.selfReading.reading}</p>
+                      <div className="vm-print-citations">{ch.selfReading.source}</div>
+                    </>
+                  )}
+                  {ch.reviewedCard && (
+                    <>
+                      {ch.reviewedCard.deepParagraphsVi.map((para, pIdx) => (
+                        <p key={`${ch.id}-rc-${pIdx}`} className="vm-print-prose">
+                          {para}
+                        </p>
+                      ))}
+                      {ch.reviewedCard.scholarlyBasis.sourceNoteVi && (
+                        <div className="vm-print-citations">
+                          {ch.reviewedCard.scholarlyBasis.sourceNoteVi}
+                        </div>
+                      )}
+                    </>
+                  )}
+                  {ch.notes.map((note) => (
+                    <div key={`${note.palace}-${note.section}-${note.term}`}>
+                      <p className="vm-print-prose">
+                        <strong>{note.placementVi}</strong> — {note.meaning}
+                        {note.practicalCueVi ? ` ${note.practicalCueVi}` : ''}
+                      </p>
+                      <div className="vm-print-citations">
+                        {note.condition}. {note.source} {note.flipConditionVi}
+                      </div>
+                    </div>
+                  ))}
+                  {ch.wealth.map((note) => (
+                    <div key={`${note.palace}-${note.section}-${note.star}`}>
+                      <p className="vm-print-prose">
+                        <strong>{note.placementVi}</strong> — {note.reading}
+                      </p>
+                      <div className="vm-print-citations">
+                        {note.source} {note.flipConditionVi}
+                      </div>
+                    </div>
+                  ))}
+                  {ch.id === 'ban-than' &&
+                    tanBienBirthContext &&
+                    (tanBienBirthContext.seasonNote || tanBienBirthContext.napAmNote) && (
+                      <div>
+                        {tanBienBirthContext.seasonNote && (
+                          <p className="vm-print-prose">
+                            <strong>{tanBienBirthContext.seasonNote.titleVi}:</strong>{' '}
+                            {tanBienBirthContext.seasonNote.summaryVi}{' '}
+                            {tanBienBirthContext.seasonNote.detailVi}
+                          </p>
+                        )}
+                        {tanBienBirthContext.napAmNote && (
+                          <p className="vm-print-prose">
+                            <strong>{tanBienBirthContext.napAmNote.titleVi}:</strong>{' '}
+                            {tanBienBirthContext.napAmNote.summaryVi}{' '}
+                            {tanBienBirthContext.napAmNote.detailVi}
+                          </p>
+                        )}
+                        <div className="vm-print-citations">{tanBienBirthContext.sourceSummaryVi}</div>
+                      </div>
+                    )}
+                  {ch.annual?.reading && (
+                    <>
+                      <p className="vm-print-prose">{ch.annual.reading}</p>
+                      {ch.annual.source && <div className="vm-print-citations">{ch.annual.source}</div>}
+                    </>
+                  )}
+                  {ch.annual?.positionText && <p className="vm-print-prose">{ch.annual.positionText}</p>}
+                  {ch.annualFocus?.map((note) => (
+                    <div key={`af-${note.section}-${note.term}`}>
+                      <p className="vm-print-prose">
+                        <strong>{note.placementVi}</strong> — {note.meaning}
+                        {note.practicalCueVi ? ` ${note.practicalCueVi}` : ''}
+                      </p>
+                      <div className="vm-print-citations">
+                        {note.condition}. {note.source} {note.flipConditionVi}
+                      </div>
+                    </div>
+                  ))}
+                  {ch.baziComparison && <p className="vm-print-prose">{ch.baziComparison}</p>}
+                  {ch.baziCrossCheck && (
+                    <div data-testid={`print-bazi-crosscheck-${ch.id}`}>
+                      <p className="vm-print-prose">
+                        <strong>Đối chiếu Bát Tự — {ch.baziCrossCheck.verdictLabelVi}:</strong>{' '}
+                        {ch.baziCrossCheck.baziSummaryVi} {ch.baziCrossCheck.comparisonSummaryVi}{' '}
+                        {ch.baziCrossCheck.practicalShiftVi}
+                      </p>
+                      <div className="vm-print-citations">
+                        {ch.baziCrossCheck.baziSourceVi} {ch.baziCrossCheck.flipConditionVi}
+                      </div>
+                    </div>
+                  )}
+                  {!ch.supported && ch.abstentionVi && (
+                    <p className="vm-print-prose">{ch.abstentionVi}</p>
+                  )}
+                </>
+              )}
+            </article>
+          ))}
         </section>
       ) : (
         <section className="vm-print-section vm-print-page-break">
-          <h2 className="vm-print-h2">Luận giải lá số</h2>
+          <h2 className="vm-print-h2">Luận giải lá số ({sheet.siloLabelVi})</h2>
 
           {chapters.length >= 6
             ? chapters.map((ch) => (
@@ -572,8 +751,6 @@ export function PrintFullDossier({ profile, bundle }: PrintFullDossierProps) {
                   </h3>
                   <p className="vm-print-prose">
                     <strong>{ch.layer1Practical.bottomLineVi}</strong>
-                    {ch.number === 1 && <small> · Đối chiếu Mệnh và Thân theo Tử Vi Đẩu Số Tân Biên, phần II, trang 31–32. Gợi ý đời sống là diễn giải hiện đại.</small>}
-                    {ch.number === 6 && <small> · Xem phần III, trang 248. Các mốc tuổi không dự báo tuổi thọ. Điểm là quy ước của ứng dụng.</small>}
                   </p>
                   {ch.layer1Practical.paragraphsVi.map((para, idx) => (
                     <p key={`${ch.id}-p-${idx}`} className="vm-print-prose">

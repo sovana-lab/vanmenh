@@ -84,15 +84,11 @@ describe('Milestone B: Legacy Layout Removal, Back/Return Flow & Lazy WestApp', 
 
   it('switches from East Landing to /en/west, renders Preview Ephemeris, Natal Wheel, polar fallback, Transits & Synastry', async () => {
     stubFullApi();
-    window.history.replaceState(null, '', '/');
+    // UI-17 removed world-switch-west from primary East nav while preserving the /en/west route
+    window.history.replaceState(null, '', '/en/west');
 
     render(<App />);
-    const westLink = screen.getByTestId('world-switch-west');
-    fireEvent.click(westLink);
-
-    await waitFor(() => {
-      expect(window.location.pathname).toBe('/en/west');
-    });
+    expect(window.location.pathname).toBe('/en/west');
 
     await screen.findByTestId('west-app-root', {}, { timeout: 5000 });
     await screen.findByTestId('west-natal-wheel-svg', {}, { timeout: 5000 });

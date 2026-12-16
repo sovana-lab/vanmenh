@@ -57,7 +57,8 @@ describe('5-Realm Spatial & Classical Typography Overhaul Regression Suite', () 
     expect(parsedRef!.profile.day).toBe(18);
     expect(parsedRef!.profile.birthLocation).toBe('Đà Nẵng');
     expect(parsedRef!.profile.currentLocation).toBe('Hà Nội');
-    expect(parsedRef!.profile.hospitalVerifiedHour).toBe(true);
+    // Security/provenance invariant (d402219): untrusted URL ?hosp=1 must never elevate hour verification
+    expect(parsedRef!.profile.hospitalVerifiedHour).toBe(false);
 
     // Step 1/2/3 & legacy ?query compatibility
     expect(parseProfileFromUrl('#y=1985&m=4&d=16&loc=Hu%E1%BA%BF&step=1')?.realm).toBe('thien-thoi');

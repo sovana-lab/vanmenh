@@ -59,110 +59,75 @@ async function createLegacyContext(browser, target, options) {
   return guarded;
 }
 
-// The wizard no longer locks an inferred hour after answering questions.
+// Unknown-hour profiles open date-only reading first and use HourSourceCheck (no quiz auto-lock).
 async function verifyUnknownHour(page, { mobile = false, checkTheme = false } = {}) {
   const label = mobile ? 'mobile' : 'desktop';
   assert.equal(await page.locator('#vm-hour').count(), 0, label + ': unknown-hour mode must not require an hour');
   const dateReading = await openUnknownHourReading(page);
+  await dateReading.getByTestId('date-only-bazi-observations').waitFor({ state: 'visible', timeout: 12_000 });
+  await dateReading.getByTestId('date-only-tan-bien-context').waitFor({ state: 'visible', timeout: 12_000 });
   await assertStateLayoutAndAxe(page, label + ':date-only-before-rectification');
-  await dateReading.getByRole('button', { name: 'Thử tìm giờ sinh', exact: true }).click();
 
-  const section = page.locator('section[aria-labelledby="step2-question-heading"]');
-  const heading = section.getByRole('heading', { level: 2 });
-  const options = section.locator('button.vm-hour-option');
-  const confirmExact = section.getByRole('button', { name: 'Xác nhận giờ sinh đã nhập', exact: true });
-  const skip = section.getByRole('button', { name: 'Không nhớ / Bỏ qua', exact: true });
-  const opening = await heading.innerText();
-  const before = section.getByRole('status').filter({ hasText: /^Câu 1 \/ 3$/ });
-  await before.waitFor({ state: 'visible' });
-  const [skipResponse] = await Promise.all([
-    page.waitForResponse(response => new URL(response.url()).pathname === '/api/rectification/step'),
-    skip.click(),
-  ]);
-  assert.equal(skipResponse.status(), 200);
-  const replay = skipResponse.request().postDataJSON();
-  assert.deepEqual(replay.answers, []);
-  assert.equal(replay.skippedQuestionIds.length, 1);
-  await before.waitFor({ state: 'visible' });
-  assert.notEqual(await heading.innerText(), opening);
-  if (!mobile) {
-    await section.getByRole('button', { name: 'Thêm mốc nhớ rõ', exact: true }).click();
-    await section.getByTestId('life-event-year-input').fill('2021');
-    await section.getByTestId('life-event-category-select').selectOption('RELOCATION');
-    const [eventResponse] = await Promise.all([
-      page.waitForResponse(response => new URL(response.url()).pathname === '/api/rectification/step'),
-      section.getByTestId('life-event-add-btn').click(),
-    ]);
-    assert.equal((await eventResponse.json()).askedCount, 0);
-    await section.getByTestId('life-event-remove-btn').click();
-    await section.getByRole('button', { name: 'Quay lại', exact: true }).click();
-  }
-  for (let turn = 1; turn <= 3; turn++) {
-    await section.getByRole('status').filter({ hasText: new RegExp('^Câu ' + turn + ' / 3$') })
-      .waitFor({ state: 'visible', timeout: 12_000 });
-    await options.first().waitFor({ state: 'visible', timeout: 12_000 });
-    assert.equal(await confirmExact.count(), 0);
-    assert.equal(/\bSHANNON\b|\bbits\b/i.test(await section.innerText()), false);
-    const prompt = (await heading.innerText()).trim();
-    const choices = await options.allTextContents();
-    assert.ok(prompt && !CHI_LEAK_REGEX.test(prompt), label + ': question must not leak Địa Chi');
-    assert.ok(choices.length > 1 && choices.every(text => text.trim() && !CHI_LEAK_REGEX.test(text.trim())),
-      label + ': answers must not leak Địa Chi');
-    // Prefer the neutral answer so the test exercises the inconclusive result.
-    await options.last().click();
-    await page.waitForFunction(previous => {
-      const current = document.getElementById('step2-question-heading')?.textContent?.trim();
-      return current && current !== previous;
-    }, prompt, { timeout: 12_000 });
-  }
-  await assertNoDefaultJargon(page, label + ':rectification-checkpoint');
-  await section.getByRole('button', { name: 'Xem kết quả', exact: true }).click();
-  await section.getByTestId('rectification-inconclusive-notice').waitFor({ state: 'visible' });
-  assert.equal(await confirmExact.count(), 0);
-  const hours = section.getByTestId('toggle-12-hour-table-btn');
-  const hourList = section.getByTestId('all-12-hours-accordion-body');
-  assert.equal(await hours.getAttribute('aria-expanded'), 'false');
-  await hourList.waitFor({ state: 'detached' });
-  await hours.click();
-  await hourList.waitFor({ state: 'visible' });
-  assert.equal(await hours.getAttribute('aria-expanded'), 'true');
-  assert.equal(await hourList.getByRole('button', { name: /^Dùng giờ / }).count(), 12);
-  await hours.click();
-  await hourList.waitFor({ state: 'detached' });
-  assert.equal(await hours.getAttribute('aria-expanded'), 'false');
+  const rectRequests = [];
+  const captureRect = (request) => {
+    if (new URL(request.url()).pathname.startsWith('/api/rectification/')) rectRequests.push(request.url());
+  };
+  page.on('request', captureRect);
+  try {
+    await dateReading.getByRole('button', { name: 'Kiểm tra giờ sinh', exact: true }).click();
+    const section = page.getByTestId('hour-source-check');
+    await section.waitFor({ state: 'visible', timeout: 12_000 });
+    assert.deepEqual(rectRequests, [], label + ': HourSourceCheck must not auto-call /api/rectification/*');
 
-  // Keep strict layout gates, but still gather the functional result if a gate fails.
-  const failures = [];
-  async function checkLayout(themeLabel) {
-    try {
-      await assertStateLayoutAndAxe(page, label + ':rectification' + themeLabel);
-    } catch (error) {
-      failures.push(error);
+    await section.getByRole('button', { name: 'Người nhà nhớ khoảng giờ', exact: true }).click();
+    await section.getByLabel('Từ giờ').fill('08:00');
+    await section.getByLabel('Đến giờ').fill('10:00');
+    await section.getByTestId('family-range-result').waitFor({ state: 'visible', timeout: 12_000 });
+    await section.getByRole('button', { name: 'So sánh hai mốc', exact: true }).click();
+    const comparison = section.getByTestId('candidate-comparison-result');
+    await comparison.waitFor({ state: 'visible', timeout: 15_000 });
+    await comparison.getByTestId('candidate-row-quan-loc').waitFor({ state: 'visible' });
+    await comparison.getByTestId('candidate-row-phu-the').waitFor({ state: 'visible' });
+    await comparison.getByTestId('candidate-row-bazi').waitFor({ state: 'visible' });
+    assert.ok((await comparison.innerText()).includes('Không kết luận mốc nào đúng'),
+      label + ': two-sample comparison must remain non-authoritative');
+    assert.deepEqual(rectRequests, [], label + ': range comparison must not call /api/rectification/*');
+
+    // Keep strict layout gates, but still gather the functional result if a gate fails.
+    const failures = [];
+    async function checkLayout(themeLabel) {
+      try {
+        await assertStateLayoutAndAxe(page, label + ':rectification' + themeLabel);
+      } catch (error) {
+        failures.push(error);
+      }
     }
-  }
-  if (checkTheme) {
-    await checkLayout('-hoang-giay');
-    await setTheme(page, 'son-mai');
-    await checkLayout('-son-mai');
-    await setTheme(page, 'hoang-giay');
-  } else {
-    await checkLayout('');
-  }
+    if (checkTheme) {
+      await checkLayout('-hoang-giay');
+      await setTheme(page, 'son-mai');
+      await checkLayout('-son-mai');
+      await setTheme(page, 'hoang-giay');
+    } else {
+      await checkLayout('');
+    }
 
-  await section.getByRole('button', { name: 'Đọc phần chung', exact: true }).click();
-  const reading = page.getByTestId('plain-reading-view');
-  await reading.waitFor({ state: 'visible', timeout: 12_000 });
-  const navigation = page.getByTestId('studio-mobile-nav');
-  await (mobile ? navigation.getByRole('tab', { name: '12 Cung', exact: true })
-    : page.getByTestId('studio-tier-board-btn')).click();
-  await page.getByRole('heading', { name: /Chưa hiển thị toàn bàn 12 cung khi giờ sinh chưa được xác nhận/ })
-    .waitFor({ state: 'visible', timeout: 12_000 });
-  assert.equal(await page.getByTestId('astrolabe-grid').count(), 0, label + ': general reading must leave the hour unlocked');
-  await (mobile ? navigation.getByRole('tab', { name: 'Luận giải', exact: true })
-    : page.getByTestId('studio-tier-plain-btn')).click();
-  await reading.waitFor({ state: 'visible' });
-  console.log('[vanmenh-e2e] ' + label + ' unknown-hour behavior: PASS (3 answers, manual table, no inferred lock)');
-  if (failures.length) throw new AggregateError(failures, label + ': rectification layout or Axe gate failed');
+    await section.getByRole('button', { name: 'Đọc theo ngày sinh', exact: true }).click();
+    const reading = page.getByTestId('plain-reading-view');
+    await reading.getByTestId('plain-three-pillars').waitFor({ state: 'visible', timeout: 12_000 });
+    const navigation = page.getByTestId('studio-mobile-nav');
+    await (mobile ? navigation.getByRole('tab', { name: '12 Cung', exact: true })
+      : page.getByTestId('studio-tier-board-btn')).click();
+    await page.getByRole('heading', { name: /Chưa hiển thị toàn bàn 12 cung khi giờ sinh chưa được xác nhận/ })
+      .waitFor({ state: 'visible', timeout: 12_000 });
+    assert.equal(await page.getByTestId('astrolabe-grid').count(), 0, label + ': date-only reading must leave the hour unlocked');
+    await (mobile ? navigation.getByRole('tab', { name: 'Luận giải', exact: true })
+      : page.getByTestId('studio-tier-plain-btn')).click();
+    await reading.waitFor({ state: 'visible' });
+    console.log('[vanmenh-e2e] ' + label + ' unknown-hour behavior: PASS (date-only 3-pillar, HourSourceCheck comparison, no inferred lock)');
+    if (failures.length) throw new AggregateError(failures, label + ': rectification layout or Axe gate failed');
+  } finally {
+    page.off('request', captureRect);
+  }
 }
 
 async function runRectificationOnly(browser, target) {
@@ -228,8 +193,9 @@ async function openLegacyReading(page, realm) {
   hash.set('step', '3');
   hash.set('view', realm);
   url.hash = hash.toString();
-  await page.goto(url.toString());
-  await page.reload();
+  // Avoid triggering an in-flight lazy chunk import via hashchange right before reload aborts it.
+  await page.evaluate((nextUrl) => window.history.replaceState(null, '', nextUrl), url.toString());
+  await page.reload({ waitUntil: 'networkidle' });
 }
 
 async function openStudioXRay(page, mobile = false) {

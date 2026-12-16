@@ -269,6 +269,29 @@ export function PlainReadingView(props: PlainReadingViewProps) {
         )}
       </div>
 
+      {bundle.activeSheet.silo !== 'nam-phai' && (
+        <section
+          data-testid="plain-silo-scope-note"
+          aria-label="Phạm vi nguồn theo hệ phái"
+          className="space-y-2 rounded-xl border border-[var(--border-fine)] bg-[var(--bg-surface)] p-4"
+        >
+          <p className="m-0 text-sm font-semibold text-[var(--ink-deep)]">
+            Đang xem hệ phái {bundle.activeSheet.siloLabelVi}
+          </p>
+          <p className="m-0 vm-plain-prose text-[var(--ink-secondary)]">
+            Bài luận 6 chương sâu hiện đối chiếu trực tiếp từ Tử Vi Đẩu Số Tân Biên (Nam Phái) và không trộn quy tắc chéo sang hệ phái khác. Bạn có thể xem chi tiết 12 cung của hệ phái này trên Toàn bàn hoặc mở phần Bát Tự độc lập.
+          </p>
+          <div className="flex flex-wrap gap-4 pt-1">
+            <button type="button" onClick={() => onOpenBoard()} className="vm-plain-link">
+              <Grid2X2 size={16} aria-hidden="true" />Mở Toàn bàn 12 cung
+            </button>
+            <button type="button" onClick={onOpenBaziLiuyao} className="vm-plain-link">
+              <Layers size={16} aria-hidden="true" />Xem Bát Tự
+            </button>
+          </div>
+        </section>
+      )}
+
       <div data-testid="plain-life-cards-grid" className="space-y-8">
         {chapters.map((chapter) => {
           const chapterHeadingId = `continuous-chapter-heading-${chapter.id}`;

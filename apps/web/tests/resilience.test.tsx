@@ -129,6 +129,7 @@ describe('Cycle 3 Production Resilience & Feedback Suite', () => {
       })),
     );
 
+    let bundleAttempts = 0;
     let rectAttempts = 0;
     vi.stubGlobal(
       'fetch',
@@ -139,8 +140,11 @@ describe('Cycle 3 Production Resilience & Feedback Suite', () => {
         }
         if (url === '/api/rectification/init') {
           rectAttempts += 1;
+        }
+        if (url === '/api/chart/bundle') {
+          bundleAttempts += 1;
           return new Response(
-            JSON.stringify({ error: { code: 'UPSTREAM_ERR', message: 'Máy chủ khảo giờ đang bận.' } }),
+            JSON.stringify({ error: { code: 'UPSTREAM_ERR', message: 'Máy chủ đang bận.' } }),
             { status: 503 },
           );
         }
@@ -155,14 +159,25 @@ describe('Cycle 3 Production Resilience & Feedback Suite', () => {
     );
     render(<App />);
 
-    const alert = await waitFor(() => screen.getByRole('alert'));
-    expect(alert.textContent).toContain('Máy chủ khảo giờ đang bận.');
-    expect(rectAttempts).toBeGreaterThanOrEqual(1);
+    // Current contract (d402219): Realm III opens HourSourceCheck without auto-calling /api/rectification/init
+    await screen.findByTestId('hour-source-check');
+    expect(rectAttempts).toBe(0);
 
+    fireEvent.click(screen.getByRole('button', { name: 'Người nhà nhớ khoảng giờ' }));
+    fireEvent.change(screen.getByLabelText('Từ giờ'), { target: { value: '08:00' } });
+    fireEvent.change(screen.getByLabelText('Đến giờ'), { target: { value: '10:00' } });
+    const attemptsBeforeCompare = bundleAttempts;
+    fireEvent.click(screen.getByRole('button', { name: 'So sánh hai mốc' }));
+
+    const alert = await waitFor(() => screen.getByRole('alert'));
+    expect(alert.textContent).toContain('Không thể so sánh hai mốc lúc này');
+    expect(bundleAttempts).toBeGreaterThan(attemptsBeforeCompare);
+
+    const attemptsBeforeRetry = bundleAttempts;
     const retryBtn = screen.getByRole('button', { name: 'Thử lại' });
     fireEvent.click(retryBtn);
     await waitFor(() => {
-      expect(rectAttempts).toBeGreaterThanOrEqual(2);
+      expect(bundleAttempts).toBeGreaterThan(attemptsBeforeRetry);
     });
   });
 

@@ -160,10 +160,21 @@ async function sendWebResponse(req, res, webRes) {
   webRes.headers.forEach((val, key) => {
     outHeaders[key] = val;
   });
-  // ponytail: drain unread body on early 413 rejection so keep-alive sockets never ECONNRESET
+  // ponytail: await request drain on early 413 so Windows/Node 24 undici reads 413 instead of TCP RST (ECONNRESET)
   if (webRes.status === 413) {
     outHeaders.connection = 'close';
-    req.resume();
+    if (!req.complete) {
+      await new Promise((resolve) => {
+        const timer = setTimeout(resolve, 1000);
+        const done = () => {
+          clearTimeout(timer);
+          resolve();
+        };
+        req.once('end', done);
+        req.once('close', done);
+        req.resume();
+      });
+    }
   }
   const bodyBuf = Buffer.from(await webRes.arrayBuffer());
   res.writeHead(webRes.status, outHeaders);

@@ -213,7 +213,9 @@ describe('AI Master Prompt UI Wiring (PalaceEditorialSheet, ExtendedToolsTab, Ap
 
     render(<App />);
 
-    fireEvent.click(await screen.findByRole('button', { name: /^Chia sẻ$/ }));
+    await screen.findByTestId('plain-reading-view', {}, { timeout: 5000 });
+    fireEvent.click(screen.getByTestId('studio-tier-board-btn'));
+    fireEvent.click(await screen.findByTestId('toolbar-share-btn', {}, { timeout: 5000 }));
     const toolsBtn = await waitFor(() => {
       const btn = screen.getByRole('button', { name: 'Sao chép cho AI' }) as HTMLButtonElement;
       expect(btn.disabled).toBe(false);

@@ -144,9 +144,9 @@ describe('Milestone M1 Regression Suite (R1 Audio, Blockers 1–3, R4 Social & E
       }),
     );
 
+    // UI-17 moved Gieo Quẻ out of primary East landing while preserving direct route /vi/east?tab=gieo-que
+    window.history.replaceState(null, '', '/vi/east?tab=gieo-que');
     render(<App />);
-    const gieoQueBtn = screen.getByRole('button', { name: 'Gieo Quẻ Ngay' });
-    fireEvent.click(gieoQueBtn);
 
     await waitFor(() => {
       expect(apiCalls.filter((u) => u === '/api/chart/bundle').length).toBeGreaterThanOrEqual(1);

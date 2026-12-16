@@ -356,12 +356,12 @@ describe('Bidirectional Lunar-Solar UI, Date Validation, Hour Certainty & Step 2
     expect(latestProfile.birthTimeWindow).toBe('CHIEU');
     expect(latestProfile.hour).toBe(15);
     const timeWindowButton = Array.from(container.querySelectorAll('button')).find((b) =>
-      b.textContent?.trim() === 'Tìm giờ sinh phù hợp',
+      b.textContent?.trim() === 'Xem kết quả theo ngày sinh',
     );
     expect(timeWindowButton).toBeDefined();
     act(() => timeWindowButton!.click());
-    expect(proceedCount).toBe(1);
-    expect(readingCount).toBe(0);
+    expect(readingCount).toBe(1);
+    expect(proceedCount).toBe(0);
 
     const unknownBtn = Array.from(container.querySelectorAll('button')).find((b) =>
       b.textContent?.includes('Hoàn toàn không nhớ giờ sinh'),
@@ -377,8 +377,8 @@ describe('Bidirectional Lunar-Solar UI, Date Validation, Hour Certainty & Step 2
     );
     expect(readButton).toBeDefined();
     act(() => readButton!.click());
-    expect(readingCount).toBe(1);
-    expect(proceedCount).toBe(1);
+    expect(readingCount).toBe(2);
+    expect(proceedCount).toBe(0);
   });
 
   it('hides hospital skip and technical jargon in UNKNOWN mode on Step2Rectification', () => {

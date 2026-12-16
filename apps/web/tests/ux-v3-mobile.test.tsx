@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { domAnimation, LazyMotion, MotionConfig } from 'motion/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { App } from '../src/App';
 import { MobilePalaceDeck } from '../src/components/MobilePalaceDeck';
 import { MonthlyTransitTimeline } from '../src/components/MonthlyTransitTimeline';
@@ -73,8 +73,21 @@ function stubDefaultAppGlobals(mockBundle = createMockBundle('saigon-1968')) {
 }
 
 describe('Vận Mệnh v3 Mobile-First UX, School Purity, Ngũ Hành & Vietnamese Calendar Tooltips', () => {
-  afterEach(() => {
+  // Preload lazy Studio chunks used by /?tab=chon-ngay so no React.lazy Suspense promise
+  // settles during Vitest worker teardown (prevents EnvironmentTeardownError on onUserConsoleLog).
+  beforeAll(async () => {
+    await Promise.all([
+      import('../src/components/TrachNhatTab'),
+      import('../src/components/PrintFullDossier'),
+      import('../src/components/FeedbackWidget'),
+    ]);
+  });
+
+  afterEach(async () => {
     cleanup();
+    await act(async () => {
+      await new Promise((resolveTimer) => setTimeout(resolveTimer, 0));
+    });
     window.history.replaceState(null, '', '/');
     window.localStorage.clear();
     vi.unstubAllGlobals();

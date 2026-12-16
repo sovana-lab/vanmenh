@@ -21,7 +21,7 @@ try {
     page.setDefaultTimeout(10000);
     for (const [branch, label, pillar] of [[0, 'Tý', 'Mậu Tý'], [3, 'Mão', 'Tân Mão'], [9, 'Dậu', 'Đinh Dậu'], [null, null, null]]) {
       try {
-        const time = branch === null ? 'hmode=EXACT_TIME&h=8&min=17&hs=entered' : `hmode=UNKNOWN&hs=estimated&lock=${branch}`;
+        const time = branch === null ? 'hmode=EXACT_TIME&h=8&min=17&hs=entered' : `hmode=UNKNOWN&hs=manual&lock=${branch}`;
         await page.goto(`${local.baseUrl}/vi/east#${profile}&${time}`);
         await page.reload();
         await page.getByTestId('plain-hero-verdict').waitFor();
@@ -41,23 +41,29 @@ try {
           assert.ok(raw.includes(pillar), pillar);
           assert.doesNotMatch(raw, /12:00:00|\(Giờ Ngọ\)/);
           assert.ok((await center.innerText()).includes(`Khung giờ ${label}`));
-          assert.match(reading, new RegExp(`Khung giờ ${label}.*ước tính`));
+          assert.match(reading, new RegExp(`Khung giờ ${label}`));
           const printed = await page.getByTestId('print-full-dossier').textContent();
-          assert.match(printed, new RegExp(`Khung giờ ${label}.*ước tính`));
+          assert.match(printed, new RegExp(`Khung giờ ${label}`));
           assert.doesNotMatch(printed, /12:00:00|11:53:30/);
         }
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth));
         if (branch === 9) {
           await page.goto(`${local.baseUrl}/vi/east#${profile}&${time}&view=bat-tu`);
           await page.reload();
-          assert.match(await page.locator('.vm-profile-bar-meta').innerText(), /Khung giờ Dậu.*ước tính/);
+          assert.match(await page.locator('.vm-profile-bar-meta').innerText(), /Khung giờ Dậu/);
         }
         if (branch === null) {
+          // Negative integrity check: hs=estimated&lock=0 must NEVER elevate into a 12-palace reading
+          await page.goto(`${local.baseUrl}/vi/east#${profile}&hmode=UNKNOWN&hs=estimated&lock=0`);
+          await page.reload();
+          await page.getByTestId('plain-three-pillars').waitFor();
+          assert.equal(await page.getByTestId('plain-hero-verdict').count(), 0);
+
           await page.goto(`${local.baseUrl}/vi/east#${profile}&${time}&view=khao-gio`);
           await page.reload();
-          await page.getByRole('button', { name: 'Xác nhận giờ sinh đã nhập' }).waitFor();
-          await page.getByRole('button', { name: 'Đọc phần chung', exact: true }).click();
-          await page.getByTestId('plain-three-pillars').waitFor();
+          await page.getByTestId('hour-source-check').waitFor();
+          await page.getByRole('button', { name: 'Quay lại bài đọc', exact: true }).click();
+          await page.getByTestId('plain-hero-verdict').waitFor();
           const saved = new URLSearchParams(new URL(page.url()).hash.slice(1));
           assert.equal(saved.get('h'), '8');
           assert.equal(saved.get('min'), '17');
@@ -79,72 +85,46 @@ try {
       await page.reload();
       const reading = page.getByTestId('plain-reading-view');
       await page.getByTestId('plain-three-pillars').waitFor();
+      await page.getByTestId('date-only-bazi-observations').waitFor();
+      await page.getByTestId('date-only-tan-bien-context').waitFor();
       assert.equal(rectRequests.length, 0);
-      assert.doesNotMatch(await reading.innerText(), /12:00|Giờ Ngọ/);
-      const [init] = await Promise.all([
-        page.waitForResponse(response => new URL(response.url()).pathname === '/api/rectification/init'),
-        reading.getByRole('button', { name: 'Thử tìm giờ sinh' }).click(),
-      ]);
-      const before = (await init.json()).posteriors;
-      const skip = page.getByRole('button', { name: 'Không nhớ / Bỏ qua' });
-      for (let i = 1; i <= 3; i++) {
-        const [response] = await Promise.all([
-          page.waitForResponse(res => new URL(res.url()).pathname === '/api/rectification/step'),
-          skip.click(),
-        ]);
-        assert.deepEqual(response.request().postDataJSON().answers, []);
-        assert.equal(response.request().postDataJSON().skippedQuestionIds.length, i);
-        assert.deepEqual((await response.json()).posteriors, before);
-      }
-      assert.equal(rectRequests.length, 4);
-      await page.getByRole('heading', { name: 'Chưa đủ căn cứ để chọn giờ sinh' }).waitFor({ timeout: 3000 });
-      assert.equal(await skip.count(), 0);
-      assert.equal(await page.getByRole('button', { name: /So sánh hai khung giờ|Dùng giờ / }).count(), 0);
-      await page.getByRole('button', { name: 'Đọc theo ngày sinh', exact: true }).click();
-      await page.getByTestId('plain-three-pillars').waitFor();
-      console.log(viewport.width, 'date-only, 3 skips, posterior unchanged, returned to date-only');
+      assert.doesNotMatch(await reading.innerText(), /Giờ Ngọ/);
 
-      // Re-enter on the same page, then continue with the synthetic comparison path.
-      assert.equal(rectRequests.length, 4, 'returning to date-only must not initialize an assessment');
-      const [freshInit] = await Promise.all([
-        page.waitForResponse(response => new URL(response.url()).pathname === '/api/rectification/init', { timeout: 5000 }),
-        reading.getByRole('button', { name: 'Thử tìm giờ sinh' }).click(),
-      ]);
-      assert.equal(freshInit.status(), 200);
-      const fresh = await freshInit.json();
-      assert.equal(fresh.askedCount, 0);
-      assert.deepEqual(fresh.answeredHistory, []);
-      await page.getByRole('status').filter({ hasText: /^Câu 1 \/ 3$/ }).waitFor();
-      assert.equal(await page.getByTestId('rectification-inconclusive-notice').count(), 0);
-      assert.equal(await page.getByText(/Đã bỏ qua liên tiếp/).count(), 0);
-      assert.equal(rectRequests.filter(request => new URL(request.url()).pathname.endsWith('/init')).length, 2);
-      let expectedAnswers = 0;
-      for (const answer of [/Tự làm chủ nếp sống/i, /Nếp sống ổn định/i, /Nhanh bắt nhịp công việc/i]) {
-        const [response] = await Promise.all([
-          page.waitForResponse(res => new URL(res.url()).pathname === '/api/rectification/step'),
-          page.locator('button.vm-hour-option').filter({ hasText: answer }).click(),
-        ]);
-        const evidence = response.request().postDataJSON();
-        assert.equal(evidence.answers.length, ++expectedAnswers);
-        assert.deepEqual(evidence.skippedQuestionIds ?? [], []);
-      }
-      assert.equal(rectRequests.filter(request => new URL(request.url()).pathname.endsWith('/init')).length, 2);
-      await page.getByRole('button', { name: 'Xem kết quả', exact: true }).click();
-      const comparison = page.getByTestId('top-candidates-comparison-grid');
-      assert.equal(await comparison.count(), 0);
-      await page.getByRole('button', { name: 'So sánh hai khung giờ' }).click();
-      await comparison.getByRole('button', { name: 'Dùng giờ Ngọ', exact: true }).click();
-      const verdict = page.getByTestId('plain-hero-verdict');
-      await verdict.waitFor();
-      assert.match(await verdict.innerText(), /Khung giờ Ngọ.*ước tính/);
-      assert.equal(new URLSearchParams(new URL(page.url()).hash.slice(1)).get('hs'), 'estimated');
-      await verdict.getByRole('button', { name: 'Xem lại giờ sinh' }).click();
-      await page.getByRole('button', { name: 'Đọc phần chung', exact: true }).click();
+      await reading.getByRole('button', { name: 'Kiểm tra giờ sinh', exact: true }).click();
+      const check = page.getByTestId('hour-source-check');
+      await check.waitFor();
+      assert.equal(rectRequests.length, 0, 'HourSourceCheck must not call /api/rectification/*');
+
+      await check.getByRole('button', { name: 'Người nhà nhớ khoảng giờ', exact: true }).click();
+      await check.getByLabel('Từ giờ').fill('08:00');
+      await check.getByLabel('Đến giờ').fill('10:00');
+      await check.getByTestId('family-range-result').waitFor();
+      await check.getByRole('button', { name: 'So sánh hai mốc', exact: true }).click();
+      const comparison = check.getByTestId('candidate-comparison-result');
+      await comparison.waitFor();
+      assert.ok((await comparison.innerText()).includes('Không kết luận mốc nào đúng'));
+      await check.getByRole('button', { name: 'Đọc theo ngày sinh', exact: true }).click();
       await page.getByTestId('plain-three-pillars').waitFor();
       assert.equal(new URLSearchParams(new URL(page.url()).hash.slice(1)).has('lock'), false);
-      console.log(viewport.width, 'same-page fresh assessment, optional comparison, and estimated lock cleared');
+      assert.equal(rectRequests.length, 0);
+
+      // Re-enter HourSourceCheck and enter a user-supplied clock hour (hs=entered, no fake 12:00)
+      await reading.getByRole('button', { name: 'Kiểm tra giờ sinh', exact: true }).click();
+      await check.waitFor();
+      await check.getByRole('button', { name: 'Giờ ghi trong hồ sơ', exact: true }).click();
+      await check.getByLabel('Giờ').fill('9');
+      await check.getByLabel('Phút').fill('30');
+      await check.getByRole('button', { name: 'Dùng giờ đã nhập', exact: true }).click();
+      await page.getByTestId('plain-hero-verdict').waitFor();
+      const enteredParams = new URLSearchParams(new URL(page.url()).hash.slice(1));
+      assert.equal(enteredParams.get('h'), '9');
+      assert.equal(enteredParams.get('min'), '30');
+      assert.equal(enteredParams.get('hs'), 'entered');
+      assert.equal(enteredParams.has('lock'), false);
+      assert.equal(rectRequests.length, 0);
+      console.log(viewport.width, 'date-only, HourSourceCheck comparison, return to date-only, and entered-hour flow PASS');
     } catch (error) {
-      failures.push(`${viewport.width}/skip: ${error.message}`);
+      failures.push(`${viewport.width}/hour-source-check: ${error.message}`);
     }
     await context.close();
   }
