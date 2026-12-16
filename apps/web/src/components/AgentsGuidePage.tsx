@@ -213,12 +213,12 @@ const REMOTE_MCP_TOOLS_CATALOG: readonly { name: string; scope: string; desc: st
   {
     name: 'get_grounded_reading',
     scope: 'Luận giải kiểm chứng',
-    desc: 'Trả bài luận tiếng Việt trọn vẹn theo chủ đề, kèm phân tích Bát Tự độc lập, trích đoạn cổ thư đầy đủ và URI vanmenh:// để đối chiếu.',
+    desc: 'Trả bài luận tiếng Việt trọn vẹn theo chủ đề (hỗ trợ topics: ["all"] hoặc "*"), kèm phân tích Bát Tự độc lập, trích đoạn cổ thư đầy đủ và URI vanmenh:// để đối chiếu.',
   },
   {
     name: 'rectify_birth_hour',
     scope: 'Khảo giờ Bayes',
-    desc: 'Định giờ sinh nhiều bước không cần cơ sở dữ liệu bằng mã HMAC rectToken giới hạn kích thước (<= 4 KB, TTL 30 phút, Zero-PII).',
+    desc: 'Định giờ sinh nhiều bước không cần cơ sở dữ liệu bằng mã HMAC rectToken (<= 4 KB, TTL 30 phút, Zero-PII — các lượt tiếp theo gửi lại date, gender, location kèm rectToken và answer).',
   },
   {
     name: 'sweep_years',
@@ -253,37 +253,37 @@ const REMOTE_MCP_TOOLS_CATALOG: readonly { name: string; scope: string; desc: st
   {
     name: 'convert_vietnam_calendar',
     scope: 'Lịch Pháp DE440s',
-    desc: 'Chuyển đổi Dương ↔ Âm (1900–2100) theo NASA JPL DE440s, tự gắn cờ 2.874 ngày lệch lịch giữa Việt Nam UTC+7 và Trung Quốc UTC+8.',
+    desc: 'Chuyển đổi Dương ↔ Âm (1900–2100) theo NASA JPL DE440s, gắn cờ 2.874 ngày lệch lịch Việt Nam UTC+7 vs Trung Quốc UTC+8 và trả mã băm SHA-256 cho cả hai chiều.',
   },
   {
     name: 'find_auspicious_dates',
     scope: 'Trạch Nhật',
-    desc: 'Chấm điểm chọn ngày tốt cá nhân hóa (tối đa 93 ngày): 12 Trực, 28 Tú, Hoàng/Hắc Đạo ngày & 6 Giờ Hoàng Đạo, đồng nhất với /api/trach-nhat.',
+    desc: 'Chấm điểm chọn ngày tốt cá nhân hóa (tối đa 93 ngày): 12 Trực, 28 Tú, Hoàng/Hắc Đạo & 6 Giờ Hoàng Đạo; mặc định trả gọn topDays + rangeSummary (bật includeAllDays: true để lấy đủ bảng từng ngày).',
   },
   {
     name: 'cast_western_natal',
     scope: 'Tây Phương JPL DE440s',
-    desc: 'Lập bản đồ sao phương Tây chính xác < 0.37″ (19 thiên thể, 9 hệ cung + Polar Fallback >= 66.55°, Hellenistic Dignities & 4 Lots).',
+    desc: 'Lập bản đồ sao phương Tây chính xác < 0.37″ (19 thiên thể, 9 hệ cung + Polar Fallback >= 66.55°, Hellenistic Dignities & 4 Lots); nhận trực tiếp BirthInputV2 hoặc birth.utcIso.',
   },
   {
     name: 'compute_transits',
     scope: 'Vận hạn Transits',
-    desc: 'Tính góc chiếu hành tinh lưu động (Transits) và sai số góc đối chiếu bản đồ sao gốc theo thời gian thực.',
+    desc: 'Tính góc chiếu hành tinh lưu động (Transits) đối chiếu bản đồ sao gốc; hỗ trợ natal, birth hoặc trường phẳng BirthInputV2 cùng transitDate (kèm transitTime tùy chọn) hoặc transitUtcIso.',
   },
   {
     name: 'compute_synastry',
     scope: 'Hợp Bàn Tây Phương',
-    desc: 'Đối chiếu tương hợp 2 bản đồ sao phương Tây (inter-aspects, house overlays & composite midpoints) kèm mã băm SHA-256.',
+    desc: 'Đối chiếu tương hợp 2 bản đồ sao phương Tây (inter-aspects, house overlays & composite midpoints); personA và personB đều nhận chuẩn BirthInputV2 đầy đủ hoặc utcIso.',
   },
   {
     name: 'compute_profections',
     scope: 'Annual Profections',
-    desc: 'Tính Chủ Tinh Lưu Niên (Lord of the Year) và cung kích hoạt theo tuổi trong chiêm tinh cổ điển Hellenistic.',
+    desc: 'Tính Chủ Tinh Lưu Niên (Lord of the Year) và cung kích hoạt Hellenistic; hỗ trợ birth, natal hoặc trường phẳng BirthInputV2 cùng targetAge, targetDate (YYYY-MM-DD) hoặc targetYear.',
   },
   {
     name: 'cast_vedic_chart',
     scope: 'Vedic / Jyotish',
-    desc: 'Lập lá số chiêm tinh Ấn Độ (Sidereal Jyotish) hỗ trợ chọn Ayanamsa, 27 Nakshatra và chu kỳ vận hạn Vimshottari Dasha.',
+    desc: 'Lập lá số chiêm tinh Ấn Độ (Sidereal Jyotish) hỗ trợ BirthInputV2 thống nhất, chọn Ayanamsa, 27 Nakshatra và chu kỳ vận hạn Vimshottari Dasha.',
   },
 ];
 
@@ -568,7 +568,7 @@ export function AgentsGuidePage({ onBack }: AgentsGuidePageProps) {
           1. 17 Công Cụ Remote MCP v2, 2 Tài Nguyên Trích Đoạn &amp; 4 Prompt Chuẩn
         </h2>
         <p className="mt-0 mb-4 text-sm leading-relaxed text-[var(--ink-secondary)]">
-          Toàn bộ công cụ nhận chung đầu vào <code className="font-code text-xs text-[var(--ink-deep)]">BirthInputV2</code> (tương thích ngược 3 định dạng cũ), khai báo <code className="font-code text-xs text-[var(--ink-deep)]">outputSchema</code> và trả đồng nhất Markdown + <code className="font-code text-xs text-[var(--ink-deep)]">structuredContent</code>.
+          Cả hai nhóm công cụ Phương Đông (Tử Vi, Bát Tự, Kỳ Môn, Trạch Nhật) và Phương Tây / Vedic đều nhận thống nhất chuẩn đầu vào <code className="font-code text-xs text-[var(--ink-deep)]">BirthInputV2</code> (<code className="font-code text-xs text-[var(--ink-deep)]">date</code>, <code className="font-code text-xs text-[var(--ink-deep)]">time</code>, <code className="font-code text-xs text-[var(--ink-deep)]">location</code> hoặc <code className="font-code text-xs text-[var(--ink-deep)]">latitude/longitude</code> + <code className="font-code text-xs text-[var(--ink-deep)]">tzOffsetMinutes</code>) đồng thời tương thích ngược <code className="font-code text-xs text-[var(--ink-deep)]">utcIso</code>, <code className="font-code text-xs text-[var(--ink-deep)]">birth/natal</code> lồng nhau và <code className="font-code text-xs text-[var(--ink-deep)]">year/month/day</code>. Mọi công cụ đều khai báo <code className="font-code text-xs text-[var(--ink-deep)]">outputSchema</code> và trả song song Markdown gọn + <code className="font-code text-xs text-[var(--ink-deep)]">structuredContent</code> kèm mã băm SHA-256.
         </p>
 
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
@@ -634,6 +634,31 @@ export function AgentsGuidePage({ onBack }: AgentsGuidePageProps) {
               <p className="m-0 text-[13.5px] leading-relaxed text-[var(--ink-secondary)]">{prompt.desc}</p>
             </div>
           ))}
+        </div>
+
+        {/* Multi-Step Agent Workflows */}
+        <h3 className="mt-6 mb-2.5 text-base font-bold text-[var(--ink-deep)]">
+          Chuỗi Phối Hợp Công Cụ Đa Bước Khuyên Dùng
+        </h3>
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+          <div className="flex min-w-0 flex-col gap-1.5 rounded-lg border border-[var(--border-fine)] bg-[var(--bg-canvas)] p-3.5">
+            <strong className="text-[13.5px] text-[var(--ink-deep)]">Địa danh → Khảo giờ sinh chưa rõ</strong>
+            <p className="m-0 text-[13px] leading-relaxed text-[var(--ink-secondary)]">
+              Gọi <code className="break-all font-code text-xs text-[var(--ink-deep)]">resolve_vietnam_location</code> để chuẩn hóa địa danh &amp; múi giờ lịch sử, lập lá số 3 trụ an toàn, rồi chạy <code className="break-all font-code text-xs text-[var(--ink-deep)]">rectify_birth_hour</code> (mỗi lượt tiếp theo gửi lại <code className="font-code text-xs">date</code>, <code className="font-code text-xs">gender</code>, <code className="font-code text-xs">location</code> cùng <code className="font-code text-xs">rectToken</code> và <code className="font-code text-xs">answer</code>) đến khi khóa giờ.
+            </p>
+          </div>
+          <div className="flex min-w-0 flex-col gap-1.5 rounded-lg border border-[var(--border-fine)] bg-[var(--bg-canvas)] p-3.5">
+            <strong className="text-[13.5px] text-[var(--ink-deep)]">Tây Phương &amp; Vedic (Transits / Profections)</strong>
+            <p className="m-0 text-[13px] leading-relaxed text-[var(--ink-secondary)]">
+              Truyền cùng một khối <code className="font-code text-xs text-[var(--ink-deep)]">BirthInputV2</code> vào <code className="break-all font-code text-xs text-[var(--ink-deep)]">cast_western_natal</code> hoặc <code className="break-all font-code text-xs text-[var(--ink-deep)]">cast_vedic_chart</code>, nối tiếp <code className="break-all font-code text-xs text-[var(--ink-deep)]">compute_transits</code> (<code className="font-code text-xs">transitDate</code> + <code className="font-code text-xs">transitTime</code>) và <code className="break-all font-code text-xs text-[var(--ink-deep)]">compute_profections</code> (<code className="font-code text-xs">targetDate</code> hoặc <code className="font-code text-xs">targetYear</code>).
+            </p>
+          </div>
+          <div className="flex min-w-0 flex-col gap-1.5 rounded-lg border border-[var(--border-fine)] bg-[var(--bg-canvas)] p-3.5">
+            <strong className="text-[13.5px] text-[var(--ink-deep)]">Chọn ngày Trạch Nhật cá nhân hóa</strong>
+            <p className="m-0 text-[13px] leading-relaxed text-[var(--ink-secondary)]">
+              Chuẩn hóa nơi sinh bằng <code className="break-all font-code text-xs text-[var(--ink-deep)]">resolve_vietnam_location</code>, gọi <code className="break-all font-code text-xs text-[var(--ink-deep)]">find_auspicious_dates</code> kèm <code className="font-code text-xs">birth</code> để lấy bảng ngày đẹp gọn (<code className="font-code text-xs">topDays</code> + <code className="font-code text-xs">rangeSummary</code>; bật <code className="font-code text-xs">includeAllDays: true</code> khi cần đủ từng ngày), rồi đối chiếu Âm–Dương với <code className="break-all font-code text-xs text-[var(--ink-deep)]">convert_vietnam_calendar</code>.
+            </p>
+          </div>
         </div>
       </section>
 
