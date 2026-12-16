@@ -1214,10 +1214,10 @@ describe('Slice 5B+5C: 119 Tân Biên Rules (100 Core + 5 III.4 + 14 II.19) Serv
       majorStars: [{ name: 'Thái Dương', brightness: 'Hãm', sihuaTransform: null }],
     });
     const webSunDim = selfFocusReadings(bMenhSunDim).find((n) => n.section === '4.2.5')!;
-    expect(webSunDim.flipConditionVi).not.toMatch(/nếu cung gặp Tuần/);
+    expect(webSunDim.flipConditionVi).not.toMatch(/nếu cung gặp[^.;]*(?:Tuần|Triệt)/i);
     const { pkt: pktSunDim } = assertPacketDraftVerified(bMenhSunDim, 'ban-than');
     const srvSunDim = pktSunDim.matchedRules.find((r) => r.section === 'II.4.2.5')!;
-    expect(srvSunDim.flipConditionVi).not.toMatch(/nếu cung gặp Tuần/);
+    expect(srvSunDim.flipConditionVi).not.toMatch(/nếu cung gặp[^.;]*(?:Tuần|Triệt)/i);
     expect(srvSunDim.factIds).toContain('tuvi:mark:menh:tuan-trung');
     // [36] Shared Mệnh–Thân listed ONCE in practicalShiftVi (derived from tuviAnchorVi)
     expect(pktSunDim.crossCheck!.practicalShiftVi.match(/cung Mệnh tại chi Hợi/g)?.length).toBe(1);
@@ -1244,11 +1244,11 @@ describe('Slice 5B+5C: 119 Tân Biên Rules (100 Core + 5 III.4 + 14 II.19) Serv
       trietLo: true,
       majorStars: [{ name: 'Cự Môn', brightness: 'Vượng', sihuaTransform: null }],
     });
-    expect(selfFocusReadings(bMenhCuMon).find((n) => n.section === '4.2.10')!.flipConditionVi).not.toMatch(/nếu cung gặp Tuần/);
+    expect(selfFocusReadings(bMenhCuMon).find((n) => n.section === '4.2.10')!.flipConditionVi).not.toMatch(/nếu cung gặp[^.;]*(?:Tuần|Triệt)/i);
     const srvCuMon = assertPacketDraftVerified(bMenhCuMon, 'ban-than').pkt.matchedRules.find(
       (r) => r.section === 'II.4.2.10',
     )!;
-    expect(srvCuMon.flipConditionVi).not.toMatch(/nếu cung gặp Tuần/);
+    expect(srvCuMon.flipConditionVi).not.toMatch(/nếu cung gặp[^.;]*(?:Tuần|Triệt)/i);
     expect(srvCuMon.factIds).toContain('tuvi:mark:menh:triet-lo');
 
     // [25] Mark fact IDs on II.12.5 Nhật–Nguyệt+TT, II.12.5 Thái Dương Hãm+TT, II.8.5 Nhật–Nguyệt+TT, II.19.3.1, II.19.3.8

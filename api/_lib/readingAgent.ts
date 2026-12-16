@@ -582,6 +582,25 @@ export function verifyReadingDraft(
       }
     }
 
+    // 1a. Palace-scoped residency check: reject placing a grounded major star directly at a palace
+    // where it is NOT a direct resident (prevents cross-palace fact bleed like "Tử Vi tại cung Quan Lộc")
+    if (claim.system === 'tuvi-nam-phai') {
+      for (const star of FOURTEEN_MAJOR_STARS) {
+        if (!groundedAllStars.has(star)) continue;
+        for (const palaceName of TWELVE_PALACES) {
+          if (groundedDirectStarsByPalace.get(palaceName)?.has(star)) continue;
+          const misplacedRe = new RegExp(
+            `(?<!\\p{L})${escapeRegExp(star)}(?!\\p{L})(?:\\s*\\([^)]{0,40}\\))?\\s*(?:cư(?:\\s+trực\\s+tiếp)?|tọa\\s+thủ|đơn\\s+thủ|tại|ở)\\s+(?:cung\\s+)?${escapeRegExp(palaceName)}(?!\\p{L})`,
+            'iu',
+          );
+          if (misplacedRe.test(cleanedAssertion)) {
+            violations.push(`${tag}:hallucinated_star:${star}`);
+            break;
+          }
+        }
+      }
+    }
+
     // 1b. Never promote a borrowed major star into a direct resident on any focus palace
     const assertionWithoutSafeBorrowedNegation = assertionText.replace(
       /không\s+tính\s+như\s+sao\s+cư\s+trực\s+tiếp/gi,

@@ -579,7 +579,7 @@ function describePalacePlacement(palace: TopicPalaceInput, focusStars: readonly 
 
   const matchedStars = focusStars.flatMap((name) => {
     if (name === 'Hóa Kỵ' || name === 'Hóa Quyền' || name === 'Hóa Lộc' || name === 'Hóa Khoa') {
-      const host = residents.find((s) => s.sihuaTransform === name || s.name === name);
+      const host = residents.find((s) => s.sihuaTransform === name) ?? residents.find((s) => s.name === name);
       if (!host) return [];
       if (host.name === name) return [name];
       resolvedTransformHosts.add(host.name);
@@ -1633,6 +1633,7 @@ function extractQuanLocTuViRules(
   palaceFactId: string,
   factIdByStarName: ReadonlyMap<string, string>,
   hoaKyFactId?: string,
+  thanBranch?: number,
 ): {
   rules: EvidenceMatchedRule[];
   extraAllowedSourceIds: string[];
@@ -2264,7 +2265,8 @@ function extractQuanLocTuViRules(
       quanLoc: palace,
       quanLocPf: qlPf,
       menh: palacesByBranch.find((p) => p.isMenh || p.palaceName === 'Mệnh'),
-      than: palacesByBranch.find((p) => p.isThan),
+      than: palacesByBranch.find((p) => p.isThan) ??
+        (thanBranch !== undefined ? palacesByBranch.find((p) => p.branchIndex === thanBranch) : undefined),
     },
     EXPANDED_TOPIC_HELPER_KIT,
   );
@@ -3174,7 +3176,7 @@ export function buildTopicEvidencePacketCore(
     }
 
     const extracted = topic === 'nghe-nghiep'
-      ? extractQuanLocTuViRules(palace, chart.palacesByBranch, palaceFactId, factIdByStarName, hoaKyFactId)
+      ? extractQuanLocTuViRules(palace, chart.palacesByBranch, palaceFactId, factIdByStarName, hoaKyFactId, chart.thanBranch)
       : extractPhuTheTuViRules(palace, chart.palacesByBranch, palaceFactId, factIdByStarName, hoaKyFactId);
     tuviFacts = [...palaceFacts, ...extracted.extraFacts];
     tuviRules = extracted.rules;
@@ -3289,10 +3291,16 @@ export function buildTopicEvidencePacketCore(
       annual: chart.annual,
     });
     const baziEval: BaziTopicEval = rawBaziEval.pendingSourceAudit
-      ? (() => {
-          const { ruleId: _omittedRuleId, ...rest } = rawBaziEval;
-          return { ...rest, direction: 'undetermined' as const };
-        })()
+      ? {
+          direction: 'undetermined',
+          summaryVi: `Phần Bát Tự cho ${TOPIC_CROSSCHECK_COPY[topic].questionVi} đang tạm giữ trung lập vì chờ hoàn tất đối chiếu nguyên văn Tử Bình Chân Thuyên.`,
+          anchorVi: 'tứ trụ gốc (chờ đối chiếu nguyên văn)',
+          sourceId: '',
+          sourceVi: '',
+          flipVi: 'Điều kiện đổi: chỉ mở đối chiếu Bát Tự sau khi hoàn tất đối chiếu nguyên văn Tử Bình Chân Thuyên.',
+          factIds: [],
+          pendingSourceAudit: true,
+        }
       : rawBaziEval;
     crossCheck = synthesizeTopicCrossCheck(topic, tuviDirection, baziEval, tuviAnchor);
 

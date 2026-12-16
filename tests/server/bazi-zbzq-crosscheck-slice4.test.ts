@@ -908,6 +908,7 @@ describe('Slice 4: Tử Bình Chân Thuyên (ZBZQ) Evaluators, Cross-Checks, 3-P
     const annualReading = await synthesizeGroundedTopicReading(annualBundle, 'theo-nam', {
       modelClient: validEchoClient(),
     });
+    expect(annualReading.mode).toBe('agent_verified');
     expect(annualReading.verified).toBe(true);
     const annualPillarFact = annualReading.packet.facts.find((f) => f.factId === 'bazi:annual:pillar');
     expect(annualPillarFact).toBeDefined();
@@ -923,6 +924,7 @@ describe('Slice 4: Tử Bình Chân Thuyên (ZBZQ) Evaluators, Cross-Checks, 3-P
     const clashReading = await synthesizeGroundedTopicReading(clashBundle, 'theo-nam', {
       modelClient: validEchoClient(),
     });
+    expect(clashReading.mode).toBe('agent_verified');
     expect(clashReading.verified).toBe(true);
     const annualContacts = clashReading.packet.facts.filter((f) => f.factId.startsWith('bazi:annual:contact:'));
     expect(annualContacts.length).toBeGreaterThan(0);
@@ -988,22 +990,30 @@ describe('Slice 4: Tử Bình Chân Thuyên (ZBZQ) Evaluators, Cross-Checks, 3-P
     expect(dayOnlyRep.sourceSummaryVi).toContain('Cùng Thông Bảo Giám');
 
     // 5. Real WASM bundle -> server packet attaches dieuHauNoteVi & CTBG-DIEU-HAU on ban-than & theo-nam with zero PII & zero verdict mutation
-    const realBundle = computeSyntheticBundle({ year: 1990, month: 7, day: 15, hour: 0, gender: 'female', targetYear: 2026 });
+    const realBundle = computeSyntheticBundle({ year: 1990, month: 7, day: 3, hour: 12, gender: 'male', targetYear: 2026 });
+    const noDieuHauBundle = structuredClone(realBundle) as any;
+    noDieuHauBundle.bazi.dieuHauGodsVi = [];
+    noDieuHauBundle.bazi.dieuHauSummaryVi = '';
     const selfPkt = buildReadingEvidencePacket(realBundle, 'ban-than');
-    const annualPkt = buildReadingEvidencePacket(realBundle, 'theo-nam');
+    const selfPktNoDh = buildReadingEvidencePacket(noDieuHauBundle, 'ban-than');
+    const annualBundleDh = computeSyntheticBundle({ year: 1990, month: 3, day: 3, hour: 8, gender: 'female', targetYear: 2026 });
+    const annualPkt = buildReadingEvidencePacket(annualBundleDh, 'theo-nam');
     expect(findForbiddenPiiKeys(selfPkt)).toEqual([]);
     expect(findForbiddenPiiKeys(annualPkt)).toEqual([]);
     expect(selfPkt.crossCheck?.dieuHauNoteVi).toMatch(/Cùng Thông Bảo Giám/);
     expect(selfPkt.crossCheck?.dieuHauSourceVi).toMatch(/Cùng Thông Bảo Giám/);
+    expect(selfPktNoDh.crossCheck?.dieuHauNoteVi).toBeUndefined();
+    expect(selfPkt.crossCheck?.verdict).toBe('khac_huong');
+    expect(selfPkt.crossCheck?.verdict).toBe(selfPktNoDh.crossCheck?.verdict);
     expect(selfPkt.allowedSourceBySystem['bazi-zbzq']).toContain('CTBG-DIEU-HAU');
-    if (annualPkt.crossCheck) {
-      expect(annualPkt.crossCheck.dieuHauNoteVi).toMatch(/Cùng Thông Bảo Giám/);
-      expect(annualPkt.allowedSourceBySystem['bazi-zbzq']).toContain('CTBG-DIEU-HAU');
-    }
+    expect(annualPkt.crossCheck).not.toBeNull();
+    expect(annualPkt.crossCheck!.dieuHauNoteVi).toMatch(/Cùng Thông Bảo Giám/);
+    expect(annualPkt.allowedSourceBySystem['bazi-zbzq']).toContain('CTBG-DIEU-HAU');
     const selfVerified = await synthesizeGroundedTopicReading(realBundle, 'ban-than', {
       modelClient: validEchoClient(),
     });
+    expect(selfVerified.mode).toBe('agent_verified');
     expect(selfVerified.verified).toBe(true);
-    expect(selfVerified.draft.verdict).toBe('cung_huong');
+    expect(selfVerified.draft.verdict).toBe('khac_huong');
   });
 });

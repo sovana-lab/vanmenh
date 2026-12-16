@@ -301,9 +301,9 @@ export function resolveBaziAnnualCanChi(
   if (!stemVi || !branchVi) return null;
 
   const stemTenGod =
-    (luuNienMatchesYear && bazi.luuNien?.stemTenGod) || (dmStem ? computeTenGod(dmStem, stemVi) : '');
+    (hasMatchingRaw && bazi?.luuNien?.stemTenGod) || (dmStem ? computeTenGod(dmStem, stemVi) : '');
   const hiddenMainTenGod =
-    (luuNienMatchesYear && bazi.luuNien?.hiddenStems?.[0]?.tenGodVi) ||
+    (hasMatchingRaw && bazi?.luuNien?.hiddenStems?.[0]?.tenGodVi) ||
     (dmStem ? computeTenGod(dmStem, HIDDEN_STEMS_BY_BRANCH[branchVi]?.[0]?.stemVi ?? '') : '');
 
   return {
@@ -1811,9 +1811,13 @@ export function evaluateBaziAnnual(
     const termVi = isHyStem
       ? 'Tín hiệu can–chi lưu niên đan xen (L318, L328)'
       : 'Thiên Khắc Địa Xung trụ ngày nhưng can năm trung tính (L328)';
+    const tkdxStrengthNoteVi =
+      strengthClass === 'THAN_VUONG' || strengthClass === 'CAN_BANG'
+        ? 'và nhật chủ không ở thế Thân Nhược'
+        : 'và độ vượng suy của nhật chủ chưa xác lập rõ';
     const summaryVi = isHyStem
       ? `Bát Tự năm ${targetYear} (${annualCanChi}) có tín hiệu can–chi đan xen (can ${annualStem} · ${annualStemGod} nghiêng về trợ lực nhưng chi ${annualBranch} lại chạm xung/kỵ); theo Luận hành vận (L318, L328: vận bản mỹ phùng xung tắc khinh), không chốt đơn chiều thuận hay nghịch cho cả năm.`
-      : `Bát Tự năm ${targetYear} (${annualCanChi}) tạo Thiên Khắc Địa Xung với trụ ngày ${dy.stemVi} ${dy.branchVi}, nhưng can năm (${annualStem} · ${annualStemGod}) ở trạng thái trung tính và nhật chủ không ở thế Thân Nhược; theo Luận hành vận (L328) và Trích Thiên Tủy (L11286), tín hiệu đan xen nên không chốt đơn chiều thuận hay nghịch cho cả năm.`;
+      : `Bát Tự năm ${targetYear} (${annualCanChi}) tạo Thiên Khắc Địa Xung với trụ ngày ${dy.stemVi} ${dy.branchVi}, nhưng can năm (${annualStem} · ${annualStemGod}) ở trạng thái trung tính ${tkdxStrengthNoteVi}; theo Luận hành vận (L328) và Trích Thiên Tủy (L11286), tín hiệu đan xen nên không chốt đơn chiều thuận hay nghịch cho cả năm.`;
     const anchorSuffix = isHyStem
       ? 'can–chi trái chiều'
       : `Thiên Khắc Địa Xung trụ ngày ${dy.stemVi} ${dy.branchVi} (can năm trung tính)`;

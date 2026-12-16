@@ -408,9 +408,12 @@ export function palaceContext(
   for (const rule of auxiliaryRules) {
     if (name === 'Điền Trạch' && p.tuanTrung && p.trietLo) break;
     if (rule.palace !== name) continue;
+    const clear840 = !p.tuanTrung && !p.trietLo && !local.names.has('Kình Dương') && !local.names.has('Hóa Kỵ');
     const matched = rule.section === '8.40'
-      ? (local.names.has('Thiên Riêu') && local.names.has('Thiên Y') && remoteTrines.some((g) => g.names.has('Thiên Hình'))) ||
-        (local.names.has('Thiên Hình') && remoteTrines.some((g) => g.names.has('Thiên Riêu') && g.names.has('Thiên Y')))
+      ? clear840 && (
+          (local.names.has('Thiên Riêu') && local.names.has('Thiên Y') && remoteTrines.some((g) => g.names.has('Thiên Hình'))) ||
+          (local.names.has('Thiên Hình') && remoteTrines.some((g) => g.names.has('Thiên Riêu') && g.names.has('Thiên Y')))
+        )
       : rule.scope === 'tam_phuong'
         ? rule.stars.every(star => groups.some(group => group.names.has(star)))
         : rule.scope === 'tam_hop'

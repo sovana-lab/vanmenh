@@ -51,6 +51,10 @@ interface FivePalaceRuleSpec {
   readonly stars: readonly string[];
   readonly anyOf?: readonly string[];
   readonly forbid?: readonly string[];
+  readonly forbidCombos?: readonly {
+    readonly stars: readonly string[];
+    readonly branches?: readonly string[];
+  }[];
   readonly branches?: readonly string[];
   readonly clean?: CleanMode;
   readonly term: string;
@@ -539,7 +543,9 @@ export const FIVE_PALACES_RULE_CATALOG: readonly FivePalaceRuleSpec[] = [
   },
   {
     id: 'TB-II.5.2.25-hoa-ky', palace: 'Phụ Mẫu', section: 'II.5.2.25', sourceLines: 'L7914-7918',
-    kind: 'aux_all', stars: ['Hóa Kỵ'], clean: 'no_tt', forbid: ['Thái Dương', 'Thái Âm', 'Văn Xương', 'Văn Khúc', 'Kình Dương'],
+    kind: 'aux_all', stars: ['Hóa Kỵ'], clean: 'no_tt',
+    forbid: ['Văn Xương', 'Văn Khúc', 'Kình Dương'],
+    forbidCombos: [{ stars: ['Thái Dương', 'Thái Âm'], branches: ['Sửu', 'Mùi'] }],
     term: 'Hóa Kỵ tại Phụ Mẫu',
     meaningVi: 'Nguồn lưu ý trong nhà dễ bất đồng ý kiến hoặc hai thế hệ lệch nhịp suy nghĩ khi trao đổi chuyện chung.',
     practicalCueVi: 'Chọn thời điểm bình tĩnh để lắng nghe trọn vẹn góc nhìn của cha mẹ trước khi góp ý.',
@@ -1049,7 +1055,11 @@ export const FIVE_PALACES_RULE_CATALOG: readonly FivePalaceRuleSpec[] = [
   },
   {
     id: 'TB-II.10.22-hoa-ky', palace: 'Thiên Di', section: 'II.10.22', sourceLines: 'L11223-11232',
-    kind: 'aux_all', stars: ['Hóa Kỵ'], clean: 'no_tt', forbid: ['Thái Dương', 'Thái Âm', 'Thái Tuế', 'Đà La'],
+    kind: 'aux_all', stars: ['Hóa Kỵ'], clean: 'no_tt',
+    forbidCombos: [
+      { stars: ['Thái Dương', 'Thái Âm'], branches: ['Sửu', 'Mùi'] },
+      { stars: ['Thái Tuế', 'Đà La'] },
+    ],
     term: 'Hóa Kỵ tại Thiên Di',
     meaningVi: 'Nguồn lưu ý khi giao tiếp bên ngoài dễ vướng thị phi, hiểu lầm lời nói hoặc gặp chuyện phiền lòng.',
     practicalCueVi: 'Diễn đạt rõ ý, xác nhận cam kết bằng văn bản và tránh cuốn vào chuyện bàn tán ngoài xã hội.',
@@ -1994,6 +2004,15 @@ function matchesRule(
 ): boolean {
   if (rule.branches && !rule.branches.includes(palace.branchVi)) return false;
   if (rule.forbid && rule.forbid.some((s) => localNames.has(s))) return false;
+  if (
+    rule.forbidCombos?.some(
+      (c) =>
+        (!c.branches || c.branches.includes(palace.branchVi)) &&
+        c.stars.every((s) => localNames.has(s)),
+    )
+  ) {
+    return false;
+  }
   if (!passesCleanCheck(palace, localNames, rule.clean ?? 'clean')) return false;
 
   const hasDirectMajors = !palace.voChinhDieu && palace.majorStars.length > 0;

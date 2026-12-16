@@ -179,8 +179,8 @@ function assertRuleInvariants(
 }
 
 describe('Tân Biên Wave 3 — 42/42 Clean 6-Chapter Actionable Rules', () => {
-  beforeAll(() => {
-    ensureServerDataReady();
+  beforeAll(async () => {
+    await ensureServerDataReady();
   });
 
   const verifiedSources = new Set<string>();
@@ -778,14 +778,15 @@ describe('Tân Biên Wave 3 — 42/42 Clean 6-Chapter Actionable Rules', () => {
     assertRuleInvariants(rVuDi, facts20b, 'nghe-nghiep', ['Quan Lộc']);
     assertRuleInvariants(rLp, facts20b, 'nghe-nghiep', ['Quan Lộc']);
 
-    // Counterfactual: Hóa Kỵ on Quan Lộc blocks II.20.8 & II.20.9
+    // Counterfactual: Hóa Kỵ on Quan Lộc triad blocks II.20.8 & II.20.9 even when all 9 II.20.8 stars (incl. Hóa Quyền) remain present!
     const p20Ky = makeChartPalaces(5, {
       5: { majorStars: [star('Vũ Khúc', 'H', 'Hóa Lộc')], minorStars: [star('Tả Phụ'), star('Văn Xương')] },
-      9: { majorStars: [star('Thiên Cơ', 'V', 'Hóa Kỵ')], minorStars: [star('Hữu Bật'), star('Văn Khúc'), star('Thiên Khôi')] },
+      9: { majorStars: [star('Thiên Cơ', 'V', 'Hóa Quyền')], minorStars: [star('Hữu Bật'), star('Văn Khúc', null, 'Hóa Kỵ'), star('Thiên Khôi')] },
       1: { majorStars: [star('Thiên Lương', 'V', 'Hóa Khoa')], minorStars: [star('Thiên Việt')] },
     });
     const out20Ky = extractWave3QuanLocRules({ palacesByBranch: p20Ky, quanLoc: byPalaceName(p20Ky, 'Quan Lộc') });
-    expect(out20Ky.rules.some((r) => r.sourceId === 'TB-II.20.8' || r.sourceId === 'TB-II.20.9')).toBe(false);
+    expect(out20Ky.rules.some((r) => r.sourceId === 'TB-II.20.8')).toBe(false);
+    expect(out20Ky.rules.some((r) => r.sourceId === 'TB-II.20.9')).toBe(false);
   });
 
   // =========================================================================
@@ -850,8 +851,9 @@ describe('Tân Biên Wave 3 — 42/42 Clean 6-Chapter Actionable Rules', () => {
     expect(annNote.section).toBe('III.3.2.39');
     expect(annNote.scopeLabelVi).toBe('Tiểu hạn năm 2026');
     expect(annNote.targetYear).toBe(2026);
+  });
 
-    // Confirm ALL 42/42 source IDs were positively matched + verified in unit tests!
+  it('Aggregate coverage: all 42/42 Wave 3 source IDs exercised in full-file run', () => {
     expect(verifiedSources.size).toBe(42);
     for (const sid of WAVE3_SOURCE_IDS) {
       expect(verifiedSources.has(sid), `section ${sid} was not exercised`).toBe(true);

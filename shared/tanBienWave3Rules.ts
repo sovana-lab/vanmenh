@@ -154,7 +154,7 @@ const stFct = (id: string, p: P, sum: string, name: string, b?: string, t?: stri
 
 function dDesc(p: P, f: readonly string[]): string {
   const al = allS(p), m = ma(p), o = m.filter((s) => !f.includes(s.name)).map((s) => s.name);
-  const lb = f.map((k) => { const h = al.find((s) => s.name === k || sh(s) === k), b = fb(h?.brightness); return !h ? k : k.startsWith('Hóa ') && h.name !== k ? `${k} (${h.name})` : `${h.name}${b ? ` (${b})` : ''}`; });
+  const lb = f.map((k) => { const h = k.startsWith('Hóa ') ? (al.find((s) => sh(s) === k) ?? al.find((s) => s.name === k)) : al.find((s) => s.name === k || sh(s) === k), b = fb(h?.brightness); return !h ? k : k.startsWith('Hóa ') && h.name !== k ? `${k} (${h.name})` : `${h.name}${b ? ` (${b})` : ''}`; });
   return `Cung ${pn(p)} (${bv(p)}): ${lb.join(', ')} cư trực tiếp (${o.length ? `đồng cung ${o.join(', ')}` : m.length ? 'đơn thủ' : 'VCD'}).`;
 }
 const dFlip = (spF?: string, ex?: readonly Blk[]) => {
@@ -190,9 +190,24 @@ interface Bag { e: EvidenceFact[]; u: Set<string>; r: EvidenceMatchedRule[]; k: 
 const mkBag = (k: ExpandedTopicHelperKit): Bag => ({ e: [], u: new Set(), r: [], k });
 const sg = (g: Bag, x: string) => g.k.slugifyId(x), sb = (g: Bag, p: P) => sg(g, bv(p));
 const dp = (g: Bag, p: P, f: readonly string[]) => g.k.describePalacePlacement(p, f);
-const cf = (g: Bag, p: P, pf?: PalaceFactsBundle) => pf ?? g.k.collectPalaceFacts(p);
+const cf = (g: Bag, p: P, pf?: PalaceFactsBundle) => {
+  if (pf) return pf;
+  const collected = g.k.collectPalaceFacts(p);
+  collected.facts.forEach((f) => putF(g, f));
+  return collected;
+};
 const fv = (g: Bag, r?: string | null) => g.k.formatBrightnessVi(r);
-const ret = (g: Bag, extraAllowedSourceIds: string[] = []): ExpandedExtractorOutput => ({ rules: g.r, extraAllowedSourceIds, extraFacts: g.e });
+const ret = (g: Bag, extraAllowedSourceIds: string[] = []): ExpandedExtractorOutput => {
+  const cited = new Set(g.r.flatMap((r) => r.factIds));
+  const citedPalaces = new Set(
+    g.e.filter((f) => f.kind === 'palace_placement' && cited.has(f.factId) && f.palace).map((f) => f.palace!),
+  );
+  return {
+    rules: g.r,
+    extraAllowedSourceIds,
+    extraFacts: g.e.filter((f) => cited.has(f.factId) || (f.palace != null && citedPalaces.has(f.palace))),
+  };
+};
 const putF = (g: Bag, x: EvidenceFact) => { if (!g.u.has(x.factId)) { g.u.add(x.factId); g.e.push(x); } return x.factId; };
 const mFct = (g: Bag, id: string, s: string, ex?: Partial<EvidenceFact>) => putF(g, mkFct(`tuvi:meta:${id}`, 'palace_mark', s, ex));
 const illF = (g: Bag, t: P, sn: string) => {
@@ -347,7 +362,8 @@ export function extractWave3BanThanRules(ctx: Wave3BanThanContext, kit = WAVE3_D
       if (qk) emM('19.2.4', `qtkh-${ms}`, 'Quân Thần Khánh Hội', `${zD}; hội 8 cát tinh.`, 'Hội tụ dẫn dắt, tri thức, trợ lực.', cite(g, m, mPf, [zv, ...qk.loc], qk.ext), 0, 0, 'sạch sát');
     }
     if (!tt(m)) {
-      const dm = (p: P | undefined, i: number, mask: number) => Boolean(p && !tt(p) && inM(mask, p) && mj(p, i) && !mj(p, i, true));
+      const dm = (p: P | undefined, i: number, mask: number) =>
+        Boolean(p && !tt(p) && inM(mask, p) && !p.voChinhDieu && ma(p).some((s) => s.name === ST[i] && fv(g, s.brightness) === 'Hãm'));
       const tpp = tpI(bi(m)).map((i) => byB(ps, i)), pv = byB(ps, bi(m) - 1), nx = byB(ps, bi(m) + 1);
       const tS = tpp.find((p) => dm(p, 2, 3841)), tM = tpp.find((p) => dm(p, 7, 124));
       const pr = tS && tM ? [tS, tM, 'thủ/chiếu'] as const : dm(pv, 2, 3841) && dm(nx, 7, 124) ? [pv!, nx!, 'giáp'] as const : dm(nx, 2, 3841) && dm(pv, 7, 124) ? [nx!, pv!, 'giáp'] as const : 0;
@@ -457,7 +473,7 @@ export function extractWave3QuanLocRules(ctx: Wave3QuanLocContext, kit = WAVE3_D
       ['8.35', qs, 0, 0, [23, 24, 41, 27, 28], [23, 24, 41, 27, 28], 'Xương–Khúc–Tấu–Long–Phượng', 'Thiên hướng thẩm mỹ, âm nhạc, nghệ thuật.'],
       ['8.42', qs, 0, 0, [39, 40, 37, 38], [37, 38], 'Thai–Tọa–Đào–Hồng', 'Sớm có cơ hội thể hiện, đón nhận.'],
     ] as const) {
-      if ((brM && !inM(brM, ql)) || (nL && !nL.some((i) => rs(ql, i)))) continue;
+      if ((brM && !inM(brM, ql)) || (mjReq && !mjReq.some((i) => mj(ql, i))) || (nL && !nL.some((i) => rs(ql, i)))) continue;
       const mZ = mjReq ? cSet(g, ps, ql, qTp, mjReq, true) : { loc: [], ext: [] };
       const z = mZ ? cSet(g, ps, ql, qTp, req) : null;
       if (mZ && z) {

@@ -214,6 +214,12 @@ describe('shared/auxiliaryRules reachability & safety invariants (real WASM)', (
           found840Witness = true;
           expect(npText).toContain('Tân Biên II, mục 8.40');
           expect(npText).toContain('nghề y và báo chí');
+          const ttSamePlacement = describeCrossPalaceCausality(
+            { ...ir.ziweiNamPhai, silo: 'toan-thu' },
+            new Map(),
+            npQ,
+          );
+          expect(ttSamePlacement).not.toMatch(/Tân Biên|mục 8\.40|nghề y và báo chí/i);
           const ttQ = ir.ziweiToanThu.palaces.find((p) => p.palaceName === 'Quan Lộc')!;
           const ttText = describeCrossPalaceCausality(ir.ziweiToanThu, new Map(), ttQ);
           expect(ttText).not.toMatch(/Tân Biên|mục 8\.40|nghề y và báo chí/i);

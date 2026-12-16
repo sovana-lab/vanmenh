@@ -73,12 +73,12 @@ function hasMin44TouchTarget(el: Element): boolean {
 
   if (styleMaxW !== null && styleMaxW < 44) return false;
   if (twMaxW !== null && twMaxW < 44) return false;
-  const explicitMinW = Math.max(styleMinW ?? 0, twMinW ?? 0);
-  if (styleW !== null && styleW < 44 && explicitMinW < 44) return false;
-  if (twCapW !== null && twCapW < 44 && explicitMinW < 44) return false;
+  const effectiveMinW = styleMinW !== null ? styleMinW : (twMinW ?? 0);
+  if (styleW !== null && styleW < 44 && effectiveMinW < 44) return false;
+  if (twCapW !== null && twCapW < 44 && effectiveMinW < 44) return false;
 
   const hasExplicitWidth =
-    explicitMinW >= 44 ||
+    effectiveMinW >= 44 ||
     (styleW !== null && styleW >= 44) ||
     (twW !== null && twW >= 44) ||
     /(?:^|\s)w-full(?:\s|$)/.test(cls);
@@ -499,5 +499,18 @@ describe('Mobile UI fixes: HourSourceCheck touch targets, MethodologyPage copy, 
     expect(await screen.findByTestId('hopban-report-view')).toBeTruthy();
     fireEvent.change(siloSelect, { target: { value: 'nam-phai' } });
     expect(screen.queryByTestId('hopban-report-view')).toBeNull();
+
+    // [20]: Inline min-width overrides Tailwind min-w-[44px] class
+    const overriddenBtn = document.createElement('button');
+    overriddenBtn.className = 'min-h-[44px] min-w-[44px]';
+    overriddenBtn.style.cssText = 'height:44px;width:1px;min-width:1px;';
+    overriddenBtn.textContent = 'X';
+    expect(hasMin44TouchTarget(overriddenBtn)).toBe(false);
+
+    const validInlineMinBtn = document.createElement('button');
+    validInlineMinBtn.className = 'min-h-[44px]';
+    validInlineMinBtn.style.cssText = 'height:44px;width:1px;min-width:44px;';
+    validInlineMinBtn.textContent = 'X';
+    expect(hasMin44TouchTarget(validInlineMinBtn)).toBe(true);
   });
 });

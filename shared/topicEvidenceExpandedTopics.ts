@@ -1530,7 +1530,8 @@ export function extractTaiDienEvidence(
       dienTrach,
       dienTrachPf: dtPf,
       menh: chart.palacesByBranch.find((p) => p.isMenh || p.palaceName === 'Mệnh'),
-      than: chart.palacesByBranch.find((p) => p.isThan),
+      than: chart.palacesByBranch.find((p) => p.isThan) ??
+        (chart.thanBranch !== undefined ? chart.palacesByBranch.find((p) => p.branchIndex === chart.thanBranch) : undefined),
     },
     kit,
   );

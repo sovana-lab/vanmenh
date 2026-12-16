@@ -586,7 +586,7 @@ describe('Slice 3: Grounded 5-Topic Pipeline (Bản thân, Tài–Điền, Theo 
               claims: [
                 {
                   ...sameTopicBase.claims[0]!,
-                  explanationVi: 'Theo mục III.3.2.16, năm nay có biến động lớn.',
+                  explanationVi: 'Năm nay có biến động đáng lưu ý theo nguồn đã dẫn.',
                   citedSourceIds: ['TB-III.3.2.16'],
                 },
                 ...sameTopicBase.claims.slice(1),
