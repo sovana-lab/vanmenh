@@ -383,20 +383,24 @@ export function palaceContext(p: Place, chart: readonly Place[] = []) {
     ['Phu Thê','Tử Tức','Huynh Đệ'].includes(name) ||
     (name === 'Thiên Di' && !solarPair) || (name === 'Điền Trạch' && !!p.trietLo && !!p.tuanTrung) ||
     (name === 'Mệnh' && [5,11].includes(p.branchIndex) && local.names.has('Tử Vi') && local.names.has('Thất Sát')));
+  const groups = [local,...linked];
   for (const rule of auxiliaryRules) {
     if (name === 'Điền Trạch' && p.tuanTrung && p.trietLo) break;
-    if (rule.palace !== name || !rule.stars.every(star => local.names.has(star))) continue;
+    if (rule.palace !== name) continue;
+    const matched = rule.scope === 'tam_phuong'
+      ? rule.stars.every(star => groups.some(group => group.names.has(star)))
+      : rule.stars.every(star => local.names.has(star));
+    if (!matched) continue;
     if (rule.branches && !rule.branches.includes(p.branchIndex)) continue;
     if (notes.some(([section]) => section === rule.section)) continue;
     notes.push([rule.section,rule.text]);
   }
   const warning = notes.find(([section]) =>
-    ['15.2.36','9.2.12','10.28','7.33','10.30','10.33','12.45','12.50','14.43'].includes(section));
+    ['15.2.36','9.2.12','10.28','7.33','10.30','10.33','12.45','12.50'].includes(section));
   const first = notes[0];
   const overview = first && warning && first !== warning
     ? [first[1], warning[1]].join(' ')
     : first?.[1];
-  const groups = [local,...linked];
   const pressure = groups.some(g => g.pressure.length);
   const support = groups.some(g => g.support.length);
   const limited = pressure || groups.some(g => g.flags) || notes.length > 0;

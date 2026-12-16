@@ -187,17 +187,38 @@ it('distinguishes direct Kỵ in Thiên Di and the ambiguous repeated Tuần wor
   expect(palaceContext({...p,tuanTrung:true}).helpfulBlock).toBe(true);
 });
 
-it('requires the complete local set for every additional auxiliary reading',()=>{
+it('enforces exact local vs tam_phuong scope for every additional auxiliary reading',()=>{
   for(const rule of auxiliaryRules){
     const i=rule.branches?.[0] ?? 1;
     const reading=(stars:string[])=>palaceContext(make(rule.palace,i,[],stars));
     expect(reading([...rule.stars].reverse()).references).toContain(rule.text);
-    for(let mask=0;mask<(1<<rule.stars.length)-1;mask++){
-      const local=rule.stars.filter((_,bit)=>mask&(1<<bit));
-      const remote=rule.stars.filter(star=>!local.includes(star));
-      for(const offset of [4,6,8]){
-        const other=make('Khác',(i+offset)%12,[],remote);
-        expect(palaceContext(make(rule.palace,i,[],local),[other]).references).not.toContain(rule.text);
+    if(rule.scope==='tam_phuong'){
+      for(let mask=0;mask<(1<<rule.stars.length)-1;mask++){
+        const local=rule.stars.filter((_,bit)=>mask&(1<<bit));
+        const remote=rule.stars.filter(star=>!local.includes(star));
+        for(const offset of [4,6,8]){
+          const other=make('Khác',(i+offset)%12,[],remote);
+          expect(palaceContext(make(rule.palace,i,[],local),[other]).references).toContain(rule.text);
+        }
+        // Missing any star fails to match
+        if(remote.length>0){
+          const partial=remote.slice(1);
+          expect(palaceContext(make(rule.palace,i,[],local),[make('Khác',(i+4)%12,[],partial)]).references).not.toContain(rule.text);
+        }
+        // Placing remaining stars on non-tam-phương offsets fails to match
+        for(const nonTp of [1,2,3,5,7,9,10,11]){
+          const unrelated=make('Khác',(i+nonTp)%12,[],remote);
+          expect(palaceContext(make(rule.palace,i,[],local),[unrelated]).references).not.toContain(rule.text);
+        }
+      }
+    }else{
+      for(let mask=0;mask<(1<<rule.stars.length)-1;mask++){
+        const local=rule.stars.filter((_,bit)=>mask&(1<<bit));
+        const remote=rule.stars.filter(star=>!local.includes(star));
+        for(const offset of [4,6,8]){
+          const other=make('Khác',(i+offset)%12,[],remote);
+          expect(palaceContext(make(rule.palace,i,[],local),[other]).references).not.toContain(rule.text);
+        }
       }
     }
     for(let branch=0;branch<12;branch++){
@@ -217,12 +238,19 @@ it('keeps the Thiên Di caution in the overview when Nhật Nguyệt and Kỵ al
   expect(reading.references).toContain('10.28');
 });
 
-it('keeps the Phu Thê trust caution alongside a favorable spouse reading',()=>{
+it('keeps 14.39 while blocking removed 14.43 and still composes first + valid warning in overview',()=>{
+  // 14.43 is mathematically impossible Đà/Đào đồng cung and safety-blocked (bi_chan=yes)
   const p=make('Phu Thê',2,['Thiên Tướng'],['Hóa Kỵ','Đà La','Hồng Loan','Đào Hoa']);
   const reading=palaceContext(p);
   expect(reading.references).toContain('14.39');
-  expect(reading.references).toContain('14.43');
-  expect(reading.overview).toContain('xây dựng lòng tin');
+  expect(reading.references).not.toContain('14.43');
+  // Valid reachable warning rule (12.50 Thái Tuế + Đà La + Hóa Kỵ) composes after primary overview
+  const money=make('Tài Bạch',0,['Cự Môn'],['Thái Tuế','Đà La','Hóa Kỵ']);
+  const moneyReading=palaceContext(money);
+  expect(moneyReading.tension).toBe(true);
+  expect(moneyReading.references).toContain('12.50');
+  expect(moneyReading.overview).toContain('tự tìm ra nguồn thu');
+  expect(moneyReading.overview).toContain('cách chia tiền');
 });
 
 it('requires the full career combination and an eligible branch for Tân Biên 8.27',()=>{

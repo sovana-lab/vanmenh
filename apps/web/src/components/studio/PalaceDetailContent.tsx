@@ -1,4 +1,5 @@
 import { chartPalaceGuide } from '../plain-reading/palaceGuide';
+import { evaluateFivePalaceReading } from '../plain-reading/fivePalacesSourceReadings';
 import { useState } from 'react';
 import { ArrowRight, BookOpen, ChevronDown, ChevronUp, Compass, MessageSquareText, Sparkles } from 'lucide-react';
 import type { ReadingModeId } from '../../lib/readingPrefs';
@@ -185,6 +186,7 @@ export function PalaceDetailContent({
 
   const filteredMinorStars = collectDisplayMinorStars(palace, isPhiTinh);
   const everydayCues = buildPalaceEverydayCues(palace);
+  const fivePalaceReading = evaluateFivePalaceReading(palace, sheet);
   const catMinorStars = filteredMinorStars.filter(
     (s) => !SHA_STAR_NAMES.has(s.name) && s.sihuaTransform !== 'Hóa Kỵ',
   );
@@ -255,6 +257,85 @@ export function PalaceDetailContent({
         <span>Hỏi Thầy Số về cung {palace.palaceName}</span>
       </button>
     </div>
+  ) : null;
+
+  const fivePalaceGroundedBlock = fivePalaceReading.supported ? (
+    <section
+      data-testid="palace-grounded-tan-bien"
+      aria-label={`Đối chiếu Tân Biên cho cung ${palace.palaceName}`}
+      className="min-w-0 rounded-lg border border-[var(--border-fine)] bg-[var(--bg-recessed)]/70 p-3 flex flex-col gap-2.5"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-1.5">
+        <h4 className="m-0 text-sm font-bold text-[var(--ink-deep)] flex items-center gap-1.5">
+          <BookOpen size={15} aria-hidden="true" className="shrink-0 text-[var(--vermilion-anchor)]" />
+          <span>Đối chiếu Tân Biên ({palace.palaceName})</span>
+        </h4>
+        <span className="mono text-[11px] text-[var(--ink-muted)]">Nam Phái · 1956</span>
+      </div>
+
+      {fivePalaceReading.vcdNoticeVi && (
+        <p className="m-0 rounded-xs border border-dashed border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-xs leading-relaxed text-[var(--ink-secondary)] break-words">
+          {fivePalaceReading.vcdNoticeVi}
+        </p>
+      )}
+
+      {fivePalaceReading.notes.length > 0 ? (
+        <div className="flex flex-col gap-2.5 min-w-0">
+          {fivePalaceReading.notes.map((note) => (
+            <article
+              key={note.id}
+              data-rule-id={note.id}
+              className="min-w-0 rounded-md border border-[var(--border-fine)] bg-[var(--bg-surface)] p-2.5 flex flex-col gap-1.5"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-1.5">
+                <span className="text-xs font-bold text-[var(--ink-deep)] break-words">
+                  {note.term}
+                </span>
+                <span className="mono text-[11px] font-medium text-[var(--ink-muted)]">
+                  {note.section}
+                </span>
+              </div>
+              <p className="m-0 text-xs leading-relaxed text-[var(--ink-deep)] break-words">
+                <GlossaryText text={note.meaningVi} enabled={isPlain} />
+              </p>
+              <p className="m-0 text-xs leading-relaxed text-[var(--ink-secondary)] break-words">
+                <strong>Gợi ý thực tế:</strong>{' '}
+                <GlossaryText text={note.practicalCueVi} enabled={isPlain} />
+              </p>
+              <details className="min-w-0 border-t border-dashed border-[var(--border-fine)] pt-1">
+                <summary
+                  style={{ minHeight: '44px' }}
+                  className="flex cursor-pointer items-center justify-between gap-2 py-2 text-xs font-semibold text-[var(--ink-secondary)] select-none"
+                >
+                  <span>Căn cứ nguồn &amp; điều kiện làm đổi lời luận</span>
+                </summary>
+                <div className="flex flex-col gap-1.5 pb-1 text-xs leading-relaxed text-[var(--ink-secondary)] break-words">
+                  <p className="m-0">
+                    <strong>Tọa độ:</strong> {note.placementVi}
+                  </p>
+                  <p className="m-0">{note.flipConditionVi}</p>
+                  <p className="m-0 text-[var(--ink-muted)]">
+                    <strong>Nguồn:</strong> {note.sourceVi}
+                  </p>
+                  {note.toanThuNoteVi && (
+                    <p className="m-0 rounded-xs border border-[var(--border-fine)] bg-[var(--bg-recessed)] px-2 py-1.5 text-[11px] text-[var(--ink-secondary)]">
+                      {note.toanThuNoteVi}
+                    </p>
+                  )}
+                </div>
+              </details>
+            </article>
+          ))}
+        </div>
+      ) : fivePalaceReading.abstentionVi ? (
+        <p
+          data-testid="palace-grounded-abstention"
+          className="m-0 text-xs leading-relaxed text-[var(--ink-secondary)] break-words"
+        >
+          {fivePalaceReading.abstentionVi}
+        </p>
+      ) : null}
+    </section>
   ) : null;
 
   return (
@@ -363,6 +444,9 @@ export function PalaceDetailContent({
           )}
         </section>
       )}
+
+      {/* Verified Grounded Tân Biên Readings for 5 Non-Default Palaces (Phụ Mẫu, Nô Bộc, Thiên Di, Tử Tức, Huynh Đệ) */}
+      {fivePalaceGroundedBlock}
 
       {/* Structural Tags */}
       <div className="flex flex-wrap gap-1.5">
