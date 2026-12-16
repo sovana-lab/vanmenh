@@ -696,17 +696,30 @@ function summarizePalaceBrief(palace: ZiweiPalaceIR): string {
     .join(', ');
 }
 
+function formatPalaceContextExplanation(
+  silo: ZiweiChartIR['silo'],
+  context: ReturnType<typeof palaceContext>,
+): string {
+  if (silo === 'nam-phai' || !context.references) return context.explanation;
+  if (context.explanation === context.references) return '';
+  if (context.explanation.startsWith(`${context.references}. `)) {
+    return context.explanation.slice(context.references.length + 2);
+  }
+  return context.explanation;
+}
+
 export function describeCrossPalaceCausality(
   sheet: ZiweiChartIR,
   _scoreMap: Map<number, ExpertPalaceScore>,
   palace: ZiweiPalaceIR,
 ): string {
   const context = palaceContext(palace, sheet.palaces);
+  const explanation = formatPalaceContextExplanation(sheet.silo, context);
   const opposite = sheet.palaces.find(p => p.branchIndex === (palace.branchIndex + 6) % 12);
   const anchor = opposite && !opposite.majorStars.length
     ? 'Cần lưu ý đối cung ' + opposite.palaceName + ' (' + opposite.branchVi + ') Vô Chính Diệu.'
     : '';
-  return [anchor,context.explanation].filter(Boolean).join(' ') || 'Cần xét riêng các sao tại cung, tam hợp và đối cung.';
+  return [anchor, explanation].filter(Boolean).join(' ') || 'Cần xét riêng các sao tại cung, tam hợp và đối cung.';
 }
 
 export function describeLaiNhanCungVi(multiSihua: ZiweiMultiLayerSihuaIR): string {
@@ -1570,9 +1583,11 @@ export function buildExpertReport(params: BuildExpertReportParams): ExpertReport
   };
 
   // Chapter 4: Tình Duyên, Hôn Nhân & Con Cái
-  const relationship = relationshipReading(phuThe);
-  const couple = isPhiTinh ? undefined : palaceContext(phuThe,sheet.palaces);
-  const children = isPhiTinh ? undefined : palaceContext(tuTuc,sheet.palaces);
+  // Tân Biên-grounded relationship/couple/children notes apply only on Nam Phái silo.
+  const isNamPhai = sheet.silo === 'nam-phai';
+  const relationship = isNamPhai ? relationshipReading(phuThe) : undefined;
+  const couple = isNamPhai ? palaceContext(phuThe, sheet.palaces) : undefined;
+  const children = isNamPhai ? palaceContext(tuTuc, sheet.palaces) : undefined;
   const hasLateMarriageSignal =
     !!relationship ||
     phuThe.trietLo ||

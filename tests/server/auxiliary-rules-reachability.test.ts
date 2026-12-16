@@ -1,6 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { gzipSync } from 'node:zlib';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { normalizeBirthTemporal } from 'sovana-geo-time';
 import { compileChartIR } from 'sovana-kernel';
+import { computeServerChartBundle } from '../../api/_lib/bundle.js';
+import { ensureServerDataReady } from '../../api/_lib/data.js';
+import { describeCrossPalaceCausality } from '../../api/_lib/expertSynthesis.js';
 import { auxiliaryRules } from '../../shared/auxiliaryRules.js';
 import { palaceContext } from '../../shared/palaceContext.js';
 
@@ -29,6 +33,10 @@ function compileNamPhaiPalaces(
 }
 
 describe('shared/auxiliaryRules reachability & safety invariants (real WASM)', () => {
+  beforeAll(async () => {
+    await ensureServerDataReady();
+  });
+
   it('contains zero safety-blocked or mathematically impossible rules (14.43, 15.2.41, II.11)', () => {
     expect(auxiliaryRules.length).toBeGreaterThanOrEqual(40);
     for (const rule of auxiliaryRules) {
@@ -94,5 +102,78 @@ describe('shared/auxiliaryRules reachability & safety invariants (real WASM)', (
 
     expect(unreachable).toEqual([]);
     expect(hitCount.size).toBe(auxiliaryRules.length);
+  });
+
+  it('prevents Nam Phái Tân Biên cross-palace references from leaking into toan-thu silo while keeping nam-phai tam_phuong rules intact', () => {
+    // Regression fixture W2_2084_DN_TT (2084-08-22 02:29 female Đà Nẵng, targetYear 2100)
+    const baseInput = {
+      id: 'w2-2084-dn-silo-isolation',
+      fullName: 'Kiểm Thử Tách Phái',
+      gender: 'female' as const,
+      year: 2084,
+      month: 8,
+      day: 22,
+      hour: 2,
+      minute: 29,
+      calendarMode: 'VN_UTC7' as const,
+      leapMonthPolicy: 'keep' as const,
+      lateZiPolicy: 'next-day' as const,
+      timeMode: 'civil' as const,
+      birthLocation: 'Đà Nẵng',
+      currentLocation: 'Đà Nẵng',
+      targetYear: 2100,
+      hourCertaintyMode: 'EXACT_TIME' as const,
+      birthTimeWindow: 'SANG' as const,
+      hospitalVerifiedHour: true,
+      lockedShichenBranch: null,
+      careerCategory: 'general' as const,
+    };
+
+    const ttRes = computeServerChartBundle({
+      birthInput: { ...baseInput, activeSilo: 'toan-thu' },
+      customCoinLines: null,
+      inquiryNowMs: Date.UTC(2026, 5, 1),
+      rectAnswers: [],
+      rectStatus: null,
+    });
+    expect(ttRes.ok).toBe(true);
+    if (!ttRes.ok) throw new Error(ttRes.message);
+
+    const ttReport = ttRes.bundle.expertReport as {
+      chapters: Array<{ layer1Practical: { bottomLineVi: string; paragraphsVi: string[] } }>;
+    };
+    const ttReportJson = JSON.stringify(ttReport);
+    const ttGzipBytes = gzipSync(Buffer.from(ttReportJson, 'utf8')).byteLength;
+    expect(ttGzipBytes).toBeLessThanOrEqual(13_600);
+
+    // Every chapter narrative on toan-thu MUST emit zero Nam Phái Tân Biên references
+    const ttNarrative = ttReport.chapters
+      .flatMap((c) => [c.layer1Practical.bottomLineVi, ...c.layer1Practical.paragraphsVi])
+      .join('\n');
+    expect(ttNarrative).not.toMatch(/Tân Biên/i);
+
+    // Direct causality check on compiled IR: toan-thu keeps neutral star/tam-hợp reasons without Tân Biên,
+    // while nam-phai preserves the Tân Biên II references (including upgraded tam_phuong 8.40)
+    const temporal = normalizeBirthTemporal({
+      year: 2084,
+      month: 8,
+      day: 22,
+      hour: 2,
+      minute: 29,
+      location: 'Đà Nẵng',
+      calendarMode: 'VN_UTC7',
+      leapMonthPolicy: 'keep',
+      lateZiPolicy: 'next-day',
+      timeMode: 'civil',
+    });
+    const compiled = compileChartIR({ temporal, gender: 'female', targetYear: 2100 });
+    const ttQuan = compiled.ziweiToanThu.palaces.find((p) => p.palaceName === 'Quan Lộc')!;
+    const npQuan = compiled.ziweiNamPhai.palaces.find((p) => p.palaceName === 'Quan Lộc')!;
+
+    const ttCausality = describeCrossPalaceCausality(compiled.ziweiToanThu, new Map(), ttQuan);
+    const npCausality = describeCrossPalaceCausality(compiled.ziweiNamPhai, new Map(), npQuan);
+    expect(ttCausality).not.toMatch(/Tân Biên/i);
+    expect(ttCausality).toMatch(/Tam hợp từ|Xung chiếu từ|Tại Quan Lộc/);
+    expect(npCausality).toContain('Tân Biên II, mục 8.40');
   });
 });
