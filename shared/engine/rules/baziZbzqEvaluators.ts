@@ -563,7 +563,7 @@ function extractPhuUcProfile(bazi: ZbzqBaziInput | undefined): ResolvedPhuUcProf
   }
 
   const dungMatch =
-    rawText.match(/chọn\s+(Mộc|Hỏa|Thổ|Kim|Thủy)\s+làm\s+Dụng\s+[Tt]hần/i) ??
+    rawText.match(/chọn\s+(Mộc|Hỏa|Thổ|Kim|Thủy)\s+làm\s+(?:Dụng\s+[Tt]hần|cầu\s+thông\s+quan)/i) ??
     rawText.match(/Dụng\s+[Tt]hần\s*[:\s]+(Mộc|Hỏa|Thổ|Kim|Thủy)/i) ??
     rawText.match(/ưu\s+tiên\s+(Mộc|Hỏa|Thổ|Kim|Thủy)/i);
   const hyMatch =
@@ -606,14 +606,22 @@ function resolveCleanPhuUcNote(bazi: ZbzqBaziInput | undefined, dmEl?: ElementVi
 
     let roleVi: string;
     if (profile.method === 'THONG_QUAN') {
+      const dIdx = ELEMENTS.indexOf(dung);
+      const pair =
+        dIdx >= 0
+          ? ([ELEMENTS[(dIdx + 4) % 5]!, ELEMENTS[(dIdx + 1) % 5]!] as const)
+          : null;
+      const bridgeVi = pair
+        ? `làm Dụng Thần thông quan giữa ${pair[0]} và ${pair[1]}`
+        : 'làm Dụng Thần thông quan';
       if (isChild) {
         roleVi = isStrong
-          ? `chọn ${dung} theo chiều ${resolvedDmEl} sinh ${dung} làm Dụng Thần thông quan và tiết tú khí ${resolvedDmEl} vượng`
-          : `chọn ${dung} theo chiều ${resolvedDmEl} sinh ${dung} làm Dụng Thần thông quan điều hòa dòng khí`;
+          ? `chọn ${dung} làm Dụng Thần tiết tú khí ${resolvedDmEl} vượng${pair ? `, đồng thời làm cầu thông quan giữa ${pair[0]} và ${pair[1]}` : ' và thông quan'}`
+          : `chọn ${dung} ${bridgeVi}, theo chiều ${resolvedDmEl} sinh ${dung} để điều hòa dòng khí`;
       } else if (isParent) {
-        roleVi = `chọn ${dung} theo chiều ${dung} sinh ${resolvedDmEl} làm Dụng Thần thông quan và sinh trợ Nhật Chủ`;
+        roleVi = `chọn ${dung} ${bridgeVi}, theo chiều ${dung} sinh ${resolvedDmEl} để sinh trợ Nhật Chủ`;
       } else {
-        roleVi = `chọn ${dung} làm Dụng Thần thông quan và điều hòa ngũ hành`;
+        roleVi = `chọn ${dung} ${bridgeVi} để điều hòa ngũ hành`;
       }
     } else if (isParent) {
       roleVi = `chọn ${dung} theo chiều ${dung} sinh ${resolvedDmEl} làm Dụng Thần sinh trợ Nhật Chủ`;
@@ -665,6 +673,51 @@ function resolveCleanPhuUcNote(bazi: ZbzqBaziInput | undefined, dmEl?: ElementVi
 }
 
 /**
+ * When Phù Ức (strength balance) and Điều Hậu (Cùng Thông Bảo Giám seasonal climate balance)
+ * favor different elements, emits a concise, season-keyed 1-sentence classical reconciliation
+ * explaining why both hold simultaneously without contradicting each other.
+ */
+function buildPhuUcDieuHauBridgeVi(
+  bazi: ZbzqBaziInput | undefined,
+  monthBranchVi: string,
+): string {
+  if (!bazi) return '';
+  const profile = extractPhuUcProfile(bazi);
+  const dung = profile.dungThanElementVi;
+  const hy = profile.hyThanElementVi;
+  if (!dung) return '';
+
+  const dieuHauStems = Array.isArray(bazi.dieuHauGodsVi)
+    ? [...new Set(bazi.dieuHauGodsVi.filter((s): s is string => typeof s === 'string' && stemIdx(s) >= 0))]
+    : [];
+  if (dieuHauStems.length === 0) return '';
+
+  const phuUcElements = new Set<ElementVi>([dung, ...(hy ? [hy] : [])]);
+  const hasDistinctClimateElement = dieuHauStems.some((s) => {
+    const el = STEM_ELEMENT[s];
+    return Boolean(el && !phuUcElements.has(el));
+  });
+  if (!hasDistinctClimateElement) return '';
+
+  const phuUcLabel = hy && hy !== dung ? `${dung}/${hy}` : dung;
+  const dieuHauLabel = dieuHauStems
+    .slice(0, 2)
+    .map((s) => `${s} ${STEM_ELEMENT[s]}`)
+    .join(' / ');
+
+  if (monthBranchVi === 'Thân' || monthBranchVi === 'Dậu' || monthBranchVi === 'Tuất') {
+    return `Xét Phù Ức để cân lực nhật chủ dùng ${phuUcLabel}, còn xét Điều Hậu theo mùa sinh để điều tiết hàn–táo cần ${dieuHauLabel} — hai lớp bổ trợ nhau theo từng vận chứ không triệt tiêu nhau.`;
+  }
+  if (monthBranchVi === 'Tỵ' || monthBranchVi === 'Ngọ' || monthBranchVi === 'Mùi') {
+    return `Về cân bằng lực thân, Phù Ức ưu tiên ${phuUcLabel}, trong khi Điều Hậu tháng ${monthBranchVi} cần ${dieuHauLabel} giải nhiệt táo — hai tiêu chí bổ trợ theo từng chặng vận chứ không đối nghịch.`;
+  }
+  if (monthBranchVi === 'Hợi' || monthBranchVi === 'Tý' || monthBranchVi === 'Sửu') {
+    return `Xét lực thân, Phù Ức lấy ${phuUcLabel} giữ thế cân bằng, còn Điều Hậu tháng ${monthBranchVi} chuộng ${dieuHauLabel} hòa ấm hàn khí — hai tầng phối hợp theo từng vận chứ không mâu thuẫn.`;
+  }
+  return `Phù Ức dùng ${phuUcLabel} cân lực nhật chủ, còn Điều Hậu tháng ${monthBranchVi} chọn ${dieuHauLabel} điều tiết ấm–mát — hai lớp bổ sung theo từng vận chứ không triệt tiêu nhau.`;
+}
+
+/**
  * Builds a concise, classically verified transition sentence analyzing the active Đại Vận
  * against Natal Pillars, Điều Hậu stems, Phù Ức balance, and (optionally) the active Lưu Niên Can-Chi.
  */
@@ -704,10 +757,12 @@ function buildActiveDaiVanTransitionVi(
 
   // Check Tam Hợp completion or reinforcement across Natal + Đại Vận
   const withDvSet = new Set([...natalBranches, dv.branchVi]);
+  let completedTamHopEl: ElementVi | null = null;
   for (const grp of TAM_HOP_GROUPS) {
     if (grp.branches.includes(dv.branchVi) && grp.branches.every((b) => withDvSet.has(b))) {
       const natalCount = grp.branches.filter((b) => natalBranches.includes(b)).length;
       if (natalCount >= 2) {
+        completedTamHopEl = grp.elementVi;
         cues.push(
           natalCount === 3
             ? `gia cố thế tam hợp ${grp.labelVi} đã sẵn có trong tứ trụ`
@@ -719,7 +774,9 @@ function buildActiveDaiVanTransitionVi(
 
   // Check Đại Vận stem checking natal Thất Sát (Thực Thần chế Sát) or feeding Five-Element physics (e.g. Kỷ Thổ tiết tú Đinh Hỏa!)
   const moStemGod = mo.tenGodStemVi;
-  if (dv.tenGodVi === 'Thực Thần' && moStemGod === 'Thất Sát' && isStemOvercome(dv.stemVi, mo.stemVi)) {
+  const hasThucCheSat =
+    dv.tenGodVi === 'Thực Thần' && moStemGod === 'Thất Sát' && isStemOvercome(dv.stemVi, mo.stemVi);
+  if (hasThucCheSat) {
     cues.push(`có can ${dv.stemVi} (${dv.tenGodVi}) giúp tiết chế bớt sức ép của Thất Sát ${mo.stemVi}`);
   } else if (cues.length === 0 && dvStemEl && dmEl) {
     if (strengthClass === 'THAN_VUONG' && isChildElement(dmEl, dvStemEl)) {
@@ -750,6 +807,34 @@ function buildActiveDaiVanTransitionVi(
     cues.push(`tạo lục xung ${hr.branchVi}–${dv.branchVi} với trụ giờ ${hr.stemVi} ${hr.branchVi}`);
   }
 
+  // 4. Classical Thân Nhược drain nuance when Đại Vận brings heavy Tài / Thực Thương trine or double-drain pillar
+  let drainNuanceVi = '';
+  if (strengthClass === 'THAN_NHUOC' && dmEl) {
+    const dmIdx = ELEMENTS.indexOf(dmEl);
+    const anEl = ELEMENTS[(dmIdx + 4) % 5]!;
+    const tyEl = dmEl;
+    const tamHopIsTai = Boolean(completedTamHopEl && isControllerElement(dmEl, completedTamHopEl));
+    const tamHopIsThuc = Boolean(completedTamHopEl && isChildElement(dmEl, completedTamHopEl));
+    const dvStemIsDrain =
+      dv.tenGodVi === 'Thực Thần' ||
+      dv.tenGodVi === 'Thương Quan' ||
+      dv.tenGodVi === 'Chính Tài' ||
+      dv.tenGodVi === 'Thiên Tài';
+    const dvBranchEl = BRANCH_ELEMENT[dv.branchVi];
+    const dvBranchIsDrain = Boolean(
+      dvBranchEl && (isControllerElement(dmEl, dvBranchEl) || isChildElement(dmEl, dvBranchEl)),
+    );
+
+    if (tamHopIsTai || tamHopIsThuc) {
+      const trineRoleVi = tamHopIsTai ? `${completedTamHopEl} Tài` : `${completedTamHopEl} Thực Thương`;
+      drainNuanceVi = hasThucCheSat
+        ? ` Tuy vậy, trên nền Thân Nhược, dù ${dv.tenGodVi} chế Sát thì thế ${trineRoleVi} nặng kèm ${dv.tenGodVi} vẫn làm hao tiết sức thân — cần phân bổ sức vừa tầm và nương lực Ấn/Tỷ Kiếp (${anEl}–${tyEl}).`
+        : ` Tuy vậy, trên nền Thân Nhược, cục ${trineRoleVi} vượng${dvStemIsDrain ? ` kèm ${dv.tenGodVi}` : ''} vẫn làm hao tiết sức thân — cần giữ nhịp việc điều độ và bồi lực Ấn/Tỷ Kiếp (${anEl}–${tyEl}).`;
+    } else if (dvStemIsDrain && dvBranchIsDrain) {
+      drainNuanceVi = ` Do nhật chủ Thân Nhược gặp vận khí hao tiết (${dv.tenGodVi}), cần giữ nhịp việc vừa sức và nương thêm lực Ấn/Tỷ Kiếp (${anEl}–${tyEl}).`;
+    }
+  }
+
   const metaParts: string[] = [];
   if (typeof dv.startAge === 'number' && typeof dv.endAge === 'number') {
     metaParts.push(`tuổi ${dv.startAge}–${dv.endAge}`);
@@ -757,9 +842,9 @@ function buildActiveDaiVanTransitionVi(
   if (dv.tenGodVi) metaParts.push(dv.tenGodVi);
   const metaTag = metaParts.length > 0 ? ` (${metaParts.join(' · ')})` : '';
   if (cues.length === 0) {
-    return `Đặt trên nền đại vận ${dv.labelVi}${metaTag}, nhịp chuyển dịch của năm chịu chi phối trực tiếp bởi trục ngũ hành đang hành vận.`;
+    return `Đặt trên nền đại vận ${dv.labelVi}${metaTag}, nhịp chuyển dịch của năm chịu chi phối trực tiếp bởi trục ngũ hành đang hành vận.${drainNuanceVi}`;
   }
-  return `Trên nền đại vận ${dv.labelVi}${metaTag}, vận trình ${cues.slice(0, 2).join(', đồng thời ')}.`;
+  return `Trên nền đại vận ${dv.labelVi}${metaTag}, vận trình ${cues.slice(0, 2).join(', đồng thời ')}.${drainNuanceVi}`;
 }
 
 // ===========================================================================
@@ -987,7 +1072,12 @@ export function evaluateBaziSelf(
   const hasTaiRoot = hasHiddenGodInPillars(bazi.pillars, dmStem, ['Chính Tài', 'Thiên Tài']);
   const hasAnRoot = hasHiddenGodInPillars(bazi.pillars, dmStem, ['Chính Ấn', 'Thiên Ấn']);
   const phuUcNote = resolveCleanPhuUcNote(bazi, dmEl);
-  const phuUcTail = phuUcNote ? ` Xét cân bằng ngũ hành, ${phuUcNote}.` : '';
+  const phuUcDieuHauBridge = buildPhuUcDieuHauBridgeVi(bazi, mo.branchVi);
+  const phuUcParts = [
+    phuUcNote ? `Xét cân bằng ngũ hành, ${phuUcNote}.` : '',
+    phuUcDieuHauBridge,
+  ].filter(Boolean);
+  const phuUcTail = phuUcParts.length > 0 ? ` ${phuUcParts.join(' ')}` : '';
 
   // Prio 2: Complex clash + hop or partial tam hình on month branch
   if ((mh.definiteHarm && mh.hasHop) || mh.partialTamHinh) {

@@ -18,6 +18,8 @@
 import type {
   EvidenceFact,
   EvidenceMatchedRule,
+  GroundedReadingTopic,
+  GroundedSystemId,
   IndependentDirection,
 } from '../../contracts/groundedReadingTypes.js';
 import {
@@ -296,6 +298,73 @@ export const PART_C_CLEAN_SOURCE_IDS = [
   'TB-II.7.63',
   'TB-II.12.56',
 ] as const;
+
+export type PartCCleanSourceId = (typeof PART_C_CLEAN_SOURCE_IDS)[number];
+
+export interface PartCCuratedExcerpt {
+  readonly excerptId: string;
+  readonly system: GroundedSystemId;
+  readonly sourceId: PartCCleanSourceId;
+  readonly section: 'II.6.1.61' | 'II.7.32' | 'II.7.63' | 'II.12.56';
+  readonly sourceLabelVi: string;
+  readonly locatorVi: string;
+  readonly topics: readonly GroundedReadingTopic[];
+  readonly excerptVi: string;
+}
+
+/**
+ * CR #44 curated excerpt registry for the 4 Part C Tân Biên (1956) Nam Phái sections,
+ * aligned 1-to-1 with `PART_C_CLEAN_SOURCE_IDS`, `section`, and `sourceLabelVi`.
+ * Ready for zero-conflict spread wiring into `api/_lib/readingSourceRetriever.ts`;
+ * runtime rules keep parent curated IDs (`TB-II.4.1.1` / `TB-II.20.3`) until wired so
+ * `retrieveVerifiedSupportingExcerptsSync` maintains 100% excerpt coverage.
+ */
+export const PART_C_CURATED_EXCERPTS: readonly PartCCuratedExcerpt[] = [
+  {
+    excerptId: 'EX-TB-II.6.1.61',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.6.1.61',
+    section: 'II.6.1.61',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên, phần II mục 6.1.61: Vô Chính Diệu tại Phúc Đức',
+    locatorVi: 'Phần II, mục 6.1.61 (II.6.1.61 — Vô Chính Diệu tại Phúc Đức)',
+    topics: ['ban-than'],
+    excerptVi:
+      'Mục II.6.1.61 luận Phúc Đức Vô Chính Diệu phân biệt giữa thế không có Tuần/Triệt/Tam Không án ngữ với thế có Tuần–Triệt–Tam Không che chắn, Nhật Nguyệt sáng chiếu hư không hoặc Đà La độc thủ tại Dần/Thân; sao đối cung chỉ đọc theo diện sao mượn chiếu và không suy diễn tuổi thọ.',
+  },
+  {
+    excerptId: 'EX-TB-II.7.32',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.7.32',
+    section: 'II.7.32',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên, phần II mục 7.32: Tuần Trung hoặc Triệt Lộ án ngữ đơn lẻ tại Điền Trạch',
+    locatorVi: 'Phần II, mục 7.32 (II.7.32 — Tuần/Triệt án ngữ đơn lẻ tại Điền Trạch)',
+    topics: ['tai-dien'],
+    excerptVi:
+      'Mục II.7.32 xét Điền Trạch có duy nhất Tuần Trung hoặc duy nhất Triệt Lộ án ngữ lên sao tọa thủ (tách riêng nhánh đồng cung Tuần–Triệt ở II.7.33 và cung Vô Chính Diệu ở II.7.63): làm tiết giảm độ sáng của cát tinh sáng hoặc kìm bớt sức kéo của sao hãm/sát, nghiêng về tự gây dựng chỗ ở.',
+  },
+  {
+    excerptId: 'EX-TB-II.7.63',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.7.63',
+    section: 'II.7.63',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên, phần II mục 7.63: Vô Chính Diệu tại Điền Trạch',
+    locatorVi: 'Phần II, mục 7.63 (II.7.63 — Vô Chính Diệu tại Điền Trạch)',
+    topics: ['tai-dien'],
+    excerptVi:
+      'Mục II.7.63 luận Điền Trạch Vô Chính Diệu nghiêng về hành trình tự gây dựng cơ nghiệp nhà đất từng bước; sắc thái ổn định tăng lên khi có Tuần/Triệt đơn lẻ án ngữ hoặc Nhật Nguyệt sáng hội chiếu theo diện sao mượn chiếu, không bảo đảm sở hữu tài sản.',
+  },
+  {
+    excerptId: 'EX-TB-II.12.56',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.12.56',
+    section: 'II.12.56',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên, phần II mục 12.56: Vô Chính Diệu tại Tài Bạch',
+    locatorVi: 'Phần II, mục 12.56 (II.12.56 — Vô Chính Diệu tại Tài Bạch)',
+    topics: ['tai-dien'],
+    excerptVi:
+      'Mục II.12.56 luận Tài Bạch Vô Chính Diệu thiên về tích lũy bền từ công sức và chuyên môn đều đặn; khi có Tuần/Triệt án ngữ mang nhịp trước khó sau vững, hoặc có Nhật Nguyệt sáng chiếu mở nguồn thu minh bạch theo diện sao mượn chiếu, không bảo đảm mức tài sản.',
+  },
+];
 
 // ===========================================================================
 // 1. MỆNH (14 rules, II.4.2.1–10, 4.2.12, 4.2.14)
@@ -5598,10 +5667,79 @@ export function extractExpandedAnnualLuuDongRules(
   const seenFactIds = new Set<string>();
   const luuScope = `Sao lưu động năm ${annual.targetYear}${annual.yearCanChiVi ? ` (${annual.yearCanChiVi})` : ''}`;
 
-  // III.4.1 Lưu Thái Tuế focus palace
+  const ensurePalaceRefFact = (p: TopicPalaceInput): string => {
+    const fid = `tuvi:palace:${kit.slugifyId(p.palaceName)}:${kit.slugifyId(p.branchVi)}`;
+    if (!seenFactIds.has(fid)) {
+      seenFactIds.add(fid);
+      extraFacts.push({
+        factId: fid,
+        system: 'tuvi-nam-phai',
+        kind: 'palace_placement',
+        palace: p.palaceName,
+        branchVi: p.branchVi,
+        summaryVi: `Cung ${p.palaceName} đóng tại chi ${p.branchVi}.`,
+      });
+    }
+    return fid;
+  };
+
+  // III.4.1 Lưu Thái Tuế focus palace (chart-specific Lưu Niên – Đại Hạn – Tiểu Hạn – Natal Mệnh/Quan/Tài link)
   const luuThaiTuePalace = palacesByBranch.find((p) => hasLuuStar(p, 'Lưu Thái Tuế'));
   if (luuThaiTuePalace) {
     const fLuu = ensureLuuFact(luuThaiTuePalace, 'Lưu Thái Tuế', kit.slugifyId, extraFacts, seenFactIds);
+    const lttFactIds: string[] = [scopeFactId, fLuu, ensurePalaceRefFact(luuThaiTuePalace)];
+
+    const daiHanPalace =
+      annual.activeDaiHanPalaceBranch != null
+        ? palacesByBranch.find((p) => p.branchIndex === annual.activeDaiHanPalaceBranch)
+        : undefined;
+    const tieuHanPalace =
+      annual.tieuHanPalaceBranch != null
+        ? palacesByBranch.find((p) => p.branchIndex === annual.tieuHanPalaceBranch)
+        : undefined;
+
+    const describeGeoLink = (srcIdx: number, dst: TopicPalaceInput): string => {
+      const diff = (dst.branchIndex - srcIdx + 12) % 12;
+      if (diff === 0) return `trùng cung ${dst.palaceName} (${dst.branchVi})`;
+      if (diff === 6) return `xung chiếu trực tiếp về ${dst.palaceName} (${dst.branchVi})`;
+      if (diff === 4 || diff === 8) return `hội tam hợp cùng ${dst.palaceName} (${dst.branchVi})`;
+      return `phối trục song song với ${dst.palaceName} (${dst.branchVi})`;
+    };
+
+    const layerParts: string[] = [];
+    if (daiHanPalace) {
+      lttFactIds.push(ensurePalaceRefFact(daiHanPalace));
+      layerParts.push(`nền Đại hạn tại ${daiHanPalace.palaceName} (${daiHanPalace.branchVi})`);
+    }
+    if (tieuHanPalace) {
+      lttFactIds.push(ensurePalaceRefFact(tieuHanPalace));
+      layerParts.push(
+        daiHanPalace && tieuHanPalace.branchIndex === daiHanPalace.branchIndex
+          ? `cùng Tiểu hạn chi ${tieuHanPalace.branchVi}`
+          : `Tiểu hạn tại ${tieuHanPalace.palaceName} (${tieuHanPalace.branchVi})`,
+      );
+    }
+
+    const coreNatalTargets = ['Mệnh', 'Quan Lộc', 'Tài Bạch']
+      .map((name) => palacesByBranch.find((p) => p.palaceName === name))
+      .filter((p): p is TopicPalaceInput => Boolean(p));
+    const directNatalLink =
+      coreNatalTargets.find((t) => t.branchIndex === luuThaiTuePalace.branchIndex) ??
+      coreNatalTargets.find((t) => (t.branchIndex - luuThaiTuePalace.branchIndex + 12) % 12 === 6) ??
+      coreNatalTargets.find((t) => {
+        const d = (t.branchIndex - luuThaiTuePalace.branchIndex + 12) % 12;
+        return d === 4 || d === 8;
+      });
+    let natalLinkClause = '';
+    if (directNatalLink) {
+      lttFactIds.push(ensurePalaceRefFact(directNatalLink));
+      natalLinkClause = `, đồng thời ${describeGeoLink(luuThaiTuePalace.branchIndex, directNatalLink)} bản mệnh`;
+    } else if (daiHanPalace && daiHanPalace.branchIndex !== luuThaiTuePalace.branchIndex) {
+      natalLinkClause = `, tạo thế ${describeGeoLink(luuThaiTuePalace.branchIndex, daiHanPalace)}`;
+    }
+
+    const layerClause = layerParts.length > 0 ? ` khi đặt trên ${layerParts.join(' và ')}` : '';
+    const domainFocus = annualPalaceDomainVi(luuThaiTuePalace.palaceName);
     rules.push({
       ruleId: `TB-III.4.1-luu-thai-tue-${kit.slugifyId(luuThaiTuePalace.branchVi)}`,
       system: 'tuvi-nam-phai',
@@ -5609,16 +5747,16 @@ export function extractExpandedAnnualLuuDongRules(
       sourceId: 'TB-III.4.1',
       sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên, phần III mục 4.1',
       palace: luuThaiTuePalace.palaceName,
-      term: 'Lưu Thái Tuế',
+      term: `Trục Lưu Niên ${annual.targetYear} tại ${luuThaiTuePalace.palaceName} (${luuThaiTuePalace.branchVi})`,
       conditionVi: `Năm ${annual.targetYear}${annual.yearCanChiVi ? ` (${annual.yearCanChiVi})` : ''}, Lưu Thái Tuế đi vào cung ${luuThaiTuePalace.palaceName} (${luuThaiTuePalace.branchVi})`,
       placementVi: `${luuScope} — Lưu Thái Tuế nhập cung ${luuThaiTuePalace.palaceName} (${luuThaiTuePalace.branchVi}).`,
       flipConditionVi:
         'Điều kiện làm đổi lời luận: đổi năm xem hạn làm Lưu Thái Tuế dịch sang cung chi mới và đổi chủ đề trọng tâm của năm; không dùng đoạn đánh giá chung chưa định lượng và tách riêng các nhánh Lưu Tang Môn, Lưu Bạch Hổ; dừng đọc khi thiếu giờ sinh hoặc đổi phái.',
-      practicalCueVi: `Ưu tiên theo dõi các quyết định, kế hoạch và thay đổi lớn thuộc chủ đề cung ${luuThaiTuePalace.palaceName} trong năm đang xét.`,
-      meaningVi: `Lưu Thái Tuế năm ${annual.targetYear} đi vào cung ${luuThaiTuePalace.palaceName} (${luuThaiTuePalace.branchVi}): thế sao mở ra các diễn biến đáng chú ý trong năm thường xoay quanh chủ đề của cung chứa Lưu Thái Tuế (song hành cùng cung Tiểu hạn và nền Đại hạn 10 năm). Đây là phạm vi cần quan tâm theo năm, chưa tự kết luận thuận hay bất lợi.`,
+      practicalCueVi: `Chốt rõ thứ tự ưu tiên cho ${domainFocus} tại cung ${luuThaiTuePalace.palaceName} (${luuThaiTuePalace.branchVi}) trong năm ${annual.targetYear}, khớp nhịp với ${daiHanPalace ? `nền Đại hạn ${daiHanPalace.palaceName}` : 'nhịp Đại hạn hiện hành'}.`,
+      meaningVi: `Năm ${annual.targetYear}${annual.yearCanChiVi ? ` (${annual.yearCanChiVi})` : ''}, Lưu Thái Tuế rơi đúng cung ${luuThaiTuePalace.palaceName} (${luuThaiTuePalace.branchVi}), kéo tâm điểm năm về ${domainFocus}${layerClause}${natalLinkClause}. Đây là cung kích hoạt trọng tâm của năm, cần đối chiếu cùng bộ sao tọa thủ để định chiều thuận – nghịch.`,
       direction: 'undetermined',
       status: 'matched',
-      factIds: [scopeFactId, fLuu],
+      factIds: [...new Set(lttFactIds)],
     });
   }
 

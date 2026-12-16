@@ -1879,6 +1879,15 @@ function classifyBaziEvidenceState(baziEval: BaziTopicEval): SystemEvidenceState
   return 'neutral';
 }
 
+function stablePickIndex(seed: string, modulo: number): number {
+  let h = 2166136261;
+  for (let i = 0; i < seed.length; i += 1) {
+    h ^= seed.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return Math.abs(h) % Math.max(1, modulo);
+}
+
 function buildDistinctOpenShiftVi(
   topic: GroundedReadingTopic,
   tuviState: SystemEvidenceState,
@@ -1937,12 +1946,30 @@ function buildDistinctOpenShiftVi(
           : baziState === 'conflicting'
             ? `Hệ Bát Tự (${baziAnchor}) ghi nhận tương tác hai chiều đan xen`
             : `Hệ Bát Tự (${baziAnchor}) hiện chưa nghiêng hẳn về một chiều cố định`;
+    const shiftSeed = `${topic}|${tuviAnchor}|${baziAnchor}|${baziState}`;
+    const phuTheVariants: readonly string[] =
+      baziState === 'steady'
+        ? [
+            `Đặt trục thuận từ ${baziAnchor} song hành cùng bố cục ${tuviAnchor} để bồi đắp sự tin cậy qua nhịp trao đổi đều đặn.`,
+            `Nương theo sắc thái hài hòa nơi ${baziAnchor} khi đọc kèm ${tuviAnchor}, chú trọng nuôi dưỡng điểm đồng điệu bền lâu thay vì vội vàng.`,
+          ]
+        : baziState === 'friction'
+          ? [
+              `Đọc kỹ tín hiệu va chạm từ ${baziAnchor} đặt cạnh ${tuviAnchor}, chủ động thống nhất ranh giới ứng xử trước những quyết định gắn bó lâu dài.`,
+              `Từ điểm nhạy cảm ở ${baziAnchor} đối chiếu cùng ${tuviAnchor}, ưu tiên nhịp trò chuyện thẳng thắn và lắng nghe sâu để sớm hóa giải khác biệt.`,
+            ]
+          : [
+              `Đặt sắc thái hai chiều của ${baziAnchor} cạnh cấu trúc ${tuviAnchor}, giữ nhịp đối thoại chừng mực để hai bên kịp thấu hiểu nhau.`,
+              `Đọc riêng tín hiệu từ ${baziAnchor} bên cạnh thế sao tại ${tuviAnchor}, để mỗi bước gắn kết dựa trên sự kiểm chứng và tôn trọng lẫn nhau.`,
+              `Kết hợp quan sát ${baziAnchor} cùng thế cung ${tuviAnchor} nhằm nhận diện sớm điểm hợp – khắc và điều chỉnh cách tương tác cho phù hợp.`,
+              `Đối chiếu nhịp ${baziAnchor} song song với ${tuviAnchor}, ưu tiên xây nền thấu cảm vững vàng trước khi đặt cam kết dài hạn.`,
+            ];
     const topicAction: Record<GroundedReadingTopic, string> = {
-      'ban-than': `Với nền khí chất, đặt trục Bát Tự làm điểm đối chiếu độc lập khi quan sát tổng thể ${copy.tuviScopeVi}.`,
-      'nghe-nghiep': `Trong định hướng nghề nghiệp, dùng nhịp Bát Tự để rà soát độ tiến lùi song song với bố cục ${copy.tuviScopeVi}.`,
-      'tai-dien': `Về tài chính và điền sản, đối chiếu trực tiếp nền Tứ Trụ cùng cấu trúc dòng tiền tại ${copy.tuviScopeVi}.`,
-      'phu-the': `Ở phương diện tình cảm, đọc riêng tín hiệu từ chi ngày Bát Tự bên cạnh thế sao của ${copy.tuviScopeVi} để giữ kỳ vọng thực tế.`,
-      'theo-nam': `Trong vận trình năm, bám sát chuyển động lưu niên Bát Tự kết hợp bối cảnh cung nhập hạn.`,
+      'ban-than': `Với nền khí chất, đặt trục ${baziAnchor} làm điểm đối chiếu độc lập khi quan sát tổng thể ${tuviAnchor}.`,
+      'nghe-nghiep': `Trong định hướng nghề nghiệp, dùng nhịp ${baziAnchor} để rà soát độ tiến lùi song song với bố cục ${tuviAnchor}.`,
+      'tai-dien': `Về tài chính và điền sản, đối chiếu trực tiếp nền ${baziAnchor} cùng cấu trúc dòng tiền tại ${tuviAnchor}.`,
+      'phu-the': phuTheVariants[stablePickIndex(shiftSeed, phuTheVariants.length)]!,
+      'theo-nam': `Trong vận trình năm, bám sát chuyển động ${baziAnchor} kết hợp bối cảnh ${tuviAnchor}.`,
     };
     return {
       comparisonSummaryVi: `Phía Tử Vi chưa có nhánh quy tắc đơn lẻ tại ${copy.tuviScopeVi}; ${baziStance}.`,
@@ -2121,15 +2148,15 @@ function synthesizeTopicCrossCheck(
     const practicalShiftVi =
       topic === 'nghe-nghiep'
         ? tuviDirection === 'steady'
-          ? `Cả ${tuviAnchor} lẫn Bát Tự (${baziAnchor}) đều độc lập cùng hướng ổn định nên ưu tiên giữ kỷ luật chuyên môn và tích lũy theo cấu trúc dài hạn thay vì tách nhỏ mục tiêu quá sớm.`
-          : `Cả ${tuviAnchor} lẫn Bát Tự (${baziAnchor}) đều độc lập lưu ý tín hiệu trắc trở nên cần quản trị rủi ro chặt chẽ, chia nhỏ cam kết nghề nghiệp và giữ phương án dự phòng trước bước ngoặt.`
+          ? `Sự đồng quy giữa ${tuviAnchor} và nền ${baziAnchor} cho phép ưu tiên giữ kỷ luật chuyên môn và tích lũy theo cấu trúc dài hạn thay vì tách nhỏ mục tiêu quá sớm.`
+          : `Khi ${tuviAnchor} và nền ${baziAnchor} cùng phát tín hiệu ma sát, cần quản trị rủi ro chặt chẽ, chia nhỏ cam kết nghề nghiệp và giữ phương án dự phòng trước bước ngoặt.`
         : topic === 'phu-the'
           ? tuviDirection === 'steady'
-            ? `Cả ${tuviAnchor} lẫn Bát Tự (${baziAnchor}) đều độc lập cùng hướng tương trợ nên thuận duy trì nhịp trao đổi minh bạch và nuôi dưỡng điểm chung bền vững.`
-            : `Cả ${tuviAnchor} lẫn Bát Tự (${baziAnchor}) đều độc lập lưu ý nguy cơ va chạm nên ưu tiên làm chậm nhịp cam kết lớn và thống nhất nguyên tắc xử lý bất đồng từ sớm.`
+            ? `Điểm đồng thuận từ ${tuviAnchor} và ${baziAnchor} thuận cho việc duy trì nhịp trao đổi minh bạch và nuôi dưỡng điểm chung bền vững.`
+            : `Khi ${tuviAnchor} và ${baziAnchor} cùng báo hiệu nguy cơ va chạm, ưu tiên làm chậm nhịp cam kết lớn và thống nhất nguyên tắc xử lý bất đồng từ sớm.`
           : tuviDirection === 'steady'
-            ? `Cả ${tuviAnchor} lẫn Bát Tự (${baziAnchor}) đều độc lập cùng hướng ổn định ${scopePrepVi} nên có thể giữ nhịp tích lũy nhất quán theo đúng điều kiện đã nêu.`
-            : `Cả ${tuviAnchor} lẫn Bát Tự (${baziAnchor}) đều độc lập lưu ý áp lực hoặc biến động ${scopePrepVi} nên ưu tiên giữ quỹ dự phòng và rà kỹ giới hạn an toàn trước quyết định khó đảo ngược.`;
+            ? `Sự nhất quán giữa ${tuviAnchor} và ${baziAnchor} ${scopePrepVi} hỗ trợ giữ nhịp tích lũy đều đặn theo đúng điều kiện đã nêu.`
+            : `Khi ${tuviAnchor} và ${baziAnchor} cùng cảnh báo áp lực hoặc biến động ${scopePrepVi}, ưu tiên giữ quỹ dự phòng và rà kỹ giới hạn an toàn trước quyết định khó đảo ngược.`;
     return {
       verdict: 'cung_huong',
       verdictLabelVi: 'Cùng hướng giữa Tử Vi và Bát Tự',

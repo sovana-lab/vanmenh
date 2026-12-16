@@ -258,15 +258,25 @@ function describePhuUcRoleVi(
   const isStrong = strengthClass === 'THAN_VUONG';
 
   if (method === 'THONG_QUAN') {
+    const pair =
+      dIdx >= 0
+        ? ([FIVE_ELEMENTS_CYCLE[(dIdx + 4) % 5]!, FIVE_ELEMENTS_CYCLE[(dIdx + 1) % 5]!] as const)
+        : null;
+    const bridgeVi = pair
+      ? `làm Dụng Thần thông quan giữa ${pair[0]} và ${pair[1]}`
+      : 'làm Dụng Thần thông quan';
     if (isChild) {
       return isStrong
-        ? `chọn ${dungEl} theo chiều ${dmEl} sinh ${dungEl} làm Dụng Thần thông quan và tiết tú khí ${dmEl} vượng`
-        : `chọn ${dungEl} theo chiều ${dmEl} sinh ${dungEl} làm Dụng Thần thông quan điều hòa dòng khí`;
+        ? `chọn ${dungEl} làm Dụng Thần tiết tú khí ${dmEl} vượng, đồng thời làm cầu thông quan giữa ${pair?.[0] ?? ''} và ${pair?.[1] ?? ''}`.replace(
+            ', đồng thời làm cầu thông quan giữa  và ',
+            ' và thông quan',
+          )
+        : `chọn ${dungEl} ${bridgeVi}, theo chiều ${dmEl} sinh ${dungEl} để điều hòa dòng khí`;
     }
     if (isParent) {
-      return `chọn ${dungEl} theo chiều ${dungEl} sinh ${dmEl} làm Dụng Thần thông quan và sinh trợ Nhật Chủ`;
+      return `chọn ${dungEl} ${bridgeVi}, theo chiều ${dungEl} sinh ${dmEl} để sinh trợ Nhật Chủ`;
     }
-    return `chọn ${dungEl} làm Dụng Thần thông quan và điều hòa ngũ hành`;
+    return `chọn ${dungEl} ${bridgeVi} để điều hòa ngũ hành`;
   }
   if (isParent) return `chọn ${dungEl} theo chiều ${dungEl} sinh ${dmEl} làm Dụng Thần sinh trợ Nhật Chủ`;
   if (isSame) return `chọn ${dungEl} đồng hành làm Dụng Thần trợ lực cho Nhật Chủ`;
@@ -433,8 +443,26 @@ interface RawDaiVanCandidate {
   readonly branchVi?: string | undefined;
   readonly startAge?: number | undefined;
   readonly endAge?: number | undefined;
+  readonly startYear?: number | undefined;
+  readonly endYear?: number | undefined;
   readonly tenGodVi?: string | undefined;
   readonly napAmVi?: string | undefined;
+}
+
+/**
+ * CR #11 guard: if a Đại Vận cycle carries an explicit calendar year bound (`startYear` and/or
+ * `endYear`) that excludes `expectedTargetYear`, never select it via `nominalAge` fallback.
+ */
+function isExcludedByExplicitYearRange(
+  dv: { readonly startYear?: number | undefined; readonly endYear?: number | undefined } | null | undefined,
+  expectedTargetYear?: number,
+): boolean {
+  if (!dv || expectedTargetYear === undefined) return false;
+  const hasStart = typeof dv.startYear === 'number' && Number.isFinite(dv.startYear);
+  const hasEnd = typeof dv.endYear === 'number' && Number.isFinite(dv.endYear);
+  if (hasStart && expectedTargetYear < dv.startYear!) return true;
+  if (hasEnd && expectedTargetYear > dv.endYear!) return true;
+  return false;
 }
 
 interface ValidatedPhuUcProfile {
@@ -467,6 +495,7 @@ function extractActiveBaziDaiVan(
     (isValidAge(nominalAge)
       ? daiVanList.find(
           (dv) =>
+            !isExcludedByExplicitYearRange(dv, expectedTargetYear) &&
             isValidAge(dv.startAge) &&
             isValidAge(dv.endAge) &&
             nominalAge >= dv.startAge &&
@@ -479,7 +508,7 @@ function extractActiveBaziDaiVan(
     (typeof rawBazi.luuNien?.targetYear === 'number' &&
       Number.isInteger(rawBazi.luuNien.targetYear) &&
       rawBazi.luuNien.targetYear === expectedTargetYear);
-  const lnActivePillar: RawDaiVanCandidate | undefined = lnMatchesYear
+  const rawLnActivePillar: RawDaiVanCandidate | undefined = lnMatchesYear
     ? (
         rawBazi.luuNien as
           | { readonly activeDaiVanPillar?: RawDaiVanCandidate }
@@ -487,9 +516,17 @@ function extractActiveBaziDaiVan(
           | undefined
       )?.activeDaiVanPillar
     : undefined;
-  const yearAlignedActiveDaiVan: RawDaiVanCandidate | undefined = lnMatchesYear
+  const lnActivePillar: RawDaiVanCandidate | undefined =
+    rawLnActivePillar && !isExcludedByExplicitYearRange(rawLnActivePillar, expectedTargetYear)
+      ? rawLnActivePillar
+      : undefined;
+  const rawYearAlignedActiveDaiVan: RawDaiVanCandidate | undefined = lnMatchesYear
     ? (rawBazi.activeDaiVan ?? undefined)
     : undefined;
+  const yearAlignedActiveDaiVan: RawDaiVanCandidate | undefined =
+    rawYearAlignedActiveDaiVan && !isExcludedByExplicitYearRange(rawYearAlignedActiveDaiVan, expectedTargetYear)
+      ? rawYearAlignedActiveDaiVan
+      : undefined;
   const source: RawDaiVanCandidate | undefined =
     matchedFromList ?? yearAlignedActiveDaiVan ?? lnActivePillar ?? undefined;
   const rawLabel = typeof source?.labelVi === 'string' ? source.labelVi.trim() : '';
