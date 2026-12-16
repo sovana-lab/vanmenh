@@ -439,10 +439,10 @@ export function normalizeBirthInputV2(
   const hourKnown = effectiveCertainty === 'EXACT_TIME' && hasExplicitTime;
   const hasExplicitCoordinates = latRes.value !== undefined && lonRes.value !== undefined;
   const location = locRes.value || (hasExplicitCoordinates ? `${latRes.value},${lonRes.value}` : options.defaultLocation || 'Hà Nội');
-  const locationQuery: LocationQuery =
-    !locRes.value && hasExplicitCoordinates
-      ? { lat: latRes.value!, lon: lonRes.value! }
-      : location;
+  // Explicit (latitude, longitude) is authoritative across ALL tools (Eastern + Western/Vedic)
+  const locationQuery: LocationQuery = hasExplicitCoordinates
+    ? { lat: latRes.value!, lon: lonRes.value! }
+    : location;
   const formattedDate = `${year}-${pad2(month)}-${pad2(day)}`;
   const formattedTime = hourKnown ? `${pad2(hour)}:${pad2(minute)}` : null;
 
@@ -550,6 +550,7 @@ export function toWestNatalInput(
 
   let lat = v.latitudeDeg;
   let lon = v.longitudeDeg;
+  let isVietnamLocation = false;
   if (lat === undefined || lon === undefined) {
     const locQuery =
       typeof src.location === 'string' && src.location.trim()
@@ -567,8 +568,21 @@ export function toWestNatalInput(
       const resolved = resolveLocation(locQuery);
       lat = resolved.lat;
       lon = resolved.lon;
+      isVietnamLocation = Boolean(
+        resolved.province63Code || resolved.post2025Id || resolved.tzZone,
+      );
     } catch {
       return { ok: false, message: `Unable to resolve coordinates for location '${locQuery}'.` };
+    }
+  } else {
+    // Check whether supplied coordinates fall within Vietnam GIS bounds
+    try {
+      const resolved = resolveLocation({ lat, lon });
+      isVietnamLocation = Boolean(
+        resolved.province63Code || resolved.post2025Id || resolved.tzZone,
+      );
+    } catch {
+      isVietnamLocation = false;
     }
   }
 
@@ -577,12 +591,20 @@ export function toWestNatalInput(
       ? `${pad2(v.birthInput.hour)}:${pad2(v.birthInput.minute)}:${pad2(v.second)}`
       : `${pad2(v.birthInput.hour)}:${pad2(v.birthInput.minute)}`;
 
-  const tzOffsetMinutes =
-    v.timezoneOffsetMinutes !== undefined
-      ? v.timezoneOffsetMinutes
-      : hasIso
-        ? 0
-        : 420; // Vietnam default UTC+7 for civil date/time when unspecified
+  let tzOffsetMinutes: number;
+  if (v.timezoneOffsetMinutes !== undefined) {
+    tzOffsetMinutes = v.timezoneOffsetMinutes;
+  } else if (hasIso) {
+    tzOffsetMinutes = 0;
+  } else if (isVietnamLocation) {
+    tzOffsetMinutes = 420;
+  } else {
+    return {
+      ok: false,
+      message:
+        "Provide explicit 'timezoneOffsetMinutes' (or ISO-8601 'utcIso') for non-Vietnam civil birth inputs.",
+    };
+  }
 
   let houseSystem: WestHouseSystem | undefined;
   if (src.houseSystem !== undefined && src.houseSystem !== null) {

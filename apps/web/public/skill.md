@@ -91,7 +91,7 @@ claude mcp add --transport http sovana https://vanmenh-tuvi.vercel.app/api/mcp
 | 1 | `cast_ziwei_bazi_chart` | Zi Wei & BaZi | Compact (`< 8 KB`) deterministic Zi Wei + BaZi chart honoring `timeMode: "civil" \| "true-solar"` and 3-pillar `date_only` mode when `time` is omitted. |
 | 2 | `inspect_ziwei_detail` | Zi Wei & BaZi | Lossless batched drill-down (`include: ["palace:<name>", "minor_stars", "dai_han", "phi_tinh", "bazi_cycles", "compare_schools"]`) returning all minor stars, 10 Đại Hạn, Bắc Phái Phi Tinh, BaZi Đại Vận, and 3-school diffs in 1 call. |
 | 3 | `get_grounded_reading` | Zi Wei & BaZi | Full un-truncated Vietnamese readings by topic with independent BaZi synthesis, inline classical excerpts, and `vanmenh://` resource URIs. |
-| 4 | `rectify_birth_hour` | Zi Wei & BaZi | Multi-step stateless Bayesian birth-hour rectification via bounded Zero-PII HMAC `rectToken` (`<= 4 KB`, 30-min TTL). |
+| 4 | `rectify_birth_hour` | Zi Wei & BaZi | Multi-step stateless Bayesian birth-hour rectification via bounded Zero-PII HMAC `rectToken` (`<= 4 KB`, 30-min TTL). Continuation calls must resend the same birth inputs (`date`, `gender`, `location`) alongside `rectToken` + `answer`; once `status === "LOCKED"`, pass a representative `time` from `lockedShichenBranch`'s `timeRangeLabel` to `cast_ziwei_bazi_chart` / `inspect_ziwei_detail`. |
 | 5 | `sweep_years` | Zi Wei & BaZi | Multi-year Zi Wei + BaZi annual timing sweep (hard cap `<= 12` years per call). |
 | 6 | `ask_ziwei_master` | Zi Wei & BaZi | Focused 7-topic deterministic Zi Wei & BaZi Q&A with classical citations and SHA-256 digest. |
 | 7 | `analyze_hop_ban_synastry` | Synastry & Oracles | 3-mode 2-chart *Hợp Bàn* synastry (`HON_NHAN`, `HOP_TAC`, `CHA_ME_CON_CAI`) with explicit `silo`/`school` isolation and 8 cross-chart Phi Hóa flights. |
@@ -114,7 +114,7 @@ claude mcp add --transport http sovana https://vanmenh-tuvi.vercel.app/api/mcp
 ### Canonical MCP Workflow Prompts (4)
 
 - `read_full_chart_vi` — Full Vietnamese reading sequence (`cast_ziwei_bazi_chart` → `inspect_ziwei_detail` → `get_grounded_reading` → `vanmenh://` citation checks).
-- `unknown_hour_triage` — Unknown-hour safe path (3-pillar date-only summary → interactive `rectify_birth_hour` steps).
+- `unknown_hour_triage` — Unknown-hour safe path (3-pillar date-only summary → interactive `rectify_birth_hour` steps where every continuation call resends the same `date`, `gender`, `location` alongside `rectToken` + `answer`; once `status === "LOCKED"`, pass a representative `time` from `lockedShichenBranch`'s `timeRangeLabel` into `cast_ziwei_bazi_chart` / `inspect_ziwei_detail`).
 - `compare_relationship_hopban` — Structured 3-mode *Hợp Bàn* comparison (`HON_NHAN` / `HOP_TAC` / `CHA_ME_CON_CAI`) preserving school isolation.
 - `annual_timing_review` — Multi-year timing audit (`sweep_years` + `inspect_ziwei_detail` + grounded annual advice).
 

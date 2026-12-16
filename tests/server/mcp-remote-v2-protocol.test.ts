@@ -300,6 +300,18 @@ describe('Task 4: Streamable HTTP 2025-06-18 Transport Conformance & Telemetry',
     const missingPromptJson = (await missingPromptArg.json()) as { error?: { code: number } };
     expect(missingPromptJson.error?.code).toBe(-32602);
 
+    // Non-scalar prompt argument (object) -> -32602
+    const objectPromptArg = await mcpHandler.fetch(
+      makeMcpPost({
+        jsonrpc: '2.0',
+        id: 26,
+        method: 'prompts/get',
+        params: { name: 'read_full_chart_vi', arguments: { date: {}, time: '01:45' } },
+      }),
+    );
+    const objectPromptJson = (await objectPromptArg.json()) as { error?: { code: number } };
+    expect(objectPromptJson.error?.code).toBe(-32602);
+
     // Non-object params -> -32602
     const badParams = await mcpHandler.fetch(
       makeMcpPost({ jsonrpc: '2.0', id: 2, method: 'tools/call', params: ['not', 'object'] }),

@@ -229,6 +229,32 @@ describe('Task 1: TypeScript MCP Registry, BirthInputV2 Normalizer & Bounded HMA
       if (coordOnly.ok) {
         expect(coordOnly.value.locationQuery).toEqual({ lat: 35.6762, lon: 139.6503 });
       }
+      // Major #3: explicit (latitude, longitude) is authoritative over conflicting location string
+      const conflictCoord = normalizeBirthInputV2({
+        date: '2006-08-31',
+        time: '01:45',
+        location: 'Hà Nội',
+        latitude: 10.77,
+        longitude: 106.7,
+        timeMode: 'true-solar',
+      });
+      expect(conflictCoord.ok).toBe(true);
+      if (conflictCoord.ok) {
+        expect(conflictCoord.value.locationQuery).toEqual({ lat: 10.77, lon: 106.7 });
+      }
+
+      // Pass 3 Major #2: non-Vietnam civil input without timezoneOffsetMinutes or utcIso is rejected
+      const nonVnNoTz = toWestNatalInput({
+        date: '1990-06-15',
+        time: '08:30',
+        latitude: 51.5074,
+        longitude: -0.1278,
+      });
+      expect(nonVnNoTz.ok).toBe(false);
+      if (!nonVnNoTz.ok) {
+        expect(nonVnNoTz.message).toMatch(/timezoneOffsetMinutes|utcIso/i);
+      }
+
       const partialCoord = normalizeBirthInputV2({
         date: '2006-08-31',
         time: '01:45',
@@ -345,6 +371,25 @@ describe('Task 1: TypeScript MCP Registry, BirthInputV2 Normalizer & Bounded HMA
         'different-secret-key',
       );
       expect(hashAlt).not.toBe(birthHash);
+    });
+
+    it('fails closed in production when RECT_TOKEN_SECRET and ENHANCE_TOKEN_SECRET are unset (CWE-321)', () => {
+      const prevVercel = process.env.VERCEL;
+      const prevRect = process.env.RECT_TOKEN_SECRET;
+      const prevEnh = process.env.ENHANCE_TOKEN_SECRET;
+      try {
+        process.env.VERCEL = '1';
+        delete process.env.RECT_TOKEN_SECRET;
+        delete process.env.ENHANCE_TOKEN_SECRET;
+        expect(() => signRectToken({ birthHash, answers: [] })).toThrow(/RECT_TOKEN_SECRET/);
+      } finally {
+        if (prevVercel === undefined) delete process.env.VERCEL;
+        else process.env.VERCEL = prevVercel;
+        if (prevRect === undefined) delete process.env.RECT_TOKEN_SECRET;
+        else process.env.RECT_TOKEN_SECRET = prevRect;
+        if (prevEnh === undefined) delete process.env.ENHANCE_TOKEN_SECRET;
+        else process.env.ENHANCE_TOKEN_SECRET = prevEnh;
+      }
     });
   });
 

@@ -33,6 +33,7 @@ import {
   type GroundedTopicReading,
 } from '../../../shared/groundedReadingTypes.js';
 import { executeAgentOracleAction } from '../agentOracle.js';
+import { getRectificationQuestions } from '../data.js';
 import {
   canonicalizeBirthInputForInvariant,
   projectInvariantThreePillarBazi,
@@ -60,10 +61,7 @@ import {
 import {
   normalizeBirthInputV2,
   parseCalendarMode,
-  parseLateZiPolicy,
-  parseLeapMonthPolicy,
   parseSchoolMode,
-  parseTimeMode,
   toWestNatalInput,
 } from './birthInputNormalizer.js';
 import {
@@ -313,6 +311,7 @@ function compileFastChart(
   birthInput: ValidatedBirthInput,
   includeBacPhai = false,
   locationQuery?: LocationQuery,
+  second = 0,
 ) {
   const hourKnown = birthInput.hourCertaintyMode === 'EXACT_TIME';
   const effectiveInput = hourKnown ? birthInput : canonicalizeBirthInputForInvariant(birthInput, true);
@@ -325,7 +324,7 @@ function compileFastChart(
       day: effectiveInput.day,
       hour: effectiveInput.hour,
       minute: effectiveInput.minute,
-      second: 0,
+      second: hourKnown ? second : 0,
       location: locationQuery,
       calendarMode: effectiveInput.calendarMode,
       leapMonthPolicy: effectiveInput.leapMonthPolicy,
@@ -347,6 +346,38 @@ function compileFastChart(
       : {}),
   });
   return { chart, effectiveTemporal, effectiveBranch, hourKnown };
+}
+
+function toOracleBirthPayload(
+  raw: unknown,
+  fallbackName: string,
+): { ok: true; value: Record<string, unknown> } | { ok: false; message: string } {
+  const norm = normalizeBirthInputV2(raw, { fallbackName });
+  if (!norm.ok) return norm;
+  const bi = norm.value.birthInput;
+  let locationName = bi.birthLocation;
+  if (norm.value.hasExplicitCoordinates && typeof norm.value.locationQuery === 'object') {
+    try {
+      const resolved = resolveLocation(norm.value.locationQuery);
+      locationName = resolved.canonicalName || locationName;
+    } catch {
+      // keep formatted coordinates fallback
+    }
+  }
+  return {
+    ok: true,
+    value: {
+      name: bi.fullName,
+      date: norm.value.date,
+      ...(norm.value.hourKnown && norm.value.time ? { time: norm.value.time } : {}),
+      hourCertaintyMode: bi.hourCertaintyMode,
+      gender: bi.gender,
+      location: locationName,
+      timeMode: bi.timeMode,
+      activeSilo: bi.activeSilo,
+      targetYear: bi.targetYear,
+    },
+  };
 }
 
 const SKIP_QUESTION_ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
@@ -411,8 +442,13 @@ async function handleCastZiweiBaziChart(args: Record<string, unknown>): Promise<
   if (!norm.ok) return toolError(norm.message);
 
   await ensureKernelReady();
-  const { birthInput, hourKnown, date, time, locationQuery } = norm.value;
-  const { chart, effectiveTemporal, effectiveBranch } = compileFastChart(birthInput, false, locationQuery);
+  const { birthInput, hourKnown, date, time, locationQuery, second } = norm.value;
+  const { chart, effectiveTemporal, effectiveBranch } = compileFastChart(
+    birthInput,
+    false,
+    locationQuery,
+    second,
+  );
   const sheet = selectZiweiSheet(chart, birthInput.activeSilo);
   const effectiveBazi = hourKnown ? chart.bazi : projectInvariantThreePillarBazi(chart.bazi);
 
@@ -596,10 +632,15 @@ async function handleInspectZiweiDetail(args: Record<string, unknown>): Promise<
   }
 
   await ensureKernelReady();
-  const { birthInput, locationQuery } = norm.value;
+  const { birthInput, locationQuery, second } = norm.value;
   const wantsPhiTinh = includeRaw.includes('phi_tinh');
   const wantsCompare = includeRaw.includes('compare_schools');
-  const { chart, effectiveTemporal } = compileFastChart(birthInput, wantsPhiTinh || wantsCompare, locationQuery);
+  const { chart, effectiveTemporal } = compileFastChart(
+    birthInput,
+    wantsPhiTinh || wantsCompare,
+    locationQuery,
+    second,
+  );
   const sheet = selectZiweiSheet(chart, birthInput.activeSilo);
 
   const requestedPalaces: string[] = [];
@@ -804,8 +845,13 @@ async function handleGetGroundedReading(args: Record<string, unknown>): Promise<
   }
 
   await ensureKernelReady();
-  const { birthInput, hourKnown, locationQuery } = norm.value;
-  const { chart, effectiveTemporal, effectiveBranch } = compileFastChart(birthInput, false, locationQuery);
+  const { birthInput, hourKnown, locationQuery, second } = norm.value;
+  const { chart, effectiveTemporal, effectiveBranch } = compileFastChart(
+    birthInput,
+    false,
+    locationQuery,
+    second,
+  );
   const sheet = selectZiweiSheet(chart, birthInput.activeSilo);
   const effectiveBazi = hourKnown ? chart.bazi : projectInvariantThreePillarBazi(chart.bazi);
 
@@ -944,6 +990,7 @@ async function handleRectifyBirthHour(args: Record<string, unknown>): Promise<Mc
     }
     if (args.answers.length > 0) mutatedEvidence = true;
   }
+  let pendingSkipId: string | null = null;
   if (args.skipQuestionId !== undefined && args.skipQuestionId !== null && args.skipQuestionId !== '') {
     if (
       typeof args.skipQuestionId !== 'string' ||
@@ -952,9 +999,7 @@ async function handleRectifyBirthHour(args: Record<string, unknown>): Promise<Mc
     ) {
       return toolError("Field 'skipQuestionId' must match /^[A-Za-z0-9_-]{1,64}$/.");
     }
-    if (!skippedQuestionIds.includes(args.skipQuestionId.trim())) {
-      skippedQuestionIds.push(args.skipQuestionId.trim());
-    }
+    pendingSkipId = args.skipQuestionId.trim();
   }
   if (args.lifeEvents !== undefined && args.lifeEvents !== null) {
     if (!Array.isArray(args.lifeEvents)) return toolError("Field 'lifeEvents' must be an array.");
@@ -990,7 +1035,14 @@ async function handleRectifyBirthHour(args: Record<string, unknown>): Promise<Mc
   if (mutatedEvidence && (args.headToHeadChoice === undefined || args.headToHeadChoice === null)) {
     headToHeadChoice = undefined;
   }
-  if (args.headToHeadChoice !== undefined && args.headToHeadChoice !== null) {
+  // Unverified #1: reject headToHeadChoice on step 1 (when no rectToken / no prior evidence exists)
+  const hasIncomingH2h = args.headToHeadChoice !== undefined && args.headToHeadChoice !== null;
+  if (hasIncomingH2h && (!args.rectToken || (answers.length === 0 && lifeEvents.length === 0))) {
+    return toolError(
+      'Cannot submit headToHeadChoice before a head-to-head challenge has been issued. Run step 1 first and answer questions until headToHeadChallenge is returned.',
+    );
+  }
+  if (hasIncomingH2h) {
     if (args.headToHeadChoice !== 'A' && args.headToHeadChoice !== 'B' && args.headToHeadChoice !== 'UNSURE') {
       return toolError("Field 'headToHeadChoice' must be 'A', 'B', or 'UNSURE'.");
     }
@@ -998,6 +1050,16 @@ async function handleRectifyBirthHour(args: Record<string, unknown>): Promise<Mc
   }
 
   await ensureRectificationReady();
+  // CWE-200 Minor: validate skipQuestionId against known rectification question IDs before embedding in rectToken
+  if (pendingSkipId !== null) {
+    const validQids = new Set(getRectificationQuestions().map((q) => q.id));
+    if (!validQids.has(pendingSkipId)) {
+      return toolError(`Unknown rectification questionId in 'skipQuestionId': '${pendingSkipId}'.`);
+    }
+    if (!skippedQuestionIds.includes(pendingSkipId)) {
+      skippedQuestionIds.push(pendingSkipId);
+    }
+  }
   const rectBirthInput: ValidatedBirthInput = {
     ...birthInput,
     hour: 12,
@@ -1196,10 +1258,14 @@ async function handleLegacyOracleTool(
     const school = [args.activeSilo, args.school, args.silo].find(
       (v) => v !== undefined && v !== null && v !== '',
     );
+    const normA = toOracleBirthPayload(args.personA ?? args.agentA, 'Person A');
+    if (!normA.ok) return toolError(`personA: ${normA.message}`);
+    const normB = toOracleBirthPayload(args.personB ?? args.agentB, 'Person B');
+    if (!normB.ok) return toolError(`personB: ${normB.message}`);
     const res = executeAgentOracleAction({
       action: 'synastry',
-      agentA: args.personA ?? args.agentA,
-      agentB: args.personB ?? args.agentB,
+      agentA: normA.value,
+      agentB: normB.value,
       ...(school !== undefined ? { school } : {}),
       ...(args.mode !== undefined ? { mode: args.mode } : {}),
       ...(args.targetYear !== undefined ? { targetYear: args.targetYear } : {}),
@@ -1209,7 +1275,13 @@ async function handleLegacyOracleTool(
   }
 
   await ensureFullServerReady();
-  const res = executeAgentOracleAction({ ...args, action: 'ask' });
+  const askBirth = toOracleBirthPayload(args, 'Subject');
+  if (!askBirth.ok) return toolError(askBirth.message);
+  const res = executeAgentOracleAction({
+    ...args,
+    ...askBirth.value,
+    action: 'ask',
+  });
   if (!res.ok) return toolError(res.message);
   return okResult(toolName, res.payload);
 }
@@ -1269,12 +1341,6 @@ async function handleDirectTool(
       }
       const calRes = parseCalendarMode(args.calendarMode);
       if (!calRes.ok) return toolError(calRes.message);
-      const leapRes = parseLeapMonthPolicy(args.leapMonthPolicy);
-      if (!leapRes.ok) return toolError(leapRes.message);
-      const lateZiRes = parseLateZiPolicy(args.lateZiPolicy);
-      if (!lateZiRes.ok) return toolError(lateZiRes.message);
-      const timeModeRes = parseTimeMode(args.timeMode);
-      if (!timeModeRes.ok) return toolError(timeModeRes.message);
 
       const location = asOptionalCleanString(args.location, 'location', 'Hà Nội');
       const isLeapMonth =
@@ -1301,53 +1367,27 @@ async function handleDirectTool(
         return okResult(toolName, { mode, solar });
       }
 
-      // Support both flat BirthInputV2 (date/time + optional coordinates) and legacy numeric year/month/day
-      let year: number;
-      let month: number;
-      let day: number;
-      let hour = 12;
-      let minute = 0;
-      let second = 0;
-      let effectiveLocation: LocationQuery = location;
-      if (
-        (typeof args.date === 'string' && args.date.trim()) ||
-        args.latitude !== undefined ||
-        args.longitude !== undefined
-      ) {
-        const norm = normalizeBirthInputV2(args, { defaultLocation: 'Hà Nội' });
-        if (!norm.ok) return toolError(norm.message);
-        year = norm.value.birthInput.year;
-        month = norm.value.birthInput.month;
-        day = norm.value.birthInput.day;
-        hour = norm.value.birthInput.hour;
-        minute = norm.value.birthInput.minute;
-        second = norm.value.second;
-        effectiveLocation = norm.value.locationQuery;
-      } else {
-        year = asInt(args.year, 'year', 1900, 2100);
-        month = asInt(args.month, 'month', 1, 12);
-        day = asInt(args.day, 'day', 1, 31);
-        hour = asInt(args.hour, 'hour', 0, 23, 12);
-        minute = asInt(args.minute, 'minute', 0, 59, 0);
-        second = asInt(args.second, 'second', 0, 59, 0);
-      }
-      if (!isValidCivilDate(year, month, day)) {
+      // Major #4: route ALL solar_to_lunar inputs (flat BirthInputV2, nested birth, utcIso, createdAt, numeric y/m/d) through normalizeBirthInputV2
+      const norm = normalizeBirthInputV2(args, { defaultLocation: 'Hà Nội' });
+      if (!norm.ok) return toolError(norm.message);
+      const bi = norm.value.birthInput;
+      if (!isValidCivilDate(bi.year, bi.month, bi.day)) {
         return toolError(
-          `Invalid Gregorian civil date: ${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`,
+          `Invalid Gregorian civil date: ${bi.year}-${String(bi.month).padStart(2, '0')}-${String(bi.day).padStart(2, '0')}`,
         );
       }
       const temporal = normalizeBirthTemporal({
-        year,
-        month,
-        day,
-        hour,
-        minute,
-        second,
-        location: effectiveLocation,
-        calendarMode: calRes.value,
-        leapMonthPolicy: leapRes.value,
-        lateZiPolicy: lateZiRes.value,
-        ...(args.timeMode !== undefined ? { timeMode: timeModeRes.value } : {}),
+        year: bi.year,
+        month: bi.month,
+        day: bi.day,
+        hour: bi.hour,
+        minute: bi.minute,
+        second: norm.value.second,
+        location: norm.value.locationQuery,
+        calendarMode: bi.calendarMode,
+        leapMonthPolicy: bi.leapMonthPolicy,
+        lateZiPolicy: bi.lateZiPolicy,
+        timeMode: bi.timeMode,
       });
       const isLunarDivergentVnCn =
         temporal.lunarVn.lunarYear !== temporal.lunarCn.lunarYear ||
@@ -1390,10 +1430,12 @@ async function handleDirectTool(
           day: bi.day,
           hour: bi.hour,
           minute: bi.minute,
-          second: 0,
+          second: bNorm.value.second,
           location: bNorm.value.locationQuery,
           calendarMode: bi.calendarMode,
-          ...(bi.timeMode ? { timeMode: bi.timeMode } : {}),
+          leapMonthPolicy: bi.leapMonthPolicy,
+          lateZiPolicy: bi.lateZiPolicy,
+          timeMode: bi.timeMode,
         });
         const chart = compileChartIR({ temporal, gender: bi.gender });
         if (bNorm.value.hourKnown) {
@@ -1481,8 +1523,9 @@ async function handleDirectTool(
         second: norm.value.second,
         location: norm.value.locationQuery,
         calendarMode: bi.calendarMode,
+        leapMonthPolicy: bi.leapMonthPolicy,
         lateZiPolicy: bi.lateZiPolicy,
-        ...(args.timeMode !== undefined ? { timeMode: bi.timeMode } : {}),
+        timeMode: bi.timeMode,
       });
       return okResult(toolName, callQimenWasmFromTemporal(temporal));
     }

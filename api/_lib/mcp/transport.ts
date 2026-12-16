@@ -61,6 +61,10 @@ function resolveEchoRequestId(request: Request, fallbackServerId: string): strin
   return fallbackServerId;
 }
 
+/**
+ * Headerless follow-up requests default to MCP_PROTOCOL_VERSION ('2025-06-18') on this
+ * stateless Streamable HTTP server because no session state is retained across POSTs.
+ */
 function parseExplicitProtocolHeader(
   request: Request,
 ): { ok: true; version: SupportedMcpProtocolVersion } | { ok: false; raw: string } {
@@ -926,6 +930,35 @@ export async function handleRemoteMcp(request: Request): Promise<Response> {
       );
     }
     const promptArgs: Record<string, unknown> | undefined = params.arguments;
+    if (promptArgs) {
+      for (const [argKey, argVal] of Object.entries(promptArgs)) {
+        if (
+          argVal !== undefined &&
+          typeof argVal !== 'string' &&
+          typeof argVal !== 'number' &&
+          typeof argVal !== 'boolean'
+        ) {
+          emitMcpTelemetry({
+            requestId: telemetryRequestId,
+            protocolVersion: effectiveHeaderProto,
+            method: 'prompts/get',
+            promptName,
+            tier: auth.tier,
+            status: 'error',
+            httpStatus: 200,
+            rpcErrorCode: -32602,
+            durationMs: Date.now() - startedAt,
+          });
+          return rpcError(
+            id,
+            -32602,
+            `Invalid prompt argument '${sanitizeRpcEcho(argKey)}': expected string, number, or boolean.`,
+            200,
+            buildHeaders(effectiveHeaderProto, echoRequestId, tierHeaders),
+          );
+        }
+      }
+    }
     const promptDef = MCP_PROMPTS.find((p) => p.name === promptName);
     if (promptDef) {
       const missingRequired = promptDef.arguments

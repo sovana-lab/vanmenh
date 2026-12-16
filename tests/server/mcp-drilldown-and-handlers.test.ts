@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { REMOTE_MCP_TOOLS } from '../../api/_lib/mcp/registry.js';
 import { executeMcpTool } from '../../api/_lib/mcp/handlers.js';
+import { renderMcpToolMarkdown } from '../../api/_lib/mcp/renderers.js';
 
 describe('Task 3: Lossless Batched Drill-Downs, Legacy Tool Fixes & Symmetric Renderers', () => {
   it('cast_ziwei_bazi_chart stays < 8 KB, honors timeMode true-solar, and returns 3-pillar date_only when time omitted', async () => {
@@ -488,5 +489,79 @@ describe('Task 3: Lossless Batched Drill-Downs, Legacy Tool Fixes & Symmetric Re
         askNoTime.structuredContent.verification,
       );
     }
+
+    // Pass 3 Major #4: convert_vietnam_calendar accepts nested birth + utcIso
+    const calNested = await executeMcpTool('convert_vietnam_calendar', {
+      birth: { utcIso: '2006-08-30T18:45:00Z' },
+    });
+    expect(calNested.ok).toBe(true);
+    if (calNested.ok) {
+      expect(calNested.structuredContent.mode).toBe('solar_to_lunar');
+    }
+
+    // Pass 3 Major #5: ask_ziwei_master and analyze_hop_ban_synastry accept utcIso & explicit lat/lon
+    const askIso = await executeMcpTool('ask_ziwei_master', {
+      utcIso: '1996-05-15T07:30:00Z',
+      latitude: 21.0285,
+      longitude: 105.8542,
+      gender: 'male',
+      question: 'Công việc năm nay có thuận không?',
+    });
+    expect(askIso.ok).toBe(true);
+
+    const synIso = await executeMcpTool('analyze_hop_ban_synastry', {
+      personA: { utcIso: '1992-04-12T02:30:00Z', latitude: 21.0285, longitude: 105.8542, gender: 'male' },
+      personB: { utcIso: '1994-11-20T08:15:00Z', latitude: 10.7769, longitude: 106.7009, gender: 'female' },
+      mode: 'HOP_TAC',
+    });
+    expect(synIso.ok).toBe(true);
+
+    // Pass 3 Major #6: renderMcpToolMarkdown emits headToHeadChallenge details for text-only clients
+    const h2hMd = renderMcpToolMarkdown('rectify_birth_hour', {
+      status: 'IN_PROGRESS',
+      askedCount: 3,
+      topProbabilityPct: 48,
+      entropyBits: 1.1,
+      posteriors: [],
+      nextQuestion: null,
+      headToHeadChallenge: {
+        id: 'H2H-1',
+        promptVi: 'Chọn phương án gần sát hơn với bạn',
+        optionA: { label: 'A', strengthsVi: ['Quyết đoán'], shadowWeaknessesVi: ['Nóng vội'], lifeContextVi: 'Khởi nghiệp sớm' },
+        optionB: { label: 'B', strengthsVi: ['Điềm tĩnh'], shadowWeaknessesVi: ['Chậm chốt'], lifeContextVi: 'Ổn định dần' },
+      },
+      rectToken: 'tok_demo.sig',
+      verification: { rectificationSha256: 'a'.repeat(64) },
+    });
+    expect(h2hMd).toContain('Head-to-Head Challenge');
+    expect(h2hMd).toContain('Option A');
+    expect(h2hMd).toContain('Option B');
+    expect(h2hMd).toContain('UNSURE');
+
+    // Pass 3 Major #8: compute_transits & compute_synastry Markdown list bodies & aspects (not only counts)
+    const transitsOut = await executeMcpTool('compute_transits', {
+      natal: { name: 'Ada', utcIso: '1990-06-15T14:30:00Z', latitudeDeg: 51.5074, longitudeDeg: -0.1278 },
+      transitUtcIso: '2026-12-08T12:00:00Z',
+    });
+    expect(transitsOut.ok).toBe(true);
+    if (transitsOut.ok) {
+      expect(transitsOut.markdown).toContain('sun');
+      expect(transitsOut.markdown).toContain('orb');
+    }
+
+    // Pass 3 Unverified #1 & Minor: step-1 headToHeadChoice & unknown skipQuestionId rejected
+    const badStep1H2h = await executeMcpTool('rectify_birth_hour', {
+      date: '1995-01-15',
+      gender: 'male',
+      headToHeadChoice: 'A',
+    });
+    expect(badStep1H2h.ok).toBe(false);
+
+    const badSkipId = await executeMcpTool('rectify_birth_hour', {
+      date: '1995-01-15',
+      gender: 'male',
+      skipQuestionId: 'NON_EXISTENT_QID_999',
+    });
+    expect(badSkipId.ok).toBe(false);
   });
 });

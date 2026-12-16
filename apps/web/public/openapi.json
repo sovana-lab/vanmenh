@@ -123,7 +123,7 @@
                   "type": "object",
                   "properties": {
                     "jsonrpc": { "type": "string", "const": "2.0" },
-                    "id": { "type": ["string", "number", "null"] },
+                    "id": { "type": ["string", "integer", "null"] },
                     "result": { "type": "object" },
                     "error": { "type": "object" }
                   }
@@ -142,7 +142,7 @@
                   "type": "object",
                   "properties": {
                     "jsonrpc": { "type": "string", "const": "2.0" },
-                    "id": { "type": ["string", "number", "null"] },
+                    "id": { "type": ["string", "integer", "null"] },
                     "error": { "type": "object" }
                   }
                 }
@@ -516,7 +516,7 @@
         "required": ["jsonrpc", "method"],
         "properties": {
           "jsonrpc": { "type": "string", "const": "2.0" },
-          "id": { "type": ["string", "number"] },
+          "id": { "type": ["string", "integer"] },
           "method": {
             "type": "string",
             "enum": [

@@ -1,4 +1,4 @@
-import { createHmac, timingSafeEqual } from 'node:crypto';
+import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import type {
   HeadToHeadChoice,
   RectificationLifeEventCategory,
@@ -63,12 +63,23 @@ export type RectTokenVerifyResult =
       readonly message: string;
     };
 
+let ephemeralDevSecret: string | null = null;
+
 function getRectTokenSecret(): string {
   const configured =
     process.env.RECT_TOKEN_SECRET?.trim() || process.env.ENHANCE_TOKEN_SECRET?.trim();
   if (configured) return configured;
-  // Deterministic process-local fallback for local dev/tests when env secret is unset
-  return 'vanmenh-mcp-v2-rect-token-default-hmac-key';
+  // CWE-321: fail closed in production if no HMAC secret is configured
+  if (process.env.VERCEL === '1' || process.env.NODE_ENV === 'production') {
+    throw new Error(
+      'RECT_TOKEN_SECRET (or ENHANCE_TOKEN_SECRET) must be configured in production for rectToken signing.',
+    );
+  }
+  // Ephemeral per-process random 256-bit key for local development / unit tests (never a public literal)
+  if (!ephemeralDevSecret) {
+    ephemeralDevSecret = randomBytes(32).toString('hex');
+  }
+  return ephemeralDevSecret;
 }
 
 function hmacSignBase64Url(bodyB64: string, secret: string): string {

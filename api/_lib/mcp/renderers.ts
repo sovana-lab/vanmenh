@@ -239,6 +239,26 @@ export function renderMcpToolMarkdown(toolName: string, p: Record<string, unknow
         `- **Asked:** ${String(p.askedCount)} · **Top Probability:** ${String(p.topProbabilityPct)}% · **Entropy:** ${String(p.entropyBits)} bits`,
         `- **Top Candidates:** ${top3.map((c) => `${c.branchVi} (${c.timeRangeLabel}): ${c.probPct}%`).join(' | ')}`,
       ];
+      const h2h = p.headToHeadChallenge as {
+        id: string;
+        promptVi: string;
+        optionA?: { label?: string; strengthsVi?: string[]; shadowWeaknessesVi?: string[]; lifeContextVi?: string };
+        optionB?: { label?: string; strengthsVi?: string[]; shadowWeaknessesVi?: string[]; lifeContextVi?: string };
+      } | null;
+      if (h2h) {
+        lines.push('', `## Head-to-Head Challenge (\`${h2h.id}\`)`, h2h.promptVi);
+        if (h2h.optionA) {
+          lines.push(
+            `- **Option A:** ${(h2h.optionA.strengthsVi ?? []).join('; ')} | Thử thách: ${(h2h.optionA.shadowWeaknessesVi ?? []).join('; ')}${h2h.optionA.lifeContextVi ? ` | Bối cảnh: ${h2h.optionA.lifeContextVi}` : ''}`,
+          );
+        }
+        if (h2h.optionB) {
+          lines.push(
+            `- **Option B:** ${(h2h.optionB.strengthsVi ?? []).join('; ')} | Thử thách: ${(h2h.optionB.shadowWeaknessesVi ?? []).join('; ')}${h2h.optionB.lifeContextVi ? ` | Bối cảnh: ${h2h.optionB.lifeContextVi}` : ''}`,
+          );
+        }
+        lines.push('- Or answer `headToHeadChoice: "UNSURE"` if neither clearly fits.');
+      }
       if (q) {
         lines.push('', `## Next Question (\`${q.id}\`)`, q.promptVi);
         for (const opt of q.options) {
@@ -410,25 +430,65 @@ export function renderMcpToolMarkdown(toolName: string, p: Record<string, unknow
       ].join('\n');
     }
 
-    case 'compute_transits':
+    case 'compute_transits': {
+      const transitBodies = Array.isArray(p.transitBodies)
+        ? (p.transitBodies as Array<{ id?: string; sign?: string; degreeInSign?: number; isRetrograde?: boolean }>)
+        : [];
+      const aspects = Array.isArray(p.natalToTransitAspects)
+        ? (p.natalToTransitAspects as Array<{ bodyA?: string; aspect?: string; bodyB?: string; orbDeg?: number }>)
+        : [];
       return [
         `# Western Transits (${String(p.transitUtcIso ?? '')})`,
         '',
-        `- **Transit Bodies:** ${Array.isArray(p.transitBodies) ? p.transitBodies.length : 0}`,
-        `- **Natal-to-Transit Aspects:** ${Array.isArray(p.natalToTransitAspects) ? p.natalToTransitAspects.length : 0}`,
+        `- **Transit Bodies (${transitBodies.length}):**`,
+        ...transitBodies
+          .slice(0, 10)
+          .map(
+            (b) =>
+              `  - **${String(b.id ?? '')}:** ${String(b.sign ?? '')} ${typeof b.degreeInSign === 'number' ? b.degreeInSign.toFixed(1) : '?'}°${b.isRetrograde ? ' (R)' : ''}`,
+          ),
+        `- **Top Natal-to-Transit Aspects (${aspects.length} total):**`,
+        ...aspects
+          .slice(0, 12)
+          .map(
+            (a) =>
+              `  - ${String(a.bodyA ?? '')} ${String(a.aspect ?? '')} ${String(a.bodyB ?? '')} (orb ${typeof a.orbDeg === 'number' ? a.orbDeg.toFixed(2) : '?'}°)`,
+          ),
+        '',
         `- **Verification SHA-256:** \`${String(p.sha256 ?? '')}\``,
         FOOTER,
       ].join('\n');
+    }
 
-    case 'compute_synastry':
+    case 'compute_synastry': {
+      const interAspects = Array.isArray(p.interAspects)
+        ? (p.interAspects as Array<{ bodyA?: string; aspect?: string; bodyB?: string; orbDeg?: number }>)
+        : [];
+      const midpoints = Array.isArray(p.compositeMidpoints)
+        ? (p.compositeMidpoints as Array<{ id?: string; sign?: string; degreeInSign?: number }>)
+        : [];
       return [
         '# Western Synastry',
         '',
-        `- **Inter-Chart Aspects:** ${Array.isArray(p.interAspects) ? p.interAspects.length : 0}`,
-        `- **Composite Midpoints:** ${Array.isArray(p.compositeMidpoints) ? p.compositeMidpoints.length : 0}`,
+        `- **Top Inter-Chart Aspects (${interAspects.length} total):**`,
+        ...interAspects
+          .slice(0, 12)
+          .map(
+            (a) =>
+              `  - A:${String(a.bodyA ?? '')} ${String(a.aspect ?? '')} B:${String(a.bodyB ?? '')} (orb ${typeof a.orbDeg === 'number' ? a.orbDeg.toFixed(2) : '?'}°)`,
+          ),
+        `- **Composite Midpoints (${midpoints.length} total):**`,
+        ...midpoints
+          .slice(0, 10)
+          .map(
+            (m) =>
+              `  - **${String(m.id ?? '')}:** ${String(m.sign ?? '')} ${typeof m.degreeInSign === 'number' ? m.degreeInSign.toFixed(1) : '?'}°`,
+          ),
+        '',
         `- **Verification SHA-256:** \`${String(p.sha256 ?? '')}\``,
         FOOTER,
       ].join('\n');
+    }
 
     case 'compute_profections': {
       const ap = (p.annualProfection ?? {}) as Record<string, unknown>;
