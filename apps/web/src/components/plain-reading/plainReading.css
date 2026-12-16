@@ -19,65 +19,37 @@
   color: var(--ink-deep);
 }
 
-/* Crisp 2px cinnabar-to-gold scroll progress hairline along the bottom edge of sticky .vm-chapter-nav */
-.vm-chapter-nav-shell {
-  position: sticky;
-  top: var(--vm-header-h, 56px);
-  z-index: 15;
-  width: 100%;
-  max-width: 100%;
-  background: var(--bg-canvas);
-}
-
-.vm-reading-progress {
-  position: relative;
-  z-index: 16;
-  height: 2px;
-  width: 100%;
-  max-width: 100%;
-  margin-top: -1px;
-  pointer-events: none;
-  overflow: hidden;
-  background: transparent;
-}
-
+/* Crisp 2px cinnabar-to-gold scroll progress hairline anchored inside sticky .vm-chapter-nav */
 .vm-reading-progress-bar {
-  display: block;
-  height: 100%;
+  position: absolute;
+  bottom: -1px;
+  left: 0;
+  height: 2px;
   width: var(--vm-read-progress, 0%);
   max-width: 100%;
-  background: linear-gradient(90deg, var(--vermilion-anchor), var(--astral-gold));
-  transform-origin: left center;
-  opacity: 1;
-  transition: width 90ms linear;
+  z-index: 2;
+  pointer-events: none;
+  background: linear-gradient(90deg, #9B2C20 0%, #C2410C 60%, #B4782C 100%);
+  opacity: 0;
+  transition: width 90ms linear, opacity 120ms ease;
 }
 
-@keyframes vm-reading-progress-scale {
-  from {
-    transform: scaleX(0);
-  }
-  to {
-    transform: scaleX(1);
-  }
+:root[data-theme="son-mai"] .vm-reading-progress-bar,
+[data-theme="son-mai"] .vm-reading-progress-bar,
+[data-scroll-theme="son-mai"] .vm-reading-progress-bar,
+:root[data-theme="dark"] .vm-reading-progress-bar,
+[data-theme="dark"] .vm-reading-progress-bar,
+.dark .vm-reading-progress-bar {
+  background: linear-gradient(90deg, #E5735E 0%, #F0A875 100%);
+  box-shadow: 0 0 6px rgba(240, 168, 117, 0.45);
 }
 
-@supports (animation-timeline: scroll()) {
-  .vm-reading-progress:not([data-progress-driven="js"]) .vm-reading-progress-bar {
-    width: 100%;
-    animation: vm-reading-progress-scale linear both;
-    animation-timeline: scroll(root block);
-    transition: none;
-  }
-}
-
-.vm-reading-progress[data-reduced-motion="true"] .vm-reading-progress-bar {
-  animation: none;
+.vm-reading-progress-bar[data-reduced-motion="true"] {
   transition: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .vm-reading-progress-bar {
-    animation: none;
     transition: none;
   }
 }
@@ -160,6 +132,16 @@
   position: sticky;
   top: var(--vm-header-h, 56px);
   z-index: 15;
+  width: 100%;
+  max-width: 100%;
+  min-height: 44px;
+  overflow: visible;
+  padding: 0;
+  background: var(--bg-canvas);
+  border-bottom: 1px solid var(--border-fine);
+}
+
+.vm-chapter-nav-track {
   display: flex;
   flex-wrap: nowrap;
   align-items: stretch;
@@ -172,11 +154,9 @@
   scroll-snap-type: x proximity;
   scrollbar-width: none;
   padding: 0;
-  background: var(--bg-canvas);
-  border-bottom: 1px solid var(--border-fine);
 }
 
-.vm-chapter-nav::-webkit-scrollbar {
+.vm-chapter-nav-track::-webkit-scrollbar {
   display: none;
 }
 
@@ -821,8 +801,7 @@
 }
 
 @media print {
-  .vm-chapter-nav-shell,
-  .vm-reading-progress,
+  .vm-reading-progress-bar,
   .vm-chapter-nav,
   .vm-audio-bar,
   .vm-audio-compact {

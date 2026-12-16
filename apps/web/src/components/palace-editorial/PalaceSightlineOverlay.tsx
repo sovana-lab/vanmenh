@@ -4,6 +4,8 @@ import type { PhiArrowPathItem, SightlineData } from './palaceGeometry';
 
 const SIGHTLINE_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 const SIGHTLINE_DURATION_S = 0.22;
+const VERTEX_ANCHOR_RADIUS_PX = 3.6;
+const VERTEX_ANCHOR_DIAMETER_PX = VERTEX_ANCHOR_RADIUS_PX * 2;
 
 function usePrefersReducedMotion(): boolean {
   const [prefersReduced, setPrefersReduced] = useState<boolean>(() => {
@@ -34,16 +36,16 @@ function usePrefersReducedMotion(): boolean {
   return prefersReduced;
 }
 
-function resolveSightlineAnchorStroke(anchorKey: string, fallback: string): string {
+function resolveSightlineAnchorFill(anchorKey: string, fallback: string): string {
   switch (anchorKey) {
     case 'self':
     case 'th1':
     case 'th2':
-      return 'var(--sightline-tamhop-stroke)';
+      return 'var(--sightline-anchor-fill, var(--sightline-tamhop-stroke))';
     case 'xc':
-      return 'var(--sightline-xung-stroke)';
+      return 'var(--sightline-anchor-fill, var(--sightline-xung-stroke))';
     case 'nh':
-      return 'var(--sightline-nhihop-stroke)';
+      return 'var(--sightline-anchor-fill, var(--sightline-nhihop-stroke))';
     default:
       return fallback;
   }
@@ -104,10 +106,10 @@ export function PalaceSightlineOverlay({
                 d={sightlineData.tamHopPath1}
                 fill="none"
                 stroke="var(--sightline-tamhop-stroke)"
-                strokeWidth="1.5"
+                strokeWidth={1.6}
                 style={{
                   strokeOpacity: isPhiTinh
-                    ? 'calc(var(--sightline-tamhop-opacity) * 0.5)'
+                    ? 'var(--sightline-tamhop-phi-opacity)'
                     : 'var(--sightline-tamhop-opacity)',
                 }}
                 vectorEffect="non-scaling-stroke"
@@ -120,10 +122,10 @@ export function PalaceSightlineOverlay({
                 d={sightlineData.tamHopPath2}
                 fill="none"
                 stroke="var(--sightline-tamhop-stroke)"
-                strokeWidth="1.5"
+                strokeWidth={1.6}
                 style={{
                   strokeOpacity: isPhiTinh
-                    ? 'calc(var(--sightline-tamhop-opacity) * 0.5)'
+                    ? 'var(--sightline-tamhop-phi-opacity)'
                     : 'var(--sightline-tamhop-opacity)',
                 }}
                 vectorEffect="non-scaling-stroke"
@@ -136,10 +138,10 @@ export function PalaceSightlineOverlay({
                 d={sightlineData.tamHopChord}
                 fill="none"
                 stroke="var(--sightline-tamhop-stroke)"
-                strokeWidth="1.1"
+                strokeWidth={1.15}
                 style={{
                   strokeOpacity: isPhiTinh
-                    ? 'calc(var(--sightline-tamhop-chord-opacity) * 0.5)'
+                    ? 'var(--sightline-tamhop-chord-phi-opacity)'
                     : 'var(--sightline-tamhop-chord-opacity)',
                 }}
                 vectorEffect="non-scaling-stroke"
@@ -152,11 +154,11 @@ export function PalaceSightlineOverlay({
                 d={sightlineData.xungChieuPath}
                 fill="none"
                 stroke="var(--sightline-xung-stroke)"
-                strokeWidth="1.6"
+                strokeWidth={1.5}
                 strokeDasharray="5 4"
                 style={{
                   strokeOpacity: isPhiTinh
-                    ? 'calc(var(--sightline-xung-opacity) * 0.5)'
+                    ? 'var(--sightline-xung-phi-opacity)'
                     : 'var(--sightline-xung-opacity)',
                 }}
                 vectorEffect="non-scaling-stroke"
@@ -169,11 +171,11 @@ export function PalaceSightlineOverlay({
                 d={sightlineData.nhiHopPath}
                 fill="none"
                 stroke="var(--sightline-nhihop-stroke)"
-                strokeWidth="1.35"
+                strokeWidth={1.35}
                 strokeDasharray="3 4"
                 style={{
                   strokeOpacity: isPhiTinh
-                    ? 'calc(var(--sightline-nhihop-opacity) * 0.5)'
+                    ? 'var(--sightline-nhihop-phi-opacity)'
                     : 'var(--sightline-nhihop-opacity)',
                 }}
                 vectorEffect="non-scaling-stroke"
@@ -200,14 +202,15 @@ export function PalaceSightlineOverlay({
                 key={a.key}
                 className="laso-vertex-anchor"
                 data-sightline-anchor={a.key}
+                data-anchor-radius={String(VERTEX_ANCHOR_RADIUS_PX)}
                 style={{
                   position: 'absolute',
                   left: a.left,
                   top: a.top,
-                  width: `${a.size}px`,
-                  height: `${a.size}px`,
+                  width: `${VERTEX_ANCHOR_DIAMETER_PX}px`,
+                  height: `${VERTEX_ANCHOR_DIAMETER_PX}px`,
                   borderRadius: '999px',
-                  background: resolveSightlineAnchorStroke(a.key, a.color),
+                  background: resolveSightlineAnchorFill(a.key, a.color),
                   boxShadow: 'var(--sightline-anchor-halo)',
                   opacity: isPhiTinh ? a.opacity * 0.45 : a.opacity,
                   transform: 'translate(-50%, -50%)',

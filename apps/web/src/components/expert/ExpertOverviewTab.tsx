@@ -244,6 +244,17 @@ export function ExpertOverviewTab({
     ]),
   ).sort((a, b) => a - b);
 
+  const annualYearCanChi =
+    annualTransitSummary?.yearCanChiVi?.trim() ||
+    (sheet.luuNienSummary?.targetYear === report.targetYear
+      ? sheet.luuNienSummary.yearCanChiVi?.trim()
+      : undefined);
+  const annualNominalAge = annualTransitSummary?.nominalAge ?? report.nominalAge;
+  const hasNominalAge = Number.isFinite(annualNominalAge) && annualNominalAge > 0;
+  const annualHeaderMeta = annualYearCanChi && hasNominalAge
+    ? `${annualYearCanChi} · ${annualNominalAge} tuổi Âm`
+    : annualYearCanChi || (hasNominalAge ? `${annualNominalAge} tuổi Âm` : null);
+
   const annualSectionNode = (
     <section
       id="vm-annual-focus-section"
@@ -266,25 +277,31 @@ export function ExpertOverviewTab({
                 : `Nhịp Lên Xuống & Việc Nên / Tránh Đủ 12 Tháng (${report.targetYear})`}
             </h2>
           </div>
-          <div
-            data-testid="annual-editorial-meta"
-            className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--ink-secondary)]"
-          >
-            <span className="font-medium text-[var(--ink-secondary)]">
-              12 Lưu Nguyệt năm {report.targetYear}
-            </span>
-            {isCustomTargetYear && (
-              <>
-                <span aria-hidden="true" className="text-[var(--ink-muted)]">·</span>
-                <span
-                  data-testid="custom-year-badge"
-                  className="font-semibold text-[var(--vermilion-ink)]"
-                >
-                  Đang xem riêng năm {report.targetYear}
+          {(annualHeaderMeta || isCustomTargetYear) && (
+            <div
+              data-testid="annual-editorial-meta"
+              className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--ink-secondary)]"
+            >
+              {annualHeaderMeta && (
+                <span className="font-medium text-[var(--ink-secondary)]">
+                  {annualHeaderMeta}
                 </span>
-              </>
-            )}
-          </div>
+              )}
+              {isCustomTargetYear && (
+                <>
+                  {annualHeaderMeta && (
+                    <span aria-hidden="true" className="text-[var(--ink-muted)]">·</span>
+                  )}
+                  <span
+                    data-testid="custom-year-badge"
+                    className="font-semibold text-[var(--vermilion-ink)]"
+                  >
+                    Đang xem riêng năm {report.targetYear}
+                  </span>
+                </>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Single-year quick switcher */}
@@ -577,7 +594,7 @@ export function ExpertOverviewTab({
             className="m-0 min-w-0 text-xs leading-snug text-[var(--ink-secondary)]"
           >
             <span className="font-semibold uppercase tracking-wider text-[var(--ink-deep)]">
-              12 LƯU NGUYỆT NĂM {report.targetYear}
+              12 Lưu Nguyệt năm {report.targetYear}
             </span>{' '}
             <span aria-hidden="true" className="text-[var(--ink-muted)]">
               ·

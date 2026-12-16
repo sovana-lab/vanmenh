@@ -708,8 +708,13 @@ export function PlainReadingView(props: PlainReadingViewProps) {
 
   const firstChapterId: ReadingChapterId | null =
     !isDateOnly && doc && doc.chapters.length > 0 ? doc.chapters[0]!.id : null;
-  const hasChapters = !isDateOnly && Boolean(doc && doc.chapters.length > 0);
+  const chapterCount = !isDateOnly && doc ? doc.chapters.length : 0;
+  const hasChapters = chapterCount > 0;
+  const readingArticleRef = useRef<HTMLElement | null>(null);
   const readingProgressRef = useRef<HTMLDivElement | null>(null);
+  const syncProgressRef = useRef<
+    ((options?: { jumpedChapterIndex?: number; settle?: boolean }) => void) | null
+  >(null);
   const [activeChapterId, setActiveChapterId] = useState<ReadingChapterId | null>(firstChapterId);
 
   useEffect(() => {
@@ -722,30 +727,108 @@ export function PlainReadingView(props: PlainReadingViewProps) {
     if (!progressEl) return;
 
     let rafId: number | null = null;
+    const settleTimers = new Set<number>();
     let lastProgress = '';
+    let lastOpacity = '';
 
-    const applyProgress = () => {
-      rafId = null;
+    const applyProgress = (jumpedChapterIndex?: number) => {
       const docEl = document.documentElement;
       const scrollTop = Math.max(0, window.scrollY || docEl?.scrollTop || 0);
-      const scrollHeight = Math.max(docEl?.scrollHeight ?? 0, document.body?.scrollHeight ?? 0);
       const viewportHeight = window.innerHeight || docEl?.clientHeight || 0;
-      const maxScroll = Math.max(0, scrollHeight - viewportHeight);
-      const rawPct = maxScroll > 0 ? (scrollTop / maxScroll) * 100 : 0;
-      const clampedPct = Number.isFinite(rawPct) ? Math.min(100, Math.max(0, rawPct)) : 0;
-      const formatted = `${Math.round(clampedPct * 10) / 10}%`;
+      const docScrollHeight = Math.max(docEl?.scrollHeight ?? 0, document.body?.scrollHeight ?? 0);
+      const docMaxScroll = Math.max(0, docScrollHeight - viewportHeight);
 
-      if (formatted === lastProgress) return;
+      const articleEl = readingArticleRef.current;
+      const articleRect =
+        articleEl && typeof articleEl.getBoundingClientRect === 'function'
+          ? articleEl.getBoundingClientRect()
+          : null;
+
+      let rawPct = 0;
+      if (articleRect && articleRect.height > viewportHeight && viewportHeight > 0) {
+        const articleTop = articleRect.top + scrollTop;
+        const articleScrollable = articleRect.height - viewportHeight;
+        if (articleScrollable > 0) {
+          rawPct = ((scrollTop - articleTop) / articleScrollable) * 100;
+        }
+        if (docMaxScroll > 0 && scrollTop >= docMaxScroll - 2) {
+          rawPct = 100;
+        }
+      } else if (docMaxScroll > 0) {
+        rawPct = (scrollTop / docMaxScroll) * 100;
+      }
+
+      const clampedRaw = Number.isFinite(rawPct) ? Math.min(100, Math.max(0, rawPct)) : 0;
+
+      const firstChapterEl = firstChapterId
+        ? document.getElementById(`chapter-${firstChapterId}`)
+        : null;
+      const firstChapterRect =
+        firstChapterEl && typeof firstChapterEl.getBoundingClientRect === 'function'
+          ? firstChapterEl.getBoundingClientRect()
+          : null;
+      const scrolledIntoFirstChapter = Boolean(
+        firstChapterRect &&
+          firstChapterRect.height > 0 &&
+          scrollTop > 0 &&
+          firstChapterRect.top <= 160,
+      );
+
+      const isJumped = typeof jumpedChapterIndex === 'number' && jumpedChapterIndex >= 0;
+      const visible = scrollTop > 40 || scrolledIntoFirstChapter || isJumped;
+
+      let pct = 0;
+      if (visible) {
+        pct = Math.min(100, Math.max(clampedRaw, 14));
+        if (isJumped && scrollTop <= 40 && chapterCount > 0) {
+          const chapterFloor = Math.round(((jumpedChapterIndex + 1) / (chapterCount + 1)) * 100);
+          pct = Math.min(100, Math.max(pct, chapterFloor));
+        }
+        pct = Math.round(pct * 10) / 10;
+      }
+
+      const formatted = `${pct}%`;
+      const opacity = visible ? '1' : '0';
+
+      if (formatted === lastProgress && opacity === lastOpacity) return;
       lastProgress = formatted;
+      lastOpacity = opacity;
+      progressEl.style.width = formatted;
       progressEl.style.setProperty('--vm-read-progress', formatted);
+      progressEl.style.opacity = opacity;
     };
 
-    const scheduleUpdate = () => {
-      if (rafId !== null) return;
+    const handleScrollOrResize = () => {
+      applyProgress();
+    };
+
+    const clearSettleTimers = () => {
+      for (const timerId of settleTimers) {
+        window.clearTimeout(timerId);
+      }
+      settleTimers.clear();
+      if (rafId !== null && typeof window.cancelAnimationFrame === 'function') {
+        window.cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+    };
+
+    syncProgressRef.current = (options) => {
+      applyProgress(options?.jumpedChapterIndex);
+      if (!options?.settle) return;
+      clearSettleTimers();
       if (typeof window.requestAnimationFrame === 'function') {
-        rafId = window.requestAnimationFrame(applyProgress);
-      } else {
-        applyProgress();
+        rafId = window.requestAnimationFrame(() => {
+          rafId = null;
+          applyProgress();
+        });
+      }
+      for (const delayMs of [220, 480]) {
+        const timerId = window.setTimeout(() => {
+          settleTimers.delete(timerId);
+          applyProgress();
+        }, delayMs);
+        settleTimers.add(timerId);
       }
     };
 
@@ -767,24 +850,22 @@ export function PlainReadingView(props: PlainReadingViewProps) {
     syncReducedMotion();
     applyProgress();
 
-    window.addEventListener('scroll', scheduleUpdate, { passive: true });
-    window.addEventListener('resize', scheduleUpdate, { passive: true });
+    window.addEventListener('scroll', handleScrollOrResize, { passive: true });
+    window.addEventListener('resize', handleScrollOrResize, { passive: true });
     if (mediaQuery && typeof mediaQuery.addEventListener === 'function') {
       mediaQuery.addEventListener('change', syncReducedMotion);
     }
 
     return () => {
-      window.removeEventListener('scroll', scheduleUpdate);
-      window.removeEventListener('resize', scheduleUpdate);
+      syncProgressRef.current = null;
+      clearSettleTimers();
+      window.removeEventListener('scroll', handleScrollOrResize);
+      window.removeEventListener('resize', handleScrollOrResize);
       if (mediaQuery && typeof mediaQuery.removeEventListener === 'function') {
         mediaQuery.removeEventListener('change', syncReducedMotion);
       }
-      if (rafId !== null && typeof window.cancelAnimationFrame === 'function') {
-        window.cancelAnimationFrame(rafId);
-        rafId = null;
-      }
     };
-  }, [hasChapters, audioResetKey]);
+  }, [hasChapters, audioResetKey, firstChapterId, chapterCount]);
 
   useEffect(() => {
     if (isDateOnly || !doc || doc.chapters.length === 0) return;
@@ -812,6 +893,7 @@ export function PlainReadingView(props: PlainReadingViewProps) {
         if (bestId) {
           setActiveChapterId(bestId);
         }
+        syncProgressRef.current?.();
       },
       {
         rootMargin: '-12% 0px -65% 0px',
@@ -842,7 +924,7 @@ export function PlainReadingView(props: PlainReadingViewProps) {
     );
   }, [isDateOnly, doc]);
 
-  const handleJumpToChapter = (chapterId: ReadingChapterId) => {
+  const handleJumpToChapter = (chapterId: ReadingChapterId, chapterIndex: number) => {
     setActiveChapterId(chapterId);
     const sectionEl = document.getElementById(`chapter-${chapterId}`);
     if (!sectionEl) return;
@@ -865,6 +947,8 @@ export function PlainReadingView(props: PlainReadingViewProps) {
     if (headingEl && typeof headingEl.focus === 'function') {
       headingEl.focus({ preventScroll: true });
     }
+
+    syncProgressRef.current?.({ jumpedChapterIndex: chapterIndex, settle: true });
   };
 
   if (isDateOnly) {
@@ -930,7 +1014,13 @@ export function PlainReadingView(props: PlainReadingViewProps) {
       normalizeComparableText(doc.hero.subtitleVi);
 
   return (
-    <article data-testid="plain-reading-view" aria-label="Luận giải" className={COLUMN_CLASS}>
+    <article
+      id="reading-document"
+      ref={readingArticleRef}
+      data-testid="plain-reading-view"
+      aria-label="Luận giải"
+      className={COLUMN_CLASS}
+    >
       <div data-testid="plain-quick-read" className="space-y-4">
         <header data-testid="plain-hero-verdict" className="space-y-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1032,12 +1122,12 @@ export function PlainReadingView(props: PlainReadingViewProps) {
       )}
 
       {doc.chapters.length > 0 && (
-        <div className="vm-chapter-nav-shell">
-          <nav
-            data-testid="plain-chapter-nav"
-            aria-label="Mục lục 6 chương"
-            className="vm-chapter-nav"
-          >
+        <nav
+          data-testid="plain-chapter-nav"
+          aria-label="Mục lục 6 chương"
+          className="vm-chapter-nav"
+        >
+          <div className="vm-chapter-nav-track">
             {doc.chapters.map((chapter, idx) => {
               const isActive = activeChapterId === chapter.id;
               const shortLabel = CHAPTER_NAV_SHORT_LABELS[chapter.id] ?? chapter.titleVi;
@@ -1049,7 +1139,7 @@ export function PlainReadingView(props: PlainReadingViewProps) {
                   aria-current={isActive ? 'location' : undefined}
                   title={chapter.titleVi}
                   className={`vm-chapter-jump-btn${isActive ? ' is-active' : ''}`}
-                  onClick={() => handleJumpToChapter(chapter.id)}
+                  onClick={() => handleJumpToChapter(chapter.id, idx)}
                 >
                   <span aria-hidden="true" className="vm-chapter-jump-index mono">
                     0{idx + 1}
@@ -1058,16 +1148,15 @@ export function PlainReadingView(props: PlainReadingViewProps) {
                 </button>
               );
             })}
-          </nav>
+          </div>
           <div
             ref={readingProgressRef}
             aria-hidden="true"
-            data-testid="plain-reading-progress"
-            className="vm-reading-progress"
-          >
-            <span className="vm-reading-progress-bar" />
-          </div>
-        </div>
+            data-testid="reading-scroll-progress"
+            className="vm-reading-progress-bar"
+            style={{ width: '0%', opacity: 0 }}
+          />
+        </nav>
       )}
 
       <div data-testid="plain-life-cards-grid" className="space-y-9">
