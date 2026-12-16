@@ -549,13 +549,45 @@ describe('Task 3: Lossless Batched Drill-Downs, Legacy Tool Fixes & Symmetric Re
       expect(transitsOut.markdown).toContain('orb');
     }
 
-    // Pass 3 Unverified #1 & Minor: step-1 headToHeadChoice & unknown skipQuestionId rejected
+    // Pass 3 Unverified #1 & Minor: step-1 and premature (no active challenge) headToHeadChoice & unknown skipQuestionId rejected
     const badStep1H2h = await executeMcpTool('rectify_birth_hour', {
       date: '1995-01-15',
       gender: 'male',
       headToHeadChoice: 'A',
     });
     expect(badStep1H2h.ok).toBe(false);
+
+    const step1ForPremature = await executeMcpTool('rectify_birth_hour', {
+      date: '1995-01-15',
+      gender: 'male',
+      location: 'Hà Nội',
+    });
+    expect(step1ForPremature.ok).toBe(true);
+    if (step1ForPremature.ok) {
+      const s1p = step1ForPremature.structuredContent as {
+        rectToken: string;
+        nextQuestion: { id: string; options: Array<{ id: string }> };
+      };
+      const s2p = await executeMcpTool('rectify_birth_hour', {
+        date: '1995-01-15',
+        gender: 'male',
+        location: 'Hà Nội',
+        rectToken: s1p.rectToken,
+        answer: { questionId: s1p.nextQuestion.id, optionId: s1p.nextQuestion.options[0]!.id },
+      });
+      expect(s2p.ok).toBe(true);
+      if (s2p.ok && !s2p.structuredContent.headToHeadChallenge) {
+        const prematureH2h = await executeMcpTool('rectify_birth_hour', {
+          date: '1995-01-15',
+          gender: 'male',
+          location: 'Hà Nội',
+          rectToken: s2p.structuredContent.rectToken,
+          headToHeadChoice: 'A',
+        });
+        expect(prematureH2h.ok).toBe(false);
+        if (!prematureH2h.ok) expect(prematureH2h.message).toMatch(/No active headToHeadChallenge/i);
+      }
+    }
 
     const badSkipId = await executeMcpTool('rectify_birth_hour', {
       date: '1995-01-15',

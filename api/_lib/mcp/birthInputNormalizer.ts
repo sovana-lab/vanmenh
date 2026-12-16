@@ -438,8 +438,10 @@ export function normalizeBirthInputV2(
 
   const hourKnown = effectiveCertainty === 'EXACT_TIME' && hasExplicitTime;
   const hasExplicitCoordinates = latRes.value !== undefined && lonRes.value !== undefined;
-  const location = locRes.value || (hasExplicitCoordinates ? `${latRes.value},${lonRes.value}` : options.defaultLocation || 'Hà Nội');
-  // Explicit (latitude, longitude) is authoritative across ALL tools (Eastern + Western/Vedic)
+  // Explicit (latitude, longitude) is authoritative across ALL tools (Eastern, Rectification, Western/Vedic)
+  const location = hasExplicitCoordinates
+    ? `${latRes.value!},${lonRes.value!}`
+    : locRes.value || options.defaultLocation || 'Hà Nội';
   const locationQuery: LocationQuery = hasExplicitCoordinates
     ? { lat: latRes.value!, lon: lonRes.value! }
     : location;

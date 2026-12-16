@@ -307,6 +307,46 @@ function formatLunarDate(temporal: NormalizedBirthTemporal): string {
   return `${String(lv.lunarDay).padStart(2, '0')}/${String(lv.lunarMonth).padStart(2, '0')}${lv.isLeapMonth ? ' (leap)' : ''}/${lv.lunarYear}`;
 }
 
+function resolveFastTemporal(
+  effectiveInput: ValidatedBirthInput,
+  hourKnown: boolean,
+  locationQuery?: LocationQuery,
+  second = 0,
+): { effectiveTemporal: NormalizedBirthTemporal; effectiveBranch: number } {
+  const effectiveLoc: LocationQuery = locationQuery ?? effectiveInput.birthLocation;
+  if (hourKnown && (typeof effectiveLoc === 'object' || second > 0)) {
+    const baseTemporal = normalizeBirthTemporal({
+      year: effectiveInput.year,
+      month: effectiveInput.month,
+      day: effectiveInput.day,
+      hour: effectiveInput.hour,
+      minute: effectiveInput.minute,
+      second,
+      location: effectiveLoc,
+      calendarMode: effectiveInput.calendarMode,
+      leapMonthPolicy: effectiveInput.leapMonthPolicy,
+      lateZiPolicy: effectiveInput.lateZiPolicy,
+      timeMode: effectiveInput.timeMode,
+    });
+    if (typeof effectiveLoc === 'object' || effectiveInput.timeMode === 'true-solar') {
+      return {
+        effectiveTemporal: baseTemporal,
+        effectiveBranch: baseTemporal.pillars.hourPillar.branchIndex,
+      };
+    }
+    const resolved = resolveChartTime(effectiveInput, null, false, baseTemporal);
+    return {
+      effectiveTemporal: resolved.effectiveTemporal,
+      effectiveBranch: resolved.effectiveBranch,
+    };
+  }
+  const resolved = resolveChartTime(effectiveInput, null, !hourKnown);
+  return {
+    effectiveTemporal: resolved.effectiveTemporal,
+    effectiveBranch: resolved.effectiveBranch,
+  };
+}
+
 function compileFastChart(
   birthInput: ValidatedBirthInput,
   includeBacPhai = false,
@@ -315,28 +355,12 @@ function compileFastChart(
 ) {
   const hourKnown = birthInput.hourCertaintyMode === 'EXACT_TIME';
   const effectiveInput = hourKnown ? birthInput : canonicalizeBirthInputForInvariant(birthInput, true);
-  let effectiveTemporal: NormalizedBirthTemporal;
-  let effectiveBranch: number;
-  if (locationQuery && typeof locationQuery === 'object') {
-    effectiveTemporal = normalizeBirthTemporal({
-      year: effectiveInput.year,
-      month: effectiveInput.month,
-      day: effectiveInput.day,
-      hour: effectiveInput.hour,
-      minute: effectiveInput.minute,
-      second: hourKnown ? second : 0,
-      location: locationQuery,
-      calendarMode: effectiveInput.calendarMode,
-      leapMonthPolicy: effectiveInput.leapMonthPolicy,
-      lateZiPolicy: effectiveInput.lateZiPolicy,
-      timeMode: effectiveInput.timeMode,
-    });
-    effectiveBranch = effectiveTemporal.pillars.hourPillar.branchIndex;
-  } else {
-    const resolved = resolveChartTime(effectiveInput, null, !hourKnown);
-    effectiveTemporal = resolved.effectiveTemporal;
-    effectiveBranch = resolved.effectiveBranch;
-  }
+  const { effectiveTemporal, effectiveBranch } = resolveFastTemporal(
+    effectiveInput,
+    hourKnown,
+    locationQuery,
+    second,
+  );
   const chart = compileChartIR({
     temporal: effectiveTemporal,
     gender: effectiveInput.gender,
@@ -1060,14 +1084,42 @@ async function handleRectifyBirthHour(args: Record<string, unknown>): Promise<Mc
       skippedQuestionIds.push(pendingSkipId);
     }
   }
+
+  let rectLocationName = birthInput.birthLocation;
+  if (norm.value.hasExplicitCoordinates && typeof norm.value.locationQuery === 'object') {
+    try {
+      rectLocationName = resolveLocation(norm.value.locationQuery).canonicalName || rectLocationName;
+    } catch {
+      // keep coordinate string fallback
+    }
+  }
+
   const rectBirthInput: ValidatedBirthInput = {
     ...birthInput,
+    birthLocation: rectLocationName,
+    currentLocation: rectLocationName,
     hour: 12,
     minute: 0,
     hourCertaintyMode: 'UNKNOWN',
     hospitalVerifiedHour: false,
     lockedShichenBranch: null,
   };
+
+  // Unverified guard: ensure an active headToHeadChallenge actually exists for current posteriors before applying headToHeadChoice
+  if (hasIncomingH2h) {
+    const preCheck = evaluateRectificationStep({
+      birthInput: rectBirthInput,
+      answers,
+      ...(skippedQuestionIds.length > 0 ? { skippedQuestionIds } : {}),
+      ...(lifeEvents.length > 0 ? { lifeEvents } : {}),
+    });
+    if (!preCheck.ok) return toolError(preCheck.message);
+    if (!preCheck.payload.headToHeadChallenge) {
+      return toolError(
+        'No active headToHeadChallenge exists for the current posteriors yet. Continue answering questions until headToHeadChallenge is returned.',
+      );
+    }
+  }
 
   const step = evaluateRectificationStep({
     birthInput: rectBirthInput,
@@ -1165,25 +1217,8 @@ async function handleSweepYears(args: Record<string, unknown>): Promise<McpToolC
   }
 
   await ensureKernelReady();
-  const { birthInput, locationQuery } = norm.value;
-  const { effectiveTemporal } =
-    typeof locationQuery === 'object'
-      ? {
-          effectiveTemporal: normalizeBirthTemporal({
-            year: birthInput.year,
-            month: birthInput.month,
-            day: birthInput.day,
-            hour: birthInput.hour,
-            minute: birthInput.minute,
-            second: 0,
-            location: locationQuery,
-            calendarMode: birthInput.calendarMode,
-            leapMonthPolicy: birthInput.leapMonthPolicy,
-            lateZiPolicy: birthInput.lateZiPolicy,
-            timeMode: birthInput.timeMode,
-          }),
-        }
-      : resolveChartTime(birthInput, null, false);
+  const { birthInput, locationQuery, second } = norm.value;
+  const { effectiveTemporal } = resolveFastTemporal(birthInput, true, locationQuery, second);
 
   const rows = targetYears.map((y) => {
     const chart = compileChartIR({

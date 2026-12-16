@@ -260,7 +260,7 @@ export const REMOTE_MCP_TOOLS: readonly RemoteMcpToolDefinition[] = [
     name: 'rectify_birth_hour',
     title: 'Rectify Unknown Birth Hour (Stateless Multi-Step)',
     description:
-      'Stateless Bayesian birth-hour rectification backed by a bounded HMAC-SHA256 rectToken (<= 4 KB, 30-minute TTL, Zero-PII). Step 1 omits rectToken to receive the highest-information question and initial posteriors; continuation calls MUST resend the same birth inputs (date, gender, location) alongside rectToken + answer (questionId, optionId). Once status === "LOCKED", pass a representative clock time inside the locked shichen timeRangeLabel to cast_ziwei_bazi_chart or inspect_ziwei_detail.',
+      'Stateless Bayesian birth-hour rectification backed by a bounded HMAC-SHA256 rectToken (<= 4 KB, 30-minute TTL, Zero-PII). Step 1 omits rectToken to receive the highest-information question and initial posteriors; continuation calls MUST resend the same birth inputs (date, gender, location) alongside rectToken + answer (questionId, optionId). Once status === "LOCKED", pass a representative clock time inside the locked shichen timeRangeLabel with hourCertaintyMode: "EXACT_TIME" (or omit "UNKNOWN") to cast_ziwei_bazi_chart or inspect_ziwei_detail.',
     annotations: READ_ONLY_ANNOTATIONS,
     inputSchema: {
       type: 'object',
@@ -872,7 +872,7 @@ export function getPromptMessages(
                 '1. Gọi `cast_ziwei_bazi_chart` KHÔNG truyền `time` (hoặc `hourCertaintyMode: "UNKNOWN"`) để lấy chế độ bảo toàn 3 trụ (`date_only`); tuyệt đối không tự đoán giờ 12:00 hay dựng 12 cung Tử Vi.',
                 '2. Gọi `rectify_birth_hour` bước 1 (không kèm `rectToken`) để nhận câu hỏi phân tách có độ lợi thông tin cao nhất và chuỗi `rectToken`.',
                 `3. Hỏi người dùng từng câu hỏi một và gửi lại \`rectify_birth_hour\` kèm ĐẦY ĐỦ thông tin ngày sinh ban đầu (\`date: "${date}"\`, \`gender: "${gender}"\`, \`location: "${location}"\`) cùng \`rectToken\` + \`answer: { questionId, optionId }\` cho đến khi \`status === "LOCKED"\` (nếu chưa đạt ngưỡng khóa, giữ nguyên chế độ 3 trụ và thông báo rõ).`,
-                '4. Khi đã `status === "LOCKED"`, chọn một giờ đại diện nằm giữa khung `timeRangeLabel` của `lockedShichenBranch` để gọi `cast_ziwei_bazi_chart` hoặc `inspect_ziwei_detail`.',
+                '4. Khi đã `status === "LOCKED"`, chọn một giờ đại diện nằm giữa khung `timeRangeLabel` của `lockedShichenBranch`, đồng thời đặt `hourCertaintyMode: "EXACT_TIME"` (hoặc bỏ `hourCertaintyMode: "UNKNOWN"`) để gọi `cast_ziwei_bazi_chart` hoặc `inspect_ziwei_detail`.',
               ].join('\n'),
             },
           },

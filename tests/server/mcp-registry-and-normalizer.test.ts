@@ -241,6 +241,7 @@ describe('Task 1: TypeScript MCP Registry, BirthInputV2 Normalizer & Bounded HMA
       expect(conflictCoord.ok).toBe(true);
       if (conflictCoord.ok) {
         expect(conflictCoord.value.locationQuery).toEqual({ lat: 10.77, lon: 106.7 });
+        expect(conflictCoord.value.birthInput.birthLocation).toBe('10.77,106.7');
       }
 
       // Pass 3 Major #2: non-Vietnam civil input without timezoneOffsetMinutes or utcIso is rejected
