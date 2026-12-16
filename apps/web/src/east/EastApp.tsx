@@ -651,6 +651,13 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
               setPalaceDrawerNonce(0);
               onNavigatePath(EAST_STUDIO_PATH);
             }}
+            onOpenAskExpert={() => {
+              sacredAudio.playWoodblockTap();
+              setHasCast(hasRealBirthDate);
+              setDestination('hoi-chuyen-gia');
+              setPalaceDrawerNonce(0);
+              onNavigatePath(EAST_STUDIO_PATH);
+            }}
             onUpdateProfile={handleUpdateProfile}
             onSelectPreset={handleSelectPreset}
             onResetBlank={handleResetBlank}
