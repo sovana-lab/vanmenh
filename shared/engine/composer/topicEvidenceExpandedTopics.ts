@@ -1990,7 +1990,7 @@ export function extractTheoNamEvidence(
   }
 
   // 1. annualScopeReading.ts parity (TB-III.1.1-1.2)
-  const topicText = (name: string) => (name === 'Quan Lộc' ? 'công việc (cung Quan Lộc)' : `chủ đề cung ${name}`);
+  const topicText = (name: string) => (name === 'Quan Lộc' ? 'công việc (cung Quan Lộc)' : `phạm vi cung ${name}`);
   const scopeReading = sameBranch
     ? `Năm ${annual.targetYear}, đại hạn và tiểu hạn cùng ở cung ${minor.palaceName}: ${topicText(minor.palaceName)} được xem ở cả tầng dài hạn và tầng của năm.`
     : `Năm ${annual.targetYear}, đại hạn đặt nền dài hạn ở ${topicText(decade.palaceName)}; tiểu hạn năm hướng việc xem vào ${topicText(minor.palaceName)}.`;

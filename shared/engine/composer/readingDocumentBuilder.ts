@@ -406,6 +406,19 @@ function scoreChapterForHero(ch: ChapterDocumentV2): number {
   return score;
 }
 
+const GENERIC_HERO_CUE_RE =
+  /Giữ nhịp phát triển đều đặn|Chủ động nhận trách nhiệm|Lập kế hoạch năm dựa trên bức tranh tổng thể|Giờ sinh[–-]cung Mệnh|cần đối chiếu thêm chính tinh/i;
+
+function pickSubstantiveHeroRule(ch: ChapterDocumentV2): ChapterDocumentV2['provenance']['rules'][number] | undefined {
+  for (const rule of ch.provenance.rules) {
+    if (/Giờ sinh[–-]cung Mệnh/i.test(rule.term)) continue;
+    const candidate = rule.practicalCueVi ?? rule.meaningVi;
+    if (GENERIC_HERO_CUE_RE.test(candidate)) continue;
+    return rule;
+  }
+  return undefined;
+}
+
 function formatChapterTakeaway(
   ch: ChapterDocumentV2,
   timing: ReadingTimingContextInput | undefined,
@@ -419,6 +432,9 @@ function formatChapterTakeaway(
         ? ' (Khác hướng với Bát Tự, cần đọc song song)'
         : '';
 
+  const substantiveRule = ch.hasTuViRules ? pickSubstantiveHeroRule(ch) : undefined;
+  const primaryGuidance = ch.guidanceBulletsVi?.[0];
+
   if (ch.id === 'theo-nam') {
     const dhAnchor =
       timing?.daiHanPalaceName && timing.daiHanStartAge !== undefined && timing.daiHanEndAge !== undefined
@@ -426,9 +442,15 @@ function formatChapterTakeaway(
         : timing?.daiHanPalaceName
           ? `Đại vận tại ${timing.daiHanPalaceName}${timing.daiHanBranchVi ? ` (${timing.daiHanBranchVi})` : ''}`
           : '';
-    if (ch.hasTuViRules && ch.provenance.rules[0]) {
-      const ruleText = ch.provenance.rules[0].practicalCueVi ?? ch.provenance.rules[0].meaningVi;
+    if (substantiveRule) {
+      const ruleText = substantiveRule.practicalCueVi ?? substantiveRule.meaningVi;
       const topSentence = firstCleanSentence(stripRepeatedDisclaimers(ruleText), 28);
+      return dhAnchor
+        ? `Vận trình ${targetYear}${verdictTag}: ${dhAnchor}. ${topSentence}`
+        : `Vận trình ${targetYear}${verdictTag}: ${topSentence}`;
+    }
+    if (ch.hasTuViRules && primaryGuidance) {
+      const topSentence = firstCleanSentence(primaryGuidance, 28);
       return dhAnchor
         ? `Vận trình ${targetYear}${verdictTag}: ${dhAnchor}. ${topSentence}`
         : `Vận trình ${targetYear}${verdictTag}: ${topSentence}`;
@@ -439,19 +461,29 @@ function formatChapterTakeaway(
         ? `Vận trình ${targetYear} (Bát Tự độc lập): ${dhAnchor}. ${baziSentence}`
         : `Vận trình ${targetYear} (Bát Tự độc lập): ${baziSentence}`;
     }
+    if (primaryGuidance) {
+      const topSentence = firstCleanSentence(primaryGuidance, 28);
+      return dhAnchor
+        ? `Vận trình ${targetYear}${verdictTag}: ${dhAnchor}. ${topSentence}`
+        : `Vận trình ${targetYear}${verdictTag}: ${topSentence}`;
+    }
     if (dhAnchor) {
       return `Vận trình ${targetYear}: ${dhAnchor}, trọng tâm điều tiết nguồn lực theo trục vận đang hành.`;
     }
   }
 
-  if (ch.hasTuViRules && ch.provenance.rules[0]) {
-    // Prefer practicalCueVi or second rule over duplicating the first rule verbatim in Lead
-    const sourceRule = ch.provenance.rules[0];
-    const cleanText = stripRepeatedDisclaimers(sourceRule.practicalCueVi ?? sourceRule.meaningVi);
+  if (substantiveRule) {
+    const cleanText = stripRepeatedDisclaimers(substantiveRule.practicalCueVi ?? substantiveRule.meaningVi);
     return `${shortTitle}${verdictTag}: ${firstCleanSentence(cleanText, 30)}`;
+  }
+  if (ch.hasTuViRules && primaryGuidance) {
+    return `${shortTitle}${verdictTag}: ${firstCleanSentence(primaryGuidance, 30)}`;
   }
   if (ch.baziBlock) {
     return `${shortTitle} (Bát Tự độc lập): ${firstCleanSentence(ch.baziBlock.summaryVi, 30)}`;
+  }
+  if (primaryGuidance) {
+    return `${shortTitle}${verdictTag}: ${firstCleanSentence(primaryGuidance, 30)}`;
   }
   const pracFirst = firstCleanSentence(ch.practicalImplicationVi, 30);
   if (pracFirst) return `${shortTitle}: ${pracFirst}`;
