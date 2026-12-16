@@ -315,11 +315,13 @@ export class ChunkedSpeechPlayer {
   private state: SpeechPlayerState = 'idle';
   private voicePref: VoicePreference = 'nam-minh';
   private allowRemoteVoice = false;
+  private activeVoiceIsLocal = false;
   private lastVoiceStatus: VoiceAvailabilityStatus | null = null;
   private needsResumeBeforeSpeak = false;
   private rate = 1;
   private sessionId = 0;
   private keepaliveTimer: ReturnType<typeof setInterval> | null = null;
+  private boundVoicesSynth: SpeechSynthesis | null = null;
 
   constructor(callbacks: ChunkedSpeechCallbacks = {}) {
     this.callbacks = callbacks;
@@ -347,6 +349,36 @@ export class ChunkedSpeechPlayer {
     this.rate = rate;
   }
 
+  public setAllowRemoteVoice(allow: boolean): void {
+    this.allowRemoteVoice = allow;
+    if (allow || this.state === 'idle') {
+      return;
+    }
+
+    const voices =
+      typeof window !== 'undefined' &&
+      'speechSynthesis' in window &&
+      typeof window.speechSynthesis?.getVoices === 'function'
+        ? window.speechSynthesis.getVoices()
+        : [];
+    const voicePick = pickVietnameseVoice(voices, this.voicePref, {
+      localOnly: true,
+      allowRemoteVoice: false,
+    });
+
+    if (
+      !this.activeVoiceIsLocal ||
+      this.lastVoiceStatus !== 'local-available' ||
+      voicePick.status === 'remote-opt-in-required'
+    ) {
+      this.lastVoiceStatus = voicePick.status;
+      this.stopInternal(true);
+      if (voicePick.status === 'remote-opt-in-required') {
+        this.callbacks.onVoiceStatusChange?.('remote-opt-in-required');
+      }
+    }
+  }
+
   public speak(text: string, options: SpeechStartOptions = {}): boolean {
     if (
       typeof window === 'undefined' ||
@@ -369,15 +401,18 @@ export class ChunkedSpeechPlayer {
       localOnly: !allowRemoteVoice,
       allowRemoteVoice,
     });
+    this.allowRemoteVoice = allowRemoteVoice;
     this.lastVoiceStatus = voiceCheck.status;
-    this.callbacks.onVoiceStatusChange?.(voiceCheck.status);
 
     if (voiceCheck.status === 'remote-opt-in-required') {
       if (this.state !== 'idle') {
         this.stopInternal(true);
       }
+      this.callbacks.onVoiceStatusChange?.(voiceCheck.status);
       return false;
     }
+
+    this.callbacks.onVoiceStatusChange?.(voiceCheck.status);
 
     const wasPausedBeforeCancel =
       this.state === 'paused' ||
@@ -402,6 +437,7 @@ export class ChunkedSpeechPlayer {
 
     this.setState('playing');
     this.startKeepalive();
+    this.attachVoicesChangedListener(synth);
     this.speakChunk(0, activeSession);
     return true;
   }
@@ -422,12 +458,28 @@ export class ChunkedSpeechPlayer {
   public resume(): void {
     if (this.state !== 'paused') return;
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    const synth = window.speechSynthesis;
+    if (!this.allowRemoteVoice) {
+      const voices = typeof synth.getVoices === 'function' ? synth.getVoices() : [];
+      const voicePick = pickVietnameseVoice(voices, this.voicePref, {
+        localOnly: true,
+        allowRemoteVoice: false,
+      });
+      if (!this.activeVoiceIsLocal || voicePick.status === 'remote-opt-in-required') {
+        this.lastVoiceStatus = voicePick.status;
+        this.stopInternal(true);
+        if (voicePick.status === 'remote-opt-in-required') {
+          this.callbacks.onVoiceStatusChange?.('remote-opt-in-required');
+        }
+        return;
+      }
+    }
     this.needsResumeBeforeSpeak = false;
-    pausedSynthInstances.delete(window.speechSynthesis);
+    pausedSynthInstances.delete(synth);
     this.setState('playing');
     this.startKeepalive();
     try {
-      window.speechSynthesis.resume();
+      synth.resume();
     } catch {
       // Ignore restricted environments
     }
@@ -445,8 +497,10 @@ export class ChunkedSpeechPlayer {
     const wasPlayerPaused = this.state === 'paused';
     this.sessionId += 1;
     this.clearKeepalive();
+    this.detachVoicesChangedListener();
     this.chunks = [];
     this.currentIndex = 0;
+    this.activeVoiceIsLocal = false;
 
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       const synth = window.speechSynthesis;
@@ -511,10 +565,49 @@ export class ChunkedSpeechPlayer {
     }
   }
 
+  private readonly handleVoicesChanged = (): void => {
+    if (this.state === 'idle') return;
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    const synth = window.speechSynthesis;
+    const voices = typeof synth?.getVoices === 'function' ? synth.getVoices() : [];
+    const voicePick = pickVietnameseVoice(voices, this.voicePref, {
+      localOnly: !this.allowRemoteVoice,
+      allowRemoteVoice: this.allowRemoteVoice,
+    });
+    this.lastVoiceStatus = voicePick.status;
+    if (voicePick.status === 'remote-opt-in-required') {
+      this.stopInternal(true);
+      this.callbacks.onVoiceStatusChange?.('remote-opt-in-required');
+      return;
+    }
+    this.callbacks.onVoiceStatusChange?.(voicePick.status);
+  };
+
+  private attachVoicesChangedListener(synth: SpeechSynthesis): void {
+    this.detachVoicesChangedListener();
+    if (typeof synth?.addEventListener === 'function') {
+      synth.addEventListener('voiceschanged', this.handleVoicesChanged);
+      this.boundVoicesSynth = synth;
+    }
+  }
+
+  private detachVoicesChangedListener(): void {
+    if (this.boundVoicesSynth) {
+      try {
+        this.boundVoicesSynth.removeEventListener?.('voiceschanged', this.handleVoicesChanged);
+      } catch {
+        // Ignore environments that restrict removeEventListener
+      }
+      this.boundVoicesSynth = null;
+    }
+  }
+
   private speakChunk(index: number, activeSession: number): void {
     if (activeSession !== this.sessionId) return;
     if (index >= this.chunks.length) {
       this.clearKeepalive();
+      this.detachVoicesChangedListener();
+      this.activeVoiceIsLocal = false;
       this.setState('idle');
       this.callbacks.onProgress?.({ current: 0, total: 0, percent: 0 });
       this.callbacks.onEnd?.();
@@ -530,13 +623,12 @@ export class ChunkedSpeechPlayer {
     this.lastVoiceStatus = voicePick.status;
 
     if (voicePick.status === 'remote-opt-in-required') {
-      this.clearKeepalive();
-      this.setState('idle');
-      this.callbacks.onProgress?.({ current: 0, total: 0, percent: 0 });
+      this.stopInternal(true);
       this.callbacks.onVoiceStatusChange?.('remote-opt-in-required');
       return;
     }
 
+    this.activeVoiceIsLocal = voicePick.isLocalVoice;
     this.currentIndex = index;
     this.emitProgress();
 
@@ -563,6 +655,8 @@ export class ChunkedSpeechPlayer {
         return;
       }
       this.clearKeepalive();
+      this.detachVoicesChangedListener();
+      this.activeVoiceIsLocal = false;
       this.setState('idle');
       this.callbacks.onProgress?.({ current: 0, total: 0, percent: 0 });
       this.callbacks.onError?.('Không phát được âm thanh trên trình duyệt này.');

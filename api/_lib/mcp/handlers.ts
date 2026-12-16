@@ -59,6 +59,7 @@ import {
 } from '../westEngine.js';
 import {
   isValidIsoCalendarAndClock,
+  mergeNestedBirthInput,
   normalizeBirthInputV2,
   parseCalendarMode,
   parseCivilYmdDate,
@@ -589,25 +590,28 @@ function normalizeWestBirthWithCivilDate(raw: Record<string, unknown>): {
   birth: Record<string, unknown>;
   civilYmd: { year: number; month: number; day: number };
 } {
-  const certainty = raw.hourCertaintyMode ?? raw.birthTimeMode;
-  if (certainty !== undefined && certainty !== null && certainty !== '' && certainty !== 'EXACT_TIME') {
-    throw new Error('Western/Vedic chart requires an explicit birth time.');
-  }
+  const nested = isPlainRecord(raw.birth)
+    ? raw.birth
+    : isPlainRecord(raw.natal)
+      ? raw.natal
+      : null;
 
   let elevationMeters: number | undefined;
-  if (raw.elevationMeters !== undefined && raw.elevationMeters !== null) {
-    if (typeof raw.elevationMeters !== 'number' || !Number.isFinite(raw.elevationMeters)) {
+  const rawElev = nested?.elevationMeters !== undefined ? nested.elevationMeters : raw.elevationMeters;
+  if (rawElev !== undefined && rawElev !== null) {
+    if (typeof rawElev !== 'number' || !Number.isFinite(rawElev)) {
       throw new Error("Field 'elevationMeters' must be a finite number.");
     }
-    elevationMeters = raw.elevationMeters;
+    elevationMeters = rawElev;
   }
 
   let timezoneId: string | undefined;
-  if (raw.timezoneId !== undefined && raw.timezoneId !== null && raw.timezoneId !== '') {
-    if (typeof raw.timezoneId !== 'string' || hasControlChar(raw.timezoneId) || raw.timezoneId.trim().length > 64) {
+  const rawTzId = nested?.timezoneId !== undefined ? nested.timezoneId : raw.timezoneId;
+  if (rawTzId !== undefined && rawTzId !== null && rawTzId !== '') {
+    if (typeof rawTzId !== 'string' || hasControlChar(rawTzId) || rawTzId.trim().length > 64) {
       throw new Error("Field 'timezoneId' must be a clean string (<= 64 chars).");
     }
-    timezoneId = raw.timezoneId.trim();
+    timezoneId = rawTzId.trim();
   }
 
   const parsed = toWestNatalInput(raw);
@@ -615,6 +619,9 @@ function normalizeWestBirthWithCivilDate(raw: Record<string, unknown>): {
     throw new Error(parsed.message);
   }
 
+  // parsed.value.date preserves the supplied civil birth date (including local YYYY-MM-DD
+  // from explicit-offset ISO timestamps like 2000-08-31T00:30:00+07:00 and Z + timezoneOffsetMinutes),
+  // while parsed.value.utcIso holds the exact UTC instant for astronomical ephemeris.
   const [y, m, d] = parsed.value.date.split('-').map(Number);
 
   // Strict allowlist containing ONLY the 6 fields accepted by Rust WASM serde struct:
@@ -2261,35 +2268,25 @@ async function handleDirectTool(
     }
 
     case 'cast_western_natal': {
-      if (
-        args.hourCertaintyMode !== undefined &&
-        args.hourCertaintyMode !== null &&
-        args.hourCertaintyMode !== 'EXACT_TIME'
-      ) {
-        return toolError('Western/Vedic chart requires an explicit birth time.');
+      if (args.birth !== undefined && args.birth !== null && !isPlainRecord(args.birth)) {
+        return toolError("Field 'birth' must be a JSON object when provided.");
+      }
+      if (args.natal !== undefined && args.natal !== null && !isPlainRecord(args.natal)) {
+        return toolError("Field 'natal' must be a JSON object when provided.");
       }
       await ensureGeoTimeReady();
-      let birthRaw: Record<string, unknown>;
-      if (args.birth !== undefined && args.birth !== null) {
-        if (!isPlainRecord(args.birth)) {
-          return toolError("Field 'birth' must be a JSON object when provided.");
-        }
-        birthRaw = args.birth;
-      } else {
-        const {
-          options: _opt,
-          zodiac: _z,
-          ayanamsa: _ay,
-          houseSystem: _hs,
-          polarFallback: _pf,
-          includeAsteroids: _ia,
-          includeMinorAspects: _ima,
-          includeHellenistic: _ih,
-          profectionTargetAge: _pta,
-          ...flatBirth
-        } = args;
-        birthRaw = flatBirth;
-      }
+      const {
+        options: _opt,
+        zodiac: _z,
+        ayanamsa: _ay,
+        houseSystem: _hs,
+        polarFallback: _pf,
+        includeAsteroids: _ia,
+        includeMinorAspects: _ima,
+        includeHellenistic: _ih,
+        profectionTargetAge: _pta,
+        ...birthRaw
+      } = args;
       const birth = normalizeWestBirthObject(birthRaw);
       const options = extractWestOptions(args);
       return okResult(
@@ -2307,28 +2304,31 @@ async function handleDirectTool(
       }
       const compact = args.compact !== false;
 
+      const {
+        transitUtcIso: _tu,
+        transitDate: _td,
+        transitTime: _tt,
+        transitTzOffsetMinutes: _tz,
+        options: _opt,
+        compact: _compact,
+        birth: _b,
+        natal: _n,
+        ...restTop
+      } = args;
+
       let natalRaw: Record<string, unknown>;
       if (args.natal !== undefined && args.natal !== null) {
         if (!isPlainRecord(args.natal)) {
           return toolError("Field 'natal' must be a JSON object.");
         }
-        natalRaw = args.natal;
+        natalRaw = { ...restTop, natal: args.natal };
       } else if (args.birth !== undefined && args.birth !== null) {
         if (!isPlainRecord(args.birth)) {
           return toolError("Field 'birth' must be a JSON object.");
         }
-        natalRaw = args.birth;
+        natalRaw = { ...restTop, birth: args.birth };
       } else if (hasTemporalInputKeys(args)) {
-        const {
-          transitUtcIso: _tu,
-          transitDate: _td,
-          transitTime: _tt,
-          transitTzOffsetMinutes: _tz,
-          options: _opt,
-          compact: _compact,
-          ...flatBirth
-        } = args;
-        natalRaw = flatBirth;
+        natalRaw = restTop;
       } else {
         return toolError(
           'Missing required natal birth input: provide "natal", "birth", or flat BirthInputV2 fields ("date", "time", "location" / coordinates).',
@@ -2359,9 +2359,22 @@ async function handleDirectTool(
       if (!isPlainRecord(args.personB)) {
         return toolError('Missing required object field "personB".');
       }
+      const {
+        personA: _pa,
+        personB: _pb,
+        options: _opt,
+        compact: _compact,
+        birth: _b,
+        natal: _n,
+        ...restTop
+      } = args;
       await ensureGeoTimeReady();
-      const personA = normalizeWestBirthObject(args.personA);
-      const personB = normalizeWestBirthObject(args.personB);
+      const personA = normalizeWestBirthObject(
+        mergeNestedBirthInput(restTop, args.personA, { alwaysStripTopTemporal: true }),
+      );
+      const personB = normalizeWestBirthObject(
+        mergeNestedBirthInput(restTop, args.personB, { alwaysStripTopTemporal: true }),
+      );
       const options = extractWestOptions(args);
       const raw = callWestWasmComputeSynastry({
         personA,
@@ -2375,26 +2388,29 @@ async function handleDirectTool(
     }
 
     case 'compute_profections': {
+      const {
+        targetAge: _ta,
+        targetDate: _td,
+        targetYear: _ty,
+        options: _opt,
+        birth: _b,
+        natal: _n,
+        ...restTop
+      } = args;
+
       let birthRaw: Record<string, unknown>;
       if (args.birth !== undefined && args.birth !== null) {
         if (!isPlainRecord(args.birth)) {
           return toolError("Field 'birth' must be a JSON object.");
         }
-        birthRaw = args.birth;
+        birthRaw = { ...restTop, birth: args.birth };
       } else if (args.natal !== undefined && args.natal !== null) {
         if (!isPlainRecord(args.natal)) {
           return toolError("Field 'natal' must be a JSON object.");
         }
-        birthRaw = args.natal;
+        birthRaw = { ...restTop, natal: args.natal };
       } else if (hasTemporalInputKeys(args)) {
-        const {
-          targetAge: _ta,
-          targetDate: _td,
-          targetYear: _ty,
-          options: _opt,
-          ...flatBirth
-        } = args;
-        birthRaw = flatBirth;
+        birthRaw = restTop;
       } else {
         return toolError(
           'Missing required birth input: provide "birth", "natal", or flat BirthInputV2 fields ("date", "time", "location" / coordinates).',

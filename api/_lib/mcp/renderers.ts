@@ -13,6 +13,13 @@ function esc(raw: unknown): string {
     .replace(/\]/g, '\\]');
 }
 
+function formatAspectPreviewCounts(shown: number, returned: number, total: number): string {
+  if (returned > shown && returned < total) {
+    return `showing ${shown} of ${total} total; ${returned} in structuredContent`;
+  }
+  return `showing ${shown} of ${total} total`;
+}
+
 const FOOTER = `\n---\n> Powered by [Vận Mệnh](${AGENT_WEB_URL}) · ${AGENT_AUTHOR}`;
 
 export function renderMcpToolMarkdown(toolName: string, p: Record<string, unknown>): string {
@@ -442,7 +449,12 @@ export function renderMcpToolMarkdown(toolName: string, p: Record<string, unknow
         range.scannedDays ?? (typeof p.totalDaysEvaluated === 'number' ? p.totalDaysEvaluated : undefined);
       const pp =
         p.personalProfile && typeof p.personalProfile === 'object'
-          ? (p.personalProfile as { basis?: string; dayMasterVi?: string; dungThanElementVi?: string })
+          ? (p.personalProfile as {
+              basis?: string;
+              dayMasterVi?: string;
+              dungThanElementVi?: string;
+              noteVi?: unknown;
+            })
           : null;
 
       const lines: string[] = ['# Vận Mệnh Trạch Nhật — Auspicious Dates', ''];
@@ -459,6 +471,10 @@ export function renderMcpToolMarkdown(toolName: string, p: Record<string, unknow
           pp.dungThanElementVi ? `Dụng Thần ${pp.dungThanElementVi}` : '',
         ].filter(Boolean);
         if (ppParts.length > 0) lines.push(`- **Personalization:** ${ppParts.join(' · ')}`);
+        const noteVi = typeof pp.noteVi === 'string' ? pp.noteVi.trim() : '';
+        if (noteVi) {
+          lines.push(`- **Personalization Note:** ${esc(noteVi)}`);
+        }
       }
       if (lines.length > 2) lines.push('');
 
@@ -505,26 +521,34 @@ export function renderMcpToolMarkdown(toolName: string, p: Record<string, unknow
       const transitBodies = Array.isArray(p.transitBodies)
         ? (p.transitBodies as Array<{ id?: string; sign?: string; degreeInSign?: number; isRetrograde?: boolean }>)
         : [];
+      const shownBodies = transitBodies.slice(0, 10);
       const aspects = Array.isArray(p.natalToTransitAspects)
         ? (p.natalToTransitAspects as Array<{ bodyA?: string; aspect?: string; bodyB?: string; orbDeg?: number }>)
         : [];
+      const shownAspects = aspects.slice(0, 12);
+      const totalAspects =
+        typeof p.totalAspectsCount === 'number' &&
+        Number.isFinite(p.totalAspectsCount) &&
+        p.totalAspectsCount >= aspects.length
+          ? p.totalAspectsCount
+          : aspects.length;
+      const bodyCountLabel =
+        shownBodies.length < transitBodies.length
+          ? `showing ${shownBodies.length} of ${transitBodies.length}`
+          : String(transitBodies.length);
       return [
         `# Western Transits (${String(p.transitUtcIso ?? '')})`,
         '',
-        `- **Transit Bodies (${transitBodies.length}):**`,
-        ...transitBodies
-          .slice(0, 10)
-          .map(
-            (b) =>
-              `  - **${String(b.id ?? '')}:** ${String(b.sign ?? '')} ${typeof b.degreeInSign === 'number' ? b.degreeInSign.toFixed(1) : '?'}°${b.isRetrograde ? ' (R)' : ''}`,
-          ),
-        `- **Top Natal-to-Transit Aspects (${typeof p.totalAspectsCount === 'number' && p.totalAspectsCount > aspects.length ? `${aspects.length} of ${p.totalAspectsCount}` : aspects.length} total):**`,
-        ...aspects
-          .slice(0, 12)
-          .map(
-            (a) =>
-              `  - ${String(a.bodyA ?? '')} ${String(a.aspect ?? '')} ${String(a.bodyB ?? '')} (orb ${typeof a.orbDeg === 'number' ? a.orbDeg.toFixed(2) : '?'}°)`,
-          ),
+        `- **Transit Bodies (${bodyCountLabel}):**`,
+        ...shownBodies.map(
+          (b) =>
+            `  - **${String(b.id ?? '')}:** ${String(b.sign ?? '')} ${typeof b.degreeInSign === 'number' ? b.degreeInSign.toFixed(1) : '?'}°${b.isRetrograde ? ' (R)' : ''}`,
+        ),
+        `- **Top Natal-to-Transit Aspects (${formatAspectPreviewCounts(shownAspects.length, aspects.length, totalAspects)}):**`,
+        ...shownAspects.map(
+          (a) =>
+            `  - ${String(a.bodyA ?? '')} ${String(a.aspect ?? '')} ${String(a.bodyB ?? '')} (orb ${typeof a.orbDeg === 'number' ? a.orbDeg.toFixed(2) : '?'}°)`,
+        ),
         '',
         `- **Verification SHA-256:** \`${String(p.sha256 ?? '')}\``,
         FOOTER,
@@ -535,26 +559,34 @@ export function renderMcpToolMarkdown(toolName: string, p: Record<string, unknow
       const interAspects = Array.isArray(p.interAspects)
         ? (p.interAspects as Array<{ bodyA?: string; aspect?: string; bodyB?: string; orbDeg?: number }>)
         : [];
+      const shownInterAspects = interAspects.slice(0, 12);
+      const totalInterAspects =
+        typeof p.totalInterAspectsCount === 'number' &&
+        Number.isFinite(p.totalInterAspectsCount) &&
+        p.totalInterAspectsCount >= interAspects.length
+          ? p.totalInterAspectsCount
+          : interAspects.length;
       const midpoints = Array.isArray(p.compositeMidpoints)
         ? (p.compositeMidpoints as Array<{ id?: string; sign?: string; degreeInSign?: number }>)
         : [];
+      const shownMidpoints = midpoints.slice(0, 10);
+      const midpointCountLabel =
+        shownMidpoints.length < midpoints.length
+          ? `showing ${shownMidpoints.length} of ${midpoints.length} total`
+          : `${midpoints.length} total`;
       return [
         '# Western Synastry',
         '',
-        `- **Top Inter-Chart Aspects (${typeof p.totalInterAspectsCount === 'number' && p.totalInterAspectsCount > interAspects.length ? `${interAspects.length} of ${p.totalInterAspectsCount}` : interAspects.length} total):**`,
-        ...interAspects
-          .slice(0, 12)
-          .map(
-            (a) =>
-              `  - A:${String(a.bodyA ?? '')} ${String(a.aspect ?? '')} B:${String(a.bodyB ?? '')} (orb ${typeof a.orbDeg === 'number' ? a.orbDeg.toFixed(2) : '?'}°)`,
-          ),
-        `- **Composite Midpoints (${midpoints.length} total):**`,
-        ...midpoints
-          .slice(0, 10)
-          .map(
-            (m) =>
-              `  - **${String(m.id ?? '')}:** ${String(m.sign ?? '')} ${typeof m.degreeInSign === 'number' ? m.degreeInSign.toFixed(1) : '?'}°`,
-          ),
+        `- **Top Inter-Chart Aspects (${formatAspectPreviewCounts(shownInterAspects.length, interAspects.length, totalInterAspects)}):**`,
+        ...shownInterAspects.map(
+          (a) =>
+            `  - A:${String(a.bodyA ?? '')} ${String(a.aspect ?? '')} B:${String(a.bodyB ?? '')} (orb ${typeof a.orbDeg === 'number' ? a.orbDeg.toFixed(2) : '?'}°)`,
+        ),
+        `- **Composite Midpoints (${midpointCountLabel}):**`,
+        ...shownMidpoints.map(
+          (m) =>
+            `  - **${String(m.id ?? '')}:** ${String(m.sign ?? '')} ${typeof m.degreeInSign === 'number' ? m.degreeInSign.toFixed(1) : '?'}°`,
+        ),
         '',
         `- **Verification SHA-256:** \`${String(p.sha256 ?? '')}\``,
         FOOTER,
