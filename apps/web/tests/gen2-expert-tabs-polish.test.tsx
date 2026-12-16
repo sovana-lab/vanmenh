@@ -329,7 +329,7 @@ describe('Gen-2 Expert Tabs Editorial Polish', () => {
     expect(onInspectPalace).toHaveBeenCalledWith(11);
   });
 
-  it('ExpertOverviewTab: replaces freemium badge with "12 Lưu Nguyệt năm {year}", uses compact right-aligned toggle, and renders hairline metadata', () => {
+  it('ExpertOverviewTab: shows Can Chi & lunar age in top-right meta without duplicating "12 Lưu Nguyệt năm {year}", uses compact right-aligned toggle, and renders hairline metadata', () => {
     const bundle = createMockBundle();
     const report2028 = createPolishReport(2028);
 
@@ -356,10 +356,11 @@ describe('Gen-2 Expert Tabs Editorial Polish', () => {
     const handbookBtn = screen.getByRole('button', { name: /Đọc Luận Giải \(6 Chương\)/i });
     expect(handbookBtn.querySelector('.lucide-sparkles')).toBeNull();
 
-    // Freemium copy purged; factual editorial label interpolated with active year
+    // Freemium copy purged; top-right editorial meta shows Can Chi + lunar age (not duplicate 12 Lưu Nguyệt)
     expect(screen.queryByText(/Mở miễn phí đủ 12\/12 tháng/i)).toBeNull();
     const editorialMeta = screen.getByTestId('annual-editorial-meta');
-    expect(editorialMeta.textContent).toContain('12 Lưu Nguyệt năm 2028');
+    expect(editorialMeta.textContent).toContain('Mậu Thân · 23 tuổi Âm');
+    expect(editorialMeta.textContent).not.toMatch(/12 lưu nguyệt năm/i);
     expect(editorialMeta.textContent).toContain('Đang xem riêng năm 2028');
     // Hairline typographic metadata — no boxed pill background on the custom-year label
     const customYearLabel = within(editorialMeta).getByTestId('custom-year-badge');
@@ -371,7 +372,11 @@ describe('Gen-2 Expert Tabs Editorial Polish', () => {
     expect(toggleBar.className).toContain('flex-wrap');
     expect(toggleBar.className).toContain('border-t');
     const toggleHeader = within(toggleBar).getByTestId('annual-months-toggle-header');
-    expect(toggleHeader.textContent).toBe('12 LƯU NGUYỆT NĂM 2028 · Điểm nhấn theo tháng');
+    expect(toggleHeader.textContent).toBe('12 Lưu Nguyệt năm 2028 · Điểm nhấn theo tháng');
+    expect(toggleHeader.querySelector('span')?.className).toContain('uppercase');
+    const annualMatches =
+      screen.getByTestId('annual-focus-section').textContent?.match(/12 lưu nguyệt năm 2028/gi) ?? [];
+    expect(annualMatches).toHaveLength(1);
     const toggleBtn = within(toggleBar).getByTestId('toggle-all-months-btn');
     expect(toggleBtn.className).toContain('ml-auto');
     expect(toggleBtn.className).toContain('w-auto');
@@ -394,7 +399,7 @@ describe('Gen-2 Expert Tabs Editorial Polish', () => {
     expect(pill2028.className).toContain('min-h-[44px]');
   });
 
-  it('ExpertOverviewTab (plain mode): renders zero sparkles in annual focus & hero, factual 12 Lưu Nguyệt label, and compact toggle', () => {
+  it('ExpertOverviewTab (plain mode): renders zero sparkles in annual focus & hero, non-duplicated 12 Lưu Nguyệt anchor, and compact toggle', () => {
     const bundle = createMockBundle();
     const report2026 = createPolishReport(2026);
 
@@ -414,13 +419,18 @@ describe('Gen-2 Expert Tabs Editorial Polish', () => {
     expect(screen.getByTestId('annual-focus-section').querySelector('.lucide-sparkles')).toBeNull();
     expect(screen.getByTestId('overview-hero-section').querySelector('.lucide-sparkles')).toBeNull();
     expect(screen.queryByText(/Mở miễn phí đủ 12\/12 tháng/i)).toBeNull();
-    expect(screen.getByTestId('annual-editorial-meta').textContent).toContain('12 Lưu Nguyệt năm 2026');
+    const plainEditorialMeta = screen.getByTestId('annual-editorial-meta');
+    expect(plainEditorialMeta.textContent).toContain('Bính Ngọ · 21 tuổi Âm');
+    expect(plainEditorialMeta.textContent).not.toMatch(/12 lưu nguyệt năm/i);
     const plainToggleBar = screen.getByTestId('annual-months-toggle-bar');
     expect(plainToggleBar.className).toContain('justify-between');
     expect(plainToggleBar.className).toContain('border-t');
     expect(within(plainToggleBar).getByTestId('annual-months-toggle-header').textContent).toBe(
-      '12 LƯU NGUYỆT NĂM 2026 · Điểm nhấn theo tháng',
+      '12 Lưu Nguyệt năm 2026 · Điểm nhấn theo tháng',
     );
+    const plainAnnualMatches =
+      screen.getByTestId('annual-focus-section').textContent?.match(/12 lưu nguyệt năm 2026/gi) ?? [];
+    expect(plainAnnualMatches).toHaveLength(1);
     expect(screen.getByTestId('toggle-all-months-btn').className).toContain('w-auto');
     expect(screen.getByTestId('toggle-all-months-btn').className).toContain('min-h-[44px]');
   });

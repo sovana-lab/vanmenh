@@ -736,31 +736,38 @@ export function PalaceEditorialSheet({
 
       {/* Ngũ Hành 5-Element Legend + quiet 10 Đại Vận toggle */}
       <div
-        className="vm-ngu-hanh-legend"
+        className="vm-ngu-hanh-legend flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between"
         data-testid="ngu-hanh-legend"
         aria-label="Chú giải màu Ngũ Hành các sao"
       >
-        <div className="vm-ngu-hanh-legend-group">
-          <span className="vm-ngu-hanh-legend-label">Ngũ Hành:</span>
-          <div className="vm-ngu-hanh-items">
-            {FIVE_ELEMENTS_LIST.map((el) => (
-              <span key={el} className={`vm-ngu-hanh-chip elem-pill-${el}`}>
-                <span className="vm-ngu-hanh-dot" aria-hidden="true" />
-                <span>{el}</span>
-              </span>
-            ))}
-          </div>
+        <div
+          className="vm-ngu-hanh-legend-header flex w-full items-center justify-between gap-2 sm:contents"
+          data-testid="ngu-hanh-legend-header"
+        >
+          <span className="vm-ngu-hanh-legend-label sm:order-1">Ngũ Hành:</span>
+          {daiHanCycles.length > 0 && (
+            <button
+              type="button"
+              data-testid="daivan-footer-toggle"
+              className={`vm-print-hide vm-daivan-footer-toggle min-h-[44px] min-w-[44px] shrink-0 sm:order-3 sm:ml-auto ${showDaiVanScrubber ? 'is-open' : ''}`}
+              aria-expanded={showDaiVanScrubber}
+              onClick={() => setShowDaiVanScrubber((v) => !v)}
+            >
+              <span>10 Đại Vận {showDaiVanScrubber ? '▴' : '▾'}</span>
+            </button>
+          )}
         </div>
-        {daiHanCycles.length > 0 && (
-          <button
-            type="button"
-            className={`vm-print-hide vm-daivan-footer-toggle ${showDaiVanScrubber ? 'is-open' : ''}`}
-            aria-expanded={showDaiVanScrubber}
-            onClick={() => setShowDaiVanScrubber((v) => !v)}
-          >
-            <span>10 Đại Vận {showDaiVanScrubber ? '▴' : '▾'}</span>
-          </button>
-        )}
+        <div
+          className="vm-ngu-hanh-items flex w-full flex-nowrap items-center justify-between gap-1 sm:order-2 sm:w-auto sm:flex-wrap sm:justify-start sm:gap-1.5"
+          data-testid="ngu-hanh-legend-chips"
+        >
+          {FIVE_ELEMENTS_LIST.map((el) => (
+            <span key={el} className={`vm-ngu-hanh-chip elem-pill-${el}`}>
+              <span className="vm-ngu-hanh-dot" aria-hidden="true" />
+              <span>{el}</span>
+            </span>
+          ))}
+        </div>
       </div>
 
       {/* Optional 100-Year 10-Đại-Vận Interactive Timeline Scrubber (BELOW chart + legend when toggled ON) */}

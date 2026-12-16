@@ -62,23 +62,23 @@ export function CenterThienBan({
     <div className="laso-center">
       <div className="laso-center-content">
         {/* Concise Mobile Overview Thiên Bàn */}
-        <div className="laso-center-mobile-summary laso-thienban-scrim">
+        <div className="laso-center-mobile-summary laso-thienban-scrim min-w-0">
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '4px', flexWrap: 'wrap' }}>
-            <span className="vm-badge vm-badge-vermilion" style={{ fontSize: '0.625rem', padding: '1px 5px' }}>
+            <span className="vm-badge vm-badge-vermilion text-[10px] leading-tight" style={{ fontSize: '10px', padding: '1px 5px' }}>
               THIÊN BÀN
             </span>
-            <span className="mono" style={{ fontSize: '0.625rem', fontWeight: 700, color: 'var(--astral-gold-ink)' }}>
+            <span className="mono text-[10px] leading-tight" style={{ fontSize: '10px', fontWeight: 700, color: 'var(--astral-gold-ink)' }}>
               {getSchoolShortLabel(effectiveSilo)}
             </span>
           </div>
-          <strong className="laso-center-mobile-name">
+          <strong className="laso-center-mobile-name min-w-0 text-[13px] leading-tight break-words">
             {profileName?.trim() || 'Lá Số Cá Nhân'}
           </strong>
-          <div className="mono laso-center-mobile-meta">
+          <div className="mono laso-center-mobile-meta min-w-0 text-[10px] leading-tight break-words">
             {gender === 'male' ? 'Nam' : 'Nữ'} · {sheet.cucNameVi}
           </div>
           {temporal && (
-            <div className="mono laso-center-mobile-meta">
+            <div className="mono laso-center-mobile-meta min-w-0 text-[10px] leading-tight break-words">
               ÂL {temporal.lunarActive.lunarDay}/{temporal.lunarActive.lunarMonth}
               {temporal.lunarActive.isLeapMonth ? 'N' : ''}/{temporal.lunarActive.lunarYear} ·{' '}
               <span style={{ color: 'var(--vermilion-ink)', fontWeight: 700 }}>
@@ -86,18 +86,18 @@ export function CenterThienBan({
               </span>
             </div>
           )}
-          <div className="laso-center-mobile-meta">
+          <div className="laso-center-mobile-meta min-w-0 text-[10px] leading-tight break-words">
             M.Chủ: {sheet.menhChu} · T.Chủ: {sheet.thanChu}
             {isPhiTinh && sheet.laiNhanCung
               ? ` · Lai Nhân: ${sheet.laiNhanCung.primaryPalaceName} (${sheet.laiNhanCung.stemVi[0]}.${sheet.laiNhanCung.primaryBranchVi})`
               : ''}
           </div>
           {isPhiTinh && focusedPalace && focusedLocKyFlows.length > 0 && (
-            <div className="mono laso-center-mobile-meta" style={{ color: 'var(--vermilion-ink)', fontWeight: 600 }}>
+            <div className="mono laso-center-mobile-meta min-w-0 text-[10px] leading-tight break-words" style={{ color: 'var(--vermilion-ink)', fontWeight: 600 }}>
               {focusedPalace.palaceName}: {focusedLocKyFlows.slice(0, 2).map((f) => `${f.fromPalaceName}→${f.transform.replace('Hóa ', '')}`).join(', ')}
             </div>
           )}
-          <div className="laso-center-mobile-hint">
+          <div className="laso-center-mobile-hint min-w-0 text-[10px] leading-tight">
             Chạm cung để xem sâu
           </div>
         </div>
@@ -131,10 +131,10 @@ export function CenterThienBan({
               )}
             </div>
 
-            <h3 className="laso-center-title">
+            <h3 className="laso-center-title min-w-0 break-words leading-tight">
               {profileName?.trim() || 'Lá Số Cá Nhân'}
             </h3>
-            <div className="mono laso-center-subtitle">
+            <div className="mono laso-center-subtitle min-w-0 break-words leading-tight">
               {sheet.yinYangLabelVi ?? (gender === 'male' ? 'Nam Mạng' : 'Nữ Mạng')}
               {sheet.amDuongLyVi ? ` (${sheet.amDuongLyVi})` : ''}
               {temporal ? ` · Năm ${temporal.pillars.lunarYearPillar.labelVi}` : ''} ·{' '}
@@ -143,7 +143,7 @@ export function CenterThienBan({
             </div>
           </div>
 
-          <dl className="laso-center-desktop-dl">
+          <dl className="laso-center-desktop-dl min-w-0">
             {temporal && (
               <div>
                 <dt>Dương lịch:</dt>

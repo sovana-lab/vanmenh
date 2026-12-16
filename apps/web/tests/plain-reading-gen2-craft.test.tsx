@@ -118,27 +118,36 @@ describe('PlainReadingView & ReadingAudioPlayer — Gen 2 Editorial Craft', () =
       '06Theo năm',
     ]);
 
-    expect(screen.getByTestId('plain-reading-progress')).toBeTruthy();
+    const progress = screen.getByTestId('reading-scroll-progress');
+    expect(progress).toBeTruthy();
+    expect(nav.contains(progress)).toBe(true);
+    expect(progress.getAttribute('aria-hidden')).toBe('true');
   });
 
-  it('enforces single-row nowrap solid sticky .vm-chapter-nav, scroll-driven progress bar, prefers-reduced-motion, 0.95em prose rhythm, Newsreader 1.38 line-height, and zero backdrop-filter in plainReading.css', () => {
+  it('enforces single-row nowrap solid sticky .vm-chapter-nav, deterministic JS scroll progress bar without animation-timeline, prefers-reduced-motion, 0.95em prose rhythm, Newsreader 1.38 line-height, and zero backdrop-filter in plainReading.css', () => {
     const css = readFileSync(resolve(PLAIN_READING_DIR, 'plainReading.css'), 'utf8');
 
     const navBlock = css.match(/\.vm-chapter-nav\s*\{[^}]*\}/)?.[0] ?? '';
     expect(navBlock).toContain('position: sticky');
-    expect(navBlock).toContain('flex-wrap: nowrap');
-    expect(navBlock).toContain('overflow-x: auto');
-    expect(navBlock).toContain('scroll-snap-type: x proximity');
-    expect(navBlock).toContain('scrollbar-width: none');
+    expect(navBlock).toContain('overflow: visible');
     expect(navBlock).toContain('background: var(--bg-canvas)');
     expect(navBlock).toContain('min-height: 44px');
-    expect(css).toContain('.vm-chapter-nav::-webkit-scrollbar');
-    expect(css).not.toMatch(/\.vm-chapter-nav\s*\{[^}]*flex-wrap:\s*wrap/);
 
-    expect(css).toContain('@supports (animation-timeline: scroll())');
-    expect(css).toContain('.vm-reading-progress:not([data-progress-driven="js"]) .vm-reading-progress-bar');
+    const trackBlock = css.match(/\.vm-chapter-nav-track\s*\{[^}]*\}/)?.[0] ?? '';
+    expect(trackBlock).toContain('flex-wrap: nowrap');
+    expect(trackBlock).toContain('overflow-x: auto');
+    expect(trackBlock).toContain('scroll-snap-type: x proximity');
+    expect(trackBlock).toContain('scrollbar-width: none');
+    expect(css).toContain('.vm-chapter-nav-track::-webkit-scrollbar');
+    expect(css).not.toMatch(/\.vm-chapter-nav(?:-track)?\s*\{[^}]*flex-wrap:\s*wrap/);
+
+    expect(css).not.toContain('animation-timeline');
     expect(css).toContain('width: var(--vm-read-progress, 0%)');
-    expect(css).toContain('linear-gradient(90deg, var(--vermilion-anchor), var(--astral-gold))');
+    expect(css).toContain('bottom: -1px');
+    expect(css).toContain('height: 2px');
+    expect(css).toContain('linear-gradient(90deg, #9B2C20 0%, #C2410C 60%, #B4782C 100%)');
+    expect(css).toContain('linear-gradient(90deg, #E5735E 0%, #F0A875 100%)');
+    expect(css).toContain('box-shadow: 0 0 6px rgba(240, 168, 117, 0.45)');
     expect(css).toContain('linear-gradient(90deg, var(--astral-gold), var(--vermilion-anchor))');
     expect(css).toContain('@media (prefers-reduced-motion: reduce)');
     const reducedMotionBlock =
@@ -325,7 +334,7 @@ describe('PlainReadingView & ReadingAudioPlayer — Gen 2 Editorial Craft', () =
     expect(stop.disabled).toBe(true);
   });
 
-  it('updates --vm-read-progress on passive scroll/resize via rAF, anchors hairline on .vm-chapter-nav rail, honors prefers-reduced-motion, and cleans up on unmount', () => {
+  it('updates reading-scroll-progress deterministically on passive scroll/resize, anchors inside .vm-chapter-nav, hides at scrollY<=40, clamps >=14% when scrolled, honors prefers-reduced-motion, and cleans up on unmount', () => {
     installMockSpeechSynthesis();
 
     let scrollYValue = 0;
@@ -351,30 +360,8 @@ describe('PlainReadingView & ReadingAudioPlayer — Gen 2 Editorial Craft', () =
       get: () => scrollHeightValue,
     });
 
-    const rafQueue = new Map<number, FrameRequestCallback>();
-    let nextRafId = 1;
-    const rafSpy = vi
-      .spyOn(window, 'requestAnimationFrame')
-      .mockImplementation((cb: FrameRequestCallback) => {
-        const id = nextRafId++;
-        rafQueue.set(id, cb);
-        return id;
-      });
-    const cancelRafSpy = vi
-      .spyOn(window, 'cancelAnimationFrame')
-      .mockImplementation((id: number) => {
-        rafQueue.delete(id);
-      });
     const addListenerSpy = vi.spyOn(window, 'addEventListener');
     const removeListenerSpy = vi.spyOn(window, 'removeEventListener');
-
-    const flushRaf = () => {
-      const pending = Array.from(rafQueue.entries());
-      rafQueue.clear();
-      for (const [, cb] of pending) {
-        cb(16);
-      }
-    };
 
     try {
       const { unmount } = render(
@@ -390,13 +377,14 @@ describe('PlainReadingView & ReadingAudioPlayer — Gen 2 Editorial Craft', () =
       );
 
       const nav = screen.getByTestId('plain-chapter-nav');
-      const progress = screen.getByTestId('plain-reading-progress');
-      const hairline = progress.querySelector('.vm-reading-progress-bar');
+      const progress = screen.getByTestId('reading-scroll-progress');
 
-      expect(hairline).toBeTruthy();
-      expect(nav.parentElement).toBe(progress.parentElement);
-      expect(nav.parentElement?.className).toContain('vm-chapter-nav-shell');
+      expect(progress.parentElement).toBe(nav);
+      expect(progress.className).toContain('vm-reading-progress-bar');
+      expect(progress.getAttribute('aria-hidden')).toBe('true');
       expect(progress.getAttribute('data-progress-driven')).toBe('js');
+      expect(progress.style.width).toBe('0%');
+      expect(progress.style.opacity).toBe('0');
       expect(progress.style.getPropertyValue('--vm-read-progress')).toBe('0%');
 
       expect(addListenerSpy).toHaveBeenCalledWith('scroll', expect.any(Function), {
@@ -406,33 +394,46 @@ describe('PlainReadingView & ReadingAudioPlayer — Gen 2 Editorial Craft', () =
         passive: true,
       });
 
+      // Small scroll past threshold (> 40) clamps minimum visible width to 14%
+      scrollYValue = 50;
+      fireEvent.scroll(window);
+      expect(progress.style.width).toBe('14%');
+      expect(progress.style.opacity).toBe('1');
+      expect(progress.style.getPropertyValue('--vm-read-progress')).toBe('14%');
+
       // Scroll halfway down (500 / (2000 - 1000) = 50%)
       scrollYValue = 500;
       fireEvent.scroll(window);
-      expect(rafSpy).toHaveBeenCalledTimes(1);
-      flushRaf();
+      expect(progress.style.width).toBe('50%');
+      expect(progress.style.opacity).toBe('1');
       expect(progress.style.getPropertyValue('--vm-read-progress')).toBe('50%');
 
       // Resize shrinks scrollable range (500 / (2000 - 1500) = 100%)
       innerHeightValue = 1500;
       fireEvent(window, new Event('resize'));
-      flushRaf();
+      expect(progress.style.width).toBe('100%');
       expect(progress.style.getPropertyValue('--vm-read-progress')).toBe('100%');
 
       // Overscroll clamps strictly to 100%
       scrollYValue = 2500;
       fireEvent.scroll(window);
-      flushRaf();
+      expect(progress.style.width).toBe('100%');
       expect(progress.style.getPropertyValue('--vm-read-progress')).toBe('100%');
 
-      // Queue a pending rAF then unmount -> cancels pending rAF and removes listeners
-      scrollYValue = 250;
+      // Returning to top Hero (scrollY <= 40) hides bar cleanly
+      scrollYValue = 20;
       fireEvent.scroll(window);
-      const queuedId = Array.from(rafQueue.keys())[0];
-      expect(queuedId).toBeDefined();
+      expect(progress.style.width).toBe('0%');
+      expect(progress.style.opacity).toBe('0');
+
+      // Clicking chapter button 01 updates progress >= 14% without mutating window.location.hash
+      const hashBefore = window.location.hash;
+      fireEvent.click(screen.getByTestId('chapter-jump-ban-than'));
+      expect(window.location.hash).toBe(hashBefore);
+      expect(parseFloat(progress.style.width)).toBeGreaterThanOrEqual(14);
+      expect(progress.style.opacity).toBe('1');
 
       unmount();
-      expect(cancelRafSpy).toHaveBeenCalledWith(queuedId);
       expect(removeListenerSpy).toHaveBeenCalledWith('scroll', expect.any(Function));
       expect(removeListenerSpy).toHaveBeenCalledWith('resize', expect.any(Function));
 
@@ -461,8 +462,10 @@ describe('PlainReadingView & ReadingAudioPlayer — Gen 2 Editorial Craft', () =
           onOpenRectification={vi.fn()}
         />,
       );
-      const reducedProgress = screen.getByTestId('plain-reading-progress');
+      const reducedProgress = screen.getByTestId('reading-scroll-progress');
       expect(reducedProgress.getAttribute('data-reduced-motion')).toBe('true');
+      expect(reducedProgress.style.width).toBe('25%');
+      expect(reducedProgress.style.opacity).toBe('1');
       expect(reducedProgress.style.getPropertyValue('--vm-read-progress')).toBe('25%');
       reducedView.unmount();
       expect(mqlRemoveSpy).toHaveBeenCalledWith('change', expect.any(Function));
