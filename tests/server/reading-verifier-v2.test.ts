@@ -546,10 +546,12 @@ describe('verifyAndHydrateReadingDraftV2 — adversarial rejections', () => {
     );
     expect(goiMoRes.ok).toBe(true);
 
-    // Wrong palace MUST be rejected (verb forms, standalone tại/ở, appositive comma, and reversed order)
+    // Wrong palace MUST be rejected (verb forms, standalone tại/ở, appositive comma, repeated handle, rule-in-gap, reversed order)
     for (const badSentence of [
       `${starQuanLoc.handle} tọa thủ tại ${palaceTaiBach.handle} theo ${rule.handle} tạo nền tảng.`,
       `${starQuanLoc.handle}, vốn tọa thủ tại ${palaceTaiBach.handle} theo ${rule.handle} tạo nền tảng.`,
+      `${starQuanLoc.handle} gợi ý, ${starQuanLoc.handle} tại ${palaceTaiBach.handle} theo ${rule.handle}.`,
+      `${starQuanLoc.handle} theo ${rule.handle} tại ${palaceTaiBach.handle} tạo nền tảng.`,
       `${starQuanLoc.handle} đóng tại ${palaceTaiBach.handle} theo ${rule.handle} tạo nền tảng.`,
       `${starQuanLoc.handle} tại ${palaceTaiBach.handle} theo ${rule.handle} tạo nền tảng.`,
       `${starQuanLoc.handle} ở ${palaceTaiBach.handle} theo ${rule.handle} tạo nền tảng.`,
@@ -698,18 +700,25 @@ describe('verifyAndHydrateReadingDraftV2 — adversarial rejections', () => {
     );
     expect(commaBorrowedOk.ok).toBe(true);
 
-    // Appositive comma bypass on borrowed star MUST BE REJECTED
-    const appositiveBorrowedBad = verifyAndHydrateReadingDraftV2(
-      {
-        ...draft,
-        narrativeParagraphVi: `${borrowed.handle}, vốn đóng tại ${palace.handle} theo ${rule.handle}, tạo ảnh hưởng lớn.`,
-        usedHandleIds: [borrowed.handle, palace.handle, rule.handle],
-      },
-      packet,
-      catalog,
-    );
-    expect(appositiveBorrowedBad.ok).toBe(false);
-    expect(appositiveBorrowedBad.violations.some((v) => v.includes('borrowed_star_promoted'))).toBe(true);
+    // Appositive comma, repeated handle, "vẫn còn", and rule-in-gap bypasses on borrowed star MUST BE REJECTED
+    for (const badBorrowed of [
+      `${borrowed.handle}, vốn đóng tại ${palace.handle} theo ${rule.handle}, tạo ảnh hưởng lớn.`,
+      `${borrowed.handle} gợi ý, ${borrowed.handle} đóng tại ${palace.handle} theo ${rule.handle}.`,
+      `${borrowed.handle} vẫn còn đóng tại ${palace.handle} theo ${rule.handle}.`,
+      `${borrowed.handle} theo ${rule.handle} đóng tại ${palace.handle}.`,
+    ]) {
+      const badBorrowedRes = verifyAndHydrateReadingDraftV2(
+        {
+          ...draft,
+          narrativeParagraphVi: badBorrowed,
+          usedHandleIds: [borrowed.handle, palace.handle, rule.handle],
+        },
+        packet,
+        catalog,
+      );
+      expect(badBorrowedRes.ok, `Expected borrowed-star rejection for: ${badBorrowed}`).toBe(false);
+      expect(badBorrowedRes.violations.some((v) => v.includes('borrowed_star_promoted'))).toBe(true);
+    }
 
     // bazi_only draft MUST NOT attribute claims to Tân Biên
     const baziOnlyPacket = makePacket({

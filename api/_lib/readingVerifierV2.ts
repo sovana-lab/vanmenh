@@ -144,15 +144,31 @@ const DIRECT_STAR_RESIDENCY_ALT =
 const DIRECT_STAR_RESIDENCY_SHORT_ALT =
   '(?<![\\p{L}])(?:đóng|cư|tọa\\s+(?:thủ|tại|ở)|an|chính\\s+cư|đơn\\s+thủ)(?![\\p{L}])';
 const CLAUSE_SWITCH_CONJUNCTION_RE =
-  /(?<![\p{L}])(?:còn|nhưng|trong\s+khi|tuy\s+nhiên|mặt\s+khác)(?![\p{L}])/iu;
-const HANDLE_TOKEN_RE = /\[\[[A-Za-z0-9_]+\]\]/;
+  /(?:,\s*còn(?![\p{L}])|(?<![\p{L}])(?:nhưng|trong\s+khi|tuy\s+nhiên|mặt\s+khác)(?![\p{L}]))/iu;
+const NON_RULE_HANDLE_TOKEN_RE = /\[\[(?!R\d+\]\])[A-Za-z0-9_]+\]\]/;
 const TAN_BIEN_ATTRIBUTION_RE = /tân\s+biên/i;
 
 function isCleanAppositiveGap(gap: string): boolean {
   if (/[.;:\n]/.test(gap)) return false;
-  if (HANDLE_TOKEN_RE.test(gap)) return false;
+  if (NON_RULE_HANDLE_TOKEN_RE.test(gap)) return false;
   if (CLAUSE_SWITCH_CONJUNCTION_RE.test(gap)) return false;
   return true;
+}
+
+function hasCleanResidencyMatch(
+  text: string,
+  re: RegExp,
+  gapIndices: readonly number[],
+): boolean {
+  re.lastIndex = 0;
+  let match: RegExpExecArray | null;
+  while ((match = re.exec(text)) !== null) {
+    if (gapIndices.every((idx) => isCleanAppositiveGap(match![idx] ?? ''))) {
+      return true;
+    }
+    re.lastIndex = match.index + 1;
+  }
+  return false;
 }
 
 const UNKNOWN_HOUR_FORBIDDEN_RE = new RegExp(
@@ -571,21 +587,9 @@ export function verifyAndHydrateReadingDraftV2(
         'giu',
       );
       for (const [fieldLabel, text] of textFields) {
-        let mismatched = false;
-        for (const m of text.matchAll(starToWrongPalaceRe)) {
-          if (isCleanAppositiveGap(m[1] ?? '') && isCleanAppositiveGap(m[2] ?? '')) {
-            mismatched = true;
-            break;
-          }
-        }
-        if (!mismatched) {
-          for (const m of text.matchAll(wrongPalaceHasStarRe)) {
-            if (isCleanAppositiveGap(m[1] ?? '') && isCleanAppositiveGap(m[2] ?? '')) {
-              mismatched = true;
-              break;
-            }
-          }
-        }
+        const mismatched =
+          hasCleanResidencyMatch(text, starToWrongPalaceRe, [1, 2]) ||
+          hasCleanResidencyMatch(text, wrongPalaceHasStarRe, [1, 2]);
         if (mismatched) {
           violations.push(
             `${fieldLabel}:cross_palace_residency_mismatch:${directEntry.handle}->${palaceEntry.handle}`,
@@ -602,21 +606,9 @@ export function verifyAndHydrateReadingDraftV2(
 
     for (const [fieldLabel, text] of textFields) {
       const cleanedNeg = text.replace(SAFE_BORROWED_NEGATION_RE, ' ');
-      let promoted = false;
-      for (const m of cleanedNeg.matchAll(afterRe)) {
-        if (isCleanAppositiveGap(m[1] ?? '')) {
-          promoted = true;
-          break;
-        }
-      }
-      if (!promoted) {
-        for (const m of cleanedNeg.matchAll(beforeRe)) {
-          if (isCleanAppositiveGap(m[1] ?? '')) {
-            promoted = true;
-            break;
-          }
-        }
-      }
+      const promoted =
+        hasCleanResidencyMatch(cleanedNeg, afterRe, [1]) ||
+        hasCleanResidencyMatch(cleanedNeg, beforeRe, [1]);
       if (promoted) {
         violations.push(`${fieldLabel}:borrowed_star_promoted:${borrowedEntry.handle}`);
       }
