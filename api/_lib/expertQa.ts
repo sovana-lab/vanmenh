@@ -185,9 +185,9 @@ export function computeServerExpertAskWithContext(
     const bazi = projectInvariantThreePillarBazi(
       castBaziChart(temporal, input.gender, intent.focusYear),
     );
-    const baziEval = assessBaziStrengthConsistency(bazi);
-    const dungThan = baziEval.dungThanElementVi;
-    const hyThan = baziEval.hyThanElementVi;
+    const yearPillarVi = `${bazi.yearPillar.pillar.stemVi} ${bazi.yearPillar.pillar.branchVi}`;
+    const monthPillarVi = `${bazi.monthPillar.pillar.stemVi} ${bazi.monthPillar.pillar.branchVi}`;
+    const dayPillarVi = `${bazi.dayPillar.pillar.stemVi} ${bazi.dayPillar.pillar.branchVi}`;
     const answer: ExpertQaAnswer = {
       code,
       mode: 'INVARIANT_ONLY',
@@ -198,22 +198,21 @@ export function computeServerExpertAskWithContext(
       focusYear: intent.focusYear,
       stepsTraceVi: [
         'Đọc câu hỏi và kiểm tra trạng thái xác thực giờ sinh',
-        'Khóa chế độ bất biến — không suy đoán bừa 12 cung khi chưa rõ giờ sinh',
-        `Đối chiếu Nhật Chủ ${bazi.dayMasterStemVi} (${bazi.dayMasterElementVi}) & Dụng Thần hành ${dungThan}`,
+        'Khóa chế độ bất biến — không suy đoán 12 cung Tử Vi khi chưa rõ giờ sinh',
+        `Ghi nhận phạm vi 3 trụ theo ngày sinh (Năm – Tháng – Ngày: ${yearPillarVi} · ${monthPillarVi} · ${dayPillarVi}), giữ nguyên trạng thái chờ trụ Giờ`,
       ],
-      verdictVi: `Vì bạn chưa xác nhận giờ sinh chính xác, hệ thống không đoán bừa cung Tử Vi cho câu hỏi về ${topicLabelVi.toLowerCase()}. Xét theo 3 trụ Bát Tự bất biến (Năm – Tháng – Ngày), Nhật Chủ ${bazi.dayMasterStemVi} thuộc hành ${bazi.dayMasterElementVi} (${baziEval.strengthLabelVi}${baziEval.isBorderline ? ', sát ngưỡng cân bằng' : ''}), nên ưu tiên yếu tố hành ${dungThan} và ${hyThan}.`,
-      starAnalysisVi: `Ba trụ bất biến của ngày sinh là ${bazi.yearPillar.pillar.stemVi} ${bazi.yearPillar.pillar.branchVi} (Năm), ${bazi.monthPillar.pillar.stemVi} ${bazi.monthPillar.pillar.branchVi} (Tháng) và ${bazi.dayPillar.pillar.stemVi} ${bazi.dayPillar.pillar.branchVi} (Ngày). ${baziEval.benhDuocSummaryVi || bazi.dieuHau.summaryVi}`,
-      timingAnalysisVi: `Để xác định chính xác từng năm thuận lợi hay thử thách quanh mốc ${intent.focusYear}, bạn cần hoàn tất bước Khảo Giờ Sinh (chỉ mất khoảng 2 phút với bộ câu hỏi trắc nghiệm đời thực) để hệ thống định đúng 12 cung.`,
-      cautionAndAdviceVi: `Trong lúc chưa khóa giờ sinh, hãy bám vào nguyên tắc cân bằng của Dụng Thần hành ${dungThan} và tránh đưa ra quyết định lớn vội vàng. Vào mục "Mở Rộng → Khảo Giờ Sinh" để mở toàn bộ luận giải 12 cung.`,
+      verdictVi: `Vì bạn chưa xác nhận giờ sinh chính xác, hệ thống không đoán bừa cung Tử Vi cho câu hỏi về ${topicLabelVi.toLowerCase()}. Ở phạm vi 3 trụ theo ngày sinh (Năm – Tháng – Ngày), chỉ xác định được can chi ba trụ và trục Nhật Chủ ${bazi.dayMasterStemVi} (hành ${bazi.dayMasterElementVi}); chưa đủ 4 trụ để kết luận độ mạnh yếu hay hành điều tiết toàn cục khi thiếu trụ Giờ.`,
+      starAnalysisVi: `Ba trụ bất biến của ngày sinh gồm ${yearPillarVi} (Năm), ${monthPillarVi} (Tháng) và ${dayPillarVi} (Ngày), lấy Nhật Chủ ${bazi.dayMasterStemVi} (${bazi.dayMasterElementVi}) làm trục gốc. Do trụ Giờ chiếm 2 trong 8 chữ của Tứ Trụ và có thể bổ sung căn khí, làm thấu tàng can hoặc đổi thế hình xung hợp địa chi, hệ thống chỉ mô tả khung can chi 3 trụ và không suy diễn kết luận 4 trụ khi chưa khóa giờ sinh.`,
+      timingAnalysisVi: `Để xác định chính xác từng năm thuận lợi hay thử thách quanh mốc ${intent.focusYear}, bạn cần hoàn tất bước Khảo Giờ Sinh (chỉ mất khoảng 2 phút với bộ câu hỏi trắc nghiệm đời thực) để hệ thống định đúng 12 cung Tử Vi và đủ 4 trụ Bát Tự.`,
+      cautionAndAdviceVi: `Trong lúc chưa khóa giờ sinh, chỉ nên tham khảo khung can chi 3 trụ Năm – Tháng – Ngày và tránh chốt các quyết định lớn dựa trên suy đoán thiếu trụ Giờ. Chọn mục "Khảo Giờ Sinh" để xác thực giờ sinh và mở toàn bộ luận giải 12 cung.`,
       evidence: {
         focusPalaces: [],
         classicalCitations: [
           {
             kind: 'classical_axiom',
-            sourceVi: 'Cùng Thông Bảo Giám · Tứ Trụ Bát Tự',
+            sourceVi: 'Tử Bình Chân Thuyên · Nguyên tắc Tứ Trụ Bát Tự',
             quoteVi:
-              baziEval.benhDuocSummaryVi ||
-              `Nhật Chủ ${bazi.dayMasterStemVi} lấy hành ${dungThan} làm Dụng Thần điều tiết.`,
+              'Đắc thời chưa chắc mạnh, thất thời chưa chắc yếu; khi thiếu trụ Giờ (2 trong 8 chữ của Tứ Trụ), chưa đủ căn cứ xét thông căn và hình xung toàn cục để chốt độ mạnh yếu hay hành điều tiết của mệnh cục.',
           },
         ],
       },

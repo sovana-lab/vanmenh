@@ -99,14 +99,25 @@ export function resolveChartTime(
 ) {
   const baseInput = makeBaseNormalizeInput(canonicalInput);
   const effectiveBranch = lockedBranch ?? resolveRequestedShichenBranch(canonicalInput, baseTemporal);
-  const civil = canonicalInput.timeMode !== 'true-solar' && lockedBranch === null;
-  const lateZi = civil && canonicalInput.lateZiPolicy === 'next-day' && canonicalInput.hour === 23;
+  const isCivil = canonicalInput.timeMode !== 'true-solar';
+  const civilLateZiNextDay =
+    isCivil &&
+    canonicalInput.lateZiPolicy === 'next-day' &&
+    canonicalInput.hour === 23 &&
+    effectiveBranch === 0;
   const solar = baseTemporal.trueSolarTime;
+  const solarAdvancesDay =
+    solar.dayOffset === 1 ||
+    (solar.dayOffset === 0 && solar.isLateZi && canonicalInput.lateZiPolicy === 'next-day');
+  const solarRewindsDay =
+    solar.dayOffset === -1 && !(solar.isLateZi && canonicalInput.lateZiPolicy === 'next-day');
+  const needsCivilDayAlignment =
+    isCivil && (civilLateZiNextDay ? !solarAdvancesDay : solarAdvancesDay || solarRewindsDay);
   const effectiveTemporal = isInvariant
     ? normalizeTemporalSafeServer(canonicalizeBirthInputForInvariant(canonicalInput, true))
     : adjustTemporalToTargetShichen(baseInput, baseTemporal, effectiveBranch, {
-        civilDateOffsetDays: lateZi ? 1 : 0,
-        forceRecompute: civil && (lateZi ? !solar.isLateZi && solar.dayOffset !== 1 : solar.dayOffset !== 0),
+        civilDateOffsetDays: civilLateZiNextDay ? 1 : 0,
+        forceRecompute: needsCivilDayAlignment,
       });
   return { canonicalInput, baseInput, baseTemporal, effectiveBranch, effectiveTemporal };
 }

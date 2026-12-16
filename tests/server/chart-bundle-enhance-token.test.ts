@@ -108,49 +108,104 @@ describe('POST /api/chart/bundle — X-Request-Id, telemetry, and HMAC enhanceTo
     expect((JSON.parse(warmLines[0]!) as Record<string, unknown>).wasmColdStart).toBe(false);
   });
 
-  it('mints a Zero-PII HMAC enhanceToken verifiable against every grounded topic packetHash when enabled', async () => {
+  it('mints a Zero-PII HMAC enhanceToken while omitting groundedReadings by default (<= 250 KB), and verifies every topic packetHash when includeDebugFacts is set', async () => {
     resetRateLimitStore();
     const secret = 'test-pr-a2-enhance-secret-256bit';
     const telemetryLines: string[] = [];
 
-    const res = await handleChartBundleRequest(makeBundleRequest(), {
+    // Default production call (canEnhance=true, includeDebugFacts=false): omits heavy groundedReadings and stays <= 250 KB
+    const prodRes = await handleChartBundleRequest(makeBundleRequest(), {
       enableEnhanceToken: true,
       enhanceTokenSecret: secret,
       telemetrySink: (line) => telemetryLines.push(line),
     });
 
-    expect(res.status).toBe(200);
-    expect(res.headers.get('X-Request-Id')).toBeTruthy();
+    expect(prodRes.status).toBe(200);
+    expect(prodRes.headers.get('X-Request-Id')).toBeTruthy();
 
-    const body = (await res.json()) as {
+    const prodRaw = await prodRes.text();
+    expect(Buffer.byteLength(prodRaw, 'utf8')).toBeLessThanOrEqual(250_000);
+    const prodBody = JSON.parse(prodRaw) as {
       aiEnhancementAvailable?: boolean;
       enhanceToken?: string;
       groundedReadings?: Record<string, { packet?: unknown }>;
     };
 
-    expect(body.aiEnhancementAvailable).toBe(true);
-    expect(typeof body.enhanceToken).toBe('string');
-    expect(body.enhanceToken!.length).toBeGreaterThan(20);
+    expect(prodBody.aiEnhancementAvailable).toBe(true);
+    expect(typeof prodBody.enhanceToken).toBe('string');
+    expect(prodBody.enhanceToken!.length).toBeGreaterThan(20);
+    expect(prodBody.groundedReadings).toBeUndefined();
 
-    const decodedPayloadPart = body.enhanceToken!.split('.')[0]!;
+    const decodedPayloadPart = prodBody.enhanceToken!.split('.')[0]!;
     const decodedClaims = JSON.parse(Buffer.from(decodedPayloadPart, 'base64url').toString('utf8')) as unknown;
     expect(findForbiddenPiiKeys(decodedClaims)).toEqual([]);
 
+    expect(telemetryLines).toHaveLength(1);
+    const parsedTelemetry = JSON.parse(telemetryLines[0]!) as Record<string, unknown>;
+    expect(findForbiddenPiiKeys(parsedTelemetry)).toEqual([]);
+
+    // Explicit includeDebugFacts: true exposes groundedReadings packets verifiable against enhanceToken
+    resetRateLimitStore();
+    const debugRes = await handleChartBundleRequest(
+      new Request('https://vanmenh-tuvi.vercel.app/api/chart/bundle', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Origin: 'https://vanmenh-tuvi.vercel.app',
+        },
+        body: JSON.stringify({
+          includeDebugFacts: true,
+          birthInput: {
+            id: 'pii-secret-profile-901',
+            fullName: 'Nguyễn Minh Kiểm Thử',
+            gender: 'male',
+            year: 1990,
+            month: 5,
+            day: 5,
+            hour: 0,
+            minute: 15,
+            calendarMode: 'VN_UTC7',
+            leapMonthPolicy: 'keep',
+            lateZiPolicy: 'next-day',
+            timeMode: 'civil',
+            birthLocation: 'Hà Nội',
+            currentLocation: 'Hà Nội',
+            activeSilo: 'nam-phai',
+            targetYear: 2026,
+            hourCertaintyMode: 'EXACT_TIME',
+            birthTimeWindow: 'SANG',
+            hospitalVerifiedHour: true,
+            lockedShichenBranch: null,
+            careerCategory: 'general',
+          },
+        }),
+      }),
+      {
+        enableEnhanceToken: true,
+        enhanceTokenSecret: secret,
+      },
+    );
+
+    expect(debugRes.status).toBe(200);
+    const debugBody = (await debugRes.json()) as {
+      aiEnhancementAvailable?: boolean;
+      enhanceToken?: string;
+      groundedReadings?: Record<string, { packet?: unknown }>;
+    };
+    expect(debugBody.aiEnhancementAvailable).toBe(true);
+    expect(typeof debugBody.enhanceToken).toBe('string');
+
     for (const topic of GROUNDED_READING_TOPICS) {
-      const reading = body.groundedReadings?.[topic];
+      const reading = debugBody.groundedReadings?.[topic];
       expect(reading?.packet).toBeDefined();
       const expectedHash = computePacketHash(reading!.packet);
-      const verified = verifyEnhanceToken(body.enhanceToken!, {
+      const verified = verifyEnhanceToken(debugBody.enhanceToken!, {
         secret,
         expectedTopic: topic,
         expectedPacketHash: expectedHash,
       });
       expect(verified.ok).toBe(true);
     }
-
-    expect(telemetryLines).toHaveLength(1);
-    const parsedTelemetry = JSON.parse(telemetryLines[0]!) as Record<string, unknown>;
-    expect(findForbiddenPiiKeys(parsedTelemetry)).toEqual([]);
   });
 
   it('keeps aiEnhancementAvailable: false when hourCertaintyMode is UNKNOWN even if flag is on', async () => {
