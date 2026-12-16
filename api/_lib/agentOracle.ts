@@ -12,14 +12,17 @@ import {
   type GroundedTopicReading,
 } from '../../shared/groundedReadingTypes.js';
 import { computeServerChartBundle } from './bundle.js';
+import { getZhouyiHexagramMap } from './data.js';
 import { computeServerExpertAsk } from './expertQa.js';
 import type { ExpertReportViewModel } from './expertTypes.js';
 import { computeServerHopBan } from './hopban.js';
 import { synthesizeGroundedTopicReadingSync } from './readingAgent.js';
 import type {
   ActiveSiloMode,
+  BirthTimeMode,
   ValidatedBirthInput,
   ValidatedExpertQaTopicId,
+  ValidatedHopBanMode,
 } from './validation.js';
 
 export const AGENT_WEB_URL = 'https://vanmenh-tuvi.vercel.app';
@@ -111,10 +114,36 @@ function cleanShortString(
   return { ok: true, value: trimmed };
 }
 
+function firstNonEmpty(...values: unknown[]): unknown {
+  for (const v of values) {
+    if (v !== undefined && v !== null && v !== '') return v;
+  }
+  return undefined;
+}
+
 function parseSchool(raw: unknown): { ok: true; silo: ActiveSiloMode } | { ok: false; message: string } {
   if (raw === undefined || raw === null || raw === '') return { ok: true, silo: 'nam-phai' };
   if (raw === 'nam-phai' || raw === 'toan-thu' || raw === 'bac-phai-phi-tinh') return { ok: true, silo: raw };
   return { ok: false, message: "Field 'school' must be 'nam-phai', 'toan-thu', or 'bac-phai-phi-tinh'." };
+}
+
+function parseTimeMode(raw: unknown): { ok: true; timeMode: BirthTimeMode } | { ok: false; message: string } {
+  if (raw === undefined || raw === null || raw === '') return { ok: true, timeMode: 'civil' };
+  if (raw === 'civil' || raw === 'true-solar') return { ok: true, timeMode: raw };
+  return { ok: false, message: "Field 'timeMode' must be 'civil' or 'true-solar'." };
+}
+
+function parseHopBanMode(
+  raw: unknown,
+): { ok: true; mode?: ValidatedHopBanMode } | { ok: false; message: string } {
+  if (raw === undefined || raw === null || raw === '') return { ok: true };
+  if (raw === 'HON_NHAN' || raw === 'HOP_TAC' || raw === 'CHA_ME_CON_CAI') {
+    return { ok: true, mode: raw };
+  }
+  return {
+    ok: false,
+    message: "Field 'mode' must be 'HON_NHAN', 'HOP_TAC', or 'CHA_ME_CON_CAI'.",
+  };
 }
 
 function parseTargetYear(raw: unknown): { ok: true; year: number } | { ok: false; message: string } {
@@ -148,11 +177,27 @@ function parseAgentBirth(
     return { ok: false, message: "Field 'gender' must be 'male' or 'female'." };
   }
 
-  const schoolRes = parseSchool(raw.school ?? raw.silo ?? defaultSchool);
+  const schoolRes = parseSchool(firstNonEmpty(raw.activeSilo, raw.school, raw.silo, defaultSchool));
   if (!schoolRes.ok) return schoolRes;
+
+  const timeModeRes = parseTimeMode(raw.timeMode);
+  if (!timeModeRes.ok) return timeModeRes;
 
   const targetYearRes = parseTargetYear(raw.targetYear ?? defaultTargetYear);
   if (!targetYearRes.ok) return targetYearRes;
+
+  const rawCertainty = firstNonEmpty(raw.hourCertaintyMode, raw.birthTimeMode);
+  let explicitCertainty: 'EXACT_TIME' | 'TIME_WINDOW' | 'UNKNOWN' | undefined;
+  if (rawCertainty !== undefined) {
+    if (rawCertainty === 'EXACT_TIME' || rawCertainty === 'TIME_WINDOW' || rawCertainty === 'UNKNOWN') {
+      explicitCertainty = rawCertainty;
+    } else {
+      return {
+        ok: false,
+        message: "Field 'hourCertaintyMode' must be 'EXACT_TIME', 'TIME_WINDOW', or 'UNKNOWN'.",
+      };
+    }
+  }
 
   const isoRaw = raw.createdAt ?? raw.timestamp;
   let year = 0;
@@ -269,6 +314,16 @@ function parseAgentBirth(
     };
   }
 
+  const effectiveCertainty: 'EXACT_TIME' | 'TIME_WINDOW' | 'UNKNOWN' =
+    explicitCertainty === 'UNKNOWN'
+      ? 'UNKNOWN'
+      : explicitCertainty === 'TIME_WINDOW'
+        ? 'TIME_WINDOW'
+        : hasExplicitHour
+          ? 'EXACT_TIME'
+          : 'UNKNOWN';
+  const hourKnown = effectiveCertainty === 'EXACT_TIME' && hasExplicitHour;
+
   const location = locRes.value || 'Hà Nội';
   const birthInput: ValidatedBirthInput = {
     id: 'agent',
@@ -277,17 +332,17 @@ function parseAgentBirth(
     year,
     month,
     day,
-    hour,
-    minute,
+    hour: hourKnown ? hour : 12,
+    minute: hourKnown ? minute : 0,
     calendarMode: 'VN_HISTORICAL',
     leapMonthPolicy: 'keep',
     lateZiPolicy: 'next-day',
-    timeMode: 'civil',
+    timeMode: timeModeRes.timeMode,
     birthLocation: location,
     currentLocation: location,
     activeSilo: schoolRes.silo,
     targetYear: targetYearRes.year,
-    hourCertaintyMode: hasExplicitHour ? 'EXACT_TIME' : 'UNKNOWN',
+    hourCertaintyMode: effectiveCertainty,
     birthTimeWindow: 'SANG',
     hospitalVerifiedHour: false,
     lockedShichenBranch: null,
@@ -323,6 +378,10 @@ export function buildAgentManifest(): Record<string, unknown> {
     description:
       'Zero-hallucination Zi Wei Dou Shu (105 natal + 9 Lưu Niên stars across 3 schools), BaZi Four Pillars, Synastry (Hợp Bàn), and I Ching Liu Yao (Chu Dịch Lục Hào) API powered by JPL DE440s ephemeris and True Solar Time. Returns compact, SHA-256-verifiable JSON or Markdown.',
     endpoint: AGENT_API_URL,
+    mcpEndpoint: `${AGENT_WEB_URL}/api/mcp`,
+    mcpProtocolVersion: '2025-06-18',
+    mcpDiscoveryUrl: `${AGENT_WEB_URL}/.well-known/mcp.json`,
+    openApiUrl: `${AGENT_WEB_URL}/openapi.json`,
     skillUrl: AGENT_SKILL_URL,
     llmsUrl: AGENT_LLMS_URL,
     webUrl: AGENT_WEB_URL,
@@ -452,13 +511,6 @@ function compactGroundedTopicSummary(reading: GroundedTopicReading) {
 }
 
 function runChartAction(body: Record<string, unknown>): AgentOracleResult {
-  const schoolRes = parseSchool(body.school ?? body.silo);
-  if (!schoolRes.ok) return { ok: false, status: 400, code: 'VALIDATION_ERROR', message: schoolRes.message };
-  const targetYearRes = parseTargetYear(body.targetYear);
-  if (!targetYearRes.ok) {
-    return { ok: false, status: 400, code: 'VALIDATION_ERROR', message: targetYearRes.message };
-  }
-
   if (body.birth !== undefined && body.birth !== null && !isPlainObject(body.birth)) {
     return {
       ok: false,
@@ -467,7 +519,26 @@ function runChartAction(body: Record<string, unknown>): AgentOracleResult {
       message: "Field 'birth' must be an object when provided.",
     };
   }
-  const birthSource = isPlainObject(body.birth) ? { ...body, ...body.birth } : body;
+  const nestedBirth = isPlainObject(body.birth) ? body.birth : null;
+  const schoolRes = parseSchool(
+    firstNonEmpty(
+      nestedBirth?.activeSilo,
+      nestedBirth?.school,
+      nestedBirth?.silo,
+      body.activeSilo,
+      body.school,
+      body.silo,
+    ),
+  );
+  if (!schoolRes.ok) return { ok: false, status: 400, code: 'VALIDATION_ERROR', message: schoolRes.message };
+  const targetYearRes = parseTargetYear(body.targetYear);
+  if (!targetYearRes.ok) {
+    return { ok: false, status: 400, code: 'VALIDATION_ERROR', message: targetYearRes.message };
+  }
+
+  const birthSource = nestedBirth
+    ? { ...body, ...nestedBirth, activeSilo: schoolRes.silo }
+    : { ...body, activeSilo: schoolRes.silo };
   const parsedRes = parseAgentBirth(birthSource, 'Agent Subject', schoolRes.silo, targetYearRes.year);
   if (!parsedRes.ok) {
     return { ok: false, status: 400, code: 'VALIDATION_ERROR', message: parsedRes.message };
@@ -479,7 +550,7 @@ function runChartAction(body: Record<string, unknown>): AgentOracleResult {
     customCoinLines: null,
     inquiryNowMs: Date.now(),
     rectAnswers: [],
-    rectStatus: birthInput.hourCertaintyMode === 'UNKNOWN' ? 'INVARIANT_INTERSECTION' : null,
+    rectStatus: birthInput.hourCertaintyMode !== 'EXACT_TIME' ? 'INVARIANT_INTERSECTION' : null,
   });
   if (!computed.ok) {
     return { ok: false, status: 400, code: 'COMPUTATION_ERROR', message: computed.message };
@@ -673,8 +744,10 @@ function runChartAction(body: Record<string, unknown>): AgentOracleResult {
 }
 
 function runSynastryAction(body: Record<string, unknown>): AgentOracleResult {
-  const schoolRes = parseSchool(body.school ?? body.silo);
+  const schoolRes = parseSchool(firstNonEmpty(body.activeSilo, body.school, body.silo));
   if (!schoolRes.ok) return { ok: false, status: 400, code: 'VALIDATION_ERROR', message: schoolRes.message };
+  const modeRes = parseHopBanMode(body.mode);
+  if (!modeRes.ok) return { ok: false, status: 400, code: 'VALIDATION_ERROR', message: modeRes.message };
   const targetYearRes = parseTargetYear(body.targetYear);
   if (!targetYearRes.ok) {
     return { ok: false, status: 400, code: 'VALIDATION_ERROR', message: targetYearRes.message };
@@ -700,8 +773,11 @@ function runSynastryAction(body: Record<string, unknown>): AgentOracleResult {
     return { ok: false, status: 400, code: 'VALIDATION_ERROR', message: `agentB: ${parsedB.message}` };
   }
 
-  if (parsedA.parsed.birthInput.hourCertaintyMode === 'UNKNOWN' || parsedB.parsed.birthInput.hourCertaintyMode === 'UNKNOWN') {
-    return { ok: false, status: 400, code: 'VALIDATION_ERROR', message: 'Synastry requires an explicit time for each chart; a missing time cannot be replaced with noon.' };
+  if (
+    parsedA.parsed.birthInput.hourCertaintyMode !== 'EXACT_TIME' ||
+    parsedB.parsed.birthInput.hourCertaintyMode !== 'EXACT_TIME'
+  ) {
+    return { ok: false, status: 400, code: 'VALIDATION_ERROR', message: 'Synastry requires an explicit time for each chart; a missing or unknown time cannot be replaced with noon.' };
   }
 
   let report: ReturnType<typeof computeServerHopBan>;
@@ -711,6 +787,7 @@ function runSynastryAction(body: Record<string, unknown>): AgentOracleResult {
       personB: parsedB.parsed.birthInput,
       activeSilo: schoolRes.silo,
       targetYear: targetYearRes.year,
+      ...(modeRes.mode ? { mode: modeRes.mode } : {}),
     });
   } catch {
     return {
@@ -742,6 +819,7 @@ function runSynastryAction(body: Record<string, unknown>): AgentOracleResult {
       action: 'synastry',
       targetYear: report.targetYear,
       school: report.silo,
+      mode: modeRes.mode ?? null,
       personA: {
         name: report.personA.label,
         archetype: report.personA.archetypeLabelVi,
@@ -864,6 +942,60 @@ function runIchingAction(body: Record<string, unknown>): AgentOracleResult {
     ]),
   );
 
+  let zhouyi: Record<string, unknown> = { primary: null, transformed: null };
+  try {
+    const zhouyiMap = getZhouyiHexagramMap();
+    const primaryRec = zhouyiMap.get(ly.primaryHexagram.kingWenNumber);
+    const transformedRec = ly.hasMovingLines
+      ? zhouyiMap.get(ly.transformedHexagram.kingWenNumber)
+      : undefined;
+    zhouyi = {
+      primary: primaryRec
+        ? {
+            kingWenNumber: primaryRec.kingWenNumber,
+            nameZh: primaryRec.nameZh,
+            nameVi: primaryRec.nameVi,
+            hanViet: primaryRec.hanViet,
+            polarity: primaryRec.polarity,
+            coreThemeVi: primaryRec.coreThemeVi,
+            quaiTuZh: primaryRec.quaiTuZh,
+            quaiTuVi: primaryRec.quaiTuVi,
+            daiTuongZh: primaryRec.daiTuongZh,
+            daiTuongVi: primaryRec.daiTuongVi,
+            modernInterpretationVi: primaryRec.modernInterpretationVi,
+            actionableAdviceVi: primaryRec.actionableAdviceVi,
+            movingLineTexts: ly.movingLines
+              .map((lineNum) => {
+                const ln = primaryRec.lines.find((l) => l.lineNumber === lineNum);
+                return ln
+                  ? {
+                      lineNumber: ln.lineNumber,
+                      lineTitleVi: ln.lineTitleVi,
+                      haoTuZh: ln.haoTuZh,
+                      haoTuVi: ln.haoTuVi,
+                      modernAdviceVi: ln.modernAdviceVi,
+                    }
+                  : null;
+              })
+              .filter(Boolean),
+          }
+        : null,
+      transformed: transformedRec
+        ? {
+            kingWenNumber: transformedRec.kingWenNumber,
+            nameZh: transformedRec.nameZh,
+            nameVi: transformedRec.nameVi,
+            hanViet: transformedRec.hanViet,
+            coreThemeVi: transformedRec.coreThemeVi,
+            quaiTuZh: transformedRec.quaiTuZh,
+            quaiTuVi: transformedRec.quaiTuVi,
+          }
+        : null,
+    };
+  } catch {
+    // Graceful fallback if zhouyi_64.json is unavailable
+  }
+
   return {
     ok: true,
     action: 'iching',
@@ -894,6 +1026,7 @@ function runIchingAction(body: Record<string, unknown>): AgentOracleResult {
         ...(ln.transformedBranchVi ? { transformedBranch: ln.transformedBranchVi } : {}),
         ...(phucByLine.has(ln.lineNumber) ? { hiddenSpirit: phucByLine.get(ln.lineNumber) } : {}),
       })),
+      zhouyi,
       verification: {
         castSha256,
         engine: 'sovana-liuyao-v1',
@@ -917,13 +1050,6 @@ function runAskAction(body: Record<string, unknown>): AgentOracleResult {
     };
   }
 
-  const schoolRes = parseSchool(body.school ?? body.silo);
-  if (!schoolRes.ok) return { ok: false, status: 400, code: 'VALIDATION_ERROR', message: schoolRes.message };
-  const targetYearRes = parseTargetYear(body.targetYear);
-  if (!targetYearRes.ok) {
-    return { ok: false, status: 400, code: 'VALIDATION_ERROR', message: targetYearRes.message };
-  }
-
   if (body.birth !== undefined && body.birth !== null && !isPlainObject(body.birth)) {
     return {
       ok: false,
@@ -932,7 +1058,26 @@ function runAskAction(body: Record<string, unknown>): AgentOracleResult {
       message: "Field 'birth' must be an object when provided.",
     };
   }
-  const birthSource = isPlainObject(body.birth) ? { ...body, ...body.birth } : body;
+  const nestedBirth = isPlainObject(body.birth) ? body.birth : null;
+  const schoolRes = parseSchool(
+    firstNonEmpty(
+      nestedBirth?.activeSilo,
+      nestedBirth?.school,
+      nestedBirth?.silo,
+      body.activeSilo,
+      body.school,
+      body.silo,
+    ),
+  );
+  if (!schoolRes.ok) return { ok: false, status: 400, code: 'VALIDATION_ERROR', message: schoolRes.message };
+  const targetYearRes = parseTargetYear(body.targetYear);
+  if (!targetYearRes.ok) {
+    return { ok: false, status: 400, code: 'VALIDATION_ERROR', message: targetYearRes.message };
+  }
+
+  const birthSource = nestedBirth
+    ? { ...body, ...nestedBirth, activeSilo: schoolRes.silo }
+    : { ...body, activeSilo: schoolRes.silo };
   const parsedRes = parseAgentBirth(birthSource, 'Agent Subject', schoolRes.silo, targetYearRes.year);
   if (!parsedRes.ok) {
     return { ok: false, status: 400, code: 'VALIDATION_ERROR', message: parsedRes.message };
@@ -963,7 +1108,7 @@ function runAskAction(body: Record<string, unknown>): AgentOracleResult {
   const result = computeServerExpertAsk({
     birthInput: parsedRes.parsed.birthInput,
     rectAnswers: [],
-    rectStatus: parsedRes.parsed.birthInput.hourCertaintyMode === 'UNKNOWN' ? 'INVARIANT_INTERSECTION' : null,
+    rectStatus: parsedRes.parsed.birthInput.hourCertaintyMode !== 'EXACT_TIME' ? 'INVARIANT_INTERSECTION' : null,
     ...(topicId ? { topicId } : {}),
     questionText: qRes.value,
   });
@@ -1087,9 +1232,11 @@ export function renderAgentMarkdown(res: AgentOracleSuccess): string {
     const rom = p.romance as Record<string, unknown>;
     const fam = p.parentChild as Record<string, unknown> | undefined;
     const ver = p.verification as Record<string, unknown>;
+    const modeLine = p.mode ? [`- **Mode:** ${String(p.mode)} · **School:** ${String(p.school ?? 'nam-phai')}`] : [];
     return [
       `# Vận Mệnh Synastry — ${escapeMarkdownInline(a.name)} × ${escapeMarkdownInline(b.name)}`,
       '',
+      ...modeLine,
       `- **Partnership (Hợp Tác):** **${String(part.totalScore)}/100** (${String(part.starRating)}/5 · ${String(part.rating)}) — ${String(part.headline)}`,
       `- **Romance (Hôn Nhân):** **${String(rom.totalScore)}/100** (${String(rom.starRating)}/5 · ${String(rom.rating)}) — ${String(rom.headline)}`,
       ...(fam
@@ -1105,6 +1252,27 @@ export function renderAgentMarkdown(res: AgentOracleSuccess): string {
   if (res.action === 'iching') {
     const ver = p.verification as Record<string, unknown>;
     const moving = (p.movingLines as number[]).join(', ') || 'None';
+    const zhouyi = p.zhouyi as
+      | {
+          primary?: {
+            quaiTuVi?: string;
+            coreThemeVi?: string;
+            movingLineTexts?: Array<{ lineNumber: number; lineTitleVi: string; haoTuVi: string }>;
+          } | null;
+        }
+      | undefined;
+    const zhouyiLines: string[] = [];
+    if (zhouyi?.primary?.quaiTuVi) {
+      zhouyiLines.push(`- **Quái từ (Chu Dịch):** ${zhouyi.primary.quaiTuVi}`);
+      if (zhouyi.primary.coreThemeVi) {
+        zhouyiLines.push(`- **Chủ đề:** ${zhouyi.primary.coreThemeVi}`);
+      }
+      if (Array.isArray(zhouyi.primary.movingLineTexts) && zhouyi.primary.movingLineTexts.length > 0) {
+        for (const ml of zhouyi.primary.movingLineTexts) {
+          zhouyiLines.push(`  - **Hào ${ml.lineNumber} (${ml.lineTitleVi}):** ${ml.haoTuVi}`);
+        }
+      }
+    }
     return [
       '# Vận Mệnh I Ching / Liu Yao Oracle',
       '',
@@ -1112,6 +1280,7 @@ export function renderAgentMarkdown(res: AgentOracleSuccess): string {
       `- **Primary Hexagram:** **${String(p.primaryHexagram)}** (${String(p.house)})`,
       `- **Transformed Hexagram:** ${p.transformedHexagram ? `**${String(p.transformedHexagram)}**` : 'Static (no moving lines)'}`,
       `- **Moving Lines:** ${moving} · **Time:** ${String(p.inquiryTime)}`,
+      ...zhouyiLines,
       `- **Verification SHA-256:** \`${String(ver.castSha256)}\``,
       footer,
     ].join('\n');

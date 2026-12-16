@@ -206,7 +206,7 @@ describe('AgentsGuidePage Mobile A11y & Touch Targets (V2-M3b)', () => {
     const { container } = render(<AgentsGuidePage onBack={() => {}} />);
 
     const codeBlocks = Array.from(container.querySelectorAll('pre.vm-code-block'));
-    expect(codeBlocks).toHaveLength(2);
+    expect(codeBlocks).toHaveLength(3);
     for (const block of codeBlocks) {
       expect(block.getAttribute('tabindex')).toBe('0');
       expect(block.getAttribute('role')).toBe('region');
@@ -219,9 +219,9 @@ describe('AgentsGuidePage Mobile A11y & Touch Targets (V2-M3b)', () => {
     expect(tableWrap?.getAttribute('role')).toBe('region');
     expect((tableWrap?.getAttribute('aria-label') ?? '').trim().length).toBeGreaterThan(10);
 
-    // All 15 interactive buttons & quicklinks must specify minHeight: 44px
+    // All 22 interactive buttons & quicklinks must specify minHeight: 44px
     const interactiveBtns = Array.from(container.querySelectorAll('button, .vm-agents-quicklinks a'));
-    expect(interactiveBtns).toHaveLength(15);
+    expect(interactiveBtns).toHaveLength(22);
     for (const el of interactiveBtns) {
       expect((el as HTMLElement).style.minHeight).toBe('44px');
     }

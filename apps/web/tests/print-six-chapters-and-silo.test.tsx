@@ -174,7 +174,7 @@ describe('v1 production surface parity: PrintFullDossier 6-chapter & unknown-hou
     }
   });
 
-  it('keeps Nam Phái PlainReadingView free of the non-Nam-Phái silo notice and ships updated OG meta & v0.8.0 SW cache', () => {
+  it('keeps Nam Phái PlainReadingView free of the non-Nam-Phái silo notice and ships updated OG meta & v0.9.0 SW cache', () => {
     const bundle = createMockBundle('saigon-1968');
     const profile = {
       ...createBlankBirthProfile(),
@@ -203,7 +203,7 @@ describe('v1 production surface parity: PrintFullDossier 6-chapter & unknown-hou
     expect(indexHtml).not.toMatch(/Bắt mạch đời người|Bắt mạch 3 năm quá khứ|Sóng vận hạn 12 tháng|Hỏi Chuyên Gia/);
 
     const swText = readFileSync(resolve(process.cwd(), 'public/sw.js'), 'utf8');
-    expect(swText).toContain("const CACHE_NAME = 'vanmenh-shell-v0.8.0';");
+    expect(swText).toContain("const CACHE_NAME = 'vanmenh-shell-v0.9.0';");
   });
 
   it('prints Style A ReadingDocumentV2 Hero, 6 chapters, provenance & single footer (screen↔print parity)', () => {

@@ -1,0 +1,186 @@
+{
+  "schemaVersion": "2025-06-18",
+  "name": "sovana-vanmenh-mcp",
+  "version": "2.0.0",
+  "title": "Vận Mệnh × SOVANA Deterministic Astrology MCP",
+  "description": "Free, stateless, zero-PII Remote MCP server (Streamable HTTP 2025-06-18) for deterministic Vietnamese Zi Wei Dou Shu (3 isolated schools), BaZi Four Pillars, 3-mode Hợp Bàn synastry, Chu Dịch Lục Hào, Qi Men Dun Jia, Trạch Nhật electional dates, Vietnam bi-temporal GIS & calendar, Western Astrology (JPL DE440s), and Vedic Jyotish.",
+  "homepage": "https://vanmenh-tuvi.vercel.app",
+  "documentation": "https://vanmenh-tuvi.vercel.app/agents",
+  "license": "AGPL-3.0-only",
+  "endpoint": "https://vanmenh-tuvi.vercel.app/api/mcp",
+  "transport": "streamable-http",
+  "protocolVersion": "2025-06-18",
+  "supportedProtocolVersions": [
+    "2025-06-18",
+    "2025-03-26"
+  ],
+  "stateless": true,
+  "sseStreamingSupported": false,
+  "jsonRpcBatchingSupported": false,
+  "auth": {
+    "type": "none",
+    "optionalApiKeyHeader": "X-API-Key",
+    "optionalBearerAuth": true,
+    "rateLimits": {
+      "anonymous": "20 req/min per IP",
+      "authenticated": "120 req/min per API key"
+    }
+  },
+  "capabilities": {
+    "tools": {
+      "listChanged": false
+    },
+    "resources": {
+      "subscribe": false,
+      "listChanged": false
+    },
+    "prompts": {
+      "listChanged": false
+    }
+  },
+  "servers": [
+    {
+      "id": "sovana-remote",
+      "label": "Hosted Remote MCP (Recommended — Zero Install)",
+      "transport": "streamable-http",
+      "protocolVersion": "2025-06-18",
+      "url": "https://vanmenh-tuvi.vercel.app/api/mcp",
+      "auth": "none"
+    },
+    {
+      "id": "sovana-local-stdio",
+      "label": "Local Stdio MCP (Offline — Unlimited Rate)",
+      "transport": "stdio",
+      "command": "npx",
+      "args": [
+        "-y",
+        "sovana-mcp"
+      ]
+    }
+  ],
+  "tools": [
+    {
+      "name": "cast_ziwei_bazi_chart",
+      "category": "ziwei-bazi",
+      "summary": "Cast a compact (< 8 KB) deterministic Zi Wei Dou Shu & BaZi chart supporting BirthInputV2, civil/true-solar timeMode, and 3-pillar date-only mode when birth time is unknown."
+    },
+    {
+      "name": "inspect_ziwei_detail",
+      "category": "ziwei-bazi",
+      "summary": "Lossless batched drill-down returning full minor stars, all 10 Đại Hạn cycles, Bắc Phái Phi Tinh flights, BaZi Đại Vận cycles, single-palace slices, or 3-school comparisons in one call."
+    },
+    {
+      "name": "get_grounded_reading",
+      "category": "ziwei-bazi",
+      "summary": "Return full un-truncated Vietnamese readings grounded in classical excerpts with independent BaZi synthesis and verifiable vanmenh:// resource URIs."
+    },
+    {
+      "name": "rectify_birth_hour",
+      "category": "ziwei-bazi",
+      "summary": "Multi-step stateless Bayesian birth-hour rectification using a bounded Zero-PII HMAC rectToken (<= 4 KB, 30-minute TTL)."
+    },
+    {
+      "name": "sweep_years",
+      "category": "ziwei-bazi",
+      "summary": "Multi-year Zi Wei and BaZi annual timing sweep across up to 12 years per call."
+    },
+    {
+      "name": "ask_ziwei_master",
+      "category": "ziwei-bazi",
+      "summary": "Focused 7-topic deterministic Zi Wei & BaZi consultation with classical citations and SHA-256 verification."
+    },
+    {
+      "name": "analyze_hop_ban_synastry",
+      "category": "eastern-oracle",
+      "summary": "3-mode two-chart Hợp Bàn synastry (HON_NHAN, HOP_TAC, CHA_ME_CON_CAI) with 8 cross-chart Phi Hóa flights and explicit school isolation."
+    },
+    {
+      "name": "cast_liuyao_iching",
+      "category": "eastern-oracle",
+      "summary": "Cast deterministic 64-hexagram Chu Dịch Lục Hào & Mai Hoa divination with attached classical hexagram and moving-line texts."
+    },
+    {
+      "name": "cast_qimen_chart",
+      "category": "eastern-oracle",
+      "summary": "Cast a deterministic Chai Bu Qi Men Dun Jia chart accepting BirthInputV2 and legacy numeric/civil timestamps."
+    },
+    {
+      "name": "resolve_vietnam_location",
+      "category": "vietnam-geo-calendar",
+      "summary": "Resolve bi-temporal Vietnam administrative geography (696 legacy districts across 63 to 34 provinces) with WGS-84 coordinates and pre-1975 statutory timezone rules."
+    },
+    {
+      "name": "convert_vietnam_calendar",
+      "category": "vietnam-geo-calendar",
+      "summary": "Convert solar and lunar dates (1900-2100) using NASA JPL DE440s with explicit Vietnam UTC+7 vs China UTC+8 divergence flags."
+    },
+    {
+      "name": "find_auspicious_dates",
+      "category": "vietnam-geo-calendar",
+      "summary": "Personalized Trạch Nhật electional date scoring (up to 93 days) covering 12 Trực, 28 Tú, Hoàng/Hắc Đạo days & 6 hours, classical taboos, and birth clashes."
+    },
+    {
+      "name": "cast_western_natal",
+      "category": "western-vedic",
+      "summary": "Cast a high-precision (< 0.37 arcsec) Western natal chart via JPL DE440s covering 19 bodies, 9 house systems, Hellenistic dignities, and 4 Lots."
+    },
+    {
+      "name": "compute_transits",
+      "category": "western-vedic",
+      "summary": "Compute exact planetary transits and aspect orbs against a Western natal chart."
+    },
+    {
+      "name": "compute_synastry",
+      "category": "western-vedic",
+      "summary": "Compare two Western natal charts for inter-aspects, house overlays, and composite midpoints."
+    },
+    {
+      "name": "compute_profections",
+      "category": "western-vedic",
+      "summary": "Compute Hellenistic Annual Profections, profected house, and Lord of the Year."
+    },
+    {
+      "name": "cast_vedic_chart",
+      "category": "western-vedic",
+      "summary": "Cast a sidereal Vedic / Jyotish chart with configurable ayanamsa, Nakshatras, and Vimshottari Dasha periods."
+    }
+  ],
+  "resourceTemplates": [
+    {
+      "uriTemplate": "vanmenh://excerpts/{id}",
+      "name": "Curated Classical Excerpt",
+      "mimeType": "application/json",
+      "description": "Static, zero-PII curated classical source excerpt referenced by grounded readings."
+    },
+    {
+      "uriTemplate": "vanmenh://rules/{id}",
+      "name": "Audited Classical Rule",
+      "mimeType": "application/json",
+      "description": "Static, zero-PII audited classical interpretation rule from the verified allowlist."
+    }
+  ],
+  "prompts": [
+    {
+      "name": "read_full_chart_vi",
+      "description": "Guided Vietnamese full-chart workflow combining cast_ziwei_bazi_chart, inspect_ziwei_detail, get_grounded_reading, and vanmenh:// citation checks."
+    },
+    {
+      "name": "unknown_hour_triage",
+      "description": "Guided workflow for users with unknown birth time: 3-pillar date-only reading followed by interactive rectify_birth_hour steps."
+    },
+    {
+      "name": "compare_relationship_hopban",
+      "description": "Structured 3-mode Hợp Bàn synastry workflow (HON_NHAN, HOP_TAC, CHA_ME_CON_CAI) with explicit school isolation."
+    },
+    {
+      "name": "annual_timing_review",
+      "description": "Multi-year timing review workflow combining sweep_years, inspect_ziwei_detail, and grounded annual guidance."
+    }
+  ],
+  "relatedDiscovery": {
+    "openapi": "https://vanmenh-tuvi.vercel.app/openapi.json",
+    "llmsTxt": "https://vanmenh-tuvi.vercel.app/llms.txt",
+    "skillMd": "https://vanmenh-tuvi.vercel.app/skill.md",
+    "agentsGuide": "https://vanmenh-tuvi.vercel.app/agents"
+  }
+}

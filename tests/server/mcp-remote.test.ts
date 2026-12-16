@@ -78,9 +78,9 @@ describe('Remote Streamable HTTP MCP Endpoint (/api/mcp)', () => {
     const initJson = (await initRes.json()) as {
       result: { protocolVersion: string; serverInfo: { name: string; version: string } };
     };
-    expect(initJson.result.protocolVersion).toBe('2025-03-26');
+    expect(initJson.result.protocolVersion).toBe('2025-06-18');
     expect(initJson.result.serverInfo.name).toBe('sovana-vanmenh-mcp');
-    expect(initJson.result.serverInfo.version).toBe('0.7.0');
+    expect(initJson.result.serverInfo.version).toBe('2.0.0');
 
     const notifRes = await mcpHandler.fetch(
       makeRpcRequest({ jsonrpc: '2.0', method: 'notifications/initialized' }),
@@ -91,12 +91,17 @@ describe('Remote Streamable HTTP MCP Endpoint (/api/mcp)', () => {
       makeRpcRequest({ jsonrpc: '2.0', id: 2, method: 'tools/list' }),
     );
     const listJson = (await listRes.json()) as { result: { tools: Array<{ name: string }> } };
-    expect(listJson.result.tools).toHaveLength(12);
+    expect(listJson.result.tools).toHaveLength(17);
     expect(listJson.result.tools.map((t) => t.name)).toEqual([
       'cast_ziwei_bazi_chart',
+      'inspect_ziwei_detail',
+      'get_grounded_reading',
+      'rectify_birth_hour',
+      'sweep_years',
       'ask_ziwei_master',
       'analyze_hop_ban_synastry',
       'cast_liuyao_iching',
+      'cast_qimen_chart',
       'resolve_vietnam_location',
       'convert_vietnam_calendar',
       'find_auspicious_dates',
@@ -104,7 +109,7 @@ describe('Remote Streamable HTTP MCP Endpoint (/api/mcp)', () => {
       'compute_transits',
       'compute_synastry',
       'compute_profections',
-      'cast_qimen_chart',
+      'cast_vedic_chart',
     ]);
     expect(listJson.result.tools.map((t) => t.name)).toEqual(REMOTE_MCP_TOOLS.map((t) => t.name));
     expect(listJson.result.tools.map((t) => t.name)).not.toContain('manage_dossier');

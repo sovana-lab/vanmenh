@@ -9,7 +9,7 @@
 | Mảng | Đã có bằng chứng | Đang làm | Chưa làm | Đang vướng |
 |---|---:|---:|---:|---:|
 | Kho luận giải | 7 | 0 | 0 | 0 |
-| Engine lá số | 6 | 0 | 0 | 0 |
+| Engine lá số | 7 | 0 | 0 | 0 |
 | Giao diện | 23 | 0 | 0 | 1 |
 | Kiểm thử | 8 | 0 | 0 | 0 |
 | Production | 0 | 0 | 0 | 4 |

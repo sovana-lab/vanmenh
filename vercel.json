@@ -19,7 +19,7 @@
   },
   "rewrites": [
     {
-      "source": "/((?!api/|assets/|brand/|audio/|manifest\\.webmanifest$|sw\\.js$|skill\\.md$|llms\\.txt$|robots\\.txt$|sitemap\\.xml$).*)",
+      "source": "/((?!api/|assets/|brand/|audio/|manifest\\.webmanifest$|sw\\.js$|skill\\.md$|llms\\.txt$|robots\\.txt$|sitemap\\.xml$|\\.well-known/mcp\\.json$|openapi\\.json$).*)",
       "destination": "/index.html"
     },
     {
@@ -127,6 +127,24 @@
       ]
     },
     {
+      "source": "/.well-known/mcp.json",
+      "headers": [
+        { "key": "Content-Type", "value": "application/json; charset=utf-8" },
+        { "key": "Access-Control-Allow-Origin", "value": "*" },
+        { "key": "X-Robots-Tag", "value": "index, follow" },
+        { "key": "Cache-Control", "value": "public, max-age=3600" }
+      ]
+    },
+    {
+      "source": "/openapi.json",
+      "headers": [
+        { "key": "Content-Type", "value": "application/json; charset=utf-8" },
+        { "key": "Access-Control-Allow-Origin", "value": "*" },
+        { "key": "X-Robots-Tag", "value": "index, follow" },
+        { "key": "Cache-Control", "value": "public, max-age=3600" }
+      ]
+    },
+    {
       "source": "/api/(.*)",
       "headers": [
         { "key": "Cache-Control", "value": "no-store, max-age=0" },
@@ -154,8 +172,8 @@
       "headers": [
         { "key": "Access-Control-Allow-Origin", "value": "*" },
         { "key": "Access-Control-Allow-Methods", "value": "GET, HEAD, POST, DELETE, OPTIONS" },
-        { "key": "Access-Control-Allow-Headers", "value": "Content-Type, Accept, Mcp-Session-Id, MCP-Protocol-Version, Authorization, X-API-Key" },
-        { "key": "Access-Control-Expose-Headers", "value": "Mcp-Session-Id, MCP-Protocol-Version, X-RateLimit-Limit, X-RateLimit-Remaining, X-MCP-Tier, Retry-After" },
+        { "key": "Access-Control-Allow-Headers", "value": "Content-Type, Accept, Mcp-Session-Id, MCP-Protocol-Version, Authorization, X-API-Key, X-Request-Id" },
+        { "key": "Access-Control-Expose-Headers", "value": "Mcp-Session-Id, MCP-Protocol-Version, X-Request-Id, X-RateLimit-Limit, X-RateLimit-Remaining, X-MCP-Tier, Retry-After" },
         { "key": "Cache-Control", "value": "no-store, max-age=0" },
         { "key": "Pragma", "value": "no-cache" },
         { "key": "X-Content-Type-Options", "value": "nosniff" },
