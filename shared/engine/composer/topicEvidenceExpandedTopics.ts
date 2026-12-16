@@ -573,9 +573,9 @@ export function extractBanThanEvidence(
         const brVi = kit.formatBrightnessVi(ts.brightness);
         if (BRIGHT_RAW.has(brRaw)) {
           const posture = ['Dần', 'Thân'].includes(menh.branchVi)
-            ? ' (tại Dần/Thân xếp thế Triều Đẩu)'
+            ? ` (tại chi ${menh.branchVi} xếp thế Triều Đẩu)`
             : ['Tý', 'Ngọ'].includes(menh.branchVi)
-              ? ' (tại Tý/Ngọ xếp thế Ngưỡng Đẩu)'
+              ? ` (tại chi ${menh.branchVi} xếp thế Ngưỡng Đẩu)`
               : '';
           pushSource('TB-II.4.1.1');
           pushSource('TB-II.3.13');
@@ -624,7 +624,7 @@ export function extractBanThanEvidence(
             ),
             ...(thanCue ? { practicalCueVi: thanCue } : {}),
             meaningVi: isAtTanMaoDau
-              ? 'Thế sao này lưu ý Thất Sát ở vị trí Hãm thường nhiều vất vả, nhưng riêng tại Mão/Dậu với tuổi can Ất hoặc Tân thì có yếu tố ứng hợp giúp giảm bớt phần bất lợi so với các can tuổi khác. Đây là diễn ý có điều kiện, không dự báo biến cố hay tuổi thọ.'
+              ? `Thế sao này lưu ý Thất Sát ở vị trí Hãm thường nhiều vất vả, nhưng riêng tại chi ${menh.branchVi} với tuổi can ${lunarStem} (nhóm can Ất hoặc Tân) thì có yếu tố ứng hợp giúp giảm bớt phần bất lợi so với các can tuổi khác. Đây là diễn ý có điều kiện, không dự báo biến cố hay tuổi thọ.`
               : 'Thế sao này lưu ý Thất Sát ở vị trí Hãm dễ tạo cảm giác vất vả, thiếu điểm tựa ổn định và phải tự xoay xở nhiều hơn so với các vị trí sáng. Đây là diễn ý tham khảo, không suy diễn tai họa hay số phận cố định.',
             direction: isAtTanMaoDau ? 'undetermined' : 'friction',
             status: 'matched',
@@ -923,8 +923,15 @@ export function extractBanThanEvidence(
       }
     }
 
-    // 2c-ext. Expanded verified Phúc Đức solo, pair, and Hóa Lộc rules (+7: 6.1.1, 6.1.3×2, 6.1.7, 6.1.8, 6.1.12, 6.1.22)
-    const expPd = extractExpandedPhucDucRules(pd, pdPf, kit);
+    // 2c-ext. Expanded verified Phúc Đức solo, pair, Hóa Lộc, and VCD (II.6.1.61) rules
+    const expPd = extractExpandedPhucDucRules(pd, pdPf, kit, palaces);
+    const seenPdFactIds = new Set(facts.map((f) => f.factId));
+    for (const f of expPd.extraFacts) {
+      if (!seenPdFactIds.has(f.factId)) {
+        seenPdFactIds.add(f.factId);
+        facts.push(f);
+      }
+    }
     for (const sid of expPd.extraAllowedSourceIds) pushSource(sid);
     for (const r of expPd.rules) pushRule(r);
 
@@ -1744,8 +1751,15 @@ export function extractTaiDienEvidence(
       }
     }
 
-    // Expanded Điền Trạch rules (+8: 7.1, 7.3, 7.4, 7.5, 7.8, 7.11, 7.26, 7.29; II.7.31 stays BLOCKED!)
+    // Expanded Điền Trạch rules (+8: 7.1, 7.3, 7.4, 7.5, 7.8, 7.11, 7.26, 7.29 + II.7.32; II.7.31 stays BLOCKED!)
     const expDt = extractExpandedDienTrachRules(dienTrach, dtPf, kit);
+    const seenDtFactIds = new Set(facts.map((f) => f.factId));
+    for (const f of expDt.extraFacts) {
+      if (!seenDtFactIds.has(f.factId)) {
+        seenDtFactIds.add(f.factId);
+        facts.push(f);
+      }
+    }
     for (const sid of expDt.extraAllowedSourceIds) pushSource(sid);
     for (const r of expDt.rules) pushRule(r);
 
@@ -1753,6 +1767,13 @@ export function extractTaiDienEvidence(
     const dtKy = findHoaKyHost(dienTrach);
     if (dtKy && !dienTrach.tuanTrung && !dienTrach.trietLo && !hasResident(dienTrach, 'Kình Dương')) {
       const kyLabel = formatHoaKySubject(dtKy);
+      const dtKyBrVi = dtKy.brightness ? kit.formatBrightnessVi(dtKy.brightness) : undefined;
+      const dtKyBrTag = dtKyBrVi ? ` (${dtKyBrVi})` : '';
+      const isThaiAm = dtKy.name === 'Thái Âm';
+      const isDimDtKy = dtKyBrVi === 'Hãm';
+      const meaningVi = isThaiAm
+        ? `${kyLabel}${dtKyBrTag} cư trực tiếp tại Điền Trạch (${dienTrach.branchVi}) và bản cung sạch Kình Dương, Tuần/Triệt nên thiên về xu hướng giữ chặt nhà đất, thận trọng giấy tờ pháp lý và ưu tiên bảo toàn sản nghiệp lâu dài${isDimDtKy ? ' dù nhịp tích lũy có thể chậm và đòi hỏi kiểm tra kỹ hồ sơ trước khi giao dịch' : ' thay vì xáo trộn hay phân tán chỗ ở'} — khác hẳn sắc thái hao hụt dòng tiền hay ma sát công việc khi Hóa Kỵ đóng ở Tài Bạch hoặc Quan Lộc. Đây là điểm tham khảo theo một biến hóa sao, không bảo đảm sở hữu tài sản.`
+        : `${kyLabel}${dtKyBrTag} cư trực tiếp tại Điền Trạch (${dienTrach.branchVi}) và bản cung sạch Kình Dương, Tuần/Triệt nên thiên về xu hướng giữ nhà đất bền vững, ít muốn xáo trộn chỗ ở — khác hẳn chiều hao tán hay trắc trở khi Hóa Kỵ đóng ở Tài Bạch hoặc Quan Lộc. Đây là điểm tham khảo theo một biến hóa sao, không bảo đảm sở hữu tài sản.`;
       pushSource('TB-II.3.26');
       pushRule({
         ruleId: `TB-II.7.25-hoa-ky-dien-trach-${kit.slugifyId(dienTrach.branchVi)}`,
@@ -1766,8 +1787,7 @@ export function extractTaiDienEvidence(
         placementVi: kit.describePalacePlacement(dienTrach, ['Hóa Kỵ']),
         flipConditionVi:
           'Điều kiện làm đổi lời luận: nếu Điền Trạch gặp Tuần Trung, Triệt Lộ hay Kình Dương và các sát tinh đồng cung thì chiều bền vững này đổi hẳn; khác hẳn sắc thái của Hóa Kỵ ở Tài Bạch hay Quan Lộc; không áp dụng khi sao chỉ chiếu từ đối cung, thiếu giờ sinh hoặc đổi phái.',
-        meaningVi:
-          `Khác với cách đọc ở Tài Bạch hay Quan Lộc, ${kyLabel} tại Điền Trạch lại thiên về xu hướng giữ nhà đất bền vững, ít muốn xáo trộn chỗ ở. Đây là điểm tham khảo theo một biến hóa sao, không bảo đảm sở hữu tài sản.`,
+        meaningVi,
         direction: 'steady',
         status: 'matched',
         factIds: factIdsForStars(dtPf, dtKy.name !== 'Hóa Kỵ' ? [dtKy.name, 'Hóa Kỵ'] : ['Hóa Kỵ']),
@@ -2177,7 +2197,7 @@ export function extractTheoNamEvidence(
         } else if (BRIGHT_RAW.has(brRaw)) {
           const brVi = kit.formatBrightnessVi(ts.brightness);
           const danThanNote = ['Dần', 'Thân'].includes(palace.branchVi)
-            ? ' Tại vị trí Dần/Thân, tiến độ xử lý việc trọng tâm có phần nhanh và quyết liệt hơn.'
+            ? ` Tại vị trí chi ${palace.branchVi}, tiến độ xử lý việc trọng tâm có phần nhanh và quyết liệt hơn.`
             : '';
           pushSource('TB-III.2.1');
           pushSource('TB-III.3.1');
