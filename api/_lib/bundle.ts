@@ -1508,12 +1508,21 @@ export function computeServerChartBundle(
       ...(req.focusRelative ? { focusRelative: req.focusRelative } : {}),
     });
   } catch {
-    inquiry = castDivinationAtInstant({
-      nowMs: req.inquiryNowMs,
-      location: effectiveTemporal.location.canonicalName || 'Hà Nội',
-      ...(req.customCoinLines ? { lines: req.customCoinLines } : {}),
-      ...(req.focusRelative ? { focusRelative: req.focusRelative } : {}),
-    });
+    try {
+      inquiry = castDivinationAtInstant({
+        nowMs: req.inquiryNowMs,
+        location: baseInput.location,
+        ...(req.customCoinLines ? { lines: req.customCoinLines } : {}),
+        ...(req.focusRelative ? { focusRelative: req.focusRelative } : {}),
+      });
+    } catch {
+      inquiry = castDivinationAtInstant({
+        nowMs: req.inquiryNowMs,
+        location: 'Hà Nội',
+        ...(req.customCoinLines ? { lines: req.customCoinLines } : {}),
+        ...(req.focusRelative ? { focusRelative: req.focusRelative } : {}),
+      });
+    }
   }
   const liuyaoIr: LiuyaoChartIR = inquiry.liuyao;
   const invariantBazi = isInvariantIntersection ? projectInvariantThreePillarBazi(chart.bazi) : null;
@@ -1601,8 +1610,8 @@ export function computeServerChartBundle(
     effectiveTemporal.pillars.baziYearPillar.labelVi;
   let crossesSolarTermOnBirthDay = false;
   if (termGapSec <= 172_800) {
-    const boundaryDayLocation =
-      baseTemporal.location.canonicalName || input.birthLocation || 'Hà Nội';
+    const boundaryDayLocation = baseInput.location;
+    const boundaryTz = baseInput.ianaTimeZone ? { ianaTimeZone: baseInput.ianaTimeZone } : {};
     const dayStartTemporal = normalizeBirthTemporal({
       year: canonicalInput.year,
       month: canonicalInput.month,
@@ -1610,6 +1619,7 @@ export function computeServerChartBundle(
       hour: 0,
       minute: 0,
       location: boundaryDayLocation,
+      ...boundaryTz,
       calendarMode: input.calendarMode,
       leapMonthPolicy: input.leapMonthPolicy,
       lateZiPolicy: input.lateZiPolicy,
@@ -1621,6 +1631,7 @@ export function computeServerChartBundle(
       hour: 23,
       minute: 59,
       location: boundaryDayLocation,
+      ...boundaryTz,
       calendarMode: input.calendarMode,
       leapMonthPolicy: input.leapMonthPolicy,
       lateZiPolicy: input.lateZiPolicy,
@@ -1998,7 +2009,8 @@ export function computeServerChartBundle(
     totalKbRulesLoaded: rules.length,
     totalQuestionsLoaded: questionBank.length,
     expertReport: wireExpertReport,
-    ...(includeXray ? { numerology, convergence } : {}),
+    numerology,
+    convergence,
   };
 
   if (siloMatchedRules.length > 0) {

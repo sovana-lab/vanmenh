@@ -1,5 +1,10 @@
-import type { NormalizeBirthInput, NormalizedBirthTemporal } from 'sovana-geo-time';
-import type { ChartIR } from 'sovana-kernel';
+import {
+  normalizeBirthTemporal,
+  type LocationQuery,
+  type NormalizeBirthInput,
+  type NormalizedBirthTemporal,
+} from 'sovana-geo-time';
+import { compileChartIR, type ChartIR } from 'sovana-kernel';
 import {
   selectNextQuestion,
   type BirthTimeCertaintyMode,
@@ -9,6 +14,7 @@ import {
   type RectificationState,
 } from 'sovana-solver';
 import { getRectificationQuestions } from './data.js';
+import { lookupGlobalCityCoords, normalizeVietnamLocationAlias } from './mcp/birthInputNormalizer.js';
 import type {
   HeadToHeadChoice,
   RectificationLifeEventCategory,
@@ -282,9 +288,140 @@ export function resolveRequestedShichenBranch(
     : branchFromCivilClock(input.hour, input.minute);
 }
 
+const COORD_PAIR_RE = /^(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)$/;
+
+export type BirthInputWithTimeZone = ValidatedBirthInput & {
+  readonly ianaTimeZone?: string;
+};
+
+export function attachBirthTimeZone(
+  input: ValidatedBirthInput,
+  ianaTimeZone?: string,
+): ValidatedBirthInput {
+  if (!ianaTimeZone) return input;
+  return { ...input, ianaTimeZone } as ValidatedBirthInput;
+}
+
+export function extractBirthTimeZone(input: ValidatedBirthInput): string | undefined {
+  const raw = (input as BirthInputWithTimeZone).ianaTimeZone;
+  return typeof raw === 'string' && raw.trim().length > 0 ? raw.trim() : undefined;
+}
+
+function parseLocationQueryAndTz(
+  rawLoc: string,
+  explicitIanaTimeZone?: string,
+): { location: LocationQuery; ianaTimeZone?: string; isGlobalOrCoord: boolean } {
+  const trimmed = normalizeVietnamLocationAlias((rawLoc ?? '').trim());
+  if (!trimmed) {
+    return {
+      location: 'Hà Nội',
+      ...(explicitIanaTimeZone ? { ianaTimeZone: explicitIanaTimeZone } : {}),
+      isGlobalOrCoord: Boolean(explicitIanaTimeZone),
+    };
+  }
+  const coordMatch = COORD_PAIR_RE.exec(trimmed);
+  if (coordMatch) {
+    const lat = Number(coordMatch[1]);
+    const lon = Number(coordMatch[2]);
+    if (Number.isFinite(lat) && Number.isFinite(lon) && lat >= -90 && lat <= 90 && lon >= -180 && lon <= 180) {
+      return {
+        location: { lat, lon },
+        ...(explicitIanaTimeZone ? { ianaTimeZone: explicitIanaTimeZone } : {}),
+        isGlobalOrCoord: true,
+      };
+    }
+  }
+  const globalCity = lookupGlobalCityCoords(trimmed);
+  if (globalCity) {
+    return {
+      location: { lat: globalCity.lat, lon: globalCity.lon },
+      ianaTimeZone: explicitIanaTimeZone ?? globalCity.ianaTimeZone,
+      isGlobalOrCoord: true,
+    };
+  }
+  return {
+    location: trimmed,
+    ...(explicitIanaTimeZone ? { ianaTimeZone: explicitIanaTimeZone } : {}),
+    isGlobalOrCoord: Boolean(explicitIanaTimeZone),
+  };
+}
+
+function isGlobalOrCoordBaseInput(baseInput: NormalizeBirthInput): boolean {
+  return typeof baseInput.location === 'object' || Boolean(baseInput.ianaTimeZone);
+}
+
+function adjustGlobalTemporalToTargetShichen(
+  baseInput: NormalizeBirthInput,
+  baseTemporal: NormalizedBirthTemporal,
+  targetBranch: number,
+  options?: AdjustTemporalOptions,
+): NormalizedBirthTemporal {
+  const civilDateOffsetDays = options?.civilDateOffsetDays ?? 0;
+  const forceRecompute = options?.forceRecompute ?? false;
+  const normalizedTarget = ((Math.trunc(targetBranch) % 12) + 12) % 12;
+
+  if (
+    !forceRecompute &&
+    civilDateOffsetDays === 0 &&
+    baseTemporal.trueSolarTime.shichenBranch === normalizedTarget
+  ) {
+    return baseTemporal;
+  }
+
+  const targetSolarMinutes = normalizedTarget === 0 ? 40 : normalizedTarget * 120;
+  const corrMinutes = Math.round((baseTemporal.trueSolarTime.totalCorrectionMs ?? 0) / 60_000);
+  const rawWallMinutes = targetSolarMinutes - corrMinutes;
+  const extraDayShift = Math.floor(rawWallMinutes / 1440);
+  const wrappedWallMinutes = ((rawWallMinutes % 1440) + 1440) % 1440;
+  const targetHour = Math.floor(wrappedWallMinutes / 60);
+  const targetMinute = wrappedWallMinutes % 60;
+
+  const shifted = new Date(
+    Date.UTC(baseInput.year, baseInput.month - 1, baseInput.day + civilDateOffsetDays + extraDayShift),
+  );
+  const makeCandidate = (dayDelta: number, h: number, m: number): NormalizedBirthTemporal => {
+    const dt = new Date(
+      Date.UTC(shifted.getUTCFullYear(), shifted.getUTCMonth(), shifted.getUTCDate() + dayDelta),
+    );
+    const candidateInput: NormalizeBirthInput = {
+      ...baseInput,
+      year: dt.getUTCFullYear(),
+      month: dt.getUTCMonth() + 1,
+      day: dt.getUTCDate(),
+      hour: h,
+      minute: m,
+      second: 0,
+    };
+    try {
+      return normalizeBirthTemporal(candidateInput);
+    } catch {
+      const { migrationDestination: _ignored, ...withoutDest } = candidateInput;
+      return normalizeBirthTemporal(withoutDest);
+    }
+  };
+
+  let result = makeCandidate(0, targetHour, targetMinute);
+  if (result.trueSolarTime.shichenBranch !== normalizedTarget) {
+    const refinedCorrMin = Math.round((result.trueSolarTime.totalCorrectionMs ?? 0) / 60_000);
+    const refinedWall = targetSolarMinutes - refinedCorrMin;
+    const refinedDayShift = Math.floor(refinedWall / 1440);
+    const refinedWrapped = ((refinedWall % 1440) + 1440) % 1440;
+    const retry = makeCandidate(
+      refinedDayShift - extraDayShift,
+      Math.floor(refinedWrapped / 60),
+      refinedWrapped % 60,
+    );
+    if (retry.trueSolarTime.shichenBranch === normalizedTarget) {
+      result = retry;
+    }
+  }
+  return result;
+}
+
 export function makeBaseNormalizeInput(input: ValidatedBirthInput): NormalizeBirthInput {
-  const loc = (input.birthLocation ?? '').trim() || 'Hà Nội';
-  const dest = (input.currentLocation ?? '').trim();
+  const parsedLoc = parseLocationQueryAndTz(input.birthLocation, extractBirthTimeZone(input));
+  const destTrimmed = (input.currentLocation ?? '').trim();
+  const parsedDest = destTrimmed ? parseLocationQueryAndTz(destTrimmed) : null;
   return {
     year: input.year,
     month: input.month,
@@ -292,15 +429,33 @@ export function makeBaseNormalizeInput(input: ValidatedBirthInput): NormalizeBir
     hour: input.hour,
     minute: input.minute,
     second: 0,
-    location: loc,
+    location: parsedLoc.location,
+    ...(parsedLoc.ianaTimeZone ? { ianaTimeZone: parsedLoc.ianaTimeZone } : {}),
     calendarMode: input.calendarMode,
     leapMonthPolicy: input.leapMonthPolicy,
     lateZiPolicy: input.lateZiPolicy,
-    ...(dest ? { migrationDestination: dest } : {}),
+    timeMode: input.timeMode,
+    ...(parsedDest ? { migrationDestination: parsedDest.location } : {}),
   };
 }
 
 export function normalizeTemporalSafeServer(input: ValidatedBirthInput): NormalizedBirthTemporal {
+  const parsedLoc = parseLocationQueryAndTz(input.birthLocation, extractBirthTimeZone(input));
+  if (parsedLoc.isGlobalOrCoord) {
+    const base = makeBaseNormalizeInput(input);
+    try {
+      return normalizeBirthTemporal(base);
+    } catch {
+      if (base.migrationDestination !== undefined) {
+        const { migrationDestination: _ignored, ...withoutDest } = base;
+        try {
+          return normalizeBirthTemporal(withoutDest);
+        } catch {
+          // Fall back to safe WASM normalization
+        }
+      }
+    }
+  }
   return vanmenhWasm('rect.normalizeTemporalSafe', input);
 }
 
@@ -310,6 +465,9 @@ export function adjustTemporalToTargetShichen(
   targetBranch: number,
   options?: AdjustTemporalOptions,
 ): NormalizedBirthTemporal {
+  if (isGlobalOrCoordBaseInput(baseInput)) {
+    return adjustGlobalTemporalToTargetShichen(baseInput, baseTemporal, targetBranch, options);
+  }
   return vanmenhWasm('rect.adjustTemporal', {
     baseInput,
     baseTemporal,
@@ -319,7 +477,28 @@ export function adjustTemporalToTargetShichen(
   });
 }
 
-export function compile12CandidateChartsServer(input: ValidatedBirthInput): ChartIR[] {
+export function compile12CandidateChartsServer(
+  input: ValidatedBirthInput,
+  baseTemporalOverride?: NormalizedBirthTemporal,
+): ChartIR[] {
+  const parsedLoc = parseLocationQueryAndTz(input.birthLocation, extractBirthTimeZone(input));
+  if (parsedLoc.isGlobalOrCoord) {
+    const baseInput = makeBaseNormalizeInput(input);
+    const baseTemporal = baseTemporalOverride ?? normalizeTemporalSafeServer(input);
+    const charts: ChartIR[] = [];
+    for (let branch = 0; branch < 12; branch += 1) {
+      const temporal = adjustGlobalTemporalToTargetShichen(baseInput, baseTemporal, branch);
+      charts.push(
+        compileChartIR({
+          temporal,
+          gender: input.gender,
+          targetYear: input.targetYear,
+          ...(input.activeSilo === 'bac-phai-phi-tinh' ? { includeBacPhaiPhiTinh: true } : {}),
+        }),
+      );
+    }
+    return charts;
+  }
   return vanmenhWasm('rect.compile12Charts', input);
 }
 
@@ -344,10 +523,16 @@ export function initServerRectificationSession(
   charts: ChartIR[];
   lifeEventTraces: ServerRectificationEvidenceTrace[];
 } {
+  const parsedLoc = parseLocationQueryAndTz(input.birthLocation, extractBirthTimeZone(input));
+  const effectiveTemporal =
+    temporal ?? (parsedLoc.isGlobalOrCoord ? normalizeTemporalSafeServer(input) : undefined);
+  const effectiveCharts =
+    candidateCharts ??
+    (parsedLoc.isGlobalOrCoord ? compile12CandidateChartsServer(input, effectiveTemporal) : undefined);
   return vanmenhWasm('rect.initSession', {
     input,
-    ...(candidateCharts ? { candidateCharts } : {}),
-    ...(temporal ? { temporal } : {}),
+    ...(effectiveCharts ? { candidateCharts: effectiveCharts } : {}),
+    ...(effectiveTemporal ? { temporal: effectiveTemporal } : {}),
     questionBank: getRectificationQuestions(),
     userAge: computeUserAgeUtc7(input.year),
     ...(options?.maxQuestions !== undefined ? { maxQuestions: options.maxQuestions } : {}),

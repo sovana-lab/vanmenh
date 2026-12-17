@@ -68,7 +68,7 @@ export const TIER3_TESTS = [
     id: 'T3-02',
     tier: 3,
     feature: 'R2,R3',
-    name: 'Pairwise R2xR3: Lunar 07/07 Nhuận 2006 entry with Thái Bình -> Hà Nội migration',
+    name: 'Pairwise R2xR3: Lunar 15/04 Nhuận 2001 entry with Đà Nẵng -> Hà Nội migration',
     async fn(ctxEnv) {
       const s = await createSession(ctxEnv, { width: 1440, height: 900 });
       try {
@@ -77,16 +77,16 @@ export const TIER3_TESTS = [
           fullName: 'Kiểm Chứng Âm Lịch Nhuận',
           gender: 'male',
           inputCalendarType: 'lunar',
-          year: 2006,
-          month: 7,
-          day: 7,
+          year: 2001,
+          month: 4,
+          day: 15,
           isLeapMonth: true,
-          hour: 1,
-          minute: 45,
-          birthLocation: 'Thái Bình',
+          hour: 8,
+          minute: 30,
+          birthLocation: 'Đà Nẵng',
           currentLocation: 'Hà Nội',
         });
-        await s.page.getByText('Quy đổi Dương lịch: 30/08/2006').waitFor({ state: 'visible' });
+        await s.page.getByText('Quy đổi Dương lịch: 06/06/2001').waitFor({ state: 'visible' });
         await s.page.waitForFunction(
           () => {
             const txt = document.querySelector('[aria-labelledby="step1-telemetry-heading"]')?.textContent ?? '';
@@ -292,22 +292,22 @@ export const TIER3_TESTS = [
 
         const combo = s.page.locator('input[role="combobox"]').first();
         await combo.click();
-        for (const q of ['H', 'Hà', 'Hả', 'Thái', 'Thái Bình']) {
+        for (const q of ['H', 'Hà', 'Hả', 'Hải', 'Hải Phòng']) {
           await combo.fill(q);
           await s.page.waitForTimeout(35);
         }
-        await selectLocationCombobox(combo, 'Thái Bình');
+        await selectLocationCombobox(combo, 'Hải Phòng');
 
-        for (const yr of ['1990', '1999', '2006']) {
+        for (const yr of ['1990', '1994', '1995']) {
           await fillInput(s.page, '#vm-year', yr);
           await s.page.waitForTimeout(40);
         }
-        await fillInput(s.page, '#vm-month', '8');
-        await fillInput(s.page, '#vm-day', '31');
+        await fillInput(s.page, '#vm-month', '6');
+        await fillInput(s.page, '#vm-day', '15');
         await s.page.waitForFunction(
           () => {
             const txt = document.querySelector('[aria-labelledby="step1-telemetry-heading"]')?.textContent ?? '';
-            return !document.querySelector('#vm-date-error') && txt.includes('8/7') && txt.includes('2006');
+            return !document.querySelector('#vm-date-error') && txt.includes('18/5') && txt.includes('1995');
           },
           null,
           { timeout: 6_000 },

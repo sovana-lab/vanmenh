@@ -73,16 +73,27 @@ export interface ExpertQaIntent {
   hasExplicitYear: boolean;
 }
 
+const QA_MEDICAL_INTENT_RE =
+  /(?:ung\s*thư|ung\s*bướu|tim\s*mạch|chẩn\s*đoán|điều\s*trị|uống\s*thuốc|dùng\s*thuốc|kê\s*đơn|phẫu\s*thuật|tiểu\s*phẫu|mổ\s*xẻ|đột\s*quỵ|tai\s*biến|tiểu\s*đường|đường\s*huyết|huyết\s*áp|khám\s*bác\s*sĩ|đi\s*khám|bác\s*sĩ|bệnh\s*viện|nhập\s*viện|cấp\s*cứu|triệu\s*chứng|viêm\s*loét|viêm\s*gan|viêm\s*phổi|bệnh\s*phổi|dạ\s*dày|gan\s*thận|suy\s*thận|bệnh\s*thận|sỏi\s*thận|gan\s*mật|xương\s*khớp|trầm\s*cảm|tâm\s*thần|mất\s*ngủ|suy\s*nhược|khối\s*u|tầm\s*soát|xét\s*nghiệm|\b(?:cancer|tumor|tumour|cardiac|heart\s*attack|stroke|diabetes|hypertension|blood\s*pressure|diagnos(?:e|is|tic)|treatment|therapy|surgery|medication|prescription|doctor|physician|hospital|symptom|disease)\b)/iu;
+
 export function classifyQuestionIntent(
   questionText: string,
   explicitTopic?: ExpertQaTopicId,
   defaultYear = new Date().getFullYear(),
 ): ExpertQaIntent {
-  return vanmenhWasm<ExpertQaIntent>('qa.classifyIntent', {
+  const intent = vanmenhWasm<ExpertQaIntent>('qa.classifyIntent', {
     questionText,
     ...(explicitTopic ? { explicitTopic } : {}),
     defaultYear,
   });
+  if (intent.topicId !== 'suc-khoe' && QA_MEDICAL_INTENT_RE.test(questionText)) {
+    return {
+      ...intent,
+      topicId: 'suc-khoe',
+      subIntent: 'HEALTH_CARE',
+    };
+  }
+  return intent;
 }
 
 interface ScannedYearHighlight {

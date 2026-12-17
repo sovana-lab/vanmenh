@@ -28,7 +28,9 @@ import { getZhouyiHexagramMap } from './data.js';
 import { computeServerExpertAsk } from './expertQa.js';
 import type { ExpertReportViewModel } from './expertTypes.js';
 import { computeServerHopBan } from './hopban.js';
+import { lookupGlobalCityCoords, normalizeVietnamLocationAlias } from './mcp/birthInputNormalizer.js';
 import { synthesizeGroundedTopicReadingSync } from './readingAgent.js';
+import { attachBirthTimeZone } from './rectification.js';
 import type {
   ActiveSiloMode,
   BirthTimeMode,
@@ -184,6 +186,24 @@ function parseAgentBirth(
 
   const locRes = cleanShortString(raw.location ?? raw.birthLocation, 'location', 80);
   if (!locRes.ok) return locRes;
+
+  let explicitIanaTimeZone: string | undefined;
+  const rawTzId = firstNonEmpty(raw.timezoneId, raw.ianaTimeZone);
+  if (rawTzId !== undefined) {
+    const tzCheck = cleanShortString(rawTzId, 'timezoneId', 64);
+    if (!tzCheck.ok) return tzCheck;
+    if (tzCheck.value.length > 0) {
+      try {
+        Intl.DateTimeFormat(undefined, { timeZone: tzCheck.value });
+      } catch {
+        return {
+          ok: false,
+          message: `Invalid 'timezoneId': '${tzCheck.value}'. Must be a valid IANA time zone (e.g. 'Asia/Ho_Chi_Minh', 'Asia/Tokyo', 'UTC').`,
+        };
+      }
+      explicitIanaTimeZone = tzCheck.value;
+    }
+  }
 
   const genderRaw = raw.gender ?? 'male';
   if (genderRaw !== 'male' && genderRaw !== 'female') {
@@ -383,30 +403,38 @@ function parseAgentBirth(
           : 'UNKNOWN';
   const hourKnown = effectiveCertainty === 'EXACT_TIME' && hasExplicitHour;
 
-  const location = locRes.value || 'Hà Nội';
-  const birthInput: ValidatedBirthInput = {
-    id: 'agent',
-    fullName: nameRes.value || fallbackName,
-    gender: genderRaw,
-    year,
-    month,
-    day,
-    hour: hourKnown ? hour : 12,
-    minute: hourKnown ? minute : 0,
-    calendarMode,
-    leapMonthPolicy,
-    lateZiPolicy,
-    timeMode: timeModeRes.timeMode,
-    birthLocation: location,
-    currentLocation: location,
-    activeSilo: schoolRes.silo,
-    targetYear: targetYearRes.year,
-    hourCertaintyMode: effectiveCertainty,
-    birthTimeWindow: 'SANG',
-    hospitalVerifiedHour: false,
-    lockedShichenBranch: null,
-    careerCategory: 'general',
-  };
+  const rawLocation = locRes.value ? normalizeVietnamLocationAlias(locRes.value) : '';
+  const globalCity = rawLocation ? lookupGlobalCityCoords(rawLocation) : null;
+  const ianaTimeZone = explicitIanaTimeZone ?? globalCity?.ianaTimeZone;
+  const location = globalCity
+    ? `${globalCity.lat},${globalCity.lon}`
+    : rawLocation || 'Hà Nội';
+  const birthInput: ValidatedBirthInput = attachBirthTimeZone(
+    {
+      id: 'agent',
+      fullName: nameRes.value || fallbackName,
+      gender: genderRaw,
+      year,
+      month,
+      day,
+      hour: hourKnown ? hour : 12,
+      minute: hourKnown ? minute : 0,
+      calendarMode,
+      leapMonthPolicy,
+      lateZiPolicy,
+      timeMode: timeModeRes.timeMode,
+      birthLocation: location,
+      currentLocation: location,
+      activeSilo: schoolRes.silo,
+      targetYear: targetYearRes.year,
+      hourCertaintyMode: effectiveCertainty,
+      birthTimeWindow: 'SANG',
+      hospitalVerifiedHour: false,
+      lockedShichenBranch: null,
+      careerCategory: 'general',
+    },
+    ianaTimeZone,
+  );
 
   return {
     ok: true,
@@ -420,10 +448,16 @@ function parseAgentBirth(
 
 function inferEnglishTopicFromQuestion(question: string): ValidatedExpertQaTopicId | undefined {
   const q = question.toLowerCase();
+  if (
+    /(ung\s*thư|ung\s*bướu|tim\s*mạch|chẩn\s*đoán|điều\s*trị|uống\s*thuốc|dùng\s*thuốc|phẫu\s*thuật|tiểu\s*phẫu|đột\s*quỵ|tai\s*biến|tiểu\s*đường|đường\s*huyết|huyết\s*áp|khám\s*bác\s*sĩ|bác\s*sĩ|bệnh\s*viện|triệu\s*chứng|health|sleep|burnout|stress|illness|body|fitness|\b(?:cancer|tumor|cardiac|stroke|diabetes|hypertension|blood\s*pressure|diagnos(?:e|is|tic)|treatment|surgery|medication|prescription|doctor|hospital|disease)\b)/iu.test(
+      q,
+    )
+  ) {
+    return 'suc-khoe';
+  }
   if (/(marry|marriage|love|romance|partner|spouse|dating|relationship)/.test(q)) return 'tinh-duyen';
   if (/(money|wealth|finance|invest|income|salary|funding|revenue|profit)/.test(q)) return 'tien-bac';
   if (/(house|home|property|real estate|apartment|move|relocate)/.test(q)) return 'nha-dat';
-  if (/(health|sleep|burnout|stress|illness|body|fitness)/.test(q)) return 'suc-khoe';
   if (/(child|children|kids|baby|parenting)/.test(q)) return 'con-cai';
   if (/(career|job|startup|launch|company|work|business|build|ship|promotion)/.test(q)) return 'cong-danh';
   if (/(this year|next year|forecast|outlook|20\d\d)/.test(q)) return 'nam-hien-tai';
@@ -1463,12 +1497,49 @@ export function renderAgentMarkdown(res: AgentOracleSuccess): string {
       | { effectiveTargetVi?: string; dungThanRelativeVi?: string; dungThanElementVi?: string; dungThanSource?: string }
       | undefined;
     const tamHop = p.tamHopCuc as { hasTamHop?: boolean; primary?: { trioLabelVi?: string; bureauNameVi?: string; labelVi?: string } | null } | undefined;
+    const dyn = p.dungThanDynamics as
+      | {
+          interactions?: Array<{ code: string; labelVi: string; polarity?: string }>;
+        }
+      | undefined;
+    const linesArr = Array.isArray(p.lines)
+      ? (p.lines as Array<{
+          line: number;
+          phucThan?: {
+            missingRelativeVi?: string;
+            branchVi?: string;
+            elementVi?: string;
+            status?: string;
+          };
+        }>)
+      : [];
     const ungKyMd = p.ungKy as { cues?: Array<{ conditionLabelVi: string }> } | undefined;
     const diagLines: string[] = [];
     if (dta?.dungThanRelativeVi) {
       diagLines.push(
         `- **Dụng Thần (${dta.effectiveTargetVi ?? dta.dungThanRelativeVi}):** ${dta.dungThanRelativeVi} (${dta.dungThanElementVi ?? ''}) · Source: ${dta.dungThanSource ?? 'HEXAGRAM_LINE'}`,
       );
+    }
+    if (Array.isArray(dyn?.interactions) && dyn.interactions.length > 0) {
+      const topInteractions = dyn.interactions
+        .slice(0, 4)
+        .map((it) => `${it.labelVi} [${it.code}]`)
+        .join(' · ');
+      diagLines.push(`- **Dụng Thần Dynamics:** ${topInteractions}`);
+    }
+    const phucEntries = linesArr.filter((ln) => ln.phucThan && ln.phucThan.missingRelativeVi);
+    if (phucEntries.length > 0) {
+      const phucItems = phucEntries
+        .slice(0, 4)
+        .map((ln) => {
+          const pt = ln.phucThan!;
+          const isDung =
+            dta?.dungThanSource === 'PHUC_THAN' && pt.missingRelativeVi === dta.dungThanRelativeVi;
+          const statusLabel = pt.status === 'HUU_DUNG' ? 'Hữu Dụng (HUU_DUNG)' : 'Vô Dụng (VO_DUNG)';
+          return `Hào ${ln.line}: ${pt.missingRelativeVi}${isDung ? ' [Dụng]' : ''} (${pt.branchVi ?? ''}${pt.elementVi ? ` ${pt.elementVi}` : ''}) — ${statusLabel}`;
+        })
+        .join(' · ');
+      diagLines.push(`- **Phục Thần:** ${phucItems}`);
     }
     if (Array.isArray(diag?.summaryTags) && diag.summaryTags.length > 0) {
       diagLines.push(`- **Hexagram Diagnostics:** ${diag.summaryTags.join(', ')}`);

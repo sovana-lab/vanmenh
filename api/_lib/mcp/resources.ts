@@ -498,8 +498,8 @@ const BAC_PHAI_PALACE_META: Readonly<Record<string, BacPhaiPalaceMeta>> = {
   TAI: { palaceVi: 'Tài Bạch', group: 'Lục Nội Cung', roleDescVi: 'dòng tiền, phương thức sinh tài và quản trị chi thu' },
   TU_TUC: { palaceVi: 'Tử Tức', group: 'Lục Ngoại Cung', roleDescVi: 'con cái, hậu duệ và thành quả tiếp nối' },
   TU: { palaceVi: 'Tử Tức', group: 'Lục Ngoại Cung', roleDescVi: 'con cái, hậu duệ và thành quả tiếp nối' },
-  PHU_THE: { palaceVi: 'Phu Thê', group: 'Lục Nội Cung', roleDescVi: 'hôn nhân, bạn đời và trục hợp tác gắn bó' },
-  PHUTHE: { palaceVi: 'Phu Thê', group: 'Lục Nội Cung', roleDescVi: 'hôn nhân, bạn đời và trục hợp tác gắn bó' },
+  PHU_THE: { palaceVi: 'Phu Thê', group: 'Lục Ngoại Cung', roleDescVi: 'hôn nhân, bạn đời và trục hợp tác gắn bó' },
+  PHUTHE: { palaceVi: 'Phu Thê', group: 'Lục Ngoại Cung', roleDescVi: 'hôn nhân, bạn đời và trục hợp tác gắn bó' },
   HUYNH_DE: { palaceVi: 'Huynh Đệ', group: 'Lục Ngoại Cung', roleDescVi: 'anh em, đồng trang lứa và kho tiền mặt dự phòng' },
   HUYNH: { palaceVi: 'Huynh Đệ', group: 'Lục Ngoại Cung', roleDescVi: 'anh em, đồng trang lứa và kho tiền mặt dự phòng' },
 };
