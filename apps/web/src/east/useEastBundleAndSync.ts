@@ -6,10 +6,8 @@ import {
   toBirthInputPayload,
   type RectificationAnswerInput,
 } from '../lib/apiClient';
-import { buildAiMasterPromptExport } from '../lib/aiMasterPromptExport';
 import { copyTextWithFallback } from '../lib/clipboard';
 import { EAST_STUDIO_PATH, resolveRoute } from '../lib/router';
-import { buildPlainTextDossier } from '../lib/textDossier';
 import {
   createBlankBirthProfile,
   mapPrimaryTabToRealm,
@@ -294,6 +292,13 @@ export function useEastBundleAndSync({
 
   const handleCopyTextDossier = useCallback(async () => {
     if (!bundle || bundleIdentityKey !== currentIdentityKey || !shouldFetchBundle) return;
+    let buildPlainTextDossier: typeof import('../lib/textDossier').buildPlainTextDossier;
+    try {
+      ({ buildPlainTextDossier } = await import('../lib/textDossier'));
+    } catch {
+      return;
+    }
+    if (!isMountedRef.current) return;
     const text = buildPlainTextDossier(profile, bundle, rectification, { maskIdentity: shareMaskName });
     const ok = await copyTextWithFallback(text);
     if (ok && isMountedRef.current) {
@@ -310,6 +315,13 @@ export function useEastBundleAndSync({
 
   const handleCopyAiMasterPrompt = useCallback(async () => {
     if (!bundle || bundleIdentityKey !== currentIdentityKey || !shouldFetchBundle) return;
+    let buildAiMasterPromptExport: typeof import('../lib/aiMasterPromptExport').buildAiMasterPromptExport;
+    try {
+      ({ buildAiMasterPromptExport } = await import('../lib/aiMasterPromptExport'));
+    } catch {
+      return;
+    }
+    if (!isMountedRef.current) return;
     const text = buildAiMasterPromptExport(profile, bundle, { maskIdentity: shareMaskName });
     const ok = await copyTextWithFallback(text);
     if (ok && isMountedRef.current) {

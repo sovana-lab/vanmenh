@@ -1,5 +1,5 @@
 import { readDestination, studioState, type Destination } from './studioDestination';
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { type ComponentType, lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { domAnimation, LazyMotion, MotionConfig } from 'motion/react';
 import { ensureClassicalCjkFont } from '../lib/loadClassicalCjkFont';
 import { EAST_STUDIO_PATH } from '../lib/router';
@@ -35,11 +35,11 @@ import {
   type ToolSubTabId,
 } from '../lib/urlState';
 import type { LiuyaoLineValue } from '../types/viewModels';
-import {
-  StudioShell,
-  type MobileBottomNavTab,
-  type StudioTierMode,
-  type StudioWorkspaceView,
+import type {
+  MobileBottomNavTab,
+  StudioShellProps,
+  StudioTierMode,
+  StudioWorkspaceView,
 } from '../components/studio/StudioShell';
 import { BirthProfileForm } from '../components/studio/BirthProfileForm';
 import { useIsDesktop } from '../hooks/useIsDesktop';
@@ -53,6 +53,24 @@ import { EastModalsLayer } from './EastModalsLayer';
 const EastStudioWorkspace = lazy(() =>
   import('./EastStudioWorkspace').then(({ EastStudioWorkspace }) => ({ default: EastStudioWorkspace })),
 );
+
+let cachedStudioShell: ComponentType<StudioShellProps> | null = null;
+const LazyStudioShell = lazy(() =>
+  import('../components/studio/StudioShell').then((m) => {
+    cachedStudioShell = m.StudioShell;
+    return { default: m.StudioShell };
+  }),
+);
+
+// Preload once in Vitest so legacy synchronous Studio tests keep passing;
+// Vite replaces import.meta.env.PROD with true and Rollup tree-shakes this block out of production builds.
+if (
+  !import.meta.env.PROD &&
+  import.meta.env.MODE === 'test' &&
+  !(globalThis as { __VM_DISABLE_TEST_STUDIO_PRELOAD__?: boolean }).__VM_DISABLE_TEST_STUDIO_PRELOAD__
+) {
+  cachedStudioShell = (await import('../components/studio/StudioShell')).StudioShell;
+}
 
 export const DEMO_PROFILE_ID = 'demo-minh-an-1995';
 
@@ -468,12 +486,24 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
 
   const showStudioOnboarding = !hasCast || (!hasRealBirthDate && !isStandaloneToolView);
   const feedbackChartContext = buildFeedbackChartContext(hasCast, hasRealBirthDate, profile, bundle);
+  const StudioShellComponent = cachedStudioShell ?? LazyStudioShell;
 
   return (
     <LazyMotion features={domAnimation} strict>
       <MotionConfig reducedMotion="user">
         {route === 'studio' ? (
-          <StudioShell
+          <Suspense
+            fallback={
+              <div
+                role="status"
+                data-testid="studio-shell-fallback"
+                className="flex min-h-dvh items-center justify-center p-6 text-sm text-[var(--ink-muted)]"
+              >
+                Đang mở không gian luận giải…
+              </div>
+            }
+          >
+          <StudioShellComponent
             theme={theme}
             audioPlaying={audioPlaying}
             userElement={audioUserElement}
@@ -610,7 +640,8 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
             />
             </Suspense>
             )}
-          </StudioShell>
+          </StudioShellComponent>
+          </Suspense>
         ) : (
           <EastLandingShell
             isAgentsRoute={isAgentsRoute}
