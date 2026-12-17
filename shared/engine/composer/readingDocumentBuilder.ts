@@ -5032,18 +5032,38 @@ export function buildReadingDocumentV2(input: ReadingDocumentBuilderInput): Read
     }),
   );
 
-  // Keep total reading document high-signal within the 4,000-word ceiling without mid-sentence truncation
-  // or touching core star theses, BaZi blocks, or practical advice.
-  const DOCUMENT_WORD_CAP = 3980;
+  // Keep total reading document high-signal within the 4,000-word ceiling without mid-sentence truncation,
+  // preserving core star theses, BaZi blocks, Tứ Hóa Đại Hạn/Lưu Niên clauses, and every star cited in guidanceBulletsVi.
+  const DOCUMENT_WORD_CAP = 3985;
   const chapters: ChapterDocumentV2[] = rawPolishedChapters.map((ch) => ({
     ...ch,
     ...(ch.sections ? { sections: ch.sections.map((s) => ({ ...s })) } : {}),
   }));
+  const isProtectedBudgetSentence = (ch: ChapterDocumentV2, candidateSentence: string, remainingChapterText: string): boolean => {
+    if (/Tứ Hóa\s+(?:Lưu Niên|Đại Hạn|Đại Vận)/i.test(candidateSentence)) return true;
+    const adviceText = (ch.guidanceBulletsVi ?? []).join(' ');
+    if (adviceText) {
+      // Preserve any sentence that is the sole introduction of a star mentioned in Hàm ý thực tế
+      const starNames = adviceText.match(
+        /\b(?:Tử Vi|Thiên Cơ|Thái Dương|Vũ Khúc|Thiên Đồng|Liêm Trinh|Thiên Phủ|Thái Âm|Tham Lang|Cự Môn|Thiên Tướng|Thiên Lương|Thất Sát|Phá Quân|Văn Xương|Văn Khúc|Tả Phụ|Tả Phù|Hữu Bật|Thiên Khôi|Thiên Việt|Lộc Tồn|Thiên Mã|Kình Dương|Đà La|Hỏa Tinh|Linh Tinh|Địa Không|Địa Kiếp|Thiên Hình|Thiên Riêu|Đào Hoa|Hồng Loan|Thiên Hỷ|Cô Thần|Quả Tú|Thiên Không|Tuần Trung|Triệt Lộ|Hóa Lộc|Hóa Quyền|Hóa Khoa|Hóa Kỵ|Long Trì|Phượng Các|Giải Thần|Thiên Đức|Nguyệt Đức|Thiên Quan|Thiên Phúc|Phá Toái|Kiếp Sát|Phục Binh|Tướng Quân|Đẩu Quân)\b/g,
+      );
+      if (starNames) {
+        for (const star of new Set(starNames)) {
+          if (candidateSentence.includes(star) && !remainingChapterText.includes(star)) {
+            return true;
+          }
+        }
+      }
+    }
+    return false;
+  };
+
   let totalDocWords = chapters.reduce((sum, ch) => sum + ch.wordCount, 0);
-  for (let guard = 0; guard < 12 && totalDocWords > DOCUMENT_WORD_CAP; guard++) {
+  for (let guard = 0; guard < 16 && totalDocWords > DOCUMENT_WORD_CAP; guard++) {
     let bestChIdx = -1;
     let bestSecIdx = -1;
-    let bestWords = 0;
+    let bestSentIdx = -1;
+    let bestScore = 0;
     for (let ci = 0; ci < chapters.length; ci++) {
       const ch = chapters[ci]!;
       if (ch.id === 'tat-ach' || !ch.sections) continue;
@@ -5051,20 +5071,34 @@ export function buildReadingDocumentV2(input: ReadingDocumentBuilderInput): Read
         const sec = ch.sections[si]!;
         if (sec.kind === 'core') continue;
         const sents = splitSentencesVi(sec.bodyVi);
-        const w = countWordsVi(sec.bodyVi);
-        if (sents.length >= 2 && w >= 100 && w > bestWords) {
-          bestWords = w;
-          bestChIdx = ci;
-          bestSecIdx = si;
+        const secWords = countWordsVi(sec.bodyVi);
+        if (sents.length < 2 || secWords < 95) continue;
+        // Prefer trimming from the end, picking the first non-protected sentence
+        for (let sj = sents.length - 1; sj >= 1; sj--) {
+          const cand = sents[sj]!;
+          const remainingSec = sents.filter((_, idx) => idx !== sj).join(' ');
+          const remainingChapterText = [
+            ch.leadParagraphVi,
+            ...ch.sections.map((s, idx) => (idx === si ? remainingSec : s.bodyVi)),
+          ].join(' ');
+          if (isProtectedBudgetSentence(ch, cand, remainingChapterText)) continue;
+          const score = secWords + (ch.id === 'theo-nam' ? -40 : 0);
+          if (score > bestScore) {
+            bestScore = score;
+            bestChIdx = ci;
+            bestSecIdx = si;
+            bestSentIdx = sj;
+          }
+          break;
         }
       }
     }
-    if (bestChIdx < 0 || bestSecIdx < 0) break;
+    if (bestChIdx < 0 || bestSecIdx < 0 || bestSentIdx < 0) break;
     const ch = chapters[bestChIdx]!;
     const secs = [...ch.sections!];
     const targetSec = secs[bestSecIdx]!;
     const sents = splitSentencesVi(targetSec.bodyVi);
-    const trimmedBody = sents.slice(0, -1).join(' ').trim();
+    const trimmedBody = sents.filter((_, idx) => idx !== bestSentIdx).join(' ').trim();
     if (!trimmedBody) break;
     secs[bestSecIdx] = { ...targetSec, bodyVi: trimmedBody };
     const nextWordCount = computeChapterWordCount({
