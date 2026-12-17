@@ -752,6 +752,13 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
               setPalaceDrawerNonce(0);
               onNavigatePath(EAST_STUDIO_PATH);
             }}
+            onOpenQimen={() => {
+              sacredAudio.playWoodblockTap();
+              setHasCast(true);
+              setDestination('ky-mon');
+              setPalaceDrawerNonce(0);
+              onNavigatePath(EAST_STUDIO_PATH);
+            }}
             onOpenAskExpert={() => {
               sacredAudio.playWoodblockTap();
               setHasCast(hasRealBirthDate);

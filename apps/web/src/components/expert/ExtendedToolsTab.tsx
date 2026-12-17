@@ -14,6 +14,7 @@ import { lazyWithRetry } from '../../lib/lazyWithRetry';
 import { sacredAudio } from '../../lib/sacredAudio';
 import { handleRovingTabKeyDown } from '../../lib/useDialogA11y';
 import type { BirthProfileState, ToolSubTabId } from '../../lib/urlState';
+import type { WebQimenIntent, WebQimenPresetInput } from '../../types/qimen';
 import type {
   LiuyaoLineValue,
   RectificationHeadToHeadChoice,
@@ -43,12 +44,45 @@ export type ExtendedSubTab = ToolSubTabId | 'tien-ich';
 
 export interface QimenPresetInput {
   date?: string;
+  time?: string;
   hour?: number;
   minute?: number;
   location?: string;
-  intent?: string;
+  intent?: WebQimenIntent | string;
+  note?: string;
   sourceLabel?: string;
   nonce?: number;
+}
+
+const STEMS_VI_INDEX: Readonly<Record<string, number>> = {
+  Giáp: 0,
+  Ất: 1,
+  Bính: 2,
+  Đinh: 3,
+  Mậu: 4,
+  Kỷ: 5,
+  Canh: 6,
+  Tân: 7,
+  Nhâm: 8,
+  Quý: 9,
+};
+
+function normalizeQimenPreset(preset: QimenPresetInput | null): WebQimenPresetInput | null {
+  if (!preset || !preset.date) return null;
+  const time =
+    preset.time ??
+    (typeof preset.hour === 'number'
+      ? `${String(Math.max(0, Math.min(23, Math.floor(preset.hour)))).padStart(2, '0')}:${String(
+          Math.max(0, Math.min(59, Math.floor(preset.minute ?? 0))),
+        ).padStart(2, '0')}`
+      : '09:00');
+  return {
+    date: preset.date,
+    time,
+    ...(preset.location ? { location: preset.location } : {}),
+    ...(preset.intent ? { intent: preset.intent as WebQimenIntent } : {}),
+    ...(preset.note || preset.sourceLabel ? { note: preset.note ?? preset.sourceLabel } : {}),
+  };
 }
 
 function normalizeSubTab(raw: ExtendedSubTab): ToolSubTabId {
@@ -151,15 +185,6 @@ const TOOL_SUBTABS: ReadonlyArray<{
   },
 ];
 
-type TrachNhatExtendedProps = ComponentProps<typeof TrachNhatTab> & {
-  onOpenQimenAt?: (preset: QimenPresetInput) => void;
-};
-
-type QimenExtendedProps = ComponentProps<typeof QimenPanel> & {
-  preset?: QimenPresetInput | null;
-  bundle?: WebFullBundle | null;
-};
-
 export function ExtendedToolsTab({
   initialSubTab = 'bazi-liuyao',
   activeSubTab,
@@ -230,16 +255,47 @@ export function ExtendedToolsTab({
         bundle.activeSheet.palacesByBranch.length < 12),
   );
 
-  const trachNhatProps: TrachNhatExtendedProps = {
+  const trachNhatProps: ComponentProps<typeof TrachNhatTab> = {
     profile,
-    ...(onOpenQimenAt ? { onOpenQimenAt } : {}),
+    ...(onOpenQimenAt
+      ? {
+          onOpenQimenAt: (handoff) =>
+            onOpenQimenAt({
+              date: handoff.date,
+              time: handoff.time,
+              location: handoff.location,
+              intent: handoff.intent,
+              note: handoff.note,
+            }),
+        }
+      : {}),
   };
 
-  const qimenProps: QimenExtendedProps = {
+  const yearPillar = hasRealBirthDate ? bundle?.bazi?.pillars?.[0] : undefined;
+  const dayStemVi = hasRealBirthDate ? bundle?.bazi?.dayMasterStemVi : undefined;
+  const natalYearStemIndex =
+    yearPillar && yearPillar.stemVi in STEMS_VI_INDEX ? STEMS_VI_INDEX[yearPillar.stemVi]! : null;
+  const natalDayStemIndex =
+    dayStemVi && dayStemVi in STEMS_VI_INDEX ? STEMS_VI_INDEX[dayStemVi]! : null;
+  const baziDungThanElement = hasRealBirthDate
+    ? (bundle?.bazi?.dungThanSynthesis?.dungThanElementVi ??
+      bundle?.bazi?.phuUcDungThan?.dungThanElementVi ??
+      null)
+    : null;
+  const natalLabelVi =
+    hasRealBirthDate && yearPillar
+      ? `${profile.fullName.trim() || 'Bản Mệnh'} · Năm ${yearPillar.stemVi} ${yearPillar.branchVi}`
+      : null;
+  const normalizedQimenPreset = normalizeQimenPreset(qimenPreset);
+
+  const qimenProps: ComponentProps<typeof QimenPanel> = {
     defaultLocation: profile.currentLocation || profile.birthLocation || 'Hà Nội',
     defaultCalendarMode: profile.calendarMode,
-    ...(qimenPreset ? { preset: qimenPreset } : {}),
-    ...(bundle ? { bundle } : {}),
+    natalYearStemIndex,
+    natalDayStemIndex,
+    baziDungThanElement,
+    natalLabelVi,
+    preset: normalizedQimenPreset,
   };
 
   const renderMissingBirthDateCard = (featureTitle: string, showSavedShortcut = false) => (
@@ -385,7 +441,7 @@ export function ExtendedToolsTab({
               >
                 <TrachNhatTab
                   key={trachNhatProfileKey}
-                  {...(trachNhatProps as ComponentProps<typeof TrachNhatTab>)}
+                  {...trachNhatProps}
                 />
               </Suspense>
             </ChunkErrorBoundary>
@@ -402,7 +458,7 @@ export function ExtendedToolsTab({
                   </div>
                 }
               >
-                <QimenPanel {...(qimenProps as ComponentProps<typeof QimenPanel>)} />
+                <QimenPanel {...qimenProps} />
               </Suspense>
             </ChunkErrorBoundary>
           </div>
