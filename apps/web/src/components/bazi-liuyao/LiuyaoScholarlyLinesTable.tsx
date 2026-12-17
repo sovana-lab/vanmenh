@@ -75,6 +75,11 @@ export function LiuyaoScholarlyLinesTable({
   liuyao,
   castMode,
 }: LiuyaoScholarlyLinesTableProps) {
+  const dungThanLineSet = new Set<number>([
+    ...(typeof liuyao.dungThan?.primaryLine === 'number' ? [liuyao.dungThan.primaryLine] : []),
+    ...(Array.isArray(liuyao.dungThan?.lineNumbers) ? liuyao.dungThan.lineNumbers : []),
+  ]);
+
   return (
     <div style={{ borderTop: '1px solid var(--border-fine)', paddingTop: '0.85rem' }}>
       <div
@@ -85,7 +90,7 @@ export function LiuyaoScholarlyLinesTable({
           flexWrap: 'wrap',
           fontSize: '0.75rem',
           color: 'var(--ink-secondary)',
-          marginBottom: '0.8rem',
+          marginBottom: '0.5rem',
         }}
       >
         <span>
@@ -97,11 +102,18 @@ export function LiuyaoScholarlyLinesTable({
         <span>Nguyệt phá: {liuyao.nguyetPhaBranchVi}</span>
         <span>Tuần không: {liuyao.tuanKhongVi}</span>
       </div>
+      <p
+        className="m-0 mb-2.5 text-[11.5px] text-[var(--ink-muted)]"
+        aria-label="Chú giải ký hiệu bảng 6 hào"
+      >
+        Ký hiệu: <strong>━━━━━</strong> Dương · <strong>━━ ━━</strong> Âm · <strong>○ / ×</strong> Hào động biến sang quẻ biến · <strong>Thế</strong> (bản thân) / <strong>Ứng</strong> (đối phương).
+      </p>
 
       {/* Mobile (< 640px) zero-clipping 6-line card layout */}
       <div className="flex flex-col gap-2 sm:hidden" role="region" aria-label="Bảng 6 Hào Chu Dịch trên di động">
         {[...liuyao.linesBottomToTop].reverse().map((ln) => {
           const badges = buildLineStatusBadges(ln);
+          const isDungThanLine = dungThanLineSet.has(ln.lineNumber);
           return (
             <div
               key={`mob-${ln.lineNumber}`}
@@ -119,8 +131,9 @@ export function LiuyaoScholarlyLinesTable({
                       <X size={13} strokeWidth={2} aria-label="Hào âm động" />
                     ))}
                 </div>
-                <div className="flex items-center gap-1.5">
+                <div className="flex flex-wrap items-center gap-1.5">
                   <span className="text-[var(--ink-muted)]">{ln.sixBeastVi}</span>
+                  {isDungThanLine && <span className="vm-badge vm-badge-gold">Dụng Thần</span>}
                   {ln.isThe && <span className="vm-badge vm-badge-vermilion">Thế</span>}
                   {!ln.isThe && ln.isUng && <span className="vm-badge">Ứng</span>}
                 </div>
@@ -188,19 +201,20 @@ export function LiuyaoScholarlyLinesTable({
         >
           <thead>
             <tr style={{ borderBottom: '1px solid var(--border-strong)', textAlign: 'left' }}>
-              <th style={{ padding: '0.45rem' }}>Hào</th>
-              <th style={{ padding: '0.45rem' }}>Lục Thú</th>
-              <th style={{ padding: '0.45rem' }}>Phục Thần</th>
-              <th style={{ padding: '0.45rem' }}>Tượng Hào</th>
-              <th style={{ padding: '0.45rem' }}>Lục Thân · Nạp Giáp</th>
-              <th style={{ padding: '0.45rem' }}>Thế / Ứng</th>
-              <th style={{ padding: '0.45rem' }}>Hào Biến</th>
-              <th style={{ padding: '0.45rem' }}>Trạng thái</th>
+              <th scope="col" style={{ padding: '0.45rem' }}>Hào</th>
+              <th scope="col" style={{ padding: '0.45rem' }}>Lục Thú</th>
+              <th scope="col" style={{ padding: '0.45rem' }}>Phục Thần</th>
+              <th scope="col" style={{ padding: '0.45rem' }}>Tượng Hào</th>
+              <th scope="col" style={{ padding: '0.45rem' }}>Lục Thân · Nạp Giáp</th>
+              <th scope="col" style={{ padding: '0.45rem' }}>Thế / Ứng</th>
+              <th scope="col" style={{ padding: '0.45rem' }}>Hào Biến</th>
+              <th scope="col" style={{ padding: '0.45rem' }}>Trạng thái</th>
             </tr>
           </thead>
           <tbody>
             {[...liuyao.linesBottomToTop].reverse().map((ln) => {
               const badges = buildLineStatusBadges(ln);
+              const isDungThanLine = dungThanLineSet.has(ln.lineNumber);
               return (
                 <tr
                   key={ln.lineNumber}
@@ -248,6 +262,9 @@ export function LiuyaoScholarlyLinesTable({
                     <span className={`elem-${ln.elementVi}`}>
                       {ln.relativeVi} · {ln.stemVi} {ln.branchVi} ({ln.elementVi})
                     </span>
+                    {isDungThanLine && (
+                      <span className="vm-badge vm-badge-gold ml-1.5">Dụng Thần</span>
+                    )}
                   </td>
                   <td className="mono" style={{ padding: '0.48rem 0.45rem' }}>
                     {ln.isThe ? (

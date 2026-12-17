@@ -21,6 +21,8 @@ import {
 import {
   type JyotishAyanamsa,
   type JyotishChartResponse,
+  type WestAnnualProfection,
+  type WestAspect,
   type WestHouseSystem,
   type WestNatalRequest,
   type WestNatalResponse,
@@ -177,6 +179,232 @@ const HOUSE_THEMES_VI: readonly string[] = [
 const ELEMENT_EN: readonly string[] = ['Fire', 'Earth', 'Air', 'Water'];
 const ELEMENT_VI: readonly string[] = ['Hỏa', 'Đất', 'Khí', 'Nước'];
 
+/** Canonical 120-year Vimshottari Mahadasha sequence & planetary durations (years). */
+export const VIMSHOTTARI_ORDER: ReadonlyArray<{ lord: string; years: number }> = [
+  { lord: 'Ketu', years: 7 },
+  { lord: 'Venus', years: 20 },
+  { lord: 'Sun', years: 6 },
+  { lord: 'Moon', years: 10 },
+  { lord: 'Mars', years: 7 },
+  { lord: 'Rahu', years: 18 },
+  { lord: 'Jupiter', years: 16 },
+  { lord: 'Saturn', years: 19 },
+  { lord: 'Mercury', years: 17 },
+];
+
+export interface VimshottariAntardashaSlot {
+  lord: string;
+  durationYears: number;
+  startUtcIso: string;
+  endUtcIso: string;
+  isPreBirth: boolean;
+}
+
+/**
+ * Deterministic 9-Bhukti (Antardasha) computation for any Vimshottari Mahadasha:
+ * exact proportion `mahaCanonicalYears * subYears / 120` anchored cleanly to `mahadasha.endUtcIso`
+ * so both full Mahadashas and birth-balance first Mahadashas align to exact start–end dates.
+ */
+export function computeVimshottariAntardashas(
+  mahadasha: JyotishChartResponse['vimshottariDasha']['mahadashas'][number],
+  yearBasisDays = 365.2425,
+): VimshottariAntardashaSlot[] {
+  const startIdx = Math.max(
+    0,
+    VIMSHOTTARI_ORDER.findIndex((item) => item.lord.toLowerCase() === mahadasha.lord.toLowerCase()),
+  );
+  const mahaEntry = VIMSHOTTARI_ORDER[startIdx]!;
+  const basisDays = yearBasisDays > 0 && Number.isFinite(yearBasisDays) ? yearBasisDays : 365.2425;
+  const msPerYear = basisDays * 86_400_000;
+  const clampedStartMs = Date.parse(mahadasha.startUtcIso);
+  const endMs = Date.parse(mahadasha.endUtcIso);
+  const fullMahaMs = mahaEntry.years * msPerYear;
+  const isTruncatedBirthMaha =
+    Number.isFinite(clampedStartMs) &&
+    Number.isFinite(endMs) &&
+    mahadasha.durationYears < mahaEntry.years - 0.05;
+
+  const fullStartMs = Number.isFinite(endMs)
+    ? isTruncatedBirthMaha
+      ? endMs - fullMahaMs
+      : Number.isFinite(clampedStartMs)
+        ? clampedStartMs
+        : endMs - fullMahaMs
+    : 0;
+  const spanMs = isTruncatedBirthMaha
+    ? fullMahaMs
+    : Number.isFinite(endMs) && Number.isFinite(fullStartMs) && endMs > fullStartMs
+      ? endMs - fullStartMs
+      : fullMahaMs;
+
+  const slots: VimshottariAntardashaSlot[] = [];
+  let cursorMs = fullStartMs;
+  for (let i = 0; i < 9; i += 1) {
+    const sub = VIMSHOTTARI_ORDER[(startIdx + i) % 9]!;
+    const exactYears = (mahaEntry.years * sub.years) / 120;
+    const subMs = (sub.years / 120) * spanMs;
+    const nextMs = i === 8 && Number.isFinite(endMs) ? endMs : cursorMs + subMs;
+    const isPreBirth = Number.isFinite(clampedStartMs) && nextMs <= clampedStartMs + 1000;
+    const effectiveStartMs =
+      isTruncatedBirthMaha && !isPreBirth && Number.isFinite(clampedStartMs)
+        ? Math.max(cursorMs, clampedStartMs)
+        : cursorMs;
+    slots.push({
+      lord: sub.lord,
+      durationYears: exactYears,
+      startUtcIso: new Date(effectiveStartMs).toISOString(),
+      endUtcIso: new Date(nextMs).toISOString(),
+      isPreBirth,
+    });
+    cursorMs = nextMs;
+  }
+  return slots;
+}
+
+const PLANET_THEMES_VI: Readonly<Record<string, string>> = {
+  sun: 'ý chí, bản sắc và sức sống chủ đạo',
+  moon: 'cảm xúc, nhịp sinh hoạt và nhu cầu an toàn',
+  mercury: 'tư duy, giao tiếp, văn bản và trao đổi thông tin',
+  venus: 'quan hệ hài hòa, thẩm mỹ và giá trị vật chất',
+  mars: 'hành động, quyết đoán và năng lượng bứt phá',
+  jupiter: 'mở rộng tầm nhìn, học hỏi và cơ hội phát triển',
+  saturn: 'kỷ luật, cấu trúc dài hạn và trách nhiệm thực tế',
+  uranus: 'đổi mới, phá vỡ khuôn cũ và sự linh hoạt',
+  neptune: 'trực giác, sáng tạo nghệ thuật và chiều sâu tâm hồn',
+  pluto: 'chuyển hóa chiều sâu, thanh lọc và tái tạo nội lực',
+  chiron: 'nhận diện điểm nhạy cảm để chữa lành và trưởng thành',
+  mean_north_node: 'hướng phát triển dài hạn và bài học trưởng thành',
+  true_north_node: 'hướng phát triển dài hạn và bài học trưởng thành',
+};
+
+const PLANET_THEMES_EN: Readonly<Record<string, string>> = {
+  sun: 'vitality, core purpose, and visible direction',
+  moon: 'emotional rhythm, instincts, and everyday comfort',
+  mercury: 'thinking, communication, planning, and agreements',
+  venus: 'relationships, harmony, aesthetics, and resources',
+  mars: 'initiative, drive, and decisive action',
+  jupiter: 'growth, perspective, mentorship, and expansion',
+  saturn: 'structure, discipline, patience, and durable commitments',
+  uranus: 'innovation, fresh approaches, and adaptive change',
+  neptune: 'imagination, intuition, and subtle reflection',
+  pluto: 'deep renewal, distillation, and structural focus',
+  chiron: 'integration of sensitive lessons into practical wisdom',
+  mean_north_node: 'evolving direction and purposeful learning',
+  true_north_node: 'evolving direction and purposeful learning',
+};
+
+const ASPECT_NATURE_VI: Readonly<Record<string, string>> = {
+  conjunction: 'hợp nhất và dồn tiêu điểm rõ nét',
+  trine: 'tạo dòng chảy thuận lợi, dễ phối hợp tự nhiên',
+  sextile: 'mở ra cơ hội nhẹ nhàng nếu bạn chủ động nắm bắt',
+  square: 'tạo lực ma sát thúc đẩy điều chỉnh kế hoạch thực tế',
+  opposition: 'đặt hai cực đối diện để tìm điểm cân bằng tỉnh táo',
+  quincunx: 'gợi ý tinh chỉnh nhịp độ ở những điểm đang lệch pha',
+  semisextile: 'tạo kết nối tinh tế giữa hai lĩnh vực kế cận',
+  semisquare: 'gợi nhắc xử lý các vướng mắc nhỏ trước khi tích tụ',
+  sesquiquadrate: 'thúc đẩy hoàn thiện lại chi tiết còn dở dang',
+  quintile: 'khơi gợi cách giải quyết sáng tạo và khéo léo',
+  parallel: 'cộng hưởng cùng vĩ tuyến tương tự góc trùng tụ nhẹ',
+  contraparallel: 'tạo thế cân bằng đối xứng tương tự góc đối xung nhẹ',
+};
+
+const ASPECT_NATURE_EN: Readonly<Record<string, string>> = {
+  conjunction: 'merges focus and brings a clear spotlight',
+  trine: 'offers supportive flow and natural alignment',
+  sextile: 'opens constructive opportunities when acted on intentionally',
+  square: 'creates productive friction that invites practical adjustment',
+  opposition: 'highlights polarity so you can balance competing priorities',
+  quincunx: 'invites fine-tuning where two rhythms feel out of sync',
+  semisextile: 'links adjacent themes through subtle everyday cues',
+  semisquare: 'nudges small course corrections before tension accumulates',
+  sesquiquadrate: 'encourages refining unfinished details',
+  quintile: 'sparks inventive problem-solving and craft',
+  parallel: 'blends energies gently along shared declination',
+  contraparallel: 'balances contrasting pulls along opposite declination',
+};
+
+function buildProfectionInterpretation(
+  prof: WestAnnualProfection,
+  chart: WestNatalResponse,
+  lang: WestLang,
+): string {
+  const houseTheme =
+    (lang === 'vi' ? HOUSE_THEMES_VI : HOUSE_THEMES_EN)[prof.profectedHouse - 1] ?? '';
+  const signLabel = getWestSignLabel(prof.profectedSign, lang);
+  const lordLabel = getWestBodyLabel(prof.lordOfTheYear, lang);
+  const lordTheme =
+    (lang === 'vi' ? PLANET_THEMES_VI : PLANET_THEMES_EN)[prof.lordOfTheYear] ??
+    (lang === 'vi' ? 'nhịp vận động trọng tâm trong năm' : 'key annual focus');
+  const lordBody = chart.bodies.find((b) => b.id === prof.lordOfTheYear);
+  const lordHouseTheme = lordBody
+    ? ((lang === 'vi' ? HOUSE_THEMES_VI : HOUSE_THEMES_EN)[lordBody.house - 1] ?? '')
+    : '';
+
+  if (lang === 'vi') {
+    const placementNote = lordBody
+      ? ` Trên bản đồ gốc, ${lordLabel} tọa tại Nhà ${lordBody.house} (${getWestSignLabel(lordBody.sign, 'vi')}), nối trực tiếp chủ đề năm nay với mảng ${lordHouseTheme}.`
+      : '';
+    return `Tiểu Hạn tuổi ${prof.age} đưa trọng tâm năm về Nhà ${prof.profectedHouse} (${signLabel}) — lĩnh vực ${houseTheme}. Chủ Tinh Năm là ${lordLabel} (đại diện cho ${lordTheme}).${placementNote} Đây là bản đồ gợi ý ưu tiên thời điểm để bạn chủ động phân bổ nguồn lực, không mang tính định mệnh cứng nhắc.`;
+  }
+
+  const placementNote = lordBody
+    ? ` In the natal chart, ${lordLabel} sits in House ${lordBody.house} (${getWestSignLabel(lordBody.sign, 'en')}), linking this year's theme directly with ${lordHouseTheme}.`
+    : '';
+  return `Your age ${prof.age} Annual Profection activates House ${prof.profectedHouse} (${signLabel}), centering attention on ${houseTheme}. ${lordLabel} acts as Lord of the Year, emphasizing ${lordTheme}.${placementNote} Treat this as a reflective timing lens for prioritizing effort rather than a fixed prediction.`;
+}
+
+function buildTransitAspectInterpretation(
+  asp: WestAspect,
+  transits: WestTransitsResponse,
+  natal: WestNatalResponse | null,
+  lang: WestLang,
+): string {
+  const trLabel = getWestBodyLabel(asp.bodyA, lang);
+  const natLabel = getWestBodyLabel(asp.bodyB, lang);
+  const aspLabel = getWestAspectLabel(asp.aspect, lang);
+  const trTheme =
+    (lang === 'vi' ? PLANET_THEMES_VI : PLANET_THEMES_EN)[asp.bodyA] ??
+    (lang === 'vi' ? 'dòng khí quá cảnh' : 'transiting rhythm');
+  const natTheme =
+    (lang === 'vi' ? PLANET_THEMES_VI : PLANET_THEMES_EN)[asp.bodyB] ??
+    (lang === 'vi' ? 'điểm gốc bản mệnh' : 'natal placement');
+  const aspNature =
+    (lang === 'vi' ? ASPECT_NATURE_VI : ASPECT_NATURE_EN)[asp.aspect] ??
+    (lang === 'vi' ? 'tạo điểm tương tác đáng chú ý' : 'highlights an active interplay');
+
+  const trBody = transits.transitBodies.find((b) => b.id === asp.bodyA);
+  const natBody = natal?.bodies.find((b) => b.id === asp.bodyB);
+  const trHouse = trBody?.house;
+  const natHouse = natBody?.house;
+  const natHouseTheme = natHouse
+    ? ((lang === 'vi' ? HOUSE_THEMES_VI : HOUSE_THEMES_EN)[natHouse - 1] ?? '')
+    : '';
+
+  if (lang === 'vi') {
+    const phaseNote = asp.applying
+      ? `Góc đang tiến tới (sai số ${asp.orbDeg.toFixed(2)}°), tín hiệu có xu hướng rõ dần trong những ngày tới.`
+      : `Góc đang tách rời (sai số ${asp.orbDeg.toFixed(2)}°), phù hợp để đúc kết bài học và ổn định lại nhịp độ.`;
+    const houseNote =
+      natHouse && natHouseTheme
+        ? ` Tác động thể hiện rõ quanh Nhà ${natHouse} gốc (${natHouseTheme})${trHouse ? `, xuất phát từ bối cảnh Nhà ${trHouse} quá cảnh` : ''}.`
+        : trHouse
+          ? ` Dòng quá cảnh đang đi qua Nhà ${trHouse} gốc.`
+          : '';
+    return `${trLabel} quá cảnh (${trTheme}) tạo góc ${aspLabel} với ${natLabel} gốc (${natTheme}), ${aspNature}.${houseNote} ${phaseNote} Hãy xem đây là gợi ý nhịp điệu để chủ động điều chỉnh cách hành xử thay vì dự báo cố định.`;
+  }
+
+  const phaseNote = asp.applying
+    ? `This aspect is applying (orb ${asp.orbDeg.toFixed(2)}°), meaning its theme is building toward clarity.`
+    : `This aspect is separating (orb ${asp.orbDeg.toFixed(2)}°), favoring integration and steady follow-through.`;
+  const houseNote =
+    natHouse && natHouseTheme
+      ? ` It centers around natal House ${natHouse} (${natHouseTheme})${trHouse ? `, stimulated via transiting House ${trHouse}` : ''}.`
+      : trHouse
+        ? ` The transit is moving through natal House ${trHouse}.`
+        : '';
+  return `Transiting ${trLabel} (${trTheme}) forms a ${aspLabel} to natal ${natLabel} (${natTheme}), which ${aspNature}.${houseNote} ${phaseNote} Use this as a grounded timing prompt for thoughtful choices rather than a fatalistic outcome.`;
+}
+
 function getDefaultProfectionYear(): number {
   return Math.min(2200, Math.max(1800, new Date().getFullYear()));
 }
@@ -324,6 +552,9 @@ export function WestApp({ onSwitchToEast }: WestAppProps) {
   const [selectedBodyId, setSelectedBodyId] = useState<string | null>(null);
   const [showAllTransitAspects, setShowAllTransitAspects] = useState<boolean>(false);
   const [showAllSynastryAspects, setShowAllSynastryAspects] = useState<boolean>(false);
+  const [profectionNoteOpen, setProfectionNoteOpen] = useState<boolean>(false);
+  const [selectedTransitKey, setSelectedTransitKey] = useState<string | null>(null);
+  const [expandedMahadashaKey, setExpandedMahadashaKey] = useState<string | null>(null);
 
   const [personA, setPersonA] = useState<WestNatalRequest>(() => ({
     ...DEFAULT_PERSON_A,
@@ -2137,11 +2368,38 @@ export function WestApp({ onSwitchToEast }: WestAppProps) {
                       {tableTab === 'hellenistic' && (
                         <div data-testid="west-hellenistic-panel" style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
                           <div className="west-profection-box">
-                            <p className="west-kicker">
-                              {lang === 'vi'
-                                ? `Tiểu Hạn Năm (${personA.profectionYear ?? getDefaultProfectionYear()})`
-                                : `Annual Profection (${personA.profectionYear ?? getDefaultProfectionYear()})`}
-                            </p>
+                            <div
+                              style={{
+                                display: 'flex',
+                                flexWrap: 'wrap',
+                                alignItems: 'center',
+                                justifyContent: 'space-between',
+                                gap: '0.5rem',
+                                marginBottom: '0.4rem',
+                              }}
+                            >
+                              <p className="west-kicker" style={{ margin: 0 }}>
+                                {lang === 'vi'
+                                  ? `Tiểu Hạn Năm (${personA.profectionYear ?? getDefaultProfectionYear()})`
+                                  : `Annual Profection (${personA.profectionYear ?? getDefaultProfectionYear()})`}
+                              </p>
+                              <button
+                                type="button"
+                                className="west-btn"
+                                data-testid="west-profection-toggle"
+                                aria-expanded={profectionNoteOpen}
+                                style={{ minHeight: '36px', fontSize: '0.78rem', padding: '0.3rem 0.65rem' }}
+                                onClick={() => setProfectionNoteOpen((v) => !v)}
+                              >
+                                {profectionNoteOpen
+                                  ? lang === 'vi'
+                                    ? 'Ẩn giải nghĩa Tiểu Hạn'
+                                    : 'Hide Interpretation'
+                                  : lang === 'vi'
+                                    ? 'Xem giải nghĩa Tiểu Hạn'
+                                    : 'Interpret Profection'}
+                              </button>
+                            </div>
                             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1rem', alignItems: 'baseline' }}>
                               <div>
                                 <div className="west-telemetry-label">
@@ -2183,6 +2441,31 @@ export function WestApp({ onSwitchToEast }: WestAppProps) {
                                 </div>
                               </div>
                             </div>
+                            {profectionNoteOpen && (
+                              <div
+                                data-testid="west-profection-interpretation"
+                                role="region"
+                                aria-label={
+                                  lang === 'vi'
+                                    ? 'Giải nghĩa Tiểu Hạn Năm'
+                                    : 'Annual Profection interpretation'
+                                }
+                                style={{
+                                  marginTop: '0.75rem',
+                                  paddingTop: '0.65rem',
+                                  borderTop: '1px dashed var(--west-border)',
+                                  fontSize: '0.84rem',
+                                  lineHeight: 1.6,
+                                  color: 'var(--west-ink-secondary)',
+                                }}
+                              >
+                                {buildProfectionInterpretation(
+                                  activeChart.hellenistic.annualProfection,
+                                  activeChart,
+                                  lang,
+                                )}
+                              </div>
+                            )}
                           </div>
 
                           <div className="west-table-wrap">
@@ -2265,108 +2548,230 @@ export function WestApp({ onSwitchToEast }: WestAppProps) {
                         )}
                       </div>
 
-                      <div className="west-table-wrap has-mobile-cards">
-                        <table className="west-table">
-                          <thead>
-                            <tr>
-                              <th>{lang === 'vi' ? 'Hành tinh quá cảnh' : 'Transit Body'}</th>
-                              <th>{lang === 'vi' ? 'Góc chiếu' : 'Aspect'}</th>
-                              <th>{lang === 'vi' ? 'Hành tinh gốc' : 'Natal Body'}</th>
-                              <th>{lang === 'vi' ? 'Sai số' : 'Orb'}</th>
-                              <th>{lang === 'vi' ? 'Chuyển động' : 'Motion'}</th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {transitsData.natalToTransitAspects.length === 0 ? (
-                              <tr data-testid="west-transits-aspects-empty">
-                                <td colSpan={5} className="west-empty-cell">
-                                  {lang === 'vi'
-                                    ? 'Không phát hiện góc chiếu quá cảnh nào cho thời điểm này.'
-                                    : 'No natal-to-transit aspects detected for this epoch.'}
-                                </td>
-                              </tr>
-                            ) : (
-                              displayedTransitAspects.map((asp, idx) => (
-                                <tr key={`tr-${asp.bodyA}-${asp.bodyB}-${idx}`}>
-                                  <td>
-                                    {BODY_GLYPHS[asp.bodyA]} {getWestBodyLabel(asp.bodyA, lang)}
-                                  </td>
-                                  <td>
-                                    <span className="west-badge west-badge-azure">
-                                      {getWestAspectLabel(asp.aspect, lang)}
-                                    </span>
-                                  </td>
-                                  <td>
-                                    {BODY_GLYPHS[asp.bodyB]} {getWestBodyLabel(asp.bodyB, lang)}
-                                  </td>
-                                  <td className="west-mono">{asp.orbDeg.toFixed(2)}°</td>
-                                  <td>
-                                    <span className="west-badge">
-                                      {asp.applying
-                                        ? lang === 'vi'
-                                          ? 'Đang tiến tới'
-                                          : 'Applying'
-                                        : lang === 'vi'
-                                          ? 'Đang tách rời'
-                                          : 'Separating'}
-                                    </span>
-                                  </td>
-                                </tr>
-                              ))
-                            )}
-                          </tbody>
-                        </table>
-                      </div>
+                      {(() => {
+                        const selectedTransitAspect = selectedTransitKey
+                          ? displayedTransitAspects.find(
+                              (asp, idx) => `${asp.bodyA}-${asp.aspect}-${asp.bodyB}-${idx}` === selectedTransitKey,
+                            ) ?? null
+                          : null;
 
-                      <div className="west-mobile-card-list" data-testid="west-transits-mobile-cards">
-                        {transitsData.natalToTransitAspects.length === 0 ? (
-                          <div className="west-empty-state">
-                            <span>
-                              {lang === 'vi'
-                                ? 'Không phát hiện góc chiếu quá cảnh nào cho thời điểm này.'
-                                : 'No natal-to-transit aspects detected for this epoch.'}
-                            </span>
-                          </div>
-                        ) : (
-                          displayedTransitAspects.map((asp, idx) => (
-                            <div key={`mob-tr-${asp.bodyA}-${asp.bodyB}-${idx}`} className="west-mobile-card">
-                              <div className="west-mobile-card-head">
-                                <strong>
-                                  {BODY_GLYPHS[asp.bodyA]} {getWestBodyLabel(asp.bodyA, lang)} →{' '}
-                                  {BODY_GLYPHS[asp.bodyB]} {getWestBodyLabel(asp.bodyB, lang)}
-                                </strong>
-                                <span className="west-badge west-badge-azure">
-                                  {getWestAspectLabel(asp.aspect, lang)}
-                                </span>
-                              </div>
-                              <div className="west-mobile-card-grid">
-                                <div className="west-mobile-card-kv">
-                                  <span className="west-mobile-card-k">
-                                    {lang === 'vi' ? 'Sai số' : 'Orb'}
-                                  </span>
-                                  <span className="west-mobile-card-v west-mono">
-                                    {asp.orbDeg.toFixed(2)}°
-                                  </span>
+                        return (
+                          <>
+                            {selectedTransitAspect && (
+                              <div
+                                data-testid="west-transit-interpretation"
+                                role="region"
+                                aria-label={
+                                  lang === 'vi'
+                                    ? 'Giải nghĩa góc chiếu quá cảnh đã chọn'
+                                    : 'Selected transit aspect interpretation'
+                                }
+                                style={{
+                                  borderRadius: '10px',
+                                  border: '1px solid var(--west-gold-ink)',
+                                  background: 'var(--west-bg-recessed)',
+                                  padding: '0.75rem 0.9rem',
+                                  display: 'flex',
+                                  flexDirection: 'column',
+                                  gap: '0.4rem',
+                                }}
+                              >
+                                <div
+                                  style={{
+                                    display: 'flex',
+                                    flexWrap: 'wrap',
+                                    alignItems: 'center',
+                                    justifyContent: 'space-between',
+                                    gap: '0.5rem',
+                                  }}
+                                >
+                                  <strong style={{ fontSize: '0.88rem', color: 'var(--west-ink)' }}>
+                                    {BODY_GLYPHS[selectedTransitAspect.bodyA]}{' '}
+                                    {getWestBodyLabel(selectedTransitAspect.bodyA, lang)}{' '}
+                                    {getWestAspectLabel(selectedTransitAspect.aspect, lang)}{' '}
+                                    {BODY_GLYPHS[selectedTransitAspect.bodyB]}{' '}
+                                    {getWestBodyLabel(selectedTransitAspect.bodyB, lang)}{' '}
+                                    <span className="west-mono" style={{ color: 'var(--west-gold-ink)' }}>
+                                      ({selectedTransitAspect.orbDeg.toFixed(2)}°)
+                                    </span>
+                                  </strong>
+                                  <button
+                                    type="button"
+                                    className="west-btn"
+                                    style={{ minHeight: '32px', fontSize: '0.75rem', padding: '0.2rem 0.55rem' }}
+                                    onClick={() => setSelectedTransitKey(null)}
+                                  >
+                                    {lang === 'vi' ? 'Đóng' : 'Close'}
+                                  </button>
                                 </div>
-                                <div className="west-mobile-card-kv">
-                                  <span className="west-mobile-card-k">
-                                    {lang === 'vi' ? 'Chuyển động' : 'Motion'}
-                                  </span>
-                                  <span className="west-mobile-card-v">
-                                    {asp.applying
-                                      ? lang === 'vi'
-                                        ? 'Đang tiến tới'
-                                        : 'Applying'
-                                      : lang === 'vi'
-                                        ? 'Đang tách rời'
-                                        : 'Separating'}
-                                  </span>
-                                </div>
+                                <p
+                                  style={{
+                                    margin: 0,
+                                    fontSize: '0.84rem',
+                                    lineHeight: 1.6,
+                                    color: 'var(--west-ink-secondary)',
+                                  }}
+                                >
+                                  {buildTransitAspectInterpretation(
+                                    selectedTransitAspect,
+                                    transitsData,
+                                    natalData,
+                                    lang,
+                                  )}
+                                </p>
                               </div>
+                            )}
+
+                            <div className="west-table-wrap has-mobile-cards">
+                              <table className="west-table">
+                                <thead>
+                                  <tr>
+                                    <th>{lang === 'vi' ? 'Hành tinh quá cảnh' : 'Transit Body'}</th>
+                                    <th>{lang === 'vi' ? 'Góc chiếu' : 'Aspect'}</th>
+                                    <th>{lang === 'vi' ? 'Hành tinh gốc' : 'Natal Body'}</th>
+                                    <th>{lang === 'vi' ? 'Sai số' : 'Orb'}</th>
+                                    <th>{lang === 'vi' ? 'Chuyển động' : 'Motion'}</th>
+                                  </tr>
+                                </thead>
+                                <tbody>
+                                  {transitsData.natalToTransitAspects.length === 0 ? (
+                                    <tr data-testid="west-transits-aspects-empty">
+                                      <td colSpan={5} className="west-empty-cell">
+                                        {lang === 'vi'
+                                          ? 'Không phát hiện góc chiếu quá cảnh nào cho thời điểm này.'
+                                          : 'No natal-to-transit aspects detected for this epoch.'}
+                                      </td>
+                                    </tr>
+                                  ) : (
+                                    displayedTransitAspects.map((asp, idx) => {
+                                      const rowKey = `${asp.bodyA}-${asp.aspect}-${asp.bodyB}-${idx}`;
+                                      const isSelected = selectedTransitKey === rowKey;
+                                      return (
+                                        <tr
+                                          key={`tr-${rowKey}`}
+                                          className={`west-planet-row${isSelected ? ' is-selected' : ''}`}
+                                          style={{ cursor: 'pointer' }}
+                                          onClick={() =>
+                                            setSelectedTransitKey((prev) => (prev === rowKey ? null : rowKey))
+                                          }
+                                        >
+                                          <td>
+                                            <button
+                                              type="button"
+                                              data-testid={`west-transit-aspect-btn-${idx}`}
+                                              aria-expanded={isSelected}
+                                              onClick={(e) => {
+                                                e.stopPropagation();
+                                                setSelectedTransitKey((prev) =>
+                                                  prev === rowKey ? null : rowKey,
+                                                );
+                                              }}
+                                              style={{
+                                                background: 'transparent',
+                                                border: 0,
+                                                padding: 0,
+                                                color: 'inherit',
+                                                font: 'inherit',
+                                                cursor: 'pointer',
+                                                textAlign: 'left',
+                                              }}
+                                            >
+                                              {BODY_GLYPHS[asp.bodyA]} {getWestBodyLabel(asp.bodyA, lang)}
+                                            </button>
+                                          </td>
+                                          <td>
+                                            <span className="west-badge west-badge-azure">
+                                              {getWestAspectLabel(asp.aspect, lang)}
+                                            </span>
+                                          </td>
+                                          <td>
+                                            {BODY_GLYPHS[asp.bodyB]} {getWestBodyLabel(asp.bodyB, lang)}
+                                          </td>
+                                          <td className="west-mono">{asp.orbDeg.toFixed(2)}°</td>
+                                          <td>
+                                            <span className="west-badge">
+                                              {asp.applying
+                                                ? lang === 'vi'
+                                                  ? 'Đang tiến tới'
+                                                  : 'Applying'
+                                                : lang === 'vi'
+                                                  ? 'Đang tách rời'
+                                                  : 'Separating'}
+                                            </span>
+                                          </td>
+                                        </tr>
+                                      );
+                                    })
+                                  )}
+                                </tbody>
+                              </table>
                             </div>
-                          ))
-                        )}
-                      </div>
+
+                            <div className="west-mobile-card-list" data-testid="west-transits-mobile-cards">
+                              {transitsData.natalToTransitAspects.length === 0 ? (
+                                <div className="west-empty-state">
+                                  <span>
+                                    {lang === 'vi'
+                                      ? 'Không phát hiện góc chiếu quá cảnh nào cho thời điểm này.'
+                                      : 'No natal-to-transit aspects detected for this epoch.'}
+                                  </span>
+                                </div>
+                              ) : (
+                                displayedTransitAspects.map((asp, idx) => {
+                                  const rowKey = `${asp.bodyA}-${asp.aspect}-${asp.bodyB}-${idx}`;
+                                  const isSelected = selectedTransitKey === rowKey;
+                                  return (
+                                    <button
+                                      key={`mob-tr-${rowKey}`}
+                                      type="button"
+                                      data-testid={`west-transit-mobile-btn-${idx}`}
+                                      aria-expanded={isSelected}
+                                      onClick={() =>
+                                        setSelectedTransitKey((prev) => (prev === rowKey ? null : rowKey))
+                                      }
+                                      className={`west-mobile-card west-mobile-card-btn${isSelected ? ' is-selected' : ''}`}
+                                    >
+                                      <div className="west-mobile-card-head">
+                                        <strong>
+                                          {BODY_GLYPHS[asp.bodyA]} {getWestBodyLabel(asp.bodyA, lang)} →{' '}
+                                          {BODY_GLYPHS[asp.bodyB]} {getWestBodyLabel(asp.bodyB, lang)}
+                                        </strong>
+                                        <span className="west-badge west-badge-azure">
+                                          {getWestAspectLabel(asp.aspect, lang)}
+                                        </span>
+                                      </div>
+                                      <div className="west-mobile-card-grid">
+                                        <div className="west-mobile-card-kv">
+                                          <span className="west-mobile-card-k">
+                                            {lang === 'vi' ? 'Sai số' : 'Orb'}
+                                          </span>
+                                          <span className="west-mobile-card-v west-mono">
+                                            {asp.orbDeg.toFixed(2)}°
+                                          </span>
+                                        </div>
+                                        <div className="west-mobile-card-kv">
+                                          <span className="west-mobile-card-k">
+                                            {lang === 'vi' ? 'Chuyển động' : 'Motion'}
+                                          </span>
+                                          <span className="west-mobile-card-v">
+                                            {asp.applying
+                                              ? lang === 'vi'
+                                                ? 'Đang tiến tới'
+                                                : 'Applying'
+                                              : lang === 'vi'
+                                                ? 'Đang tách rời'
+                                                : 'Separating'}
+                                          </span>
+                                        </div>
+                                      </div>
+                                    </button>
+                                  );
+                                })
+                              )}
+                            </div>
+                          </>
+                        );
+                      })()}
 
                       <div>
                         <p className="west-kicker">
@@ -2780,13 +3185,13 @@ export function WestApp({ onSwitchToEast }: WestAppProps) {
                       <thead>
                         <tr>
                           <th>{lang === 'vi' ? 'Hành tinh (Graha)' : 'Graha'}</th>
-                          <th>D1 Rashi</th>
+                          <th>{lang === 'vi' ? 'Cung Rashi (D1)' : 'D1 Rashi'}</th>
                           <th>{lang === 'vi' ? 'Độ' : 'Deg'}</th>
                           <th>{lang === 'vi' ? 'Nhà' : 'House'}</th>
                           <th>{lang === 'vi' ? 'Phẩm chất' : 'Dignity'}</th>
-                          <th>{lang === 'vi' ? 'Nakshatra · Chân' : 'Nakshatra · Pada'}</th>
-                          <th>D9 Navamsa</th>
-                          <th>D10 Dasamsa</th>
+                          <th>{lang === 'vi' ? 'Tinh Tú Nakshatra' : 'Nakshatra · Pada'}</th>
+                          <th>{lang === 'vi' ? 'Phân Cung Hôn Nhân (D9)' : 'D9 Navamsa'}</th>
+                          <th>{lang === 'vi' ? 'Phân Cung Sự Nghiệp (D10)' : 'D10 Dasamsa'}</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -2883,7 +3288,9 @@ export function WestApp({ onSwitchToEast }: WestAppProps) {
                           </div>
                           <div className="west-mobile-card-grid">
                             <div className="west-mobile-card-kv">
-                              <span className="west-mobile-card-k">D1 Rashi</span>
+                              <span className="west-mobile-card-k">
+                                {lang === 'vi' ? 'Cung Rashi (D1)' : 'D1 Rashi'}
+                              </span>
                               <span className="west-mobile-card-v">
                                 {g.rashiName} ({getWestSignLabel(g.signEn, lang)}) ·{' '}
                                 <span className="west-mono">{formatDms(g.degreeInSign)}</span> ·{' '}
@@ -2891,20 +3298,26 @@ export function WestApp({ onSwitchToEast }: WestAppProps) {
                               </span>
                             </div>
                             <div className="west-mobile-card-kv">
-                              <span className="west-mobile-card-k">Nakshatra</span>
+                              <span className="west-mobile-card-k">
+                                {lang === 'vi' ? 'Tinh Tú Nakshatra' : 'Nakshatra'}
+                              </span>
                               <span className="west-mobile-card-v">
                                 {g.nakshatraName} {lang === 'vi' ? `Chân ${g.pada}` : `P${g.pada}`} (
                                 {getVedicLordLabel(g.nakshatraLord, lang)})
                               </span>
                             </div>
                             <div className="west-mobile-card-kv">
-                              <span className="west-mobile-card-k">D9 Navamsa</span>
+                              <span className="west-mobile-card-k">
+                                {lang === 'vi' ? 'Phân Cung Hôn Nhân (D9)' : 'D9 Navamsa'}
+                              </span>
                               <span className="west-mobile-card-v">
                                 {g.d9RashiName} ({lang === 'vi' ? `Nhà ${g.d9House}` : `H${g.d9House}`})
                               </span>
                             </div>
                             <div className="west-mobile-card-kv">
-                              <span className="west-mobile-card-k">D10 Dasamsa</span>
+                              <span className="west-mobile-card-k">
+                                {lang === 'vi' ? 'Phân Cung Sự Nghiệp (D10)' : 'D10 Dasamsa'}
+                              </span>
                               <span className="west-mobile-card-v">
                                 {g.d10RashiName} ({lang === 'vi' ? `Nhà ${g.d10House}` : `H${g.d10House}`})
                               </span>
@@ -2915,44 +3328,255 @@ export function WestApp({ onSwitchToEast }: WestAppProps) {
                     })}
                   </div>
 
-                  {/* 120-Year Vimshottari Mahadasha Timeline */}
-                  <div>
-                    <p className="west-kicker" style={{ marginBottom: '0.45rem' }}>
-                      {lang === 'vi'
-                        ? 'Chu Kỳ Đại Vận Vimshottari 120 Năm'
-                        : '120-Year Vimshottari Mahadasha Cycle'}
-                    </p>
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(170px, 1fr))', gap: '0.5rem' }}>
-                      {vedicData.vimshottariDasha.mahadashas.map((md, idx) => {
-                        const isActive = md.lord === vedicData.vimshottariDasha.activeAtTarget.mahadashaLord;
-                        return (
+                  {/* 120-Year Vimshottari Mahadasha Timeline with Interactive Antardasha Drill-Down */}
+                  {(() => {
+                    const selectedMdIndex = vedicData.vimshottariDasha.mahadashas.findIndex(
+                      (md, idx) => `${md.lord}-${idx}` === expandedMahadashaKey,
+                    );
+                    const selectedMd =
+                      selectedMdIndex >= 0
+                        ? vedicData.vimshottariDasha.mahadashas[selectedMdIndex] ?? null
+                        : null;
+                    const antardashas = selectedMd
+                      ? computeVimshottariAntardashas(
+                          selectedMd,
+                          vedicData.vimshottariDasha.yearBasisDays,
+                        )
+                      : [];
+                    const activeTargetMs = Date.parse(
+                      vedicData.vimshottariDasha.activeAtTarget.targetUtcIso,
+                    );
+
+                    return (
+                      <div>
+                        <div
+                          style={{
+                            display: 'flex',
+                            flexWrap: 'wrap',
+                            alignItems: 'baseline',
+                            justifyContent: 'space-between',
+                            gap: '0.4rem',
+                            marginBottom: '0.45rem',
+                          }}
+                        >
+                          <p className="west-kicker" style={{ margin: 0 }}>
+                            {lang === 'vi'
+                              ? 'Chu Kỳ Đại Vận Vimshottari 120 Năm'
+                              : '120-Year Vimshottari Mahadasha Cycle'}
+                          </p>
+                          <span style={{ fontSize: '0.74rem', color: 'var(--west-ink-secondary)' }}>
+                            {lang === 'vi'
+                              ? 'Chạm từng Đại vận để xem 9 Tiểu vận (Antardasha / Bhukti)'
+                              : 'Select any Mahadasha to expand its 9 Antardasha (Bhukti) sub-periods'}
+                          </span>
+                        </div>
+                        <div
+                          style={{
+                            display: 'grid',
+                            gridTemplateColumns: 'repeat(auto-fill, minmax(170px, 1fr))',
+                            gap: '0.5rem',
+                          }}
+                        >
+                          {vedicData.vimshottariDasha.mahadashas.map((md, idx) => {
+                            const mdKey = `${md.lord}-${idx}`;
+                            const isActive =
+                              md.lord === vedicData.vimshottariDasha.activeAtTarget.mahadashaLord;
+                            const isExpanded = expandedMahadashaKey === mdKey;
+                            return (
+                              <button
+                                key={`md-${mdKey}`}
+                                type="button"
+                                data-testid={`west-mahadasha-card-${md.lord.toLowerCase()}-${idx}`}
+                                data-active={isActive ? 'true' : 'false'}
+                                aria-expanded={isExpanded}
+                                onClick={() =>
+                                  setExpandedMahadashaKey((prev) => (prev === mdKey ? null : mdKey))
+                                }
+                                style={{
+                                  borderRadius: '8px',
+                                  border: `1px solid ${
+                                    isExpanded || isActive
+                                      ? 'var(--west-gold-ink)'
+                                      : 'var(--west-border)'
+                                  }`,
+                                  background: isExpanded
+                                    ? 'var(--west-bg-recessed)'
+                                    : isActive
+                                      ? 'var(--west-bg-recessed)'
+                                      : 'transparent',
+                                  padding: '0.55rem 0.7rem',
+                                  textAlign: 'left',
+                                  color: 'inherit',
+                                  font: 'inherit',
+                                  cursor: 'pointer',
+                                  minHeight: '44px',
+                                }}
+                              >
+                                <div
+                                  style={{
+                                    display: 'flex',
+                                    justifyContent: 'space-between',
+                                    alignItems: 'center',
+                                    gap: '0.35rem',
+                                  }}
+                                >
+                                  <strong>{getVedicLordLabel(md.lord, lang)}</strong>
+                                  <span
+                                    className="west-mono"
+                                    style={{ fontSize: '0.74rem', color: 'var(--west-gold-ink)' }}
+                                  >
+                                    {md.durationYears.toFixed(1)}
+                                    {lang === 'vi' ? ' năm' : 'y'} {isExpanded ? '▾' : '▸'}
+                                  </span>
+                                </div>
+                                <div
+                                  className="west-mono"
+                                  style={{
+                                    fontSize: '0.72rem',
+                                    color: 'var(--west-ink-secondary)',
+                                    marginTop: '0.2rem',
+                                  }}
+                                >
+                                  {md.startUtcIso.slice(0, 10)} → {md.endUtcIso.slice(0, 10)}
+                                </div>
+                              </button>
+                            );
+                          })}
+                        </div>
+
+                        {selectedMd && (
                           <div
-                            key={`md-${md.lord}-${idx}`}
+                            data-testid="west-antardasha-panel"
+                            role="region"
+                            aria-label={
+                              lang === 'vi'
+                                ? `9 Tiểu vận Antardasha trong Đại vận ${getVedicLordLabel(selectedMd.lord, 'vi')}`
+                                : `9 Antardasha sub-periods within ${selectedMd.lord} Mahadasha`
+                            }
                             style={{
-                              borderRadius: '8px',
-                              border: `1px solid ${isActive ? 'var(--west-gold-ink)' : 'var(--west-border)'}`,
-                              background: isActive ? 'var(--west-bg-recessed)' : 'transparent',
-                              padding: '0.55rem 0.7rem',
+                              marginTop: '0.75rem',
+                              borderRadius: '10px',
+                              border: '1px solid var(--west-border-strong)',
+                              background: 'var(--west-bg-recessed)',
+                              padding: '0.8rem 0.9rem',
                             }}
                           >
-                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                              <strong>{getVedicLordLabel(md.lord, lang)}</strong>
-                              <span className="west-mono" style={{ fontSize: '0.74rem', color: 'var(--west-gold-ink)' }}>
-                                {md.durationYears.toFixed(1)}
-                                {lang === 'vi' ? ' năm' : 'y'}
+                            <div
+                              style={{
+                                display: 'flex',
+                                flexWrap: 'wrap',
+                                alignItems: 'center',
+                                justifyContent: 'space-between',
+                                gap: '0.5rem',
+                                marginBottom: '0.55rem',
+                              }}
+                            >
+                              <strong style={{ fontSize: '0.88rem', color: 'var(--west-ink)' }}>
+                                {lang === 'vi'
+                                  ? `9 Tiểu Vận (Antardasha / Bhukti) · Đại Vận ${getVedicLordLabel(selectedMd.lord, 'vi')}`
+                                  : `9 Antardasha (Bhukti) Sub-Periods · ${selectedMd.lord} Mahadasha`}
+                              </strong>
+                              <span
+                                className="west-mono"
+                                style={{ fontSize: '0.74rem', color: 'var(--west-ink-secondary)' }}
+                              >
+                                {selectedMd.startUtcIso.slice(0, 10)} → {selectedMd.endUtcIso.slice(0, 10)}
                               </span>
                             </div>
+
                             <div
-                              className="west-mono"
-                              style={{ fontSize: '0.72rem', color: 'var(--west-ink-secondary)', marginTop: '0.2rem' }}
+                              style={{
+                                display: 'grid',
+                                gridTemplateColumns: 'repeat(auto-fill, minmax(185px, 1fr))',
+                                gap: '0.45rem',
+                              }}
                             >
-                              {md.startUtcIso.slice(0, 10)} → {md.endUtcIso.slice(0, 10)}
+                              {antardashas.map((sub) => {
+                                const subStartMs = Date.parse(sub.startUtcIso);
+                                const subEndMs = Date.parse(sub.endUtcIso);
+                                const isSubActive =
+                                  !sub.isPreBirth &&
+                                  selectedMd.lord ===
+                                    vedicData.vimshottariDasha.activeAtTarget.mahadashaLord &&
+                                  sub.lord ===
+                                    vedicData.vimshottariDasha.activeAtTarget.antardashaLord &&
+                                  (!Number.isFinite(activeTargetMs) ||
+                                    (activeTargetMs >= subStartMs - 86_400_000 &&
+                                      activeTargetMs <= subEndMs + 86_400_000));
+                                return (
+                                  <div
+                                    key={`ad-${selectedMd.lord}-${sub.lord}`}
+                                    data-testid={`west-antardasha-row-${sub.lord.toLowerCase()}`}
+                                    data-active={isSubActive ? 'true' : 'false'}
+                                    style={{
+                                      borderRadius: '7px',
+                                      border: `1px solid ${
+                                        isSubActive ? 'var(--west-gold-ink)' : 'var(--west-border)'
+                                      }`,
+                                      padding: '0.45rem 0.6rem',
+                                      opacity: sub.isPreBirth ? 0.55 : 1,
+                                    }}
+                                  >
+                                    <div
+                                      style={{
+                                        display: 'flex',
+                                        justifyContent: 'space-between',
+                                        alignItems: 'center',
+                                        gap: '0.3rem',
+                                        fontSize: '0.8rem',
+                                      }}
+                                    >
+                                      <strong>
+                                        {getVedicLordLabel(selectedMd.lord, lang)} –{' '}
+                                        {getVedicLordLabel(sub.lord, lang)}
+                                      </strong>
+                                      <span
+                                        className="west-mono"
+                                        style={{ fontSize: '0.72rem', color: 'var(--west-gold-ink)' }}
+                                      >
+                                        {sub.durationYears.toFixed(2)}
+                                        {lang === 'vi' ? ' năm' : 'y'}
+                                      </span>
+                                    </div>
+                                    <div
+                                      className="west-mono"
+                                      style={{
+                                        fontSize: '0.7rem',
+                                        color: 'var(--west-ink-secondary)',
+                                        marginTop: '0.18rem',
+                                      }}
+                                    >
+                                      {sub.startUtcIso.slice(0, 10)} → {sub.endUtcIso.slice(0, 10)}
+                                    </div>
+                                    {isSubActive && (
+                                      <span
+                                        className="west-badge west-badge-gold"
+                                        style={{ marginTop: '0.25rem', display: 'inline-block' }}
+                                      >
+                                        {lang === 'vi' ? 'Tiểu vận hiện hành' : 'Active Antardasha'}
+                                      </span>
+                                    )}
+                                    {sub.isPreBirth && (
+                                      <span
+                                        style={{
+                                          display: 'inline-block',
+                                          marginTop: '0.2rem',
+                                          fontSize: '0.68rem',
+                                          color: 'var(--west-ink-secondary)',
+                                        }}
+                                      >
+                                        {lang === 'vi' ? 'Trước ngày sinh' : 'Pre-birth'}
+                                      </span>
+                                    )}
+                                  </div>
+                                );
+                              })}
                             </div>
                           </div>
-                        );
-                      })}
-                    </div>
-                  </div>
+                        )}
+                      </div>
+                    );
+                  })()}
                 </div>
               ) : (
                 <div

@@ -1,5 +1,6 @@
-import { Suspense, useState, type ComponentType } from 'react';
-import { ArrowRight, ChevronDown, ChevronUp, Clock } from 'lucide-react';
+import { Suspense, useEffect, useRef, useState, type ComponentType } from 'react';
+import { ArrowRight, Check, ChevronDown, ChevronUp, Clock, Copy, Sparkles } from 'lucide-react';
+import { copyTextWithFallback } from '../../lib/clipboard';
 import {
   LIUYAO_FOCUS_OPTIONS,
   isValidLiuyaoFocusRelative,
@@ -209,6 +210,126 @@ function buildDungThanSynthesisVi(liuyao: WebLiuyaoViewModel): string | null {
   );
 }
 
+/** Synthesizes a crisp 3-sentence beginner-friendly plain-VN overview of the cast hexagram. */
+function buildLiuyaoBeginnerSummary(
+  liuyao: WebLiuyaoViewModel,
+  inquiryTopic: string,
+): readonly [string, string, string] {
+  const movingLines = liuyao.linesBottomToTop.filter((ln) => ln.isMoving);
+  const topicLead = inquiryTopic.trim() ? `Với câu hỏi "${inquiryTopic.trim()}", ` : '';
+  const sentence1 = normalizeLiuyaoPunctuation(
+    liuyao.transformedNameVi && movingLines.length > 0
+      ? `${topicLead}quẻ khởi từ ${liuyao.primaryNameVi} chuyển sang ${liuyao.transformedNameVi} (${movingLines.length} hào động tại ${movingLines.map((ln) => `Hào ${ln.lineNumber}`).join(', ')}), báo hiệu cục diện đang dịch chuyển sang nhịp mới.`
+      : `${topicLead}quẻ hiện ${liuyao.primaryNameVi} ở thế Quẻ Tĩnh (0 hào động), cho thấy bối cảnh tương đối ổn định, ít biến cố bất ngờ.`,
+  );
+
+  const dynamics = liuyao.dungThanDynamics;
+  const dtRole = dynamics?.dungThan;
+  const tamHopPrimary = liuyao.tamHopCuc?.hasTamHop ? liuyao.tamHopCuc.primary : null;
+  let sentence2Core: string;
+  if (dtRole) {
+    const firstSlot = dtRole.lines[0];
+    const strengthDesc = firstSlot
+      ? [
+          `tại Hào ${firstSlot.lineNumber} (${firstSlot.branchVi})`,
+          firstSlot.seasonStrength ? `khí ${firstSlot.seasonStrength}` : '',
+          firstSlot.stateVi,
+        ]
+          .filter(Boolean)
+          .join(', ')
+      : dtRole.source === 'NHAT_NGUYET'
+        ? 'không lên quẻ, xét lực theo Nhật/Nguyệt'
+        : 'ẩn phục hoặc chưa lộ rõ trên quẻ';
+    const topInter = dynamics.interactions[0];
+    const interNote = topInter ? ` (${topInter.labelVi})` : '';
+    sentence2Core = `Dụng Thần ${dtRole.relativeVi} (hành ${dtRole.elementVi}) đang ở thế ${strengthDesc}${interNote}`;
+  } else if (liuyao.dungThan) {
+    sentence2Core = `Dụng Thần đang lấy ${liuyao.dungThan.relativeVi} (hành ${liuyao.dungThan.elementVi}) làm trục chính để xét thành bại`;
+  } else {
+    sentence2Core = `Trục chính của quẻ xoay quanh họ ${liuyao.primaryHouseVi} và tương quan Thế – Ứng`;
+  }
+  const tamHopClause = tamHopPrimary
+    ? `; đồng thời kết ${tamHopPrimary.trioLabelVi} (${tamHopPrimary.bureauNameVi} · ${tamHopPrimary.labelVi}) khuếch đại sức mạnh chung`
+    : '';
+  const sentence2 = normalizeLiuyaoPunctuation(`${sentence2Core}${tamHopClause}.`);
+
+  const ungKy = liuyao.ungKy;
+  const topCue = ungKy?.cues[0];
+  let sentence3: string;
+  if (topCue) {
+    const branchTag =
+      ungKy && ungKy.keyBranchesVi.length > 0
+        ? ` (mốc Chi ${ungKy.keyBranchesVi.slice(0, 3).join(', ')})`
+        : '';
+    sentence3 = normalizeLiuyaoPunctuation(
+      `Nhịp thời gian (Ứng Kỳ) đáng chú ý nhất${branchTag}: ${topCue.conditionLabelVi} — ${topCue.explanationVi}.`,
+    );
+  } else if (ungKy && ungKy.keyBranchesVi.length > 0) {
+    sentence3 = normalizeLiuyaoPunctuation(
+      `Nhịp thời gian (Ứng Kỳ) tham chiếu quanh các ngày/tháng Chi ${ungKy.keyBranchesVi.slice(0, 3).join(', ')}; nên theo sát diễn biến thực tế để ra quyết định.`,
+    );
+  } else {
+    sentence3 =
+      'Nhịp thời gian (Ứng Kỳ) chưa nổi bật một mốc đơn lẻ; hãy đối chiếu diễn biến thực tế quanh các ngày trùng địa chi của Dụng Thần hoặc hào động.';
+  }
+
+  return [sentence1, sentence2, sentence3];
+}
+
+/** Formats a clean plain-text export for clipboard sharing. */
+export function formatLiuyaoCopyText(
+  liuyao: WebLiuyaoViewModel,
+  castMode: 'mai-hoa' | 'coin-cast',
+  inquiryTopic: string,
+  dungThanSynthesis: string | null,
+): string {
+  const movingLines = liuyao.linesBottomToTop.filter((ln) => ln.isMoving);
+  const movingSummary =
+    movingLines.length > 0
+      ? movingLines
+          .map((ln) => {
+            const toPart = ln.transformedRelativeVi
+              ? ` -> ${ln.transformedRelativeVi}${ln.transformedBranchVi ? ` (${ln.transformedBranchVi})` : ''}`
+              : '';
+            return `Hào ${ln.lineNumber} (${ln.relativeVi} ${ln.branchVi}${toPart})`;
+          })
+          .join('; ')
+      : 'Không có hào động (Quẻ Tĩnh)';
+
+  const dungThanText = dungThanSynthesis
+    ? dungThanSynthesis
+    : liuyao.dungThan
+      ? `${liuyao.dungThan.relativeVi} (${liuyao.dungThan.elementVi})`
+      : 'Theo trục Thế – Ứng';
+
+  const tamHopText =
+    liuyao.tamHopCuc?.hasTamHop && liuyao.tamHopCuc.primary
+      ? `${liuyao.tamHopCuc.primary.trioLabelVi} · ${liuyao.tamHopCuc.primary.bureauNameVi} (${liuyao.tamHopCuc.primary.labelVi})`
+      : null;
+
+  const ungKyParts: string[] = [];
+  if (liuyao.ungKy?.keyBranchesVi && liuyao.ungKy.keyBranchesVi.length > 0) {
+    ungKyParts.push(`Chi trọng tâm: ${liuyao.ungKy.keyBranchesVi.join(', ')}`);
+  }
+  if (liuyao.ungKy?.cues && liuyao.ungKy.cues.length > 0) {
+    ungKyParts.push(
+      ...liuyao.ungKy.cues.slice(0, 2).map((c) => `${c.conditionLabelVi}: ${c.explanationVi}`),
+    );
+  }
+
+  const lines = [
+    'KẾT QUẢ QUẺ LỤC HÀO · VẬN MỆNH',
+    `Câu hỏi: ${inquiryTopic.trim() || '(Chưa nhập câu hỏi cụ thể)'}`,
+    `Thời khắc: ${liuyao.inquiryTimeLabelVi} (${castMode === 'coin-cast' ? 'Gieo 3 đồng xu' : 'Mai Hoa Thời Khắc'})`,
+    `Quẻ: ${liuyao.primaryNameVi}${liuyao.transformedNameVi ? ` → Biến ${liuyao.transformedNameVi}` : ' (Quẻ Tĩnh)'} · Họ ${liuyao.primaryHouseVi}`,
+    `Hào động: ${movingSummary}`,
+    `Dụng Thần: ${dungThanText}`,
+    ...(tamHopText ? [`Tam Hợp Cục: ${tamHopText}`] : []),
+    `Ứng Kỳ: ${ungKyParts.length > 0 ? ungKyParts.join(' | ') : 'Theo dõi mốc ngày/tháng trùng địa chi Dụng Thần hoặc hào động.'}`,
+  ];
+  return lines.join('\n');
+}
+
 export function LiuyaoDivinationSection({
   liuyao,
   castMode,
@@ -249,9 +370,42 @@ export function LiuyaoDivinationSection({
 
   const verdict = buildPlainLiuyaoVerdict(liuyao, inquiryTopic.trim());
   const dungThanSynthesis = buildDungThanSynthesisVi(liuyao);
+  const beginnerSummary = buildLiuyaoBeginnerSummary(liuyao, inquiryTopic);
   const zhouyiModern = liuyao.zhouyiClassic?.primary.modernInterpretationVi?.trim();
   const zhouyiAdvice = liuyao.zhouyiClassic?.primary.actionableAdviceVi?.trim();
   const [coinSessionProgress, setCoinSessionProgress] = useState(0);
+  const [copyStatus, setCopyStatus] = useState<'idle' | 'copied' | 'error'>('idle');
+  const copyTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null && typeof window !== 'undefined') {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
+
+  const handleCopyResult = () => {
+    const payload = formatLiuyaoCopyText(liuyao, castMode, inquiryTopic, dungThanSynthesis);
+    if (copyTimerRef.current !== null && typeof window !== 'undefined') {
+      window.clearTimeout(copyTimerRef.current);
+    }
+    void copyTextWithFallback(payload, {
+      onOptimisticStart: () => setCopyStatus('copied'),
+      onSuccess: () => {
+        setCopyStatus('copied');
+        if (typeof window !== 'undefined') {
+          copyTimerRef.current = window.setTimeout(() => setCopyStatus('idle'), 2400);
+        }
+      },
+      onFailure: () => {
+        setCopyStatus('error');
+        if (typeof window !== 'undefined') {
+          copyTimerRef.current = window.setTimeout(() => setCopyStatus('idle'), 2800);
+        }
+      },
+    });
+  };
 
   const phucLines = liuyao.linesBottomToTop.filter(
     (ln): ln is WebLiuyaoLineViewModel & { phucThanDetails: WebLiuyaoPhucThanDetails } =>
@@ -440,6 +594,50 @@ export function LiuyaoDivinationSection({
               <strong>Việc đang hỏi:</strong> {inquiryTopic.trim()}
             </p>
           )}
+
+          {/* Crisp 3-sentence plain-VN summary for beginners + Copy Result button */}
+          <div
+            data-testid="liuyao-beginner-summary"
+            role="region"
+            aria-labelledby="liuyao-beginner-summary-heading"
+            className="mb-2 rounded-lg border border-[var(--astral-gold-border)] bg-[var(--bg-canvas)] p-3 flex flex-col gap-2 min-w-0"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <strong
+                id="liuyao-beginner-summary-heading"
+                className="text-[13.5px] text-[var(--ink-deep)] inline-flex items-center gap-1.5"
+              >
+                <Sparkles size={14} strokeWidth={1.75} aria-hidden="true" className="text-[var(--vermilion-ink)] shrink-0" />
+                <span>Tóm tắt nhanh cho người mới</span>
+              </strong>
+              <button
+                type="button"
+                data-testid="liuyao-copy-result-btn"
+                onClick={handleCopyResult}
+                className="vm-btn vm-btn-sm min-h-[44px] lg:min-h-[34px] shrink-0"
+                aria-label="Sao chép kết quả quẻ Lục Hào"
+              >
+                {copyStatus === 'copied' ? (
+                  <Check size={14} strokeWidth={2} aria-hidden="true" />
+                ) : (
+                  <Copy size={14} strokeWidth={1.75} aria-hidden="true" />
+                )}
+                <span>
+                  {copyStatus === 'copied'
+                    ? 'Đã sao chép kết quả quẻ'
+                    : copyStatus === 'error'
+                      ? 'Không thể sao chép'
+                      : 'Sao chép kết quả quẻ'}
+                </span>
+              </button>
+            </div>
+            <ol className="m-0 pl-4 flex flex-col gap-1 text-[13px] leading-relaxed text-[var(--ink-secondary)]">
+              {beginnerSummary.map((line, sIdx) => (
+                <li key={`beginner-s-${sIdx}`}>{line}</li>
+              ))}
+            </ol>
+          </div>
+
           <div data-testid="liuyao-dynamic-verdict" className="flex flex-col gap-1.5">
             <p className="vm-liuyao-verdict-row">
               <strong>Tên quẻ:</strong> {verdict.titleLine}

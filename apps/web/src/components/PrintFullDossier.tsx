@@ -323,7 +323,7 @@ function renderPrintPalace(
  * Page 1: 12-Palace 4x4 Chart · Page 2: BaZi Four Pillars & 10-Decade Cycles · Page 3+: 6 Handbook Chapters.
  */
 export function PrintFullDossier({ profile, bundle }: PrintFullDossierProps) {
-  const { activeSheet: sheet, temporal, bazi, expertReport } = bundle;
+  const { activeSheet: sheet, temporal, bazi, expertReport, numerology, convergence } = bundle;
   const birthHour = describeBirthHour(profile);
   const birth = describeTemporalBirth(temporal, birthHour);
   const chapters = expertReport?.chapters ?? [];
@@ -338,6 +338,55 @@ export function PrintFullDossier({ profile, bundle }: PrintFullDossierProps) {
   const solarDateOnly =
     temporal.inputEcho.isoWallClock.slice(0, 10) ||
     `${String(profile.year).padStart(4, '0')}-${String(profile.month).padStart(2, '0')}-${String(profile.day).padStart(2, '0')}`;
+
+  // Page 2 Tiết Khí / Lập Xuân boundary notice
+  const bg = bazi.boundaryGuard;
+  const legacyLapXuanFlag = Boolean(
+    (bazi as { lapXuanBoundary?: unknown }).lapXuanBoundary,
+  );
+  const temporalLunarY = temporal.pillars.lunarYearPillar.labelVi.trim();
+  const temporalBaziY = temporal.pillars.baziYearPillar.labelVi.trim();
+  const hasLapXuanNotice = Boolean(
+    legacyLapXuanFlag ||
+      bg?.isLapXuanDivergent ||
+      (bg?.lunarYearPillarVi &&
+        bg?.baziYearPillarVi &&
+        bg.lunarYearPillarVi.trim() !== bg.baziYearPillarVi.trim()) ||
+      (temporalLunarY && temporalBaziY && temporalLunarY !== temporalBaziY),
+  );
+  const termGapMin =
+    bg?.termGapMin != null
+      ? bg.termGapMin
+      : temporal.solarTerm?.minSecondsToTermBoundary != null
+        ? Math.round(temporal.solarTerm.minSecondsToTermBoundary / 60)
+        : null;
+  const hasTermProximityNotice = Boolean(
+    bg?.isSolarTermDayAmbiguity ||
+      (bg?.termGapMin != null && bg.termGapMin <= 1440) ||
+      temporal.uncertainty?.isSolarTermBoundaryAmbiguous ||
+      temporal.uncertainty?.isSolarTermDayAmbiguity ||
+      (temporal.solarTerm?.minSecondsToTermBoundary != null &&
+        temporal.solarTerm.minSecondsToTermBoundary <= 86_400),
+  );
+  const showPrintTietKhiNotice = hasLapXuanNotice || hasTermProximityNotice;
+  const noticeLunarY = (bg?.lunarYearPillarVi?.trim() || temporalLunarY) || '';
+  const noticeBaziY = (bg?.baziYearPillarVi?.trim() || temporalBaziY) || '';
+  const noticeTermName = bg?.termNameVi || temporal.solarTerm?.termNameVi || '';
+  const noticeNextTermName = bg?.nextTermNameVi || temporal.solarTerm?.nextTermNameVi || '';
+
+  const printPersonalYearDisplay = numerology
+    ? numerology.personalYearMaster
+      ? `${numerology.personalYearMaster}/${numerology.personalYear}`
+      : String(numerology.personalYear)
+    : '';
+  const printActivePinnacle =
+    numerology?.pinnacles.find((p) => p.isActive) ?? numerology?.pinnacles[0] ?? null;
+  const printChaldeanDisplay =
+    numerology && numerology.chaldeanExpression !== null
+      ? numerology.chaldeanCompound !== null
+        ? `${numerology.chaldeanExpression} (${numerology.chaldeanCompound})`
+        : String(numerology.chaldeanExpression)
+      : '—';
   const doc = bundle.readingDocument;
   const dateReading = doc?.dateReading;
   const tanBienBirthContext =
@@ -671,6 +720,19 @@ export function PrintFullDossier({ profile, bundle }: PrintFullDossierProps) {
         </table>
 
         <div className="vm-print-bazi-notes">
+          {showPrintTietKhiNotice && (
+            <p data-testid="print-tiet-khi-notice" style={AVOID_BREAK_INSIDE_STYLE}>
+              <strong>Lưu ý ranh giới Tiết Khí{hasLapXuanNotice ? ' & Lập Xuân' : ''}:</strong>{' '}
+              {hasLapXuanNotice && noticeLunarY && noticeBaziY
+                ? `Bát Tự đổi năm theo tiết Lập Xuân (Âm lịch ${noticeLunarY} · Trụ Năm Bát Tự ${noticeBaziY}). `
+                : hasLapXuanNotice
+                  ? 'Ngày sinh nằm quanh giao điểm Lập Xuân nên Trụ Năm Bát Tự có thể khác năm Âm lịch. '
+                  : ''}
+              {hasTermProximityNotice
+                ? `Thời điểm sinh gần mốc chuyển tiết khí${noticeTermName ? ` (${noticeTermName}${noticeNextTermName ? ` → ${noticeNextTermName}` : ''})` : ''}${termGapMin !== null ? ` (cách khoảng ${termGapMin >= 60 ? `${Math.round(termGapMin / 60)} giờ` : `${termGapMin} phút`})` : ''}, nên Trụ Năm/Tháng phụ thuộc giờ giao tiết chính xác.`
+                : 'Trụ Năm và Trụ Tháng Bát Tự phân định theo lịch Tiết Khí thay vì ngày mùng 1 Tết Âm lịch.'}
+            </p>
+          )}
           <p data-testid="print-bazi-dieu-hau-summary">
             <strong>Điều Hậu (Cùng Thông Bảo Giám):</strong>{' '}
             {isInvariantOnly
@@ -727,6 +789,55 @@ export function PrintFullDossier({ profile, bundle }: PrintFullDossierProps) {
             </p>
           )}
         </div>
+
+        {(numerology || convergence) && (
+          <div
+            data-testid="print-numerology-convergence"
+            className="vm-print-bazi-notes break-inside-avoid"
+            style={{
+              ...AVOID_BREAK_INSIDE_STYLE,
+              marginTop: '8pt',
+              paddingTop: '6pt',
+              borderTop: '1px solid #d4c7b4',
+            }}
+          >
+            <h3
+              className="vm-print-h3 break-after-avoid"
+              style={{ ...AVOID_BREAK_AFTER_STYLE, marginTop: 0, marginBottom: '4pt' }}
+            >
+              Thần Số Học &amp; Hội Tụ Đông–Tây
+              {convergence ? ` · Hội tụ ${convergence.alignmentScore}/100` : ''}
+              {convergence?.isProvisional || isInvariantOnly ? ' (Tạm tính — chưa khóa giờ)' : ''}
+            </h3>
+            {numerology && (
+              <p>
+                <strong>Chỉ số cốt lõi:</strong> Chủ đạo {numerology.lifePath} · Sứ mệnh{' '}
+                {numerology.expression !== null ? numerology.expression : '—'} · Linh hồn{' '}
+                {numerology.soulUrge !== null ? numerology.soulUrge : '—'} · Nhân cách{' '}
+                {numerology.personality !== null ? numerology.personality : '—'} · Năm cá nhân{' '}
+                {printPersonalYearDisplay} · Chaldean {printChaldeanDisplay} ·{' '}
+                {numerology.solarSignVi} ({numerology.solarElementVi})
+                {printActivePinnacle
+                  ? ` · Đỉnh ${printActivePinnacle.index} đang sống: Số ${printActivePinnacle.number} (${printActivePinnacle.endAge !== null ? `${printActivePinnacle.startAge}–${printActivePinnacle.endAge}t` : `${printActivePinnacle.startAge}t+`})`
+                  : ''}
+                {numerology.karmicDebts.length > 0
+                  ? ` · Nợ nghiệp: ${numerology.karmicDebts.join(', ')}`
+                  : ''}
+                .
+              </p>
+            )}
+            {convergence && (
+              <>
+                <p>
+                  <strong>Hội tụ 3 hệ:</strong> {convergence.headlineVi}. {convergence.timingPulseVi}
+                </p>
+                <p>
+                  <strong>Trọng tâm hành động:</strong> {convergence.actionableFocusVi}
+                </p>
+              </>
+            )}
+          </div>
+        )}
       </section>
 
       {/* Page 3+: Style A 6-Chapter ReadingDocumentV2 OR Invariant Archival Summary */}
