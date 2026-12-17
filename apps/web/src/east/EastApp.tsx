@@ -46,6 +46,7 @@ import type {
   StudioTierMode,
   StudioWorkspaceView,
 } from '../components/studio/StudioShell';
+import type { QimenPresetInput } from '../components/expert/ExtendedToolsTab';
 import { ChunkErrorBoundary } from '../components/ChunkErrorBoundary';
 import { LazyBirthProfileForm } from '../components/studio/LazyBirthProfileForm';
 import { useIsDesktop } from '../hooks/useIsDesktop';
@@ -154,6 +155,7 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
   // Modals & drawers
   const [isHopBanOpen, setIsHopBanOpen] = useState(false);
   const [hopBanPartner, setHopBanPartner] = useState<BirthProfileState | null>(null);
+  const [qimenPreset, setQimenPreset] = useState<QimenPresetInput | null>(null);
   const [isPosterOpen, setIsPosterOpen] = useState(false);
   const [isSavedOpen, setIsSavedOpen] = useState(false);
   const [isXRayOpen, setIsXRayOpen] = useState(false);
@@ -166,7 +168,8 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
   const hasRealBirthDate = profile.hasBirthDate !== false;
   const activeIsDemoChart = isDemoChart && profile.id === DEMO_PROFILE_ID;
   const isStandaloneToolView =
-    primaryTab === 'cong-cu' && (toolSubTab === 'bazi-liuyao' || toolSubTab === 'chon-ngay');
+    primaryTab === 'cong-cu' &&
+    (toolSubTab === 'bazi-liuyao' || toolSubTab === 'chon-ngay' || toolSubTab === 'ky-mon');
   const isAgentsRoute = route === 'agents';
   const isLandingRoute = route === 'landing';
 
@@ -477,12 +480,25 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
     sacredAudio.playWoodblockTap();
     const safeView: Destination =
       view === 'sau-chuong' || view === 'cung' ? 'plain' : view;
-    const standalone = safeView === 'bat-tu' || safeView === 'gieo-que' || safeView === 'chon-ngay';
+    const standalone =
+      safeView === 'bat-tu' ||
+      safeView === 'gieo-que' ||
+      safeView === 'chon-ngay' ||
+      safeView === 'ky-mon';
     setHasCast(hasRealBirthDate || standalone);
     setDestination(safeView);
     setPalaceDrawerNonce(0);
     window.scrollTo({ top: 0 });
   }
+
+  const handleOpenQimenAt = useCallback((preset: QimenPresetInput) => {
+    sacredAudio.playWoodblockTap();
+    setQimenPreset({ ...preset, nonce: Date.now() });
+    setHasCast(true);
+    setDestination('ky-mon');
+    setPalaceDrawerNonce(0);
+    scrollWithReducedMotion(window, { top: 0 });
+  }, []);
 
   function handleReadGeneral() {
     if (profile.lockedShichenBranch !== null && !hasExactClock(profile)) handleResetRectification();
@@ -623,6 +639,10 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
               effectiveRectStatus={effectiveRectStatus}
               userAge={userAge}
               castMode={castMode}
+              savedProfiles={savedProfiles}
+              hopBanPartner={hopBanPartner}
+              qimenPreset={qimenPreset}
+              onOpenQimenAt={handleOpenQimenAt}
               savedProfilesCount={savedProfiles.length}
               selectedBranch={selectedBranch}
               setSelectedBranch={setSelectedBranch}
@@ -708,7 +728,14 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
             onOpenSavedProfiles={() => setIsSavedOpen(true)}
             onOpenHopBan={() => {
               sacredAudio.playWoodblockTap();
-              setIsHopBanOpen(true);
+              if (hasRealBirthDate) {
+                setHasCast(true);
+                setDestination('hop-ban');
+                setPalaceDrawerNonce(0);
+                onNavigatePath(EAST_STUDIO_PATH);
+              } else {
+                setIsHopBanOpen(true);
+              }
             }}
             onOpenMethodology={() => setIsMethodologyOpen(true)}
             onOpenGieoQue={() => {

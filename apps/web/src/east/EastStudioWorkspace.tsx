@@ -8,6 +8,7 @@ import { HourSourceCheck } from '../components/HourSourceCheck';
 import { MotionProvider } from '../components/MotionProvider';
 import type { InspectorTabId } from '../components/studio/LiveReadingInspector';
 import type { StudioTierMode, StudioWorkspaceView } from '../components/studio/StudioShell';
+import type { QimenPresetInput } from '../components/expert/ExtendedToolsTab';
 import { isXrayQueryEnabled, type RectificationAnswerInput } from '../lib/apiClient';
 import type { ReadingModeId } from '../lib/readingPrefs';
 import type {
@@ -71,6 +72,10 @@ export interface EastStudioWorkspaceProps {
   effectiveRectStatus: RectStatusOverride;
   userAge: number;
   castMode: 'mai-hoa' | 'coin-cast';
+  savedProfiles?: BirthProfileState[];
+  hopBanPartner?: BirthProfileState | null;
+  qimenPreset?: QimenPresetInput | null;
+  onOpenQimenAt?: (preset: QimenPresetInput) => void;
   savedProfilesCount: number;
   selectedBranch: number | null;
   setSelectedBranch: (b: number | null) => void;
@@ -153,6 +158,10 @@ export function EastStudioWorkspace({
   effectiveRectStatus,
   userAge,
   castMode,
+  savedProfiles = [],
+  hopBanPartner = null,
+  qimenPreset = null,
+  onOpenQimenAt,
   savedProfilesCount,
   selectedBranch,
   setSelectedBranch,
@@ -457,6 +466,10 @@ export function EastStudioWorkspace({
                   activeSubTab={toolSubTab}
                   onChangeSubTab={onSelectToolSubTab}
                   profile={profile}
+                  savedProfiles={savedProfiles}
+                  initialPartnerProfile={hopBanPartner}
+                  qimenPreset={qimenPreset}
+                  onOpenQimenAt={onOpenQimenAt}
                   bundle={bundle}
                   bundleLoading={bundleLoading}
                   bundleError={bundleError}

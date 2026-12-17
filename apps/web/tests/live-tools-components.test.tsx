@@ -258,15 +258,15 @@ describe('ExtendedToolsTab — All 5 Live Tool Subtabs & Standalone Support', ()
     expect(onChangeSubTab).toHaveBeenCalledWith('chon-ngay');
     expect(await screen.findByText(/Chọn Ngày Tốt/i, { selector: 'h2, h3, span' })).toBeTruthy();
 
-    // 4. Hợp Bàn
+    // 4. Hợp Bàn (full-page inline HopBanWorkspace, zero popup wall)
     fireEvent.click(screen.getByRole('tab', { name: /^Hợp Bàn$/i }));
     expect(onChangeSubTab).toHaveBeenCalledWith('hop-ban');
-    expect(screen.getByText(/Hợp Bàn 2 Lá Số & Xuất Ấn Bản/i)).toBeTruthy();
+    expect(await screen.findByTestId('hopban-inline-workspace')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: /Đối Chiếu Độ Hòa Hợp 2 Lá Số/i })).toBeTruthy();
 
-    // 5. Khảo Giờ Sinh
+    // 5. Khảo Giờ Sinh (notifies parent cleanly; EastStudioWorkspace owns HourSourceCheck & Step2Rectification)
     fireEvent.click(screen.getByRole('tab', { name: /^Khảo Giờ Sinh$/i }));
     expect(onChangeSubTab).toHaveBeenCalledWith('khao-gio');
-    expect(screen.getByText(/Đang chuẩn bị câu hỏi/i)).toBeTruthy();
   });
 
   it('allows standalone Chọn Ngày Tốt and Gieo Quẻ Lục Hào when hasRealBirthDate is false', async () => {

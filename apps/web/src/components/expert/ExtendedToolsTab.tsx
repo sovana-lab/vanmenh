@@ -1,15 +1,11 @@
-import { Suspense, useState } from 'react';
+import { Suspense, useState, type ComponentProps } from 'react';
 import {
-  Bot,
   CalendarCheck,
-  Check,
   Compass,
-  FileImage,
   FolderHeart,
   Grid3X3,
   HeartHandshake,
   Layers,
-  Link2,
   MessageSquareText,
 } from 'lucide-react';
 import type { RectificationAnswerInput } from '../../lib/apiClient';
@@ -39,11 +35,21 @@ const TrachNhatTab = lazyWithRetry(() =>
 const QimenPanel = lazyWithRetry(() =>
   import('../QimenPanel').then((m) => ({ default: m.QimenPanel })),
 );
-const Step2Rectification = lazyWithRetry(() =>
-  import('../Step2Rectification').then((m) => ({ default: m.Step2Rectification })),
+const HopBanWorkspace = lazyWithRetry(() =>
+  import('../HopBanWorkspace').then((m) => ({ default: m.HopBanWorkspace })),
 );
 
 export type ExtendedSubTab = ToolSubTabId | 'tien-ich';
+
+export interface QimenPresetInput {
+  date?: string;
+  hour?: number;
+  minute?: number;
+  location?: string;
+  intent?: string;
+  sourceLabel?: string;
+  nonce?: number;
+}
 
 function normalizeSubTab(raw: ExtendedSubTab): ToolSubTabId {
   return raw === 'tien-ich' ? 'hop-ban' : raw;
@@ -56,6 +62,10 @@ export interface ExtendedToolsTabProps {
   activeSubTab?: ToolSubTabId;
   onChangeSubTab?: (next: ToolSubTabId) => void;
   profile: BirthProfileState;
+  savedProfiles?: BirthProfileState[];
+  initialPartnerProfile?: BirthProfileState | null;
+  qimenPreset?: QimenPresetInput | null;
+  onOpenQimenAt?: (preset: QimenPresetInput) => void;
   bundle: WebFullBundle | null;
   bundleLoading?: boolean;
   bundleError?: string | null;
@@ -86,7 +96,7 @@ export interface ExtendedToolsTabProps {
   onProceedToReading: () => void;
   onReadGeneral?: () => void;
   onStartRectificationFromUnknown?: () => void;
-  onOpenHopBan: () => void;
+  onOpenHopBan?: () => void;
   onOpenSavedProfiles: () => void;
   onOpenPoster?: () => void;
   onOpenShare?: () => void;
@@ -141,6 +151,15 @@ const TOOL_SUBTABS: ReadonlyArray<{
   },
 ];
 
+type TrachNhatExtendedProps = ComponentProps<typeof TrachNhatTab> & {
+  onOpenQimenAt?: (preset: QimenPresetInput) => void;
+};
+
+type QimenExtendedProps = ComponentProps<typeof QimenPanel> & {
+  preset?: QimenPresetInput | null;
+  bundle?: WebFullBundle | null;
+};
+
 export function ExtendedToolsTab({
   initialSubTab = 'bazi-liuyao',
   activeSubTab,
@@ -148,56 +167,31 @@ export function ExtendedToolsTab({
   onChangeSection,
   onChangeSubTab,
   profile,
+  savedProfiles = [],
+  initialPartnerProfile = null,
+  qimenPreset = null,
+  onOpenQimenAt,
   bundle,
   bundleLoading = false,
   bundleError = null,
   onRetryBundle,
   readingMode = 'plain',
-  rectification,
-  rectError,
-  onRetryRectification,
-  onBackRectification,
-  rectBusy,
-  consecutiveSkips,
-  userAge,
   castMode,
   onCastMaiHoa,
   onCastThreeCoins,
   onReplayLiuyaoLines,
-  onAnswerQuestion,
-  onSkipQuestion,
-  rectLifeEvents,
-  onLifeEventsChange,
-  onHeadToHeadChoice,
-  onConfirmHospitalHour,
-  onManualLockBranch,
-  onResetRectification,
-  onProceedToReading,
-  onReadGeneral = onProceedToReading,
-  onOpenHopBan,
   onOpenSavedProfiles,
-  onOpenPoster,
-  onOpenShare,
   onOpenCalibration,
   savedCount,
   rectAnswers = [],
   rectStatus = null,
   onInspectPalace,
-  shareOpen = false,
-  shareMaskName = false,
-  copiedUrlToast = false,
-  copiedAiPromptToast = false,
-  onToggleShareMask,
-  onCopyShareUrl,
-  onCopyAiPrompt,
 }: ExtendedToolsTabProps) {
   const [internalSubTab, setInternalSubTab] = useState<ToolSubTabId>(() =>
     normalizeSubTab(initialSubTab),
   );
-  const [localShareOpen, setLocalShareOpen] = useState(false);
 
   const subTab = activeSubTab ? normalizeSubTab(activeSubTab) : internalSubTab;
-  const effectiveShareOpen = onCopyShareUrl ? shareOpen : localShareOpen;
 
   const handleSelectSubTab = (next: ToolSubTabId) => {
     sacredAudio.playWoodblockTap();
@@ -235,6 +229,18 @@ export function ExtendedToolsTab({
         bundle.expertReport?.mode === 'INVARIANT_ONLY' ||
         bundle.activeSheet.palacesByBranch.length < 12),
   );
+
+  const trachNhatProps: TrachNhatExtendedProps = {
+    profile,
+    ...(onOpenQimenAt ? { onOpenQimenAt } : {}),
+  };
+
+  const qimenProps: QimenExtendedProps = {
+    defaultLocation: profile.currentLocation || profile.birthLocation || 'Hà Nội',
+    defaultCalendarMode: profile.calendarMode,
+    ...(qimenPreset ? { preset: qimenPreset } : {}),
+    ...(bundle ? { bundle } : {}),
+  };
 
   const renderMissingBirthDateCard = (featureTitle: string, showSavedShortcut = false) => (
     <section className="vm-expert-card">
@@ -368,7 +374,7 @@ export function ExtendedToolsTab({
           ))}
 
         {subTab === 'chon-ngay' && (
-          <div className="vm-print-hide">
+          <div>
             <ChunkErrorBoundary>
               <Suspense
                 fallback={
@@ -377,14 +383,17 @@ export function ExtendedToolsTab({
                   </div>
                 }
               >
-                <TrachNhatTab key={trachNhatProfileKey} profile={profile} />
+                <TrachNhatTab
+                  key={trachNhatProfileKey}
+                  {...(trachNhatProps as ComponentProps<typeof TrachNhatTab>)}
+                />
               </Suspense>
             </ChunkErrorBoundary>
           </div>
         )}
 
         {subTab === 'ky-mon' && (
-          <div className="vm-print-hide">
+          <div>
             <ChunkErrorBoundary fallbackTitle="Không thể tải bàn Kỳ Môn Độn Giáp">
               <Suspense
                 fallback={
@@ -393,156 +402,37 @@ export function ExtendedToolsTab({
                   </div>
                 }
               >
-                <QimenPanel
-                  defaultLocation={profile.currentLocation || profile.birthLocation || 'Hà Nội'}
-                  defaultCalendarMode={profile.calendarMode}
-                />
+                <QimenPanel {...(qimenProps as ComponentProps<typeof QimenPanel>)} />
               </Suspense>
             </ChunkErrorBoundary>
           </div>
         )}
 
-        {subTab === 'hop-ban' && !hasRealBirthDate && renderMissingBirthDateCard('Hợp Bàn & Lưu Trữ', true)}
+        {subTab === 'hop-ban' && !hasRealBirthDate && renderMissingBirthDateCard('Hợp Bàn 2 Lá Số', true)}
 
         {subTab === 'hop-ban' && hasRealBirthDate && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
-            <section className="vm-expert-card">
-              <p className="vm-kicker-label">HỢP BÀN, LƯU TRỮ &amp; CHIA SẺ</p>
-              <h1 className="vm-expert-h2">Hợp Bàn 2 Lá Số &amp; Xuất Ấn Bản</h1>
-            <p className="vm-reading-prose" style={{ fontSize: '0.95rem', color: 'var(--ink-secondary)' }}>
-              Tất cả công cụ dưới đây chạy riêng tư trên trình duyệt, không lưu trữ thông tin cá nhân trên máy chủ.
-            </p>
-            <div className="vm-expert-grid-2">
-              <button
-                type="button"
-                className="vm-btn vm-btn-primary"
-                style={{ minHeight: '52px', justifyContent: 'flex-start' }}
-                onClick={onOpenHopBan}
-              >
-                <HeartHandshake size={18} aria-hidden="true" />
-                <span>Hợp Bàn Vợ Chồng · Đối Tác · Cha Mẹ – Con Cái</span>
-              </button>
-              <button
-                type="button"
-                className="vm-btn"
-                style={{ minHeight: '52px', justifyContent: 'flex-start' }}
-                disabled={!bundle || isInvariantOnly || !onOpenPoster}
-                title={
-                  !bundle || isInvariantOnly
-                    ? 'Cần khóa giờ sinh (Khảo Giờ Sinh) trước khi xuất ảnh lá số 12 cung'
-                    : undefined
-                }
-                onClick={() => onOpenPoster?.()}
-              >
-                <FileImage size={18} aria-hidden="true" />
-                <span>
-                  {!bundle || isInvariantOnly
-                    ? 'Lưu Ảnh Lá Số Rõ Nét (Cần khóa giờ sinh)'
-                    : 'Lưu Ảnh Lá Số Rõ Nét (PNG/SVG)'}
-                </span>
-              </button>
-              <button
-                type="button"
-                className="vm-btn"
-                style={{ minHeight: '52px', justifyContent: 'flex-start' }}
-                onClick={onOpenSavedProfiles}
-              >
-                <FolderHeart size={18} aria-hidden="true" />
-                <span>Hồ sơ đã lưu trên máy ({savedCount})</span>
-              </button>
-              <button
-                type="button"
-                className="vm-btn"
-                style={{ minHeight: '52px', justifyContent: 'flex-start' }}
-                disabled={!onOpenShare && !onCopyShareUrl}
-                onClick={() => {
-                  if (onCopyShareUrl) {
-                    onOpenShare?.();
-                  } else {
-                    setLocalShareOpen((v) => !v);
-                    onOpenShare?.();
-                  }
-                }}
-              >
-                <Link2 size={18} aria-hidden="true" />
-                <span>{copiedUrlToast ? 'Đã sao chép liên kết!' : 'Chia sẻ liên kết riêng tư'}</span>
-              </button>
-              <button
-                type="button"
-                data-testid="tools-copy-ai-prompt-btn"
-                className={`vm-btn ${copiedAiPromptToast ? 'vm-btn-ink' : ''}`}
-                style={{ minHeight: '52px', justifyContent: 'flex-start' }}
-                disabled={!bundle || isInvariantOnly || !onCopyAiPrompt}
-                title={
-                  !bundle || isInvariantOnly
-                    ? 'Cần khóa giờ sinh (Khảo Giờ Sinh) trước khi xuất hồ sơ AI Thầy Số'
-                    : 'Sao chép hồ sơ Markdown (<4KB) để dán vào ChatGPT, Claude, Gemini, Cursor...'
-                }
-                onClick={() => onCopyAiPrompt?.()}
-              >
-                {copiedAiPromptToast ? (
-                  <Check size={18} aria-hidden="true" />
-                ) : (
-                  <Bot size={18} aria-hidden="true" />
-                )}
-                <span>
-                  {copiedAiPromptToast
-                    ? 'Đã sao chép cho AI Thầy Số!'
-                    : !bundle || isInvariantOnly
-                      ? 'Copy cho AI Thầy Số (Cần khóa giờ sinh)'
-                      : 'Copy cho AI Thầy Số'}
-                </span>
-              </button>
-            </div>
-
-            {(onToggleShareMask || (effectiveShareOpen && onCopyShareUrl)) && (
-              <div
-                style={{
-                  marginTop: '0.85rem',
-                  paddingTop: '0.85rem',
-                  borderTop: '1px solid var(--border-fine)',
-                  display: 'flex',
-                  flexWrap: 'wrap',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: '0.6rem',
-                }}
-              >
-                {onToggleShareMask && (
-                  <label
-                    style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '0.45rem',
-                      minHeight: '44px',
-                      cursor: 'pointer',
-                      fontSize: '0.92rem',
-                      color: 'var(--ink-secondary)',
-                    }}
-                  >
-                    <input
-                      type="checkbox"
-                      checked={shareMaskName}
-                      onChange={(e) => onToggleShareMask(e.target.checked)}
-                    />
-                    <span>Ẩn họ tên thật khi chia sẻ &amp; xuất AI</span>
-                  </label>
-                )}
-                {effectiveShareOpen && onCopyShareUrl && (
-                  <button
-                    type="button"
-                    className="vm-btn vm-btn-primary vm-btn-sm"
-                    style={{ minHeight: '44px' }}
-                    onClick={onCopyShareUrl}
-                  >
-                    {copiedUrlToast ? 'Đã sao chép liên kết!' : 'Sao chép liên kết'}
-                  </button>
-                )}
-              </div>
-            )}
-          </section>
-        </div>
-      )}
+          <ChunkErrorBoundary fallbackTitle="Không thể tải không gian Hợp Bàn 2 Lá Số">
+            <Suspense
+              fallback={
+                <div
+                  className="vm-expert-card"
+                  role="status"
+                  aria-live="polite"
+                  data-testid="hopban-workspace-loading"
+                >
+                  Đang mở không gian Hợp Bàn 2 Lá Số...
+                </div>
+              }
+            >
+              <HopBanWorkspace
+                inline={true}
+                currentProfile={profile}
+                savedProfiles={savedProfiles}
+                initialPartnerProfile={initialPartnerProfile}
+              />
+            </Suspense>
+          </ChunkErrorBoundary>
+        )}
 
         {subTab === 'bazi-liuyao' &&
           (bundle ? (
@@ -580,78 +470,6 @@ export function ExtendedToolsTab({
           ) : (
             renderBundleFallback('Đang lập Tứ Trụ Bát Tự & Quẻ Lục Hào...')
           ))}
-
-        {subTab === 'khao-gio' && !hasRealBirthDate && renderMissingBirthDateCard('Khảo Giờ Sinh')}
-
-        {subTab === 'khao-gio' && hasRealBirthDate && (
-          <section className="vm-expert-card">
-            {rectError ? (
-              <div className="vm-expert-card-accent" role="alert" style={{ padding: '0.4rem 0 0.4rem 0.85rem' }}>
-                <h3 className="vm-expert-h3">Chưa thể cập nhật câu trả lời</h3>
-                <p className="vm-reading-prose">{rectError}</p>
-                <button type="button" className="vm-btn min-h-[44px]" onClick={onReadGeneral}>
-                  Đọc phần chung
-                </button>
-                {onRetryRectification && (
-                  <button
-                    type="button"
-                    className="vm-btn vm-btn-primary"
-                    style={{ minHeight: '44px' }}
-                    onClick={onRetryRectification}
-                  >
-                    Thử lại
-                  </button>
-                )}
-              </div>
-            ) : rectification ? (
-              <ChunkErrorBoundary>
-                <Suspense
-                  fallback={
-                    <div
-                      role="status"
-                      aria-live="polite"
-                      style={{ padding: '1rem', color: 'var(--ink-muted)' }}
-                    >
-                      Đang mở bộ câu hỏi Khảo Giờ Sinh...
-                    </div>
-                  }
-                >
-                  <Step2Rectification
-                    rectification={rectification}
-                    userAge={userAge}
-                    birthInputBranch={
-                      rectification.posteriors.find((item) => item.isBirthInput)?.branchIndex ?? -1
-                    }
-                    onReadGeneral={onReadGeneral}
-                    timeMode={profile.timeMode}
-                    busy={rectBusy}
-                    consecutiveSkips={consecutiveSkips}
-                    onBack={onBackRectification}
-                    hourCertaintyMode={profile.hourCertaintyMode}
-                    chartSha256={bundle?.chartSha256 ?? null}
-                    rectAnswers={rectAnswers}
-                    lifeEvents={rectLifeEvents}
-                    onLifeEventsChange={onLifeEventsChange}
-                    onHeadToHeadChoice={onHeadToHeadChoice}
-                    onAnswerQuestion={onAnswerQuestion}
-                    onSkipQuestion={onSkipQuestion}
-                    onConfirmHospitalHour={onConfirmHospitalHour}
-                    onManualLockBranch={onManualLockBranch}
-                    onResetRectification={onResetRectification}
-                    onProceedStep3={onProceedToReading}
-                  />
-                </Suspense>
-              </ChunkErrorBoundary>
-            ) : (
-              <div role="status" className="py-6 text-center text-sm">
-                Đang chuẩn bị câu hỏi…
-                <button type="button" className="vm-btn min-h-[44px]" onClick={onReadGeneral}>
-                  Đọc phần chung
-                </button>
-              </div>
-            )}
-          </section>
-        )}
       </div>
     </div>
   );

@@ -90,15 +90,16 @@ describe('V5-03 Studio v2 App Shell (Single-Row Top Bar + Mobile 4-Tab Bottom Na
     expect(screen.getAllByTestId('global-theme-toggle')).toHaveLength(1);
   });
 
-  it('opens the two-chart comparison from the secondary tools menu', async () => {
+  it('opens the two-chart comparison inline directly from the secondary tools menu without a popup wall', async () => {
     mockViewport(true);
     stubStudioFetch();
     window.history.replaceState(null, '', '/vi/east#g=male&y=1995&m=1&d=24&loc=Ha+Noi&h=8&min=0&hmode=EXACT_TIME&hs=entered&step=3');
     render(<App />);
     fireEvent.click(screen.getByTestId('studio-tools-menu-btn'));
     fireEvent.click(await screen.findByRole('button', { name: /Hợp Bàn 2 Lá Số/i }));
-    fireEvent.click(await screen.findByRole('button', { name: /Hợp Bàn Vợ Chồng|Nhập thông tin/i }, { timeout: 10000 }));
-    expect(await screen.findByRole('heading', { name: /Hợp Bàn Đôi Bên/i }, { timeout: 15000 })).toBeTruthy();
+    expect(await screen.findByTestId('hopban-inline-workspace', {}, { timeout: 15000 })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: /Đối Chiếu Độ Hòa Hợp 2 Lá Số/i })).toBeTruthy();
+    expect(screen.queryByRole('dialog')).toBeNull();
   }, 30000);
 
   it('opens source checking after the date reading without loading a questionnaire', async () => {

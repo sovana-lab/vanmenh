@@ -10,7 +10,9 @@ import {
   Download,
   Edit3,
   FolderHeart,
+  Globe,
   Grid2X2,
+  Grid3X3,
   HeartHandshake,
   Layers,
   MessageSquareHeart,
@@ -88,14 +90,15 @@ export interface StudioShellProps {
   children: ReactNode;
 }
 
-type ToolMenuGroupId = 'luan-giai' | 'mo-rong';
+type ToolMenuGroupId = 'menh-ly' | 'chiem-doan' | 'mo-rong';
 
 const TOOL_MENU_GROUPS: ReadonlyArray<{
   id: ToolMenuGroupId;
   label: string;
 }> = [
-  { id: 'luan-giai', label: 'Luận giải & Chiêm đoán' },
-  { id: 'mo-rong', label: 'Ứng dụng & Mở rộng' },
+  { id: 'menh-ly', label: 'Mệnh Lý & Luận Giải' },
+  { id: 'chiem-doan', label: 'Chiêm Đoán & Trạch Nhật' },
+  { id: 'mo-rong', label: 'Mở Rộng & Hệ Sinh Thái' },
 ];
 
 const TOOL_MENU_ITEMS: ReadonlyArray<{
@@ -107,59 +110,59 @@ const TOOL_MENU_ITEMS: ReadonlyArray<{
 }> = [
   {
     id: 'hoi-chuyen-gia',
-    group: 'luan-giai',
+    group: 'menh-ly',
     label: 'Hỏi Chuyên Gia',
     hint: 'Đặt câu hỏi trực tiếp theo lá số (chạy ngay + AI mở rộng)',
     icon: MessageSquareText,
   },
   {
     id: 'tong-quan',
-    group: 'luan-giai',
+    group: 'menh-ly',
     label: 'Xem theo năm & 12 Lưu Nguyệt',
     hint: 'Biểu đồ sóng 12 tháng âm lịch & Đại Vận',
     icon: CalendarRange,
   },
   {
     id: 'bat-tu',
-    group: 'luan-giai',
+    group: 'menh-ly',
     label: 'Bát Tự (Tứ Trụ)',
     hint: 'Ngũ hành, Thập Thần & Điều Hậu độc lập',
     icon: Layers,
   },
   {
+    id: 'hop-ban',
+    group: 'menh-ly',
+    label: 'Hợp Bàn 2 Lá Số',
+    hint: 'Đối chiếu độ hòa hợp giữa 2 hồ sơ trực tiếp toàn trang',
+    icon: HeartHandshake,
+  },
+  {
+    id: 'khao-gio',
+    group: 'menh-ly',
+    label: 'Khảo Giờ Sinh',
+    hint: 'Kiểm tra nguồn giờ và đối chiếu khung giờ',
+    icon: Compass,
+  },
+  {
     id: 'gieo-que',
-    group: 'luan-giai',
+    group: 'chiem-doan',
     label: 'Gieo Quẻ Lục Hào',
     hint: 'Mai Hoa & Gieo 3 đồng xu 3D + Nhật ký quẻ',
     icon: Coins,
   },
   {
+    id: 'ky-mon',
+    group: 'chiem-doan',
+    label: 'Kỳ Môn Độn Giáp',
+    hint: 'An bàn Cửu Cung Lạc Thư, Cửu Độn & phương vị cát hung',
+    icon: Grid3X3,
+  },
+  {
     id: 'chon-ngay',
-    group: 'mo-rong',
+    group: 'chiem-doan',
     label: 'Chọn Ngày Tốt (Trạch Nhật)',
     hint: 'Xem ngày giờ cát lợi theo việc & mệnh',
     icon: CalendarCheck,
-  },
-  {
-    id: 'ky-mon',
-    group: 'mo-rong',
-    label: 'Kỳ Môn Độn Giáp',
-    hint: 'An bàn Cửu Cung Lạc Thư, Cửu Độn & phương vị cát hung',
-    icon: Compass,
-  },
-  {
-    id: 'hop-ban',
-    group: 'mo-rong',
-    label: 'Hợp Bàn 2 Lá Số',
-    hint: 'Đối chiếu độ hòa hợp giữa 2 hồ sơ',
-    icon: HeartHandshake,
-  },
-  {
-    id: 'khao-gio',
-    group: 'mo-rong',
-    label: 'Khảo Giờ Sinh',
-    hint: 'Kiểm tra nguồn giờ và đối chiếu khung giờ',
-    icon: Compass,
   },
   {
     id: 'agents',
@@ -215,6 +218,7 @@ export function StudioShell({
   onToggleTheme,
   onToggleAudio,
   onNavigateHome,
+  onOpenWest,
   onOpenGlossary,
   onOpenShare,
   onOpenPoster,
@@ -258,6 +262,27 @@ export function StudioShell({
               {group.label}
             </div>
             <div className="flex flex-col gap-0.5">
+              {group.id === 'mo-rong' && onOpenWest && (
+                <button
+                  type="button"
+                  data-testid="studio-tool-item-west"
+                  onClick={() => {
+                    setToolsMenuOpen(false);
+                    onOpenWest();
+                  }}
+                  className="flex min-h-[44px] w-full items-start gap-2.5 rounded-lg px-2.5 py-2 text-left transition-colors cursor-pointer text-[var(--ink-deep)] hover:bg-[var(--bg-recessed)]"
+                >
+                  <Globe size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-[var(--astral-gold-ink)]" />
+                  <span className="min-w-0">
+                    <span className="block text-[14px] font-semibold leading-snug">
+                      Chiêm Tinh Tây Phương &amp; Vedic
+                    </span>
+                    <span className="block text-[13px] text-[var(--ink-muted)] leading-snug">
+                      Bản đồ sao Tây Phương, Jyotish &amp; đối chiếu hành tinh
+                    </span>
+                  </span>
+                </button>
+              )}
               {groupItems.map((item) => {
                 const Icon = item.icon;
                 const isActive = activeView === item.id;
@@ -705,20 +730,6 @@ export function StudioShell({
                       <span>Từ điển Hán-Việt</span>
                     </button>
                   )}
-
-                  <a
-                    href="/agents"
-                    data-testid="studio-utility-agents-link"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      setUtilityMenuOpen(false);
-                      onSelectView('agents');
-                    }}
-                    className="flex min-h-[44px] w-full items-center gap-2 rounded-lg px-2.5 text-left text-sm text-[var(--ink-deep)] no-underline hover:bg-[var(--bg-recessed)] cursor-pointer"
-                  >
-                    <Bot size={15} aria-hidden="true" className="text-[var(--astral-gold-ink)]" />
-                    <span>API cho AI Agents</span>
-                  </a>
 
                   <button
                     type="button"

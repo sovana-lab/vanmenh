@@ -89,13 +89,9 @@ describe('AI Master Prompt UI Wiring (PalaceEditorialSheet, ExtendedToolsTab, Ap
     expect(screen.queryByTestId('chart-copy-ai-prompt-btn')).toBeNull();
   });
 
-  it('wires Copy AI Master Prompt, Share, Poster, HopBan & SavedProfiles actions in ExtendedToolsTab hop-ban', () => {
+  it('renders full-page inline HopBanWorkspace in ExtendedToolsTab hop-ban without duplicating Share/Poster/AI Prompt buttons', async () => {
     const profile = DEMO_PRESETS[0]!.profile;
     const bundle = createMockBundle('saigon-1968');
-    const onOpenHopBan = vi.fn();
-    const onOpenPoster = vi.fn();
-    const onOpenShare = vi.fn();
-    const onCopyAiPrompt = vi.fn();
 
     render(
       <ExtendedToolsTab
@@ -114,10 +110,10 @@ describe('AI Master Prompt UI Wiring (PalaceEditorialSheet, ExtendedToolsTab, Ap
         onManualLockBranch={vi.fn()}
         onResetRectification={vi.fn()}
         onProceedToReading={vi.fn()}
-        onOpenHopBan={onOpenHopBan}
+        onOpenHopBan={vi.fn()}
         onOpenSavedProfiles={vi.fn()}
-        onOpenPoster={onOpenPoster}
-        onOpenShare={onOpenShare}
+        onOpenPoster={vi.fn()}
+        onOpenShare={vi.fn()}
         savedCount={1}
         shareOpen={false}
         shareMaskName={false}
@@ -125,18 +121,15 @@ describe('AI Master Prompt UI Wiring (PalaceEditorialSheet, ExtendedToolsTab, Ap
         copiedAiPromptToast={false}
         onToggleShareMask={vi.fn()}
         onCopyShareUrl={vi.fn()}
-        onCopyAiPrompt={onCopyAiPrompt}
+        onCopyAiPrompt={vi.fn()}
       />,
     );
 
-    fireEvent.click(screen.getByTestId('tools-copy-ai-prompt-btn'));
-    expect(onCopyAiPrompt).toHaveBeenCalledTimes(1);
-    fireEvent.click(screen.getByRole('button', { name: /Lưu Ảnh Lá Số Rõ Nét/i }));
-    expect(onOpenPoster).toHaveBeenCalledTimes(1);
-    fireEvent.click(screen.getByRole('button', { name: /Chia sẻ liên kết riêng tư/i }));
-    expect(onOpenShare).toHaveBeenCalledTimes(1);
-    fireEvent.click(screen.getByRole('button', { name: /Hợp Bàn Vợ Chồng|Mở Hợp Bàn/i }));
-    expect(onOpenHopBan).toHaveBeenCalledTimes(1);
+    expect(await screen.findByTestId('hopban-inline-workspace')).toBeTruthy();
+    expect(screen.getByTestId('run-hopban-btn')).toBeTruthy();
+    expect(screen.queryByTestId('tools-copy-ai-prompt-btn')).toBeNull();
+    expect(screen.queryByRole('button', { name: /Lưu Ảnh Lá Số Rõ Nét/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Chia sẻ liên kết riêng tư/i })).toBeNull();
   });
 
   it('keeps toolbar-share-btn hidden in App 12 Cung toolbar for Web v1 while preserving app.css toast & responsive utility rules', async () => {

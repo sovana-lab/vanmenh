@@ -85,15 +85,15 @@ describe('Studio Live Tools Surface Contract', () => {
     expect(screen.getByText('AI Agents / MCP')).toBeTruthy();
     expect(screen.queryByText(/6 Chương Sâu/i)).toBeNull();
 
-    // Open Utility popover
+    // Open Utility popover (Share, Poster, Glossary live here; duplicate AI Agents link removed since it lives in Công cụ)
     fireEvent.click(screen.getByTestId('studio-utility-menu-btn'));
     expect(screen.getByTestId('studio-utility-glossary-btn')).toBeTruthy();
-    expect(screen.getByTestId('studio-utility-agents-link')).toBeTruthy();
+    expect(screen.queryByTestId('studio-utility-agents-link')).toBeNull();
     expect(screen.getByTestId('studio-utility-share-btn')).toBeTruthy();
     expect(screen.getByTestId('studio-utility-poster-btn')).toBeTruthy();
   });
 
-  it('exposes all 5 ExtendedToolsTab subtabs plus Share/Poster/AI Prompt controls in hop-ban', () => {
+  it('exposes ExtendedToolsTab subtabs and renders full-page inline HopBanWorkspace in hop-ban without duplicate Share/Poster box', async () => {
     const bundle = createMockBundle();
     render(
       <ExtendedToolsTab
@@ -126,11 +126,12 @@ describe('Studio Live Tools Surface Contract', () => {
     expect(screen.getByRole('tab', { name: /Chọn Ngày Tốt/i })).toBeTruthy();
     expect(screen.getByRole('tab', { name: /Hợp Bàn/i })).toBeTruthy();
     expect(screen.getByRole('tab', { name: /Khảo Giờ Sinh/i })).toBeTruthy();
-    expect(screen.getByText(/Hợp Bàn Vợ Chồng/i)).toBeTruthy();
-    expect(screen.getByText(/Lưu Ảnh Lá Số Rõ Nét/i)).toBeTruthy();
-    expect(screen.getByText(/Chia sẻ liên kết riêng tư/i)).toBeTruthy();
-    expect(screen.getByTestId('tools-copy-ai-prompt-btn')).toBeTruthy();
-    expect(screen.getByText(/Hồ sơ đã lưu trên máy/i)).toBeTruthy();
+    expect(await screen.findByTestId('hopban-inline-workspace')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: /Đối Chiếu Độ Hòa Hợp 2 Lá Số/i })).toBeTruthy();
+    expect(screen.getByTestId('run-hopban-btn')).toBeTruthy();
+    expect(screen.queryByText(/Lưu Ảnh Lá Số Rõ Nét/i)).toBeNull();
+    expect(screen.queryByText(/Chia sẻ liên kết riêng tư/i)).toBeNull();
+    expect(screen.queryByTestId('tools-copy-ai-prompt-btn')).toBeNull();
   });
 
   it('renders both Tứ Trụ Bát Tự and Gieo Quẻ Lục Hào in BaziLiuyaoPanel while preserving mode="bazi-only"', () => {

@@ -506,11 +506,11 @@ describe('Mobile-First Expert Reading UI Suite', () => {
     expect(screen.getByText(/Thu gọn 8 cung phụ/i)).toBeTruthy();
   });
 
-  it('T6a: prepares the guided questionnaire without advertising a fixed number of questions', () => {
+  it('T6a: keeps ExtendedToolsTab and EastStudioWorkspace khao-gio free of fixed question counts (48/96 câu)', () => {
     const bundle = createMockBundle();
     const { container } = render(
       <ExtendedToolsTab
-        initialSubTab="khao-gio"
+        initialSubTab="hop-ban"
         profile={DEMO_PRESETS[0]!.profile}
         bundle={bundle}
         rectification={null}
@@ -533,9 +533,16 @@ describe('Mobile-First Expert Reading UI Suite', () => {
       />,
     );
 
-    expect(container.textContent).toContain('Đang chuẩn bị câu hỏi');
     expect(container.textContent).not.toMatch(/96\s*câu/i);
     expect(container.textContent).not.toMatch(/48\s*câu/i);
+    const testDir = path.dirname(fileURLToPath(import.meta.url));
+    const workspaceSrc = fs.readFileSync(
+      path.resolve(testDir, '../src/east/EastStudioWorkspace.tsx'),
+      'utf8',
+    );
+    expect(workspaceSrc).toContain('Đang chuẩn bị câu hỏi');
+    expect(workspaceSrc).not.toMatch(/96\s*câu/i);
+    expect(workspaceSrc).not.toMatch(/48\s*câu/i);
   });
 
   it('T6b: uses WCAG-safe CSS theme tokens (zero unwrapped light-only hex colors) in expert components and palace drawer', () => {
