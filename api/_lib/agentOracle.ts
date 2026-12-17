@@ -8,7 +8,16 @@ import {
   type LeapMonthPolicy,
   type NormalizedBirthTemporal,
 } from 'sovana-geo-time';
-import { castDivinationAtInstant, type LiuyaoLineValue } from 'sovana-kernel';
+import {
+  castDivinationAtInstant,
+  type LiuyaoFocusRelative,
+  type LiuyaoLineValue,
+} from 'sovana-kernel';
+import {
+  computeDungThanDynamics,
+  computeTamHopCuc,
+  synthesizeUngKy,
+} from '../../shared/engine/rules/liuyaoDiagnostics.js';
 import {
   GROUNDED_READING_TOPICS,
   type GroundedReadingTopic,
@@ -991,6 +1000,33 @@ function runIchingAction(body: Record<string, unknown>): AgentOracleResult {
     customLines = vals;
   }
 
+  let focusRelative: LiuyaoFocusRelative | undefined;
+  if (body.focusRelative !== undefined && body.focusRelative !== null && body.focusRelative !== '') {
+    const focusCheck = cleanShortString(body.focusRelative, 'focusRelative', 32);
+    if (!focusCheck.ok) {
+      return { ok: false, status: 400, code: 'VALIDATION_ERROR', message: focusCheck.message };
+    }
+    const validFocusRelatives: ReadonlySet<string> = new Set([
+      'Thê Tài',
+      'Quan Quỷ',
+      'Phụ Mẫu',
+      'Tử Tôn',
+      'Huynh Đệ',
+      'Thế',
+      'Ứng',
+    ]);
+    if (!validFocusRelatives.has(focusCheck.value)) {
+      return {
+        ok: false,
+        status: 400,
+        code: 'VALIDATION_ERROR',
+        message:
+          "Field 'focusRelative' must be one of: Thê Tài, Quan Quỷ, Phụ Mẫu, Tử Tôn, Huynh Đệ, Thế, Ứng.",
+      };
+    }
+    focusRelative = focusCheck.value as LiuyaoFocusRelative;
+  }
+
   const loc = locRes.value || 'Hà Nội';
   let inquiry: ReturnType<typeof castDivinationAtInstant>;
   try {
@@ -998,6 +1034,7 @@ function runIchingAction(body: Record<string, unknown>): AgentOracleResult {
       nowMs,
       location: loc,
       ...(customLines ? { lines: customLines } : {}),
+      ...(focusRelative ? { focusRelative } : {}),
     });
   } catch {
     try {
@@ -1005,6 +1042,7 @@ function runIchingAction(body: Record<string, unknown>): AgentOracleResult {
         nowMs,
         location: 'Hà Nội',
         ...(customLines ? { lines: customLines } : {}),
+        ...(focusRelative ? { focusRelative } : {}),
       });
     } catch {
       return {
@@ -1024,6 +1062,28 @@ function runIchingAction(body: Record<string, unknown>): AgentOracleResult {
       `${pt.missingRelativeVi} (${STEMS_VI[pt.stemIndex] ?? ''} ${pt.branchVi})`,
     ]),
   );
+  const phucDetailByLine = new Map(
+    ly.phucThan.map((pt) => [
+      pt.lineNumber,
+      {
+        missingRelativeVi: pt.missingRelativeVi,
+        stemVi: STEMS_VI[pt.stemIndex] ?? '',
+        branchVi: pt.branchVi,
+        elementVi: pt.elementVi,
+        status: pt.status,
+        phiSinhPhuc: pt.phiSinhPhuc,
+        phiKhacPhuc: pt.phiKhacPhuc,
+        phucKhacPhi: pt.phucKhacPhi,
+        phiBlocksPhuc: pt.phiBlocksPhuc,
+        reasonsVi: pt.reasonsVi,
+        phiThanBranchVi: pt.phiThanBranchVi,
+        phiThanRelativeVi: pt.phiThanRelativeVi,
+      },
+    ]),
+  );
+  const tamHopCuc = computeTamHopCuc(ly.lines);
+  const dungThanDynamics = computeDungThanDynamics(ly, tamHopCuc);
+  const ungKy = synthesizeUngKy(ly, tamHopCuc);
 
   let zhouyi: Record<string, unknown> = { primary: null, transformed: null };
   try {
@@ -1095,6 +1155,11 @@ function runIchingAction(body: Record<string, unknown>): AgentOracleResult {
       tuanKhong: ly.tuanKhongBranches.map((b) => BRANCHES_VI[b] ?? '').filter(Boolean),
       nguyetPha: BRANCHES_VI[ly.nguyetPhaBranch] ?? '',
       nhatThan: BRANCHES_VI[ly.nhatThanBranch] ?? '',
+      hexagramDiagnostics: ly.hexagramDiagnostics,
+      dungThanAnalysis: ly.dungThanAnalysis,
+      tamHopCuc,
+      dungThanDynamics,
+      ungKy,
       lines: ly.lines.map((ln) => ({
         line: ln.lineNumber,
         rawValue: ln.rawValue,
@@ -1105,9 +1170,19 @@ function runIchingAction(body: Record<string, unknown>): AgentOracleResult {
         element: ln.elementVi,
         relative: ln.relativeVi,
         sixBeast: ln.beastVi,
+        seasonStrength: ln.seasonStrength,
+        monthStage4Vi: ln.monthStage4Vi,
+        dayStage4Vi: ln.dayStage4Vi,
+        tuanKhongKind: ln.tuanKhongKind,
+        nguyetPhaStatus: ln.nguyetPhaStatus,
+        isAmDong: ln.isAmDong,
+        isNhatPha: ln.isNhatPha,
+        isDongTan: ln.isDongTan,
+        transformationTags: ln.transformationTags,
         ...(ln.transformedRelativeVi ? { transformedRelative: ln.transformedRelativeVi } : {}),
         ...(ln.transformedBranchVi ? { transformedBranch: ln.transformedBranchVi } : {}),
         ...(phucByLine.has(ln.lineNumber) ? { hiddenSpirit: phucByLine.get(ln.lineNumber) } : {}),
+        ...(phucDetailByLine.has(ln.lineNumber) ? { phucThan: phucDetailByLine.get(ln.lineNumber) } : {}),
       })),
       zhouyi,
       verification: {
@@ -1383,6 +1458,29 @@ export function renderAgentMarkdown(res: AgentOracleSuccess): string {
         }
       }
     }
+    const diag = p.hexagramDiagnostics as { summaryTags?: string[] } | undefined;
+    const dta = p.dungThanAnalysis as
+      | { effectiveTargetVi?: string; dungThanRelativeVi?: string; dungThanElementVi?: string; dungThanSource?: string }
+      | undefined;
+    const tamHop = p.tamHopCuc as { hasTamHop?: boolean; primary?: { trioLabelVi?: string; bureauNameVi?: string; labelVi?: string } | null } | undefined;
+    const ungKyMd = p.ungKy as { cues?: Array<{ conditionLabelVi: string }> } | undefined;
+    const diagLines: string[] = [];
+    if (dta?.dungThanRelativeVi) {
+      diagLines.push(
+        `- **Dụng Thần (${dta.effectiveTargetVi ?? dta.dungThanRelativeVi}):** ${dta.dungThanRelativeVi} (${dta.dungThanElementVi ?? ''}) · Source: ${dta.dungThanSource ?? 'HEXAGRAM_LINE'}`,
+      );
+    }
+    if (Array.isArray(diag?.summaryTags) && diag.summaryTags.length > 0) {
+      diagLines.push(`- **Hexagram Diagnostics:** ${diag.summaryTags.join(', ')}`);
+    }
+    if (tamHop?.hasTamHop && tamHop.primary) {
+      diagLines.push(
+        `- **Tam Hợp Cục:** ${tamHop.primary.trioLabelVi ?? ''} (${tamHop.primary.bureauNameVi ?? ''}) — ${tamHop.primary.labelVi ?? ''}`,
+      );
+    }
+    if (Array.isArray(ungKyMd?.cues) && ungKyMd.cues.length > 0) {
+      diagLines.push(`- **Ứng Kỳ:** ${ungKyMd.cues.slice(0, 2).map((c) => c.conditionLabelVi).join(' · ')}`);
+    }
     return [
       '# Vận Mệnh I Ching / Liu Yao Oracle',
       '',
@@ -1390,6 +1488,7 @@ export function renderAgentMarkdown(res: AgentOracleSuccess): string {
       `- **Primary Hexagram:** **${String(p.primaryHexagram)}** (${String(p.house)})`,
       `- **Transformed Hexagram:** ${p.transformedHexagram ? `**${String(p.transformedHexagram)}**` : 'Static (no moving lines)'}`,
       `- **Moving Lines:** ${moving} · **Time:** ${String(p.inquiryTime)}`,
+      ...diagLines,
       ...zhouyiLines,
       `- **Verification SHA-256:** \`${String(ver.castSha256)}\``,
       footer,

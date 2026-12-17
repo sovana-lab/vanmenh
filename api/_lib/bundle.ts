@@ -1,4 +1,9 @@
 import { palaceContext } from '../../shared/engine/rules/palaceContext.js';
+import {
+  computeDungThanDynamics,
+  computeTamHopCuc,
+  synthesizeUngKy,
+} from '../../shared/engine/rules/liuyaoDiagnostics.js';
 import { evaluateChartRules } from './chartRules.js';
 import { resolveReadingHour } from './readingHour.js';
 import {
@@ -419,8 +424,30 @@ function mapLiuyaoViewModel(liuyao: LiuyaoChartIR, inquiryTimeLabelVi: string) {
       `${pt.missingRelativeVi} (${STEMS_VI[pt.stemIndex] ?? ''} ${pt.branchVi})`,
     ]),
   );
+  const phucDetailsByLine = new Map(
+    liuyao.phucThan.map((pt) => [
+      pt.lineNumber,
+      {
+        missingRelativeVi: pt.missingRelativeVi,
+        stemVi: STEMS_VI[pt.stemIndex] ?? '',
+        branchVi: pt.branchVi,
+        elementVi: pt.elementVi,
+        status: pt.status,
+        phiSinhPhuc: pt.phiSinhPhuc,
+        phiKhacPhuc: pt.phiKhacPhuc,
+        phucKhacPhi: pt.phucKhacPhi,
+        phiBlocksPhuc: pt.phiBlocksPhuc,
+        reasonsVi: pt.reasonsVi,
+        phiThanBranchVi: pt.phiThanBranchVi,
+        phiThanRelativeVi: pt.phiThanRelativeVi,
+      },
+    ]),
+  );
   const dta = liuyao.dungThanAnalysis;
   const zhouyiClassic = buildZhouyiClassicReading(liuyao);
+  const tamHopCuc = computeTamHopCuc(liuyao.lines);
+  const dungThanDynamics = computeDungThanDynamics(liuyao, tamHopCuc);
+  const ungKy = synthesizeUngKy(liuyao, tamHopCuc);
 
   return {
     primaryNameVi: liuyao.primaryHexagram.nameVi,
@@ -455,6 +482,9 @@ function mapLiuyaoViewModel(liuyao: LiuyaoChartIR, inquiryTimeLabelVi: string) {
     },
     dungThanAnalysis: dta,
     hexagramDiagnostics: liuyao.hexagramDiagnostics,
+    tamHopCuc,
+    dungThanDynamics,
+    ungKy,
     zhouyiClassic,
     linesBottomToTop: liuyao.lines.map((ln) => ({
       lineNumber: ln.lineNumber,
@@ -469,18 +499,21 @@ function mapLiuyaoViewModel(liuyao: LiuyaoChartIR, inquiryTimeLabelVi: string) {
       relativeVi: ln.relativeVi,
       sixBeastVi: ln.beastVi,
       seasonStrength: ln.seasonStrength,
-      monthStage4Vi: ln.monthStage4Vi,
-      dayStage4Vi: ln.dayStage4Vi,
-      tuanKhongKind: ln.tuanKhongKind,
-      nguyetPhaStatus: ln.nguyetPhaStatus,
-      isNhatXung: ln.isNhatXung,
-      isAmDong: ln.isAmDong,
-      isNhatPha: ln.isNhatPha,
-      isDongTan: ln.isDongTan,
-      transformationTags: ln.transformationTags,
+      ...(ln.monthStage4Vi ? { monthStage4Vi: ln.monthStage4Vi } : {}),
+      ...(ln.dayStage4Vi ? { dayStage4Vi: ln.dayStage4Vi } : {}),
+      ...(ln.tuanKhongKind && ln.tuanKhongKind !== 'NONE' ? { tuanKhongKind: ln.tuanKhongKind } : {}),
+      ...(ln.nguyetPhaStatus && ln.nguyetPhaStatus !== 'NONE' ? { nguyetPhaStatus: ln.nguyetPhaStatus } : {}),
+      ...(ln.isNhatXung ? { isNhatXung: true } : {}),
+      ...(ln.isAmDong ? { isAmDong: true } : {}),
+      ...(ln.isNhatPha ? { isNhatPha: true } : {}),
+      ...(ln.isDongTan ? { isDongTan: true } : {}),
+      ...(ln.transformationTags.length > 0 ? { transformationTags: ln.transformationTags } : {}),
       ...(ln.transformedRelativeVi ? { transformedRelativeVi: ln.transformedRelativeVi } : {}),
       ...(ln.transformedBranchVi ? { transformedBranchVi: ln.transformedBranchVi } : {}),
       phucThanVi: phucByLine.get(ln.lineNumber) ?? null,
+      ...(phucDetailsByLine.has(ln.lineNumber)
+        ? { phucThanDetails: phucDetailsByLine.get(ln.lineNumber)! }
+        : {}),
     })),
   };
 }
@@ -1757,25 +1790,9 @@ export function computeServerChartBundle(
     },
   });
 
-  const wireLiuyao = includeXray
-    ? liuyaoVm
-    : {
-        primaryNameVi: liuyaoVm.primaryNameVi,
-        primaryHouseVi: liuyaoVm.primaryHouseVi,
-        transformedNameVi: liuyaoVm.transformedNameVi,
-        tuanKhongVi: liuyaoVm.tuanKhongVi,
-        nguyetPhaBranchVi: liuyaoVm.nguyetPhaBranchVi,
-        nhatThanBranchVi: liuyaoVm.nhatThanBranchVi,
-        movingLines: liuyaoVm.movingLines,
-        inquiryTimeLabelVi: liuyaoVm.inquiryTimeLabelVi,
-        castMethod: liuyaoVm.castMethod,
-        dungThan: liuyaoVm.dungThan,
-        nguyenThan: liuyaoVm.nguyenThan,
-        kyThan: liuyaoVm.kyThan,
-        cuuThan: liuyaoVm.cuuThan,
-        zhouyiClassic: liuyaoVm.zhouyiClassic,
-        linesBottomToTop: liuyaoVm.linesBottomToTop,
-      };
+  // Always include classical Lục Hào diagnostics (hexagramDiagnostics, dungThanAnalysis,
+  // tamHopCuc, dungThanDynamics, ungKy, and per-line phucThanDetails) regardless of includeXray.
+  const wireLiuyao = liuyaoVm;
 
   const wireExpertReport =
     includeXray || isInvariantIntersection

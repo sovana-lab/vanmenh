@@ -600,6 +600,155 @@ export interface WebBaziViewModel {
   }[];
 }
 
+export type LiuyaoFocusRelative =
+  | 'Thê Tài'
+  | 'Quan Quỷ'
+  | 'Phụ Mẫu'
+  | 'Tử Tôn'
+  | 'Huynh Đệ'
+  | 'Thế'
+  | 'Ứng';
+
+export interface WebLiuyaoPhucThanDetails {
+  missingRelativeVi: string;
+  stemVi: string;
+  branchVi: string;
+  elementVi: string;
+  status: 'HUU_DUNG' | 'VO_DUNG';
+  phiSinhPhuc: boolean;
+  phiKhacPhuc: boolean;
+  phucKhacPhi: boolean;
+  phiBlocksPhuc: boolean;
+  reasonsVi: string[];
+  phiThanBranchVi: string;
+  phiThanRelativeVi: string;
+}
+
+export interface WebLiuyaoTamHopMember {
+  lineNumber: number;
+  branchVi: string;
+  role: 'MOVING' | 'AM_DONG' | 'TRANSFORMED' | 'STATIC';
+}
+
+export interface WebLiuyaoTamHopBureauMatch {
+  code: 'THUY_CUC' | 'MOC_CUC' | 'HOA_CUC' | 'KIM_CUC';
+  trioLabelVi: string;
+  bureauNameVi: string;
+  elementVi: string;
+  status: 'COMPLETE' | 'SEMI' | 'PENDING_HU_NHAT';
+  formationType:
+    | 'FULL_THREE_MOVING'
+    | 'INNER_OUTER_TRANSFORMED'
+    | 'TWO_MOVING_PLUS_TRANSFORMED'
+    | 'TWO_MOVING_PLUS_AM_DONG'
+    | 'TWO_MOVING_ONE_STATIC'
+    | 'HU_NHAT_DAI_DUNG';
+  labelVi: string;
+  members: WebLiuyaoTamHopMember[];
+  missingBranchVi: string | null;
+  staticTriggerBranchVi: string | null;
+  summaryVi: string;
+}
+
+export interface WebLiuyaoTamHopCuc {
+  hasTamHop: boolean;
+  primary: WebLiuyaoTamHopBureauMatch | null;
+  bureaus: WebLiuyaoTamHopBureauMatch[];
+}
+
+export interface WebLiuyaoRoleLineSlot {
+  lineNumber: number;
+  branchVi: string;
+  elementVi?: string;
+  relativeVi?: string;
+  seasonStrength: string;
+  stateVi: 'Động' | 'Ám Động' | 'Tĩnh' | 'Phục Thần';
+  isMoving: boolean;
+  isAmDong: boolean;
+  isHidden?: boolean;
+  transformedBranchVi?: string | null;
+  hoaTienThoai?: 'HOA_TIEN' | 'HOA_THOAI' | null;
+  hoiDau?: 'HOI_DAU_SINH' | 'HOI_DAU_KHAC' | null;
+  tuanKhongKind?: string;
+  nguyetPhaStatus?: string;
+}
+
+export interface WebLiuyaoRoleDynamics {
+  role: 'DUNG_THAN' | 'NGUYEN_THAN' | 'KY_THAN' | 'CUU_THAN';
+  roleLabelVi: string;
+  relativeVi: string;
+  elementVi: string;
+  source: 'HEXAGRAM_LINE' | 'PHUC_THAN' | 'NHAT_NGUYET' | 'ABSENT';
+  lines: WebLiuyaoRoleLineSlot[];
+  summaryVi: string;
+}
+
+export interface WebLiuyaoClassicalInteraction {
+  code: string;
+  labelVi: string;
+  polarity: 'CAT' | 'HUNG' | 'TRUNG';
+  detailVi: string;
+}
+
+export interface WebLiuyaoDungThanDynamics {
+  dungThan: WebLiuyaoRoleDynamics;
+  nguyenThan: WebLiuyaoRoleDynamics;
+  kyThan: WebLiuyaoRoleDynamics;
+  cuuThan: WebLiuyaoRoleDynamics;
+  interactions: WebLiuyaoClassicalInteraction[];
+  hoaTienLines: Array<{
+    lineNumber: number;
+    fromBranchVi: string;
+    toBranchVi: string;
+    relativeVi: string;
+  }>;
+  hoaThoaiLines: Array<{
+    lineNumber: number;
+    fromBranchVi: string;
+    toBranchVi: string;
+    relativeVi: string;
+  }>;
+  phucThanSummary: {
+    total: number;
+    huuDungCount: number;
+    voDungCount: number;
+    dungThanPhucStatus: 'HUU_DUNG' | 'VO_DUNG' | null;
+    relationVi: string | null;
+  };
+  summaryVi: string;
+}
+
+export interface WebLiuyaoUngKyCue {
+  mechanism: string;
+  conditionLabelVi: string;
+  triggerBranchesVi: string[];
+  explanationVi: string;
+  lineNumber: number | null;
+}
+
+export interface WebLiuyaoUngKy {
+  cues: WebLiuyaoUngKyCue[];
+  keyBranchesVi: string[];
+  methodologyNoteVi: string;
+}
+
+export interface WebLiuyaoDungThanAnalysis {
+  focusRelative: LiuyaoFocusRelative | null;
+  effectiveTargetVi: LiuyaoFocusRelative;
+  dungThanSource: 'HEXAGRAM_LINE' | 'PHUC_THAN' | 'NHAT_NGUYET' | string;
+  primaryDungThanLine: number | null;
+  dungThanLineNumbers: number[];
+  isLuongHien: boolean;
+  dungThanElementVi: string;
+  nguyenThanElementVi: string;
+  kyThanElementVi: string;
+  cuuThanElementVi: string;
+  dungThanRelativeVi: string;
+  nguyenThanRelativeVi: string;
+  kyThanRelativeVi: string;
+  cuuThanRelativeVi: string;
+}
+
 export interface WebLiuyaoLineViewModel {
   lineNumber: number; // 1..6 bottom to top
   rawVal: 6 | 7 | 8 | 9;
@@ -625,6 +774,7 @@ export interface WebLiuyaoLineViewModel {
   transformedRelativeVi?: string;
   transformedBranchVi?: string;
   phucThanVi?: string | null;
+  phucThanDetails?: WebLiuyaoPhucThanDetails | null;
 }
 
 export interface WebZhouyiLineClassic {
@@ -700,6 +850,7 @@ export interface WebLiuyaoViewModel {
     relativeVi: string;
     elementVi: string;
   };
+  dungThanAnalysis?: WebLiuyaoDungThanAnalysis;
   hexagramDiagnostics?: {
     primaryStructuralMode: string;
     transformedStructuralMode: string | null;
@@ -709,6 +860,9 @@ export interface WebLiuyaoViewModel {
     isQuyHon: boolean;
     summaryTags: string[];
   };
+  tamHopCuc?: WebLiuyaoTamHopCuc;
+  dungThanDynamics?: WebLiuyaoDungThanDynamics;
+  ungKy?: WebLiuyaoUngKy;
   zhouyiClassic?: WebZhouyiClassicReading | null;
   linesBottomToTop: WebLiuyaoLineViewModel[];
 }

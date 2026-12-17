@@ -1,5 +1,5 @@
 import { readDestination, studioState, type Destination } from './studioDestination';
-import { type ComponentType, Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { type ComponentType, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ensureClassicalCjkFont } from '../lib/loadClassicalCjkFont';
 import { lazyWithRetry } from '../lib/lazyWithRetry';
 import { EAST_STUDIO_PATH } from '../lib/router';
@@ -35,7 +35,11 @@ import {
   type BirthProfileState,
   type ToolSubTabId,
 } from '../lib/urlState';
-import type { LiuyaoLineValue } from '../types/viewModels';
+import {
+  LiuyaoFocusContext,
+  isValidLiuyaoFocusRelative,
+} from '../lib/liuyaoFocusContext';
+import type { LiuyaoFocusRelative, LiuyaoLineValue } from '../types/viewModels';
 import type {
   MobileBottomNavTab,
   StudioShellProps,
@@ -143,6 +147,7 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
   const [showDualDiff, setShowDualDiff] = useState<boolean>(false);
   const [castMode, setCastMode] = useState<'mai-hoa' | 'coin-cast'>('mai-hoa');
   const [customCoinLines, setCustomCoinLines] = useState<readonly LiuyaoLineValue[] | null>(null);
+  const [focusRelative, setFocusRelative] = useState<LiuyaoFocusRelative | null>(null);
   const [inquiryNowMs, setInquiryNowMs] = useState<number>(() => Date.now());
   const [savedProfiles, setSavedProfiles] = useState<BirthProfileState[]>(() => loadSavedProfiles());
 
@@ -226,6 +231,7 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
 
     inquiryNowMs,
     customCoinLines,
+    focusRelative,
     rectification,
     rectAnswers,
     effectiveRectStatus,
@@ -397,8 +403,21 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
           ? meta.createdAtMs
           : Date.now();
       setInquiryNowMs(replayMs);
+      if (meta !== undefined) {
+        setFocusRelative(
+          isValidLiuyaoFocusRelative(meta.focusRelative) ? meta.focusRelative : null,
+        );
+      }
     },
     [],
+  );
+
+  const liuyaoFocusContextValue = useMemo(
+    () => ({
+      focusRelative,
+      onChangeFocusRelative: setFocusRelative,
+    }),
+    [focusRelative],
   );
 
   const userAge = Math.max(0, new Date(Date.now() + 7 * 3600_000).getUTCFullYear() - profile.year);
@@ -579,6 +598,7 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
                   </p>
                 }
               >
+              <LiuyaoFocusContext.Provider value={liuyaoFocusContextValue}>
               <EastStudioWorkspace
               isDesktop={isDesktop}
               isDemoChart={activeIsDemoChart}
@@ -658,6 +678,7 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
               onCopyTextDossier={() => void handleCopyTextDossier()}
               onCopyAiMasterPrompt={() => void handleCopyAiMasterPrompt()}
             />
+              </LiuyaoFocusContext.Provider>
               </Suspense>
             </ChunkErrorBoundary>
             )}
