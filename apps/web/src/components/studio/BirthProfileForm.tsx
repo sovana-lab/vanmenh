@@ -21,7 +21,7 @@ import {
 import { cn } from '../../lib/cn';
 import { sacredAudio } from '../../lib/sacredAudio';
 import type { BirthProfileState } from '../../lib/urlState';
-import type { BirthTimeMode, CalendarMode, LeapMonthPolicy, WebTemporalViewModel } from '../../types/viewModels';
+import type { BirthTimeMode, CalendarMode, LateZiPolicy, LeapMonthPolicy, WebTemporalViewModel } from '../../types/viewModels';
 import { LocationAutocomplete } from '../LocationAutocomplete';
 import { TermHelpPopover } from '../ui/term-help-popover';
 
@@ -66,6 +66,8 @@ export function BirthProfileForm({
   onProceedStep2,
   onSkipToStep3,
 }: BirthProfileFormProps) {
+  const unknownHour = profile.hourCertaintyMode === 'UNKNOWN';
+  const uncertainSubmitStep = 3;
   const form = useBirthProfileForm({
     profile,
     temporal,
@@ -99,7 +101,7 @@ export function BirthProfileForm({
 
       {/* Clean Header (for onboarding / standalone) */}
       {!isDialog && (
-        <div className="mb-4 border-b border-[var(--border-fine)] pb-3">
+        <div className="vm-profile-heading mb-4 border-b border-[var(--border-fine)] pb-3">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
               <h1 id="step1-form-heading" className="font-display text-xl sm:text-2xl font-bold text-[var(--ink-deep)] mt-0">
@@ -140,7 +142,13 @@ export function BirthProfileForm({
         </div>
       )}
 
-      <form onSubmit={(e) => e.preventDefault()} className="flex flex-col gap-3.5">
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          form.handleSubmitStep(profile.hourCertaintyMode === 'EXACT_TIME' ? 3 : uncertainSubmitStep);
+        }}
+        className="vm-profile-form flex flex-col gap-3.5"
+      >
         {/* ROW 1: Name & Gender */}
         <div className="grid grid-cols-1 sm:grid-cols-[1fr_132px] gap-2.5">
           <div className="flex flex-col gap-1">
@@ -181,7 +189,7 @@ export function BirthProfileForm({
         </div>
 
         {/* ROW 2: Solar / Lunar Date + Live Conversion & VN Calendar Notes */}
-        <div className="flex flex-col gap-2 pt-3 border-t border-[var(--border-fine)]">
+        <div className="vm-profile-group flex flex-col gap-2 pt-3 border-t border-[var(--border-fine)]">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--ink-secondary)]">
               <Calendar size={14} aria-hidden="true" />
@@ -199,7 +207,7 @@ export function BirthProfileForm({
                   aria-pressed={!form.isLunar}
                   onClick={() => form.handleCalendarSwitch('solar')}
                   className={cn(
-                    'min-h-[44px] rounded-xs px-3 text-xs font-semibold transition-colors cursor-pointer',
+                    'min-h-[44px] rounded-xs px-3 text-xs font-semibold transition-[border-color] cursor-pointer',
                     !form.isLunar
                       ? 'bg-[var(--bg-elevated)] text-[var(--ink-deep)] border border-[var(--border-strong)] shadow-xs'
                       : 'text-[var(--ink-secondary)] hover:text-[var(--ink-deep)] border border-transparent',
@@ -212,7 +220,7 @@ export function BirthProfileForm({
                   aria-pressed={form.isLunar}
                   onClick={() => form.handleCalendarSwitch('lunar')}
                   className={cn(
-                    'min-h-[44px] rounded-xs px-3 text-xs font-semibold transition-colors cursor-pointer',
+                    'min-h-[44px] rounded-xs px-3 text-xs font-semibold transition-[border-color] cursor-pointer',
                     form.isLunar
                       ? 'bg-[var(--bg-elevated)] text-[var(--ink-deep)] border border-[var(--border-strong)] shadow-xs'
                       : 'text-[var(--ink-secondary)] hover:text-[var(--ink-deep)] border border-transparent',
@@ -308,6 +316,7 @@ export function BirthProfileForm({
                     document.getElementById('vm-month')?.focus();
                   }
                 }}
+                onFocus={form.handleDateFocus}
                 onChange={(e) => form.handleDayChange(e.target.value)}
                 onBlur={() => form.handleDateBlur('day')}
                 className="mono min-h-[44px] w-full rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)]/75 px-3 text-sm text-[var(--ink-deep)] placeholder:text-[var(--ink-muted)] transition-colors focus:border-[var(--vermilion-anchor)] focus:bg-[var(--bg-elevated)] focus:ring-2 focus:ring-[var(--focus-ring-glow)] focus:outline-none"
@@ -342,6 +351,7 @@ export function BirthProfileForm({
                     document.getElementById('vm-year')?.focus();
                   }
                 }}
+                onFocus={form.handleDateFocus}
                 onChange={(e) => form.handleMonthChange(e.target.value)}
                 onBlur={() => form.handleDateBlur('month')}
                 className="mono min-h-[44px] w-full rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)]/75 px-3 text-sm text-[var(--ink-deep)] placeholder:text-[var(--ink-muted)] transition-colors focus:border-[var(--vermilion-anchor)] focus:bg-[var(--bg-elevated)] focus:ring-2 focus:ring-[var(--focus-ring-glow)] focus:outline-none"
@@ -373,6 +383,7 @@ export function BirthProfileForm({
                     form.handleDateArrowStep('year', -1);
                   }
                 }}
+                onFocus={form.handleDateFocus}
                 onChange={(e) => form.handleYearChange(e.target.value)}
                 onBlur={() => form.handleDateBlur('year')}
                 className="mono min-h-[44px] w-full rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)]/75 px-3 text-sm text-[var(--ink-deep)] placeholder:text-[var(--ink-muted)] transition-colors focus:border-[var(--vermilion-anchor)] focus:bg-[var(--bg-elevated)] focus:ring-2 focus:ring-[var(--focus-ring-glow)] focus:outline-none"
@@ -396,11 +407,7 @@ export function BirthProfileForm({
                     style={{ width: '18px', height: '18px', accentColor: 'var(--ink-deep)' }}
                     checked={form.isLeapCheckboxEnabled && form.leapDraft}
                     disabled={!form.isLeapCheckboxEnabled}
-                    onChange={(e) => {
-                      const checked = e.target.checked;
-                      form.setLeapDraft(checked);
-                      form.validateAndCommitLunar(form.dayDraft, form.monthDraft, form.yearDraft, checked);
-                    }}
+                    onChange={(e) => form.handleLeapToggle(e.target.checked)}
                   />
                   <span>
                     Tháng Nhuận
@@ -418,14 +425,23 @@ export function BirthProfileForm({
                 </TermHelpPopover>
               </div>
 
-              <span className="inline-flex items-center rounded-xs border border-[var(--border-strong)] bg-[var(--bg-recessed)] px-2 py-1 text-xs font-medium text-[var(--ink-deep)]">
-                Quy đổi Dương lịch: {pad2(profile.day)}/{pad2(profile.month)}/{profile.year}
-              </span>
+              {(form.isConvertingCalendar ||
+                (form.hasBirthDate && form.isDateDraftComplete && !form.dateError)) && (
+                <span className="inline-flex items-center rounded-xs border border-[var(--border-strong)] bg-[var(--bg-recessed)] px-2 py-1 text-xs font-medium text-[var(--ink-deep)]">
+                  {form.isConvertingCalendar
+                    ? 'Đang quy đổi Dương lịch...'
+                    : `Quy đổi Dương lịch: ${pad2(profile.day)}/${pad2(profile.month)}/${profile.year}`}
+                </span>
+              )}
             </div>
           )}
 
           {/* Compact Live Lunar / Solar Term / Divergence Summary Strip */}
-          {form.hasBirthDate && temporal && (
+          {form.hasBirthDate &&
+            form.isDateDraftComplete &&
+            !form.dateError &&
+            !form.isConvertingCalendar &&
+            temporal && (
             <div className="rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)]/70 px-3 py-2 text-xs text-[var(--ink-secondary)] flex flex-col gap-1.5">
               <div className="flex flex-wrap items-center justify-between gap-1.5">
                 <span>
@@ -629,9 +645,9 @@ export function BirthProfileForm({
         </div>
 
         {/* ROW 3: Birth Time & Certainty */}
-        <div className="flex flex-col gap-2 pt-3 border-t border-[var(--border-fine)]">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="inline-flex items-center gap-1.5">
+        <div className="vm-profile-group flex flex-col gap-2 pt-3 border-t border-[var(--border-fine)]">
+          <div className="vm-profile-certainty flex flex-col gap-2">
+            <div className="vm-profile-field-label inline-flex items-center gap-1.5 self-start">
               <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--ink-secondary)]">
                 <Clock size={14} aria-hidden="true" />
                 <span>Bạn có nhớ giờ sinh không?</span>
@@ -640,40 +656,40 @@ export function BirthProfileForm({
                 Lá số Tử Vi thay đổi theo từng khung 2 tiếng. Nếu không nhớ giờ, hãy chọn &ldquo;Khoảng buổi&rdquo; hoặc &ldquo;Chưa rõ giờ&rdquo; — hệ thống sẽ hỏi vài mốc cuộc đời để giúp bạn tìm lại khung giờ khớp nhất.
               </TermHelpPopover>
             </div>
-          </div>
 
-          <div
-            role="group"
-            aria-label="Chọn mức độ nhớ giờ sinh"
-            className="vm-certainty-tabs grid grid-cols-3 gap-1 rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)] p-1"
-          >
-            {CERTAINTY_MODES.map((mode) => {
-              const active = profile.hourCertaintyMode === mode.id;
-              const shortLabel =
-                mode.id === 'EXACT_TIME'
-                  ? 'Chính xác'
-                  : mode.id === 'TIME_WINDOW'
-                    ? 'Khoảng buổi'
-                    : 'Chưa rõ giờ';
-              return (
-                <button
-                  key={mode.id}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => form.handleCertaintyModeChange(mode.id)}
-                  className={cn(
-                    'min-h-[44px] rounded-xs px-1.5 sm:px-2.5 text-[11px] sm:text-xs font-semibold transition-colors cursor-pointer text-center leading-tight',
-                    active
-                      ? 'bg-[var(--bg-elevated)] text-[var(--ink-deep)] border border-[var(--border-strong)] shadow-xs'
-                      : 'text-[var(--ink-secondary)] hover:text-[var(--ink-deep)] border border-transparent',
-                  )}
-                >
-                  <span className="sr-only">{mode.label}</span>
-                  <span aria-hidden="true" className="sm:hidden">{shortLabel}</span>
-                  <span aria-hidden="true" className="hidden sm:inline">{mode.label}</span>
-                </button>
-              );
-            })}
+            <div
+              role="group"
+              aria-label="Chọn mức độ nhớ giờ sinh"
+              className="vm-certainty-tabs grid grid-cols-3 gap-1 rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)] p-1"
+            >
+              {CERTAINTY_MODES.map((mode) => {
+                const active = profile.hourCertaintyMode === mode.id;
+                const shortLabel =
+                  mode.id === 'EXACT_TIME'
+                    ? 'Chính xác'
+                    : mode.id === 'TIME_WINDOW'
+                      ? 'Khoảng buổi'
+                      : 'Chưa rõ giờ';
+                return (
+                  <button
+                    key={mode.id}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => form.handleCertaintyModeChange(mode.id)}
+                    className={cn(
+                      'min-h-[44px] rounded-xs px-1.5 sm:px-2.5 text-[11px] sm:text-xs font-semibold transition-colors cursor-pointer text-center leading-tight',
+                      active
+                        ? 'bg-[var(--bg-elevated)] text-[var(--ink-deep)] border border-[var(--border-strong)] shadow-xs'
+                        : 'text-[var(--ink-secondary)] hover:text-[var(--ink-deep)] border border-transparent',
+                    )}
+                  >
+                    <span className="sr-only">{mode.label}</span>
+                    <span aria-hidden="true" className="sm:hidden">{shortLabel}</span>
+                    <span aria-hidden="true" className="hidden sm:inline">{mode.label}</span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           {form.timeError && <p role="alert" id="vm-time-error" className="text-sm text-[var(--vermilion-ink)]">{form.timeError}</p>}
@@ -741,8 +757,8 @@ export function BirthProfileForm({
                 />
               </div>
 
-              <div className="col-span-2 sm:col-span-1 flex flex-col gap-1">
-                <div className="flex items-center gap-1.5">
+              <div className="vm-profile-field-with-help col-span-2 sm:col-span-1 flex flex-col gap-1">
+                <div className="vm-profile-field-label flex items-center gap-1.5">
                   <label htmlFor="vm-shichen-quick" className="text-[11px] font-medium text-[var(--ink-muted)]">
                     Chọn nhanh canh giờ
                   </label>
@@ -797,7 +813,7 @@ export function BirthProfileForm({
                     Giờ đồng hồ là giờ ghi trên giấy khai sinh hoặc đồng hồ treo tường. Giờ Mặt Trời thật tính theo vị trí Mặt Trời mọc/lặn thực tế tại nơi bạn sinh (thường chênh 10–30 phút tùy kinh độ).
                   </TermHelpPopover>
                 </div>
-                <div role="group" aria-label="Chọn chuẩn giờ lập lá số" className="inline-flex rounded-xs border border-[var(--border-fine)] bg-[var(--bg-surface)] p-0.5">
+                <div role="group" aria-label="Chọn chuẩn giờ lập lá số" className="inline-flex min-w-0 max-w-full flex-wrap rounded-xs border border-[var(--border-fine)] bg-[var(--bg-surface)] p-0.5">
                   {([
                     { id: 'civil', label: 'Giờ đồng hồ (mặc định)' },
                     { id: 'true-solar', label: 'Giờ Mặt Trời thật' },
@@ -814,7 +830,7 @@ export function BirthProfileForm({
                           onUpdateProfile({ timeMode: opt.id as BirthTimeMode, lockedShichenBranch: null });
                         }}
                         className={cn(
-                          'min-h-[34px] rounded-xs px-2.5 text-[11px] font-semibold transition-colors cursor-pointer',
+                          'min-h-[44px] min-w-[44px] rounded-xs px-2.5 text-[11px] font-semibold transition-colors cursor-pointer',
                           isActive
                             ? 'bg-[var(--vermilion-anchor)] text-[var(--vermilion-cta-text)]'
                             : 'text-[var(--ink-secondary)] hover:text-[var(--ink-deep)]',
@@ -880,20 +896,20 @@ export function BirthProfileForm({
                 })}
               </div>
               <p className="m-0 text-xs text-[var(--ink-muted)]">
-                Không cần đoán từng phút: Bước 2 sẽ hỏi vài câu đơn giản để chọn khung giờ sát nhất.
+                Khoảng giờ chưa xác định một lá số; bạn vẫn có thể đọc theo ngày sinh.
               </p>
             </div>
           )}
 
-          {profile.hourCertaintyMode === 'UNKNOWN' && (
+          {unknownHour && (
             <p className="m-0 text-xs text-[var(--ink-secondary)] leading-relaxed">
-              Không cần đoán giờ: Bước 2 sẽ giúp bạn tìm lại khung giờ sinh phù hợp qua các mốc cuộc đời.
+              Bạn vẫn có thể xem kết quả theo ngày sinh. Không cần đoán giờ.
             </p>
           )}
         </div>
 
         {/* ROW 4: Birthplace Autocomplete & Collapsible Advanced */}
-        <div className="flex flex-col gap-2 pt-3 border-t border-[var(--border-fine)]">
+        <div className="vm-profile-group flex flex-col gap-2 pt-3 border-t border-[var(--border-fine)]">
           <LocationAutocomplete
             label="Nơi sinh"
             labelHelp={
@@ -906,8 +922,8 @@ export function BirthProfileForm({
             value={profile.birthLocation}
             onChange={(loc) => {
               const patch = form.hasBirthDate ? { birthLocation: loc, id: 'custom' } : { birthLocation: loc };
-              if (form.isLunar && !form.dateError) {
-                onUpdateProfile(patch);
+              onUpdateProfile(patch);
+              if (form.isLunar && !form.dateError && form.isDateDraftComplete) {
                 form.validateAndCommitLunar(
                   form.dayDraft,
                   form.monthDraft,
@@ -916,8 +932,6 @@ export function BirthProfileForm({
                   profile.calendarMode,
                   loc,
                 );
-              } else {
-                onUpdateProfile(patch);
               }
             }}
           />
@@ -932,6 +946,16 @@ export function BirthProfileForm({
                   onClick={() => {
                     const patch = form.hasBirthDate ? { birthLocation: city, id: 'custom' } : { birthLocation: city };
                     onUpdateProfile(patch);
+                    if (form.isLunar && !form.dateError && form.isDateDraftComplete) {
+                      form.validateAndCommitLunar(
+                        form.dayDraft,
+                        form.monthDraft,
+                        form.yearDraft,
+                        form.leapDraft,
+                        profile.calendarMode,
+                        city,
+                      );
+                    }
                   }}
                   className={cn(
                     'min-h-[44px] rounded-full border px-3.5 text-xs font-medium transition-colors cursor-pointer',
@@ -981,8 +1005,8 @@ export function BirthProfileForm({
                 }
               />
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                <div className="flex flex-col gap-1">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div className="flex min-w-0 flex-col justify-end gap-1">
                   <div className="flex items-center gap-1.5">
                     <label htmlFor="vm-cal-mode" className="text-[11px] font-medium text-[var(--ink-muted)]">
                       Lịch Âm áp dụng
@@ -997,7 +1021,7 @@ export function BirthProfileForm({
                     onChange={(e) => {
                       const nextMode = e.target.value as CalendarMode;
                       onUpdateProfile({ calendarMode: nextMode });
-                      if (form.isLunar && !form.dateError) {
+                      if (form.isLunar && !form.dateError && form.isDateDraftComplete) {
                         form.validateAndCommitLunar(
                           form.dayDraft,
                           form.monthDraft,
@@ -1008,7 +1032,7 @@ export function BirthProfileForm({
                         );
                       }
                     }}
-                    className="h-[44px] min-h-[44px] w-full rounded-sm border border-[var(--border-fine)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--ink-deep)]"
+                    className="h-[44px] min-h-[44px] w-full min-w-0 rounded-sm border border-[var(--border-fine)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--ink-deep)]"
                   >
                     <option value="VN_HISTORICAL">
                       {showScholarlyXRay ? 'Lịch sử VN (QĐ 121-CP)' : 'Lịch Việt Nam (mặc định)'}
@@ -1018,7 +1042,7 @@ export function BirthProfileForm({
                   </select>
                 </div>
 
-                <div className="flex flex-col gap-1">
+                <div className="flex min-w-0 flex-col justify-end gap-1">
                   <div className="flex items-center gap-1.5">
                     <label htmlFor="vm-leap-policy" className="text-[11px] font-medium text-[var(--ink-muted)]">
                       Cách tính tháng nhuận
@@ -1031,7 +1055,7 @@ export function BirthProfileForm({
                     id="vm-leap-policy"
                     value={profile.leapMonthPolicy}
                     onChange={(e) => onUpdateProfile({ leapMonthPolicy: e.target.value as LeapMonthPolicy })}
-                    className="h-[44px] min-h-[44px] w-full rounded-sm border border-[var(--border-fine)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--ink-deep)]"
+                    className="h-[44px] min-h-[44px] w-full min-w-0 rounded-sm border border-[var(--border-fine)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--ink-deep)]"
                   >
                     <option value="keep">Giữ nguyên tháng nhuận</option>
                     <option value="split-15">Tách nửa tháng (trước/sau rằm)</option>
@@ -1039,7 +1063,31 @@ export function BirthProfileForm({
                   </select>
                 </div>
 
-                <div className="flex flex-col gap-1">
+                <div className="flex min-w-0 flex-col justify-end gap-1">
+                  <div className="flex items-center gap-1.5">
+                    <label htmlFor="vm-late-zi-policy" className="text-[11px] font-medium text-[var(--ink-secondary)]">
+                      Giờ Tý muộn (23:00–23:59)
+                    </label>
+                    <TermHelpPopover term="Giờ Tý muộn (23:00–23:59)">
+                      Canh giờ Tý kéo dài từ 23:00 đến 00:59. Phần lớn các phái Tử Vi tính khoảng 23:00–23:59 (Tý muộn) sang ngày hôm sau; một số phái cổ giữ nguyên trong ngày hiện tại. Không ảnh hưởng nếu bạn không sinh vào khung giờ này.
+                    </TermHelpPopover>
+                  </div>
+                  <select
+                    id="vm-late-zi-policy"
+                    value={profile.lateZiPolicy ?? 'next-day'}
+                    onChange={(e) => {
+                      const lateZiPolicy: LateZiPolicy =
+                        e.target.value === 'current-day' ? 'current-day' : 'next-day';
+                      onUpdateProfile({ lateZiPolicy });
+                    }}
+                    className="h-[44px] min-h-[44px] w-full min-w-0 rounded-sm border border-[var(--border-fine)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--ink-deep)] transition-colors focus:border-[var(--vermilion-anchor)] focus:bg-[var(--bg-elevated)] focus:ring-2 focus:ring-[var(--focus-ring-glow)] focus:outline-none cursor-pointer"
+                  >
+                    <option value="next-day">Sang ngày hôm sau — mặc định</option>
+                    <option value="current-day">Giữ trong ngày hiện tại</option>
+                  </select>
+                </div>
+
+                <div className="flex min-w-0 flex-col justify-end gap-1">
                   <label htmlFor="vm-career-cat" className="text-[11px] font-medium text-[var(--ink-muted)]">
                     Lĩnh vực công việc
                   </label>
@@ -1047,7 +1095,7 @@ export function BirthProfileForm({
                     id="vm-career-cat"
                     value={profile.careerCategory}
                     onChange={(e) => onUpdateProfile({ careerCategory: e.target.value })}
-                    className="h-[44px] min-h-[44px] w-full rounded-sm border border-[var(--border-fine)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--ink-deep)]"
+                    className="h-[44px] min-h-[44px] w-full min-w-0 rounded-sm border border-[var(--border-fine)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--ink-deep)]"
                   >
                     <option value="">Chưa chọn</option>
                     <option value="engineering_tech">Kỹ thuật · Công nghệ</option>
@@ -1086,28 +1134,17 @@ export function BirthProfileForm({
                   <span className="relative z-10 whitespace-nowrap">Lập lá số</span>
                   <ArrowRight size={16} aria-hidden="true" className="relative z-10 shrink-0" />
                 </button>
-                <button
-                  type="button"
-                  disabled={Boolean(form.dateError)}
-                  onClick={() => {
-                    sacredAudio.playWoodblockTap();
-                    form.handleSubmitStep(2);
-                  }}
-                  className="inline-flex min-h-[46px] items-center justify-center rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-xs font-medium text-[var(--ink-deep)] hover:bg-[var(--bg-recessed)] disabled:opacity-50 cursor-pointer"
-                >
-                  Chưa chắc giờ sinh? Kiểm tra lại
-                </button>
               </>
             ) : (
               <>
               <button
                 type="button"
                 disabled={Boolean(form.dateError)}
-                onPointerDown={() => form.startSealHold(2)}
+                onPointerDown={() => form.startSealHold(uncertainSubmitStep)}
                 onPointerUp={form.cancelSealHold}
                 onPointerLeave={form.cancelSealHold}
                 onPointerCancel={form.cancelSealHold}
-                onClick={() => form.handleSealButtonClick(2)}
+                onClick={() => form.handleSealButtonClick(uncertainSubmitStep)}
                 className="relative overflow-hidden inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-lg border border-[var(--vermilion-anchor)] bg-[var(--vermilion-anchor)] px-4 text-sm font-semibold text-[var(--vermilion-cta-text)] whitespace-nowrap transition-colors hover:bg-[var(--vermilion-hover)] disabled:opacity-50 cursor-pointer"
               >
                 <span
@@ -1116,11 +1153,8 @@ export function BirthProfileForm({
                   aria-hidden="true"
                 />
                 <Stamp size={16} aria-hidden="true" className="relative z-10 shrink-0" />
-                <span className="relative z-10 whitespace-nowrap">Tìm giờ sinh phù hợp</span>
+                <span className="relative z-10 whitespace-nowrap">Xem kết quả theo ngày sinh</span>
                 <ArrowRight size={16} aria-hidden="true" className="relative z-10 shrink-0" />
-              </button>
-              <button type="button" className="vm-btn min-h-[46px]" onClick={() => form.handleSubmitStep(3)}>
-                Đọc phần chung
               </button>
               </>
             )}

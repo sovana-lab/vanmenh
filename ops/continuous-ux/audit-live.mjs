@@ -82,17 +82,17 @@ const FORBIDDEN_BUNDLE_STRINGS = [
 ];
 
 const DEMO_BIRTH_INPUT = {
-  name: 'Nguyễn Thanh Thế',
+  name: 'Trần Minh Quân',
   gender: 'male',
-  year: 2006,
-  month: 8,
-  day: 31,
-  hour: 1,
-  minute: 45,
+  year: 1992,
+  month: 4,
+  day: 12,
+  hour: 9,
+  minute: 30,
   calendarMode: 'VN_HISTORICAL',
   leapMonthPolicy: 'keep',
   lateZiPolicy: 'next-day',
-  birthLocation: 'Thái Bình',
+  birthLocation: 'Hà Nội',
   currentLocation: 'Hà Nội',
   activeSilo: 'nam-phai',
   targetYear: 2026,
@@ -565,16 +565,16 @@ async function auditApiAndHeaders(targetOrigin, failures) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         mode: 'solar-to-lunar',
-        year: 2006,
-        month: 8,
-        day: 31,
+        year: 1995,
+        month: 10,
+        day: 8,
         calendarMode: 'VN_HISTORICAL',
       }),
     });
     checkApiSecurityHeaders(res, 'POST /api/calendar/convert', failures);
     const data = await res.json().catch(() => null);
     const lunarOk = Boolean(
-      data?.lunar && data.lunar.lunarMonth === 7 && data.lunar.lunarDay === 8 && data.lunar.isLeapMonth === true,
+      data?.lunar && data.lunar.lunarMonth === 8 && data.lunar.lunarDay === 14 && data.lunar.isLeapMonth === true,
     );
     if (res.status !== 200 || !lunarOk) {
       failures.push(`[api] POST /api/calendar/convert failed (${res.status})`);
@@ -1348,24 +1348,24 @@ async function auditLocationAutocompleteAndDateTime(page, name, failures) {
     }
   }
 
-  const thaiBinhOpt = listbox.locator('[role="option"]', { hasText: 'Thái Bình' }).first();
-  if ((await thaiBinhOpt.count()) > 0) {
-    await thaiBinhOpt.click();
+  const hanoiOpt = listbox.locator('[role="option"]', { hasText: 'Hà Nội' }).first();
+  if ((await hanoiOpt.count()) > 0) {
+    await hanoiOpt.click();
   } else {
     await listbox.locator('[role="option"]').first().click();
   }
   await waitForSettledUI(page);
 
-  await page.locator('#vm-day').fill('31');
-  await page.locator('#vm-month').fill('8');
-  await page.locator('#vm-year').fill('2006');
-  await page.locator('#vm-hour').fill('1');
-  await page.locator('#vm-minute').fill('45');
+  await page.locator('#vm-day').fill('12');
+  await page.locator('#vm-month').fill('4');
+  await page.locator('#vm-year').fill('1992');
+  await page.locator('#vm-hour').fill('9');
+  await page.locator('#vm-minute').fill('30');
   await waitForSettledUI(page);
 
   if (await page.locator('#vm-date-error').isVisible().catch(() => false)) {
     const errText = await page.locator('#vm-date-error').textContent();
-    failures.push(`[${name}] Unexpected #vm-date-error for valid 31/08/2006 01:45: ${errText}`);
+    failures.push(`[${name}] Unexpected #vm-date-error for valid 12/04/1992 09:30: ${errText}`);
   }
   return acMetrics;
 }

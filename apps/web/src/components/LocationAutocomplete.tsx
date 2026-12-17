@@ -135,7 +135,7 @@ export function LocationAutocomplete({
 
   return (
     <div
-      className="vm-field vm-autocomplete"
+      className={`vm-field vm-autocomplete${labelHelp ? ' vm-profile-field-with-help' : ''}`}
       ref={containerRef}
       onBlur={(e) => {
         if (!e.relatedTarget || !e.currentTarget.contains(e.relatedTarget as Node)) {
@@ -144,7 +144,7 @@ export function LocationAutocomplete({
       }}
     >
       {labelHelp ? (
-        <div className="flex items-center gap-1.5">
+        <div className="vm-profile-field-label flex items-center gap-1.5">
           <label className="vm-label flex-1" htmlFor={inputId}>
             <span>{label}</span>
             {helperTag && (

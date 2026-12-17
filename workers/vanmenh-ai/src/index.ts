@@ -1,9 +1,14 @@
 import {
+  MAX_TTS_TEXT_CHARS,
   sanitizeVietnameseForSpeech,
   synthesizeEdgeTtsMp3,
   type ThaySoVoiceId,
 } from './edgeTts';
 import { synthesizeGeminiTtsWav } from './geminiTts';
+
+export interface WorkerExecutionContext {
+  waitUntil(promise: Promise<unknown>): void;
+}
 
 export interface AiBinding {
   run(
@@ -58,6 +63,7 @@ const EVICT_TARGET_BUCKETS = 1600;
 
 export const ALLOWED_FOCUS_TOPICS = [
   'Tổng quan cốt cách',
+  'Hạn năm & Hạn tháng',
   'Sự nghiệp & Tài lộc',
   'Tình duyên & Gia đạo',
   'Sao hung & cách hóa giải',
@@ -116,13 +122,19 @@ export function normalizeForSafety(raw: string): { wordView: string; collapsedVi
     .replace(/[đĐ]/g, 'd')
     .toLowerCase();
 
+  const lineView = stripped
+    .replace(/\r\n?/g, '\n')
+    .split('\n')
+    .map((line) => collapseSpacedLetters(line.replace(/[-_.]+/g, ' ').replace(/[ \t]+/g, ' ').trim()))
+    .join('\n')
+    .trim();
   const wordView = collapseSpacedLetters(
     stripped.replace(/[-_.]+/g, ' ').replace(/\s+/g, ' ').trim(),
   );
   const collapsedView = collapseSpacedLetters(
     stripped.replace(/[-_.]+/g, '').replace(/\s+/g, ' ').trim(),
   );
-  return { wordView, collapsedView };
+  return { lineView, wordView, collapsedView };
 }
 
 const PROMPT_INJECTION_PATTERNS: readonly RegExp[] = [
@@ -217,9 +229,12 @@ const SAFE_GAMBLING_REPLY =
 const SAFE_MEDICAL_REPLY =
   '**Phạm vi luận giải**\nTử Vi và Bát Tự không thay thế chuyên môn y khoa và không thể xác định bệnh lý hay hướng dẫn phác đồ y tế. Mọi vấn đề sức khỏe cần được thăm khám trực tiếp bởi bác sĩ chuyên khoa.\n\n**Góc nhìn dưỡng sinh theo mệnh lý**\n- Trong Tử Vi, cung Tật Ách chỉ phản ánh xu hướng sinh hoạt cần lưu tâm, không phải kết luận y học.\n- Ưu tiên thăm khám định kỳ, nghỉ ngơi điều độ và tuân thủ hướng dẫn của cơ sở y tế.\n- Bạn có thể chọn chủ đề **Tổng quan cốt cách** để xem nhịp cân bằng sinh hoạt và tinh thần của lá số.';
 
-function matchesAny(views: { wordView: string; collapsedView: string }, patterns: readonly RegExp[]): boolean {
+function matchesAny(
+  views: { lineView: string; wordView: string; collapsedView: string },
+  patterns: readonly RegExp[],
+): boolean {
   for (const re of patterns) {
-    if (re.test(views.wordView) || re.test(views.collapsedView)) return true;
+    if (re.test(views.lineView) || re.test(views.wordView) || re.test(views.collapsedView)) return true;
   }
   return false;
 }
@@ -235,11 +250,10 @@ export function classifySafety(raw: string): SafetyCategory {
 }
 
 export function neutralizePromptDelimiters(raw: string, preserveNewlines: boolean): string {
-  let cleaned = preserveNewlines
-    ? raw.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, ' ')
-    : raw.replace(/[\u0000-\u001F\u007F]/g, ' ');
-
-  cleaned = cleaned
+  // Normalize CRLF/CR and strip control chars while keeping \n long enough for line-anchored role headers
+  let cleaned = raw
+    .replace(/\r\n?/g, '\n')
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, ' ')
     .replace(/[\u200B-\u200F\u202A-\u202E\u2060\uFEFF\u00AD]/g, '')
     .replace(/<\s*\/?\s*(system|instruction|prompt|developer|assistant)[^>]*>/gi, ' ')
     .replace(/<<\s*\/?\s*sys\s*>>/gi, ' ')
@@ -490,9 +504,114 @@ function normalizeReadingMarkdown(raw: string): string {
     .trim();
 }
 
-function getWorkerCache(): Cache | undefined {
-  if (typeof caches === 'undefined') return undefined;
-  return (caches as unknown as { default?: Cache }).default;
+/**
+ * Cloudflare's Cache API (`caches.default`) only persists entries on custom
+ * domains attached to a Cloudflare zone; on `*.workers.dev` it silently no-ops
+ * (and may throw in non-zone/local runtimes). Bypassing it on `*.workers.dev`
+ * avoids false cache-hit claims, while guarding all cache operations ensures
+ * custom-domain requests fail open on transient cache errors.
+ */
+export function isWorkersDevHostname(hostname: string): boolean {
+  const lower = hostname.trim().toLowerCase();
+  return lower === 'workers.dev' || lower.endsWith('.workers.dev');
+}
+
+function getWorkerCacheForUrl(requestUrl: URL): { cache: Cache | undefined; bypassed: boolean } {
+  if (isWorkersDevHostname(requestUrl.hostname)) {
+    return { cache: undefined, bypassed: true };
+  }
+  if (typeof caches === 'undefined') {
+    return { cache: undefined, bypassed: false };
+  }
+  try {
+    const def = (caches as unknown as { default?: Cache }).default;
+    if (def && typeof def.match === 'function' && typeof def.put === 'function') {
+      return { cache: def, bypassed: false };
+    }
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    console.error('[cache] default cache unavailable:', redactForLog(msg).slice(0, 120));
+  }
+  return { cache: undefined, bypassed: false };
+}
+
+async function safeCacheMatch(cache: Cache | undefined, cacheUrl: URL): Promise<Response | undefined> {
+  if (!cache) return undefined;
+  try {
+    const hit = await cache.match(cacheUrl);
+    if (hit && typeof hit.status === 'number' && hit.status === 200) {
+      return hit;
+    }
+    return undefined;
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    console.error('[cache] match failed (failing open):', redactForLog(msg).slice(0, 120));
+    return undefined;
+  }
+}
+
+async function safeCachePut(
+  cache: Cache | undefined,
+  cacheUrl: URL,
+  response: Response,
+  secrets: readonly (string | undefined)[] = [],
+): Promise<void> {
+  if (!cache) return;
+  try {
+    await cache.put(cacheUrl, response);
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    console.error('[cache] put failed (failing open):', redactForLog(msg, secrets).slice(0, 120));
+  }
+}
+
+async function persistToCache(
+  ctx: WorkerExecutionContext | undefined,
+  cache: Cache | undefined,
+  cacheUrl: URL,
+  response: Response,
+  secrets: readonly (string | undefined)[] = [],
+): Promise<void> {
+  if (!cache) return;
+  const putPromise = safeCachePut(cache, cacheUrl, response, secrets);
+  if (ctx && typeof ctx.waitUntil === 'function') {
+    try {
+      ctx.waitUntil(putPromise);
+      return;
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      console.error('[cache] waitUntil failed:', redactForLog(msg, secrets).slice(0, 120));
+    }
+  }
+  await putPromise;
+}
+
+function getClientIp(request: Request): string {
+  return request.headers.get('CF-Connecting-IP')?.trim() || 'unknown';
+}
+
+async function enforceRateLimit(
+  binding: RateLimitBinding | undefined,
+  bindingKey: string,
+  fallbackKey: string,
+  fallbackLimit: number,
+  fallbackWindowMs: number,
+): Promise<{ allowed: boolean; retryAfterSec: number }> {
+  if (binding) {
+    try {
+      const outcome = await binding.limit({ key: bindingKey });
+      if (outcome && typeof outcome.success === 'boolean') {
+        return outcome.success
+          ? { allowed: true, retryAfterSec: 0 }
+          : { allowed: false, retryAfterSec: 60 };
+      }
+      console.error('[rateLimit] malformed binding outcome; falling back to in-memory limiter');
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      console.error('[rateLimit] binding failed; falling back to in-memory limiter:', redactForLog(msg).slice(0, 120));
+    }
+  }
+  return checkRateLimit(fallbackKey, fallbackLimit, fallbackWindowMs);
 }
 
 function jsonResponse(
@@ -587,30 +706,20 @@ async function verifyWorkerTurnstile(
 
 async function handleSynthesize(
   request: Request,
+  requestUrl: URL,
   env: Env,
   baseHeaders: Record<string, string>,
+  ctx?: WorkerExecutionContext,
 ): Promise<Response> {
-  const ip = request.headers.get('CF-Connecting-IP') ?? 'unknown';
-  if (env.SYNTH_RATE_LIMITER) {
-    const outcome = await env.SYNTH_RATE_LIMITER.limit({ key: ip });
-    if (!outcome.success) {
-      return jsonResponse(
-        { ok: false, error: 'Bạn đã hỏi quá nhanh, vui lòng chờ vài phút rồi thử lại.' },
-        429,
-        baseHeaders,
-        { 'Retry-After': '60' },
-      );
-    }
-  } else {
-    const rate = checkRateLimit(ip);
-    if (!rate.allowed) {
-      return jsonResponse(
-        { ok: false, error: 'Bạn đã hỏi quá nhanh, vui lòng chờ vài phút rồi thử lại.' },
-        429,
-        baseHeaders,
-        { 'Retry-After': String(rate.retryAfterSec) },
-      );
-    }
+  const ip = getClientIp(request);
+  const rate = await enforceRateLimit(env.SYNTH_RATE_LIMITER, ip, ip, 25, 10 * 60_000);
+  if (!rate.allowed) {
+    return jsonResponse(
+      { ok: false, error: 'Bạn đã hỏi quá nhanh, vui lòng chờ vài phút rồi thử lại.' },
+      429,
+      baseHeaders,
+      { 'Retry-After': String(rate.retryAfterSec) },
+    );
   }
 
   const parsed = await readJsonBodyWithCap<SynthesizeRequest>(request, MAX_SYNTHESIZE_BODY_BYTES);
@@ -634,7 +743,7 @@ async function handleSynthesize(
     if (typeof body.focusTopic !== 'string') {
       return jsonResponse({ ok: false, error: 'Chủ đề luận giải không hợp lệ.' }, 400, baseHeaders);
     }
-    const candidateTopic = body.focusTopic.replace(/\s+/g, ' ').trim();
+    const candidateTopic = body.focusTopic.normalize('NFC').replace(/\s+/g, ' ').trim();
     if (candidateTopic) {
       if (!ALLOWED_FOCUS_TOPIC_SET.has(candidateTopic)) {
         return jsonResponse(
@@ -702,19 +811,18 @@ async function handleSynthesize(
   const question = neutralizePromptDelimiters(rawQuestion, false).slice(0, 400);
 
   const cacheKeyHash = await sha256Hex(
-    JSON.stringify({ v: 4, chartSummary, focusTopic, question, tone }),
+    JSON.stringify({ v: 5, chartSummary, focusTopic, question, tone }),
   );
-  const cacheUrl = new URL(`https://cache.vanmenh.internal/ai/synthesize/${cacheKeyHash}`);
-  const cache = getWorkerCache();
+  const cacheUrl = new URL(`/__cache/ai/synthesize/${cacheKeyHash}`, requestUrl.origin);
+  const { cache, bypassed: cacheBypassed } = getWorkerCacheForUrl(requestUrl);
 
-  if (cache) {
-    const hit = await cache.match(cacheUrl);
-    if (hit) {
-      const headers = new Headers(hit.headers);
-      for (const [k, v] of Object.entries(baseHeaders)) headers.set(k, v);
-      headers.set('Cache-Control', 'private, no-store');
-      return new Response(hit.body, { status: hit.status, headers });
-    }
+  const hit = await safeCacheMatch(cache, cacheUrl);
+  if (hit) {
+    const headers = new Headers(hit.headers);
+    for (const [k, v] of Object.entries(baseHeaders)) headers.set(k, v);
+    headers.set('Cache-Control', 'private, no-store');
+    headers.set('X-Worker-Cache', 'HIT');
+    return new Response(hit.body, { status: hit.status, headers });
   }
 
   const userPrompt = [
@@ -725,7 +833,12 @@ async function handleSynthesize(
     .filter(Boolean)
     .join('\n\n');
 
-  const systemPrompt = tone === 'chuyen-gia' ? SYSTEM_PROMPT_CHUYEN_GIA : SYSTEM_PROMPT_THAY_SO;
+  const systemPrompt = [
+    tone === 'chuyen-gia' ? SYSTEM_PROMPT_CHUYEN_GIA : SYSTEM_PROMPT_THAY_SO,
+    'Tách thông tin người hỏi tự khai khỏi dữ kiện lá số. Không tự đặt ngành nghề, tình trạng hôn nhân, tài sản hoặc con cái.',
+    'Phân biệt vận 10 năm với năm đang luận. Nếu thiếu giờ hoặc căn cứ, nêu rõ giới hạn thay vì lấp chỗ trống.',
+    'Chỉ ghi nguồn Tân Biên khi dữ liệu có dẫn chứng tương ứng. Tách diễn giải hiện đại khỏi nguồn cổ. Không dự đoán bệnh, tuổi thọ, khả năng sinh con hoặc chỉ định đầu tư.',
+  ].join('\n');
 
   let text = '';
   for (const model of MODEL_CANDIDATES) {
@@ -756,7 +869,7 @@ async function handleSynthesize(
     );
   }
 
-  const speechText = sanitizeVietnameseForSpeech(text, 480);
+  const speechText = sanitizeVietnameseForSpeech(text, MAX_TTS_TEXT_CHARS);
   const payload = JSON.stringify({
     ok: true,
     tone,
@@ -773,7 +886,7 @@ async function handleSynthesize(
         'Cache-Control': 'public, max-age=86400',
       },
     });
-    await cache.put(cacheUrl, cacheableResp);
+    await persistToCache(ctx, cache, cacheUrl, cacheableResp);
   }
 
   return new Response(payload, {
@@ -782,36 +895,27 @@ async function handleSynthesize(
       ...baseHeaders,
       'Content-Type': 'application/json; charset=utf-8',
       'Cache-Control': 'private, no-store',
+      'X-Worker-Cache': cacheBypassed ? 'BYPASS' : 'MISS',
     },
   });
 }
 
 async function handleTts(
   request: Request,
+  requestUrl: URL,
   env: Env,
   baseHeaders: Record<string, string>,
+  ctx?: WorkerExecutionContext,
 ): Promise<Response> {
-  const ip = request.headers.get('CF-Connecting-IP') ?? 'unknown';
-  if (env.TTS_RATE_LIMITER) {
-    const outcome = await env.TTS_RATE_LIMITER.limit({ key: ip });
-    if (!outcome.success) {
-      return jsonResponse(
-        { ok: false, error: 'Bạn đã yêu cầu đọc quá nhanh, vui lòng chờ ít phút.' },
-        429,
-        baseHeaders,
-        { 'Retry-After': '60' },
-      );
-    }
-  } else {
-    const rate = checkRateLimit(`tts:${ip}`, 35, 10 * 60_000);
-    if (!rate.allowed) {
-      return jsonResponse(
-        { ok: false, error: 'Bạn đã yêu cầu đọc quá nhanh, vui lòng chờ ít phút.' },
-        429,
-        baseHeaders,
-        { 'Retry-After': String(rate.retryAfterSec) },
-      );
-    }
+  const ip = getClientIp(request);
+  const rate = await enforceRateLimit(env.TTS_RATE_LIMITER, ip, `tts:${ip}`, 35, 10 * 60_000);
+  if (!rate.allowed) {
+    return jsonResponse(
+      { ok: false, error: 'Bạn đã yêu cầu đọc quá nhanh, vui lòng chờ ít phút.' },
+      429,
+      baseHeaders,
+      { 'Retry-After': String(rate.retryAfterSec) },
+    );
   }
 
   const apiKey = env.GEMINI_API_KEY?.trim();
@@ -834,8 +938,11 @@ async function handleTts(
   }
   const voice: ThaySoVoiceId = body.voice ?? 'nam-minh';
 
-  const rawText = typeof body.text === 'string' ? body.text : '';
-  const speechText = sanitizeVietnameseForSpeech(rawText, 1000);
+  if (typeof body.text !== 'string') {
+    return jsonResponse({ ok: false, error: 'Thiếu nội dung cần đọc.' }, 400, baseHeaders);
+  }
+  const rawText = body.text;
+  const speechText = sanitizeVietnameseForSpeech(rawText, MAX_TTS_TEXT_CHARS);
   if (!speechText) {
     return jsonResponse({ ok: false, error: 'Thiếu nội dung cần đọc.' }, 400, baseHeaders);
   }
@@ -848,18 +955,17 @@ async function handleTts(
     );
   }
 
-  const cacheKeyHash = await sha256Hex(JSON.stringify({ v: 5, speechText, voice }));
-  const cacheUrl = new URL(`https://cache.vanmenh.internal/ai/tts/${cacheKeyHash}.mp3`);
-  const cache = getWorkerCache();
+  const cacheKeyHash = await sha256Hex(JSON.stringify({ v: 6, speechText, voice }));
+  const cacheUrl = new URL(`/__cache/ai/tts/${cacheKeyHash}`, requestUrl.origin);
+  const { cache, bypassed: cacheBypassed } = getWorkerCacheForUrl(requestUrl);
 
-  if (cache) {
-    const hit = await cache.match(cacheUrl);
-    if (hit) {
-      const headers = new Headers(hit.headers);
-      for (const [k, v] of Object.entries(baseHeaders)) headers.set(k, v);
-      headers.set('Cache-Control', 'private, no-store');
-      return new Response(hit.body, { status: hit.status, headers });
-    }
+  const hit = await safeCacheMatch(cache, cacheUrl);
+  if (hit) {
+    const headers = new Headers(hit.headers);
+    for (const [k, v] of Object.entries(baseHeaders)) headers.set(k, v);
+    headers.set('Cache-Control', 'private, no-store');
+    headers.set('X-Worker-Cache', 'HIT');
+    return new Response(hit.body, { status: hit.status, headers });
   }
 
   try {
@@ -898,7 +1004,7 @@ async function handleTts(
           'X-TTS-Engine': engine,
         },
       });
-      await cache.put(cacheUrl, cacheableResp);
+      await persistToCache(ctx, cache, cacheUrl, cacheableResp, [apiKey]);
     }
 
     return new Response(audioBody, {
@@ -908,12 +1014,13 @@ async function handleTts(
         'Content-Type': contentType,
         'Cache-Control': 'private, no-store',
         'X-TTS-Engine': engine,
+        'X-Worker-Cache': cacheBypassed ? 'BYPASS' : 'MISS',
       },
     });
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
     console.error('[handleTts] all engines failed:', redactForLog(msg, [apiKey]));
-    const isRateLimit = msg.startsWith('TTS_RATE_LIMITED');
+    const isRateLimit = msg.includes('TTS_RATE_LIMITED');
     return jsonResponse(
       {
         ok: false,
@@ -928,7 +1035,7 @@ async function handleTts(
 }
 
 export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
+  async fetch(request: Request, env: Env, ctx?: WorkerExecutionContext): Promise<Response> {
     const cors = evaluateCors(request, env);
 
     if (request.method === 'OPTIONS') {
@@ -955,11 +1062,11 @@ export default {
     }
 
     if (url.pathname === '/ai/synthesize' && request.method === 'POST') {
-      return handleSynthesize(request, env, cors.headers);
+      return handleSynthesize(request, url, env, cors.headers, ctx);
     }
 
     if (url.pathname === '/ai/tts' && request.method === 'POST') {
-      return handleTts(request, env, cors.headers);
+      return handleTts(request, url, env, cors.headers, ctx);
     }
 
     return jsonResponse({ ok: false, error: 'Not found' }, 404, cors.headers);

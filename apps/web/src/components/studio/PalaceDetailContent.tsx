@@ -1,10 +1,18 @@
 import { useState } from 'react';
-import { ArrowRight, BookOpen, ChevronDown, ChevronUp, Compass, MessageSquareText, Sparkles } from 'lucide-react';
+import { ArrowRight, BookOpen, ChevronDown, ChevronUp, Compass, MessageSquareText } from 'lucide-react';
+import type { PalaceReadingDetailV2 } from '../../../../../shared/contracts/index.js';
 import type { ReadingModeId } from '../../lib/readingPrefs';
 import { GlossaryText } from '../ui/GlossaryText';
 import { TermHelpPopover } from '../ui/term-help-popover';
-import { buildPalaceEverydayCues } from '../../lib/everydaySymbolism';
+import {
+  buildPalaceEverydayCues,
+  PALACE_STAR_SPECIFIC_CUES,
+  STAR_EVERYDAY_SYMBOLISM,
+  type EverydayCueItem,
+  type PalaceEverydaySummary,
+} from '../../lib/everydaySymbolism';
 import { collectDisplayMinorStars, getStarElement, SHA_STAR_NAMES } from '../../lib/starMetadata';
+import { isRestrictedMedicalChip, isRestrictedMedicalText } from '../../lib/textDossier';
 import type {
   FiveElementVi,
   WebExpertPalaceScore,
@@ -13,15 +21,370 @@ import type {
   WebStarViewModel,
   WebZiweiSheetViewModel,
 } from '../../types/viewModels';
+import {
+  annualPulseBadgeClass,
+  deriveClassicalPalaceProfile,
+  getSchoolShortLabel,
+  getTierBarColor,
+} from '../palace-editorial/palaceGeometry';
+
+const ROBOTIC_ABSTENTION_RE =
+  /bị chặn không áp dụng|các quy tắc đơn thủ\/đồng cung yêu cầu|tạm dừng quy tắc nguồn|chưa nằm trong tập quy tắc nguồn|điều kiện sạch sao cho quy tắc chính tinh bị chặn/i;
+
+const PALACE_ARCHETYPE_VI: Readonly<Record<string, string>> = {
+  'Mệnh': 'bản mệnh, khí chất cốt lõi và cách bạn tự chủ trước biến động',
+  'Phụ Mẫu': 'duyên với cha mẹ, nếp nhà và sự nâng đỡ từ bậc tiền bối, cấp trên',
+  'Phúc Đức': 'đời sống tinh thần, sự an yên bên trong và phúc ấm gia tộc',
+  'Điền Trạch': 'tổ ấm, không gian cư trú và khả năng tích lũy tài sản cố định',
+  'Quan Lộc': 'con đường sự nghiệp, phong thái làm việc và vị thế chuyên môn',
+  'Nô Bộc': 'mạng lưới bạn bè, đồng nghiệp, cộng sự và duyên hợp tác',
+  'Giao Hữu': 'mạng lưới bạn bè, đồng nghiệp, cộng sự và duyên hợp tác',
+  'Thiên Di': 'vận thế khi bước ra ngoài xã hội, đi xa và thích nghi môi trường mới',
+  'Tật Ách': 'nhịp sinh hoạt hằng ngày, thói quen nghỉ ngơi và cách cân bằng áp lực tinh thần',
+  'Tài Bạch': 'dòng tiền, phương thức tạo thu nhập và kỷ luật quản lý chi tiêu',
+  'Tử Tức': 'duyên con cái, thế hệ kế cận và tâm huyết dìu dắt lớp sau',
+  'Phu Thê': 'đường tình duyên, khí chất người phối ngẫu và nhịp chung sống vợ chồng',
+  'Huynh Đệ': 'tình cảm anh chị em, bạn đồng trang lứa và hậu thuẫn ngang hàng',
+};
+
+const MAJOR_SIHUA_LEAD_VI: Readonly<Record<string, string>> = {
+  'Hóa Lộc': 'được Hóa Lộc tiếp sinh khí hanh thông và lộc duyên',
+  'Hóa Quyền': 'có Hóa Quyền tăng thế chủ động, tự quyết và uy thế',
+  'Hóa Khoa': 'gặp Hóa Khoa nâng uy tín, lý lẽ sáng và khả năng hóa giải',
+  'Hóa Kỵ': 'đi cùng Hóa Kỵ nên nhắc giữ bình tĩnh, tránh cố chấp hoặc vướng bận lời nói',
+};
+
+function formatStarTag(star: WebStarViewModel): string {
+  const br = star.brightness?.trim();
+  return br ? `${star.name} (${br})` : star.name;
+}
+
+function getStarPalaceEssence(starName: string, palaceName: string): string {
+  const key = palaceName === 'Giao Hữu' ? 'Nô Bộc' : palaceName;
+  return (
+    PALACE_STAR_SPECIFIC_CUES[starName]?.[key] ??
+    STAR_EVERYDAY_SYMBOLISM[starName]?.everydayVi ??
+    'khí chất bản sao trong cung'
+  );
+}
+
+function buildTuanTrietNarrative(palace: WebPalaceViewModel): string {
+  const isPhuThe = palace.palaceName === 'Phu Thê';
+  const archetype = PALACE_ARCHETYPE_VI[palace.palaceName] ?? `phương diện ${palace.palaceName}`;
+
+  if (palace.tuanTrung && palace.trietLo) {
+    return 'khi gặp cả Tuần Trung lẫn Triệt Lộ án ngữ, giai đoạn đầu đời thường phải tự bươn chải và qua nhiều lần đổi nhịp trước khi vào quỹ đạo ổn định ở hậu vận';
+  }
+  if (palace.trietLo) {
+    return isPhuThe
+      ? 'khi có Triệt Lộ án ngữ, nhân duyên thường đến muộn hoặc gặp thử thách, trắc trở nhịp đầu trước tuổi 30, rồi dịu dần về trung vận để nền chính tinh sáng phát huy trọn vẹn'
+      : 'khi có Triệt Lộ án ngữ, nửa đầu cuộc đời (nhất là trước tuổi 30) thường gặp thử thách hoặc trắc trở bước đầu, rồi mở thoáng dần về trung vận để thế sao bản cung phát huy rõ nét';
+  }
+  if (palace.tuanTrung) {
+    return isPhuThe
+      ? 'khi có Tuần Trung án ngữ, chuyện tình cảm thường chín chậm, cần thời gian thử thách lòng kiên nhẫn rồi mới gắn bó bền chặt về sau'
+      : 'khi có Tuần Trung án ngữ, nhịp phát triển thường chậm chắc ở bước đầu nhưng giúp điều hòa cát hung và bền vững dần về hậu vận';
+  }
+  return `thế sao bản cung lưu thông trực tiếp, giúp ${archetype} thể hiện rõ ràng qua từng chặng đại hạn`;
+}
+
+export function extractConciseStarManifestation(item: EverydayCueItem, branchVi: string): string {
+  const prefix = `Đóng tại chi ${branchVi}, `;
+  const borrowedPrefix = `Chiếu về cung tại chi ${branchVi} (mượn từ đối cung), `;
+  let text = item.cueVi;
+  if (text.startsWith(prefix)) text = text.slice(prefix.length);
+  else if (text.startsWith(borrowedPrefix)) text = text.slice(borrowedPrefix.length);
+  text = text.replace(/\.$/, '');
+  const brIdx = text.indexOf('; ở thế ');
+  if (brIdx !== -1) {
+    const sihuaIdx = text.indexOf(' — gặp ', brIdx);
+    text = sihuaIdx !== -1 ? `${text.slice(0, brIdx)}${text.slice(sihuaIdx)}` : text.slice(0, brIdx);
+  }
+  return text;
+}
+
+export function formatCueStarLabel(item: EverydayCueItem): string {
+  const mods = [item.brightness, item.sihua].filter(Boolean).join(' · ');
+  return mods ? `${item.starName} (${mods})` : item.starName;
+}
+
+export function buildMasterPalaceOverview(
+  palace: WebPalaceViewModel,
+  everydayCues: PalaceEverydaySummary | null,
+  oppositePalace: WebPalaceViewModel | undefined,
+  palaceReading: PalaceReadingDetailV2 | null,
+): {
+  leadVi: string;
+  suppressedSummaryVi: string | null;
+  catItems: readonly EverydayCueItem[];
+  satItems: readonly EverydayCueItem[];
+} {
+  const rawServerSummary = palaceReading?.summaryVi?.trim() ?? '';
+  const isRoboticSummary = Boolean(rawServerSummary && ROBOTIC_ABSTENTION_RE.test(rawServerSummary));
+  const isMedicalUnsafe = Boolean(
+    rawServerSummary && palace.palaceName === 'Tật Ách' && isRestrictedMedicalText(rawServerSummary),
+  );
+  const suppressedSummaryVi = isRoboticSummary ? rawServerSummary : null;
+
+  let leadVi: string;
+  if (rawServerSummary && !isRoboticSummary && !isMedicalUnsafe) {
+    leadVi = rawServerSummary;
+  } else if (palace.palaceName === 'Tật Ách') {
+    const majors = palace.majorStars.length > 0 ? palace.majorStars : palace.borrowedMajorStars;
+    const majorText =
+      majors.length > 0
+        ? majors.map(formatStarTag).join(' đồng cung ')
+        : 'cấu trúc Vô Chính Diệu linh hoạt theo hoàn cảnh';
+    const ttText =
+      palace.tuanTrung && palace.trietLo
+        ? ', có Tuần Trung và Triệt Lộ giúp tiết chế bớt xung lực căng thẳng và nhắc giữ nếp sinh hoạt điều độ'
+        : palace.trietLo
+          ? ', có Triệt Lộ giúp hạ bớt độ gắt và nhắc giữ nhịp nghỉ ngơi đều đặn'
+          : palace.tuanTrung
+            ? ', có Tuần Trung nhắc duy trì thói quen sống ổn định qua từng chặng'
+            : '';
+    leadVi = `Tại cung Tật Ách đóng ở chi ${palace.branchVi}, ${majorText} phản ánh ${PALACE_ARCHETYPE_VI['Tật Ách']}${ttText}. Góc nhìn cổ thư chỉ mang tính tham khảo để điều chỉnh nếp sống cân bằng, không thay thế tư vấn chuyên môn.`;
+  } else {
+    const tuanTrietClause = buildTuanTrietNarrative(palace);
+    const activeMajors =
+      palace.majorStars.length > 0 ? palace.majorStars : palace.borrowedMajorStars;
+    const sihuaList = activeMajors
+      .map((s) => (s.sihuaTransform ? MAJOR_SIHUA_LEAD_VI[s.sihuaTransform] : null))
+      .filter((v): v is string => Boolean(v));
+    const sihuaClause = sihuaList.length > 0 ? `, ${sihuaList.join(' và ')}` : '';
+
+    if (palace.majorStars.length > 0) {
+      const majorNames = palace.majorStars.map(formatStarTag).join(' đồng cung ');
+      const primaryEssence = getStarPalaceEssence(palace.majorStars[0]!.name, palace.palaceName);
+      const secondaryNote =
+        palace.majorStars.length > 1
+          ? ` kết hợp cùng nét ${getStarPalaceEssence(palace.majorStars[1]!.name, palace.palaceName)}`
+          : '';
+      leadVi = `Tại cung ${palace.palaceName} đóng ở chi ${palace.branchVi}, ${majorNames} vốn chủ về ${primaryEssence}${secondaryNote}${sihuaClause}; ${tuanTrietClause}.`;
+    } else if (palace.borrowedMajorStars.length > 0) {
+      const borrowedNames = palace.borrowedMajorStars.map(formatStarTag).join(' đồng cung ');
+      const borrowedEssence = getStarPalaceEssence(
+        palace.borrowedMajorStars[0]!.name,
+        palace.palaceName,
+      );
+      const oppLabel = oppositePalace
+        ? `${oppositePalace.palaceName} (${oppositePalace.branchVi})`
+        : 'đối cung';
+      leadVi = `Tại cung ${palace.palaceName} đóng ở chi ${palace.branchVi}, cung Vô Chính Diệu linh hoạt theo hoàn cảnh, mượn ánh sáng từ ${oppLabel} với ${borrowedNames} nhấn mạnh ${borrowedEssence}${sihuaClause}; ${tuanTrietClause}.`;
+    } else {
+      leadVi = `Tại cung ${palace.palaceName} đóng ở chi ${palace.branchVi}, cung Vô Chính Diệu không có chính tinh tọa thủ nên chuyển biến nhạy theo phụ tinh đồng cung và tam phương tứ chính; ${tuanTrietClause}.`;
+    }
+  }
+
+  // Gen-11 security symmetry: auxWeaveVi MUST be null on Tật Ách
+  const catItems =
+    palace.palaceName !== 'Tật Ách' && everydayCues ? everydayCues.catAuxItems : [];
+  const satItems =
+    palace.palaceName !== 'Tật Ách' && everydayCues ? everydayCues.satAuxItems : [];
+
+  return { leadVi, suppressedSummaryVi, catItems, satItems };
+}
+
+export function formatHumanAnnualLabel(
+  palaceScore: WebExpertPalaceScore,
+  fallbackYear?: number | null,
+): string {
+  const pulse = deriveClassicalPalaceProfile(palaceScore).annualPulseVi;
+  const year = palaceScore.annualYear ?? fallbackYear ?? null;
+  return year ? `Nhịp năm ${year}: ${pulse}` : `Nhịp năm: ${pulse}`;
+}
+
+function strengthAxisColorClass(strengthVi: string): string {
+  const norm = strengthVi.normalize('NFC').trim().toLowerCase();
+  if (norm.includes('vững')) return 'text-[var(--jade-ink)]';
+  if (norm.includes('mỏng') || norm.includes('yếu')) return 'text-[var(--astral-gold-ink)]';
+  return 'text-[var(--ink-deep)]';
+}
+
+function pressureAxisColorClass(pressureVi: string): string {
+  const norm = pressureVi.normalize('NFC').trim().toLowerCase();
+  if (norm.includes('thông thoáng')) return 'text-[var(--jade-ink)]';
+  if (norm.includes('áp lực cao') || norm.includes('nặng')) return 'text-[var(--vermilion-ink)]';
+  if (norm.includes('cản trở')) return 'text-[var(--astral-gold-ink)]';
+  return 'text-[var(--ink-secondary)]';
+}
+
+export function ClassicalPalaceAssessmentCard({
+  palaceScore,
+  fallbackYear = null,
+  silo,
+  showSummary = false,
+}: {
+  palaceScore: WebExpertPalaceScore;
+  fallbackYear?: number | null;
+  silo?: WebZiweiSheetViewModel['silo'];
+  showSummary?: boolean;
+}) {
+  const profile = deriveClassicalPalaceProfile(palaceScore);
+  const resolvedAnnualYear = palaceScore.annualYear ?? fallbackYear ?? null;
+  const showAnnualRow =
+    resolvedAnnualYear !== null ||
+    typeof palaceScore.annualDelta === 'number' ||
+    Boolean(palaceScore.classicalProfile?.annualPulseVi) ||
+    Boolean(palaceScore.annualBreakdown);
+  const strengthStarsText =
+    profile.strengthStarsVi.length > 0
+      ? profile.strengthStarsVi.join(', ')
+      : palaceScore.isVoChinhDieu
+        ? 'Vô Chính Diệu — nương lực tam phương, đối cung'
+        : 'Chính phụ tinh phân bố ở mức trung hòa';
+  const pressureStarsText =
+    profile.pressureStarsVi.length > 0
+      ? profile.pressureStarsVi.join(', ')
+      : 'Không có sát tinh cản trở trực tiếp';
+
+  return (
+    <section
+      aria-label="Đánh giá cung theo 2 trục cổ điển"
+      data-testid="palace-classical-2axis-card"
+      className="flex flex-col gap-2.5 rounded-lg border border-[var(--border-fine)] bg-[var(--bg-recessed)]/80 px-3.5 py-3"
+    >
+      {/* Row 1 — Bậc tổng quan */}
+      <div className="flex items-center justify-between flex-wrap gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
+          <span className="text-[11px] font-bold uppercase tracking-[0.07em] text-[var(--ink-secondary)]">
+            Bậc tổng quan
+          </span>
+          <span
+            data-testid="palace-tier-badge"
+            className={`${scoreTierBadgeClass(palaceScore.tierVi)} whitespace-nowrap`}
+          >
+            <span
+              aria-hidden="true"
+              className="inline-block h-2 w-2 rounded-full shrink-0"
+              style={{ background: getTierBarColor(palaceScore.tierVi) }}
+            />
+            <span>{profile.tierLabelVi}</span>
+          </span>
+        </div>
+        {silo && (
+          <span className="mono text-[11px] font-medium text-[var(--ink-muted)] whitespace-nowrap">
+            {getSchoolShortLabel(silo)}
+          </span>
+        )}
+      </div>
+
+      {/* Row 2 — 2 Trục Nền Bẩm Sinh (bất biến trọn đời) */}
+      <div
+        data-testid="palace-score-breakdown"
+        aria-label="Hai trục nền bẩm sinh của cung"
+        className="flex flex-col gap-1.5 rounded-md border border-[var(--border-fine)] bg-[var(--bg-surface)]/85 px-3 py-2"
+      >
+        <div className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--ink-muted)]">
+          2 Trục Nền Bẩm Sinh · bất biến trọn đời
+        </div>
+        <div
+          data-testid="palace-axis-strength"
+          className="text-[12.5px] leading-relaxed text-[var(--ink-deep)] break-words"
+        >
+          <span className="font-semibold text-[var(--ink-secondary)]">Nội lực </span>
+          <span className={`font-bold ${strengthAxisColorClass(profile.strengthVi)}`}>
+            ({profile.strengthVi}):
+          </span>{' '}
+          <span>{strengthStarsText}</span>
+        </div>
+        <div
+          data-testid="palace-axis-pressure"
+          className="text-[12.5px] leading-relaxed text-[var(--ink-deep)] break-words"
+        >
+          <span className="font-semibold text-[var(--ink-secondary)]">Áp lực </span>
+          <span className={`font-bold ${pressureAxisColorClass(profile.pressureVi)}`}>
+            ({profile.pressureVi}):
+          </span>{' '}
+          <span className={profile.pressureStarsVi.length === 0 ? 'text-[var(--ink-secondary)]' : ''}>
+            {pressureStarsText}
+          </span>
+        </div>
+      </div>
+
+      {/* Row 3 — Nhịp năm (tách riêng với nền bẩm sinh) */}
+      {showAnnualRow && (
+        <div
+          data-testid="palace-annual-section"
+          className="flex flex-col gap-1.5 border-t border-[var(--border-fine)] pt-2"
+        >
+          <div className="flex items-center justify-between flex-wrap gap-1.5">
+            <span className="text-xs font-semibold text-[var(--ink-deep)]">
+              {resolvedAnnualYear ? `Nhịp năm ${resolvedAnnualYear}` : 'Nhịp lưu niên'}{' '}
+              <span className="font-normal text-[11px] text-[var(--ink-muted)]">
+                (tách riêng nền bẩm sinh)
+              </span>
+            </span>
+            <span
+              data-testid="palace-annual-badge"
+              className={`${annualPulseBadgeClass(profile.annualPulseVi)} whitespace-nowrap`}
+            >
+              {profile.annualPulseVi}
+            </span>
+          </div>
+
+          {palaceScore.annualBreakdown && palaceScore.annualBreakdown.triggersVi.length > 0 && (
+            <div
+              data-testid="palace-annual-triggers"
+              className="flex flex-wrap items-center gap-1.5 pt-0.5 text-[11px] text-[var(--ink-secondary)]"
+            >
+              <span className="font-semibold text-[var(--ink-deep)]">
+                Kích hoạt năm {resolvedAnnualYear ?? ''}:
+              </span>
+              {palaceScore.annualBreakdown.triggersVi.map((trig, idx) => (
+                <span
+                  key={`${idx}-${trig}`}
+                  className="inline-flex items-center rounded-full border border-[var(--border-fine)] bg-[var(--bg-surface)] px-2 py-0.5 text-[11px] font-medium text-[var(--ink-secondary)]"
+                >
+                  {trig}
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {profile.stageNoteVi && (
+        <p
+          data-testid="palace-stage-note"
+          className="m-0 text-xs italic leading-relaxed text-[var(--ink-secondary)]"
+        >
+          {profile.stageNoteVi}
+        </p>
+      )}
+
+      {showSummary && palaceScore.summaryVi && (
+        <p className="m-0 text-xs leading-relaxed text-[var(--ink-secondary)]">
+          {palaceScore.summaryVi}
+        </p>
+      )}
+    </section>
+  );
+}
+
+function renderCueListItem(item: EverydayCueItem, isPlain: boolean) {
+  const modifiers = [item.brightness, item.sihua].filter(Boolean).join(' · ');
+  return (
+    <li key={item.starName}>
+      <strong>
+        {item.starName}
+        {modifiers ? ` (${modifiers})` : ''}:
+      </strong>{' '}
+      <GlossaryText text={item.cueVi} enabled={isPlain} />
+    </li>
+  );
+}
 
 export interface PalaceDetailContentProps {
   palace: WebPalaceViewModel;
   sheet: WebZiweiSheetViewModel;
   palaceScore?: WebExpertPalaceScore | null;
+  palaceReading?: PalaceReadingDetailV2 | null;
   provenanceChips?: WebProvenanceChip[];
   readingMode?: ReadingModeId;
   showScholarlyXRay?: boolean;
   hideHeader?: boolean;
+  hideAssessmentCard?: boolean;
   onSelectBranch?: (branchIndex: number) => void;
   onAskAboutPalace?: (palaceName: string, suggestedQuestion: string) => void;
 }
@@ -52,7 +415,7 @@ function resolveStarElement(
   return getStarElement(normalized, branchIndex);
 }
 
-function scoreTierColor(tier: WebExpertPalaceScore['tierVi']): string {
+export function scoreTierColor(tier: WebExpertPalaceScore['tierVi']): string {
   switch (tier) {
     case 'Đại Cát':
       return 'var(--jade-ink)';
@@ -67,7 +430,7 @@ function scoreTierColor(tier: WebExpertPalaceScore['tierVi']): string {
   }
 }
 
-function scoreTierBadgeClass(tier: WebExpertPalaceScore['tierVi']): string {
+export function scoreTierBadgeClass(tier: WebExpertPalaceScore['tierVi']): string {
   switch (tier) {
     case 'Đại Cát':
       return 'vm-badge vm-badge-consensus';
@@ -138,14 +501,17 @@ export function PalaceDetailContent({
   palace,
   sheet,
   palaceScore = null,
+  palaceReading = null,
   provenanceChips = [],
   readingMode = 'plain',
   showScholarlyXRay = false,
   hideHeader = false,
+  hideAssessmentCard = false,
   onSelectBranch,
   onAskAboutPalace,
 }: PalaceDetailContentProps) {
   const isPlain = readingMode === 'plain';
+  const SectionHeading = hideHeader ? 'h3' : 'h4';
   // ponytail: track expanded branch directly so switching palaces auto-collapses without useEffect
   const [expandedMinorBranch, setExpandedMinorBranch] = useState<number | null>(null);
   const showMinorStars = !isPlain || expandedMinorBranch === palace.branchIndex;
@@ -182,7 +548,14 @@ export function PalaceDetailContent({
     : [];
 
   const filteredMinorStars = collectDisplayMinorStars(palace, isPhiTinh);
-  const everydayCues = buildPalaceEverydayCues(palace);
+  const everydayCues =
+    palace.palaceName === 'Tật Ách' ? null : buildPalaceEverydayCues(palace, { isPhiTinh });
+  const masterOverview = buildMasterPalaceOverview(
+    palace,
+    everydayCues,
+    oppositePalace,
+    palaceReading,
+  );
   const catMinorStars = filteredMinorStars.filter(
     (s) => !SHA_STAR_NAMES.has(s.name) && s.sihuaTransform !== 'Hóa Kỵ',
   );
@@ -192,6 +565,7 @@ export function PalaceDetailContent({
 
   const excludedSilo = sheet.silo === 'nam-phai' ? 'toan-thu' : 'nam-phai';
   const matchingChips = provenanceChips.filter((chip) => {
+    if (isRestrictedMedicalChip(chip)) return false;
     if (chip.silo === excludedSilo) return false;
     const mappedDomains = PALACE_TO_DOMAINS[palace.palaceName];
     if (mappedDomains && chip.domain && mappedDomains.includes(chip.domain)) {
@@ -204,36 +578,147 @@ export function PalaceDetailContent({
     );
   });
 
-  const everydayCuesBlock = everydayCues ? (
+  const everydayCuesBlock =
+    palace.palaceName !== 'Tật Ách' && everydayCues ? (
+      <section
+        data-testid="palace-everyday-symbolism"
+        className={
+          isPlain
+            ? 'rounded-lg border border-[var(--border-fine)] bg-[var(--bg-recessed)]/70 p-3'
+            : 'pt-3 border-t border-[var(--border-fine)]'
+        }
+      >
+        <SectionHeading className="m-0 mb-1.5 text-sm font-bold text-[var(--ink-deep)] flex items-center gap-1.5">
+          <BookOpen size={15} aria-hidden="true" className="text-[var(--vermilion-anchor)]" />
+          <span>Ứng tượng đời thường ({palace.palaceName})</span>
+        </SectionHeading>
+        <p className="m-0 mb-2 text-xs text-[var(--ink-muted)]">
+          Quy chiếu từ các sao thực sự có mặt tại cung này {everydayCues.contextVi}:
+        </p>
+        <div className="space-y-2.5">
+          {everydayCues.majorItems.length > 0 && (
+            <div data-testid="palace-cues-major-group">
+              <div className="mono mb-1 text-[11px] font-semibold uppercase tracking-wide text-[var(--astral-gold-ink)]">
+                Chính tinh chủ đạo ({everydayCues.majorItems.length})
+              </div>
+              <ul className="m-0 pl-4 flex flex-col gap-1.5 text-xs leading-relaxed text-[var(--ink-deep)]">
+                {everydayCues.majorItems.map((item) => renderCueListItem(item, isPlain))}
+              </ul>
+            </div>
+          )}
+          {everydayCues.catAuxItems.length > 0 && (
+            <div data-testid="palace-cues-cat-group">
+              <div className="mono mb-1 text-[11px] font-semibold uppercase tracking-wide text-[var(--jade-ink)]">
+                Cát &amp; Phụ tinh trợ lực ({everydayCues.catAuxItems.length})
+              </div>
+              <ul className="m-0 pl-4 flex flex-col gap-1.5 text-xs leading-relaxed text-[var(--ink-deep)]">
+                {everydayCues.catAuxItems.map((item) => renderCueListItem(item, isPlain))}
+              </ul>
+            </div>
+          )}
+          {everydayCues.satAuxItems.length > 0 && (
+            <div data-testid="palace-cues-sat-group">
+              <div className="mono mb-1 text-[11px] font-semibold uppercase tracking-wide text-[var(--vermilion-ink)]">
+                Sát tinh &amp; Điểm cần hóa giải ({everydayCues.satAuxItems.length})
+              </div>
+              <ul className="m-0 pl-4 flex flex-col gap-1.5 text-xs leading-relaxed text-[var(--ink-deep)]">
+                {everydayCues.satAuxItems.map((item) => renderCueListItem(item, isPlain))}
+              </ul>
+            </div>
+          )}
+        </div>
+        {everydayCues.comboNoteVi && (
+          <p className="mt-2.5 mb-0 rounded-xs border border-[var(--border-fine)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-xs font-medium text-[var(--ink-deep)]">
+            <GlossaryText text={everydayCues.comboNoteVi} enabled={isPlain} />
+          </p>
+        )}
+      </section>
+    ) : null;
+
+  const hasAuxWeave =
+    palace.palaceName !== 'Tật Ách' &&
+    (masterOverview.catItems.length > 0 || masterOverview.satItems.length > 0);
+
+  const masterOverviewBlock = (
     <section
-      data-testid="palace-everyday-symbolism"
-      className={isPlain ? 'rounded-lg border border-[var(--border-fine)] bg-[var(--bg-recessed)]/70 p-3' : 'pt-3 border-t border-[var(--border-fine)]'}
+      data-testid="palace-master-overview"
+      aria-label={`Tổng quan cung ${palace.palaceName}`}
+      className="rounded-lg border border-[var(--border-fine)] bg-[var(--bg-recessed)]/65 p-3.5 space-y-2.5"
     >
-      <h4 className="m-0 mb-1.5 text-sm font-bold text-[var(--ink-deep)] flex items-center gap-1.5">
-        <Sparkles size={15} aria-hidden="true" className="text-[var(--vermilion-anchor)]" />
-        <span>Ứng tượng đời thường ({palace.palaceName})</span>
-      </h4>
-      <p className="m-0 mb-2 text-xs text-[var(--ink-muted)]">
-        Quy chiếu từ các sao thực sự có mặt tại cung này {everydayCues.contextVi}:
+      <SectionHeading className="m-0 text-xs font-bold uppercase tracking-[0.08em] text-[var(--astral-gold-ink)] flex items-center gap-1.5">
+        <Compass size={14} aria-hidden="true" className="shrink-0 text-[var(--astral-gold-ink)]" />
+        <span>TỔNG QUAN CUNG</span>
+      </SectionHeading>
+      <p className="m-0 text-[15px] leading-relaxed text-[var(--ink-deep)] break-words">
+        {masterOverview.leadVi}
       </p>
-      <ul className="m-0 pl-4 flex flex-col gap-1.5 text-xs leading-relaxed text-[var(--ink-deep)]">
-        {everydayCues.items.map((item) => (
-          <li key={item.starName}>
-            <strong>
-              {item.starName}
-              {item.sihua ? ` (${item.sihua})` : ''}:
-            </strong>{' '}
-            <GlossaryText text={item.cueVi} enabled={isPlain} />
-          </li>
-        ))}
-      </ul>
-      {everydayCues.comboNoteVi && (
-        <p className="mt-2 mb-0 rounded-xs border border-[var(--border-fine)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-xs font-medium text-[var(--ink-deep)]">
-          <GlossaryText text={everydayCues.comboNoteVi} enabled={isPlain} />
+      {hasAuxWeave && (
+        <p className="m-0 text-[13.5px] leading-relaxed text-[var(--ink-secondary)] break-words">
+          Ngoài chính tinh, bản cung tại chi {palace.branchVi}{' '}
+          {masterOverview.catItems.length > 0 && (
+            <>
+              còn hội tụ Cát/Phụ tinh{' '}
+              {masterOverview.catItems.map((item, idx) => (
+                <span key={`weave-cat-${item.starName}`}>
+                  {idx > 0 ? ', ' : ''}
+                  <strong className="text-[var(--ink-deep)]">
+                    {formatCueStarLabel(item)}
+                  </strong>{' '}
+                  ({extractConciseStarManifestation(item, palace.branchVi)})
+                </span>
+              ))}
+            </>
+          )}
+          {masterOverview.catItems.length > 0 && masterOverview.satItems.length > 0
+            ? '; đồng thời cần lưu ý '
+            : masterOverview.satItems.length > 0
+              ? 'có các sao cần lưu ý gồm '
+              : ''}
+          {masterOverview.satItems.map((item, idx) => (
+            <span key={`weave-sat-${item.starName}`}>
+              {idx > 0 ? ', ' : ''}
+              <strong className="text-[var(--ink-deep)]">
+                {formatCueStarLabel(item)}
+              </strong>{' '}
+              ({extractConciseStarManifestation(item, palace.branchVi)})
+            </span>
+          ))}
+          .
         </p>
       )}
     </section>
-  ) : null;
+  );
+
+  const scholarlyAbstentionText = palaceReading?.abstentionVi ?? null;
+  const showSuppressedSummaryInAccordion = Boolean(
+    masterOverview.suppressedSummaryVi &&
+      (!scholarlyAbstentionText ||
+        !scholarlyAbstentionText.includes(masterOverview.suppressedSummaryVi)),
+  );
+  const scholarlyAbstentionAccordion =
+    masterOverview.suppressedSummaryVi || scholarlyAbstentionText ? (
+      <details
+        data-testid="palace-scholarly-abstention"
+        className="min-w-0 rounded-md border border-[var(--border-fine)] bg-[var(--bg-surface)] px-2.5 py-1"
+      >
+        <summary
+          style={{ minHeight: '44px' }}
+          className="flex cursor-pointer items-center justify-between gap-2 py-2 text-xs font-semibold text-[var(--ink-secondary)] select-none"
+        >
+          <span>Cơ sở học thuật &amp; Cổ thư · Ghi chú phạm vi áp dụng quy tắc</span>
+        </summary>
+        <div className="pb-2 text-[13px] leading-relaxed text-[var(--ink-secondary)] break-words space-y-1.5">
+          {showSuppressedSummaryInAccordion && (
+            <p className="m-0">{masterOverview.suppressedSummaryVi}</p>
+          )}
+          {scholarlyAbstentionText && (
+            <p data-testid="palace-grounded-abstention" className="m-0">
+              {scholarlyAbstentionText}
+            </p>
+          )}
+        </div>
+      </details>
+    ) : null;
 
   const askPalaceBlock = onAskAboutPalace ? (
     <div>
@@ -255,6 +740,92 @@ export function PalaceDetailContent({
     </div>
   ) : null;
 
+  const fivePalaceGroundedBlock =
+    palaceReading && palaceReading.supported ? (
+      <section
+        data-testid="palace-grounded-tan-bien"
+        aria-label={`Đối chiếu Tân Biên cho cung ${palace.palaceName}`}
+        className="min-w-0 rounded-lg border border-[var(--border-fine)] bg-[var(--bg-recessed)]/70 p-3 flex flex-col gap-2.5"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-1.5">
+          <SectionHeading className="m-0 text-sm font-bold text-[var(--ink-deep)] flex items-center gap-1.5">
+            <BookOpen size={15} aria-hidden="true" className="shrink-0 text-[var(--vermilion-anchor)]" />
+            <span>Đối chiếu Tân Biên ({palace.palaceName})</span>
+          </SectionHeading>
+          <span className="mono text-[11px] text-[var(--ink-muted)]">Nam Phái · 1956</span>
+        </div>
+
+        {palaceReading.vcdNoticeVi && (
+          <p className="m-0 rounded-xs border border-dashed border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-[13px] leading-relaxed text-[var(--ink-secondary)] break-words">
+            {palaceReading.vcdNoticeVi}
+          </p>
+        )}
+
+        {palaceReading.culturalScopeNoteVi && (
+          <p className="m-0 rounded-xs border border-[var(--border-fine)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-[13px] leading-relaxed text-[var(--ink-secondary)] break-words">
+            {palaceReading.culturalScopeNoteVi}
+          </p>
+        )}
+
+        {palaceReading.notes.length > 0 ? (
+          <div className="flex flex-col gap-2.5 min-w-0">
+            {palaceReading.notes.map((note) => (
+              <article
+                key={note.id}
+                data-rule-id={note.id}
+                className="min-w-0 rounded-md border border-[var(--border-fine)] bg-[var(--bg-surface)] p-2.5 flex flex-col gap-1.5"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-1.5">
+                  <span className="text-[13px] font-bold text-[var(--ink-deep)] break-words">
+                    {note.term}
+                  </span>
+                  <span className="mono text-xs font-medium text-[var(--ink-muted)]">
+                    {note.section}
+                  </span>
+                </div>
+                <p className="m-0 text-[13px] leading-relaxed text-[var(--ink-deep)] break-words">
+                  <GlossaryText text={note.meaningVi} enabled={isPlain} />
+                </p>
+                {note.practicalCueVi && (
+                  <p className="m-0 text-[13px] leading-relaxed text-[var(--ink-secondary)] break-words">
+                    <strong>Gợi ý thực tế:</strong>{' '}
+                    <GlossaryText text={note.practicalCueVi} enabled={isPlain} />
+                  </p>
+                )}
+                <details className="min-w-0 border-t border-dashed border-[var(--border-fine)] pt-1">
+                  <summary
+                    style={{ minHeight: '44px' }}
+                    className="flex cursor-pointer items-center justify-between gap-2 py-2 text-[13px] font-semibold text-[var(--ink-secondary)] select-none"
+                  >
+                    <span>Căn cứ nguồn &amp; điều kiện làm đổi lời luận</span>
+                  </summary>
+                  <div className="flex flex-col gap-1.5 pb-1 text-[13px] leading-relaxed text-[var(--ink-secondary)] break-words">
+                    <p className="m-0">
+                      <strong>Tọa độ:</strong> {note.placementVi}
+                    </p>
+                    <p className="m-0">{note.flipConditionVi}</p>
+                    <p className="m-0 text-[var(--ink-muted)]">
+                      <strong>Nguồn:</strong> {note.sourceVi}
+                    </p>
+                    {note.toanThuNoteVi && (
+                      <p className="m-0 rounded-xs border border-[var(--border-fine)] bg-[var(--bg-recessed)] px-2.5 py-2 text-[13px] leading-relaxed text-[var(--ink-secondary)]">
+                        {note.toanThuNoteVi}
+                      </p>
+                    )}
+                  </div>
+                </details>
+              </article>
+            ))}
+            {scholarlyAbstentionAccordion}
+          </div>
+        ) : (
+          scholarlyAbstentionAccordion
+        )}
+      </section>
+    ) : (
+      scholarlyAbstentionAccordion
+    );
+
   return (
     <div className="flex flex-col gap-3.5 text-[var(--ink-deep)]">
       {/* Palace Identity Header */}
@@ -264,8 +835,8 @@ export function PalaceDetailContent({
             Cung {palace.palaceName} · {palace.stemVi} {palace.branchVi}
           </h3>
           <p className="mt-1 mb-0 text-xs text-[var(--ink-secondary)]">
-            Đại hạn {palace.daiHanStartAge}–{palace.daiHanEndAge} tuổi
-            {!isPhiTinh && (
+            {!isPlain && <>Đại hạn {palace.daiHanStartAge}–{palace.daiHanEndAge} tuổi</>}
+            {!isPlain && !isPhiTinh && (
               <>
                 {' · '}
                 <span className={`elem-${resolveStarElement(palace.trangSinhLabel, palace.branchIndex)}`}>
@@ -290,65 +861,28 @@ export function PalaceDetailContent({
         </div>
       )}
 
-      {/* Plain Mode Lead: Everyday Cues & Suggested Question First */}
+      {/* Master Astrologer Overview (Both Plain & Expert Modes) */}
+      {masterOverviewBlock}
+
+      {/* Plain Mode Lead: Everyday Cues & Ask AI */}
       {isPlain && (
         <>
-          {palaceScore?.summaryVi && (
-            <p className="m-0 text-sm leading-relaxed text-[var(--ink-deep)]">
-              <GlossaryText text={palaceScore.summaryVi} enabled />
-            </p>
-          )}
-          {everydayCuesBlock}
+          {palace.palaceName !== 'Tật Ách' && everydayCuesBlock}
           {askPalaceBlock}
         </>
       )}
-
-      {/* Palace Score Strip (Expert Mode Only) */}
-      {!isPlain && palaceScore && (
-        <section
-          aria-label="Chỉ số tổng hợp cung"
-          className="flex flex-col gap-1.5 rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)] px-3 py-2.5"
-        >
-          <div className="flex items-center justify-between flex-wrap gap-1.5">
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="mono text-sm font-bold text-[var(--ink-deep)]">
-                {palaceScore.score}/100
-              </span>
-              <span className={scoreTierBadgeClass(palaceScore.tierVi)}>
-                {palaceScore.tierVi}
-              </span>
-            </div>
-            {typeof palaceScore.annualDelta === 'number' && (
-              <span
-                className={`mono vm-badge ${
-                  palaceScore.annualDelta > 0
-                    ? 'vm-badge-consensus'
-                    : palaceScore.annualDelta < 0
-                      ? 'vm-badge-vermilion'
-                      : ''
-                }`}
-              >
-                {palaceScore.annualDelta > 0 ? '+' : ''}
-                {palaceScore.annualDelta} ({palaceScore.annualYear ?? luuNienSummary?.targetYear ?? ''})
-              </span>
-            )}
-          </div>
-          <div className="vm-score-track" aria-hidden="true">
-            <div
-              className="vm-score-fill"
-              style={{
-                width: `${Math.max(4, Math.min(100, palaceScore.score))}%`,
-                background: scoreTierColor(palaceScore.tierVi),
-              }}
-            />
-          </div>
-          {palaceScore.summaryVi && (
-            <p className="m-0 text-xs leading-relaxed text-[var(--ink-secondary)]">
-              {palaceScore.summaryVi}
-            </p>
-          )}
-        </section>
+      {/* Classical 2-Axis Assessment Card */}
+      {!hideAssessmentCard && palaceScore && (
+        <ClassicalPalaceAssessmentCard
+          palaceScore={palaceScore}
+          fallbackYear={luuNienSummary?.targetYear ?? null}
+          silo={sheet.silo}
+          showSummary={!isPlain}
+        />
       )}
+
+      {/* Verified Grounded Tân Biên Readings for 5 Non-Default Palaces (Phụ Mẫu, Nô Bộc, Thiên Di, Tử Tức, Huynh Đệ) */}
+      {fivePalaceGroundedBlock}
 
       {/* Structural Tags */}
       <div className="flex flex-wrap gap-1.5">
@@ -374,12 +908,12 @@ export function PalaceDetailContent({
             LƯU NIÊN {luuNienSummary.targetYear} ({luuNienSummary.yearCanChiVi})
           </span>
         )}
-        {isTieuHanHere && <span className="vm-badge">TIỂU HẠN NĂM NAY</span>}
+        {isTieuHanHere && <span className="vm-badge">TIỂU HẠN NĂM ĐANG XEM</span>}
         {palace.tuanTrung && <span className="tuan-triet-pill">TUẦN TRUNG</span>}
         {palace.trietLo && <span className="tuan-triet-pill triet">TRIỆT LỘ</span>}
         {(palace.tuanTrung || palace.trietLo) && (
           <TermHelpPopover term="Tuần và Triệt">
-            Giống như &ldquo;bộ giảm xóc&rdquo; trên lá số: làm dịu cái xấu của sao hung, nhưng cũng khiến sao tốt phát huy muộn hơn (Triệt mạnh trước 30 tuổi, Tuần trải đều hơn).
+            Tuần và Triệt có thể làm thay đổi cách luận. Cần xét cùng các sao trong cung và các cung liên quan.
           </TermHelpPopover>
         )}
         {palace.tamKhongTypes
@@ -395,6 +929,15 @@ export function PalaceDetailContent({
               Tứ Linh: {tl}
             </span>
           ))}
+        {!isPhiTinh && palace.palaceName !== 'Tật Ách' && palace.trangSinhLabel?.trim() && (
+          <span
+            data-testid="palace-detail-trang-sinh-badge"
+            className={`vm-badge elem-${resolveStarElement(palace.trangSinhLabel.trim(), palace.branchIndex)}`}
+            title="Vòng Tràng Sinh tại bản cung"
+          >
+            Vòng Tràng Sinh · {palace.trangSinhLabel.trim()}
+          </span>
+        )}
       </div>
 
       {/* Palace-Context AI Q&A Shortcut (Expert Mode Position) */}
@@ -402,7 +945,7 @@ export function PalaceDetailContent({
 
       {/* Major Stars */}
       <section className="pt-3 border-t border-[var(--border-fine)]">
-        <h4 className="m-0 mb-2 text-sm font-bold text-[var(--ink-deep)]">Chính Tinh Tọa Thủ</h4>
+        <SectionHeading className="m-0 mb-2 text-sm font-bold text-[var(--ink-deep)]">Chính Tinh Tọa Thủ</SectionHeading>
         {palace.voChinhDieu ? (
           <div className="flex flex-col gap-2">
             <div className="flex items-center gap-1.5 self-start">
@@ -458,9 +1001,9 @@ export function PalaceDetailContent({
             </button>
           </div>
         ) : (
-          <h4 className="m-0 mb-2 text-sm font-bold text-[var(--ink-deep)]">
+          <SectionHeading className="m-0 mb-2 text-sm font-bold text-[var(--ink-deep)]">
             {isPhiTinh ? 'Tứ Hóa Phụ Tinh (Tả · Hữu · Xương · Khúc)' : 'Phụ Tinh & Sát Tinh'}
-          </h4>
+          </SectionHeading>
         )}
         {showMinorStars && (
           <div className={`grid grid-cols-1 @md:grid-cols-2 gap-3 ${isPlain ? 'mt-3' : ''}`}>
@@ -502,9 +1045,9 @@ export function PalaceDetailContent({
           incomingPhiTinhHere.length > 0 ||
           (palace.tuHoaClass && palace.tuHoaClass !== 'NONE')) && (
           <section className="pt-3 border-t border-[var(--border-fine)]">
-            <h4 className="m-0 mb-2 text-sm font-bold text-[var(--ink-deep)]">
+            <SectionHeading className="m-0 mb-2 text-sm font-bold text-[var(--ink-deep)]">
               Phi Tinh &amp; Tự Hóa Cung Can ({palace.stemVi})
-            </h4>
+            </SectionHeading>
             <div className="flex flex-col gap-2 text-xs">
               {palace.tuHoaClass && palace.tuHoaClass !== 'NONE' && (
                 <div className="flex flex-wrap items-center gap-1.5">
@@ -574,9 +1117,9 @@ export function PalaceDetailContent({
         nguyetHanHere.length > 0) && (
         <section className="pt-3 border-t border-[var(--border-fine)]">
           <div className="mb-2 flex items-center gap-1.5">
-            <h4 className="m-0 text-sm font-bold text-[var(--ink-deep)]">
+            <SectionHeading className="m-0 text-sm font-bold text-[var(--ink-deep)]">
               Tứ Hóa Vận Hạn &amp; Lưu Động Tinh Năm {luuNienSummary?.targetYear ?? ''}
-            </h4>
+            </SectionHeading>
             <TermHelpPopover term="Tứ Hóa là gì?">
               4 năng lượng nổi bật: Hóa Lộc (thuận lợi, tài lộc), Hóa Quyền (chủ động, vị thế), Hóa Khoa (học vấn, quý nhân, hóa giải) và Hóa Kỵ (trở ngại cần chú tâm).
             </TermHelpPopover>
@@ -634,10 +1177,10 @@ export function PalaceDetailContent({
       {/* Quick-Jump Tam Hợp & Xung Chiếu */}
       <section className="pt-3 border-t border-[var(--border-fine)]">
         <div className="mb-2 flex items-center gap-1.5">
-          <h4 className="m-0 text-sm font-bold text-[var(--ink-deep)] flex items-center gap-1.5">
+          <SectionHeading className="m-0 text-sm font-bold text-[var(--ink-deep)] flex items-center gap-1.5">
             <Compass size={15} aria-hidden="true" />
             <span>Các cung liên quan trên Địa Bàn (Tam Hợp &amp; Đối Cung)</span>
-          </h4>
+          </SectionHeading>
           <TermHelpPopover term="Tam Phương Tứ Chính">
             Mỗi cung luôn chịu ảnh hưởng từ 3 cung liên kết: 2 cung Tam Hợp (nền tảng hỗ trợ) và 1 cung Xung Chiếu đối diện (tác động trực tiếp từ bên ngoài).
           </TermHelpPopover>
@@ -668,15 +1211,15 @@ export function PalaceDetailContent({
       </section>
 
       {/* Grounded Everyday Symbolic Mapping ("Ứng Tượng Đời Thường") — Expert Mode Position */}
-      {!isPlain && everydayCuesBlock}
+      {!isPlain && palace.palaceName !== 'Tật Ách' && everydayCuesBlock}
 
       {/* Matching Domain Provenance Chips (Expert Mode Only) */}
       {!isPlain && matchingChips.length > 0 && (
         <section className="pt-3 border-t border-[var(--border-fine)]">
-          <h4 className="m-0 mb-2 text-sm font-bold text-[var(--ink-deep)] flex items-center gap-1.5">
+          <SectionHeading className="m-0 mb-2 text-sm font-bold text-[var(--ink-deep)] flex items-center gap-1.5">
             <BookOpen size={15} aria-hidden="true" />
             <span>Luận giải chi tiết cho cung này ({matchingChips.length})</span>
-          </h4>
+          </SectionHeading>
           <div className="flex flex-col gap-2.5">
             {matchingChips.slice(0, 6).map((chip) => (
               <div key={chip.nodeId} className="pt-2 border-t border-dashed border-[var(--border-fine)]">

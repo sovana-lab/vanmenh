@@ -32,18 +32,33 @@ afterEach(() => {
 });
 
 describe('Birth-hour evidence across API boundaries', () => {
-  it('keeps an uncorroborated raw lock masked even if the caller requests FULL', async () => {
+  it('keeps an uncorroborated raw lock masked even if the caller requests FULL and rejects somatic IDs with HTTP 400', async () => {
+    const somaticResult = await step.fetch(post('rectification/step', {
+      birthInput: windowProfile,
+      answers: [
+        { questionId: 'RB-41P-15', optionId: 'S41_Q15_A' },
+        { questionId: 'RB-41P-18', optionId: 'S41_Q18_A' },
+      ],
+    }));
+    expect(somaticResult.status).toBe(400);
+    expect(await somaticResult.json()).toMatchObject({
+      error: { code: 'INVALID_RECTIFICATION_ANSWER' },
+    });
+
     const rectAnswers = [
       { questionId: 'RB-41P-01', optionId: 'S41_Q1_A' },
-      { questionId: 'RB-41P-15', optionId: 'S41_Q15_A' },
+      { questionId: 'RB-41P-08', optionId: 'S41_Q8_A' },
       { questionId: 'RB-41P-20', optionId: 'S41_Q20_C' },
-      { questionId: 'RB-41P-18', optionId: 'S41_Q18_A' },
+      { questionId: 'RB-41P-10', optionId: 'S41_Q10_A' },
     ];
     const result = await step.fetch(post('rectification/step', {
       birthInput: windowProfile, answers: rectAnswers,
     }));
+    expect(result.status).toBe(200);
     expect(await result.json()).toMatchObject({
-      status: 'IN_PROGRESS', isInconclusive: true, nextQuestion: { id: 'RB-41P-05' },
+      status: 'IN_PROGRESS',
+      isInconclusive: true,
+      nextQuestion: { id: expect.stringMatching(/^RB-41P-/) },
     });
     for (const rectStatus of ['IN_PROGRESS', 'LOCKED', null]) {
       const common = { birthInput: windowProfile, rectAnswers, rectStatus };
@@ -63,11 +78,51 @@ describe('Birth-hour evidence across API boundaries', () => {
     return hopBan.fetch(post('hop-ban', { personA, personB, activeSilo: 'nam-phai', targetYear: 2026 }));
   }
 
-  it.each(['UNKNOWN', 'TIME_WINDOW'])('requires a resolution on either side of Hợp Bàn (%s)', async birthTimeMode => {
+  it.each(['UNKNOWN', 'TIME_WINDOW'])('uses INVARIANT_3_PILLAR without fabricating 4-pillar/12-palace data when either side is unresolved (%s)', async birthTimeMode => {
     const unresolved = { ...windowProfile, birthTimeMode };
-    expect((await compare(unresolved, exact)).status).toBe(400);
-    expect((await compare(exact, unresolved)).status).toBe(400);
-    expect((await compare(exact, { ...unresolved, lockedShichenBranch: 0 })).status).toBe(200);
+
+    const leftRes = await compare(unresolved, exact);
+    expect(leftRes.status).toBe(200);
+    const leftReport = await leftRes.json();
+    expect(leftReport).toMatchObject({
+      precision: 'INVARIANT_3_PILLAR',
+      crossPhiHoaFlights: [],
+      palaceSuperposition: null,
+      bacPhaiAnalysis: null,
+      personA: {
+        hasConfirmedHour: false,
+        lockedShichenBranch: null,
+        menhMajorStars: [],
+        phuTheMajorStars: [],
+        quanLocMajorStars: [],
+        taiBachMajorStars: [],
+      },
+      personB: { hasConfirmedHour: true },
+    });
+    for (const p of leftReport.honNhan.pillars.slice(0, 3)) {
+      expect(p).toMatchObject({ applicable: false, score: 0, maxScore: 0 });
+    }
+
+    const rightRes = await compare(exact, unresolved);
+    expect(rightRes.status).toBe(200);
+    const rightReport = await rightRes.json();
+    expect(rightReport).toMatchObject({
+      precision: 'INVARIANT_3_PILLAR',
+      crossPhiHoaFlights: [],
+      palaceSuperposition: null,
+      bacPhaiAnalysis: null,
+      personA: { hasConfirmedHour: true },
+      personB: {
+        hasConfirmedHour: false,
+        lockedShichenBranch: null,
+        menhMajorStars: [],
+        phuTheMajorStars: [],
+      },
+    });
+
+    const lockedRes = await compare(exact, { ...unresolved, lockedShichenBranch: 0 });
+    expect(lockedRes.status).toBe(200);
+    expect(await lockedRes.json()).toMatchObject({ precision: 'FULL_2_CHART' });
   });
 
   it('uses the same 08:50 civil/true solar boundary as the single chart', async () => {

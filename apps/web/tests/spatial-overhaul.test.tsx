@@ -29,7 +29,7 @@ import {
 import { createMockBundle } from './fixtures/mockBundle';
 
 const USER_REF_HASH =
-  '#name=Nguy%E1%BB%85n+Thanh+Th%E1%BA%BF&g=male&y=2006&m=8&d=31&h=1&min=45&calin=solar&hmode=EXACT_TIME&twin=SANG&loc=Th%C3%A1i+B%C3%ACnh&dest=H%C3%A0+N%E1%BB%99i&silo=nam-phai&yr=2026&cal=VN_HISTORICAL&leap=keep&hosp=1&step=3&realm=tu-vi';
+  '#name=Minh+Qu%C3%A2n&g=male&y=1994&m=6&d=18&h=9&min=30&calin=solar&hmode=EXACT_TIME&twin=SANG&loc=%C4%90%C3%A0+N%E1%BA%B5ng&dest=H%C3%A0+N%E1%BB%99i&silo=nam-phai&yr=2026&cal=VN_HISTORICAL&leap=keep&hosp=1&step=3&realm=tu-vi';
 
 describe('5-Realm Spatial & Classical Typography Overhaul Regression Suite', () => {
   afterEach(() => {
@@ -51,13 +51,14 @@ describe('5-Realm Spatial & Classical Typography Overhaul Regression Suite', () 
     expect(parsedRef).not.toBeNull();
     expect(parsedRef!.step).toBe(3);
     expect(parsedRef!.realm).toBe('tu-vi');
-    expect(parsedRef!.profile.fullName).toBe('Nguyễn Thanh Thế');
-    expect(parsedRef!.profile.year).toBe(2006);
-    expect(parsedRef!.profile.month).toBe(8);
-    expect(parsedRef!.profile.day).toBe(31);
-    expect(parsedRef!.profile.birthLocation).toBe('Thái Bình');
+    expect(parsedRef!.profile.fullName).toBe('Minh Quân');
+    expect(parsedRef!.profile.year).toBe(1994);
+    expect(parsedRef!.profile.month).toBe(6);
+    expect(parsedRef!.profile.day).toBe(18);
+    expect(parsedRef!.profile.birthLocation).toBe('Đà Nẵng');
     expect(parsedRef!.profile.currentLocation).toBe('Hà Nội');
-    expect(parsedRef!.profile.hospitalVerifiedHour).toBe(true);
+    // Security/provenance invariant (d402219): untrusted URL ?hosp=1 must never elevate hour verification
+    expect(parsedRef!.profile.hospitalVerifiedHour).toBe(false);
 
     // Step 1/2/3 & legacy ?query compatibility
     expect(parseProfileFromUrl('#y=1985&m=4&d=16&loc=Hu%E1%BA%BF&step=1')?.realm).toBe('thien-thoi');
@@ -92,7 +93,27 @@ describe('5-Realm Spatial & Classical Typography Overhaul Regression Suite', () 
     expect(window.localStorage.getItem('vanmenh.sacredAudioEnabled.v1')).toBe('1');
   });
 
-  it('Realm V defaults to Gieo Quẻ with plain 3-line verdict and hides bogus 1995 Bát Tự pillars when !hasBirthDate', () => {
+  it('keeps the theme swap atomic even when two theme changes overlap', () => {
+    const root = document.documentElement;
+    root.dataset.theme = 'son-mai';
+    delete root.dataset.themeChanging;
+    const frames: FrameRequestCallback[] = [];
+    vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => frames.push(callback));
+    const paint = () => frames.splice(0).forEach((callback) => callback(0));
+
+    applySacredThemeToDocument('hoang-giay', false);
+    expect(root.dataset.theme).toBe('hoang-giay');
+    expect(root.dataset.themeChanging).toBe('true');
+    paint();
+    applySacredThemeToDocument('son-mai', false);
+    paint();
+    expect(root.dataset.themeChanging).toBe('true');
+    paint();
+    expect(root.dataset.themeChanging).toBeUndefined();
+    expect(root.dataset.theme).toBe('son-mai');
+  });
+
+  it('Realm V BaziLiuyaoPanel defaults to Gieo Quẻ Lục Hào and hides bogus 1995 Bát Tự pillars when !hasBirthDate', () => {
     const bundle = createMockBundle('saigon-1968');
     const onOpenCalibration = vi.fn();
     const { container } = render(
@@ -113,17 +134,15 @@ describe('5-Realm Spatial & Classical Typography Overhaul Regression Suite', () 
       </LazyMotion>,
     );
 
-    const gieoQueTab = screen.getByRole('tab', { name: /Gieo Quẻ Chu Dịch/i });
-    const batTuTab = screen.getByRole('tab', { name: /Tứ Trụ Bát Tự/i });
-    expect(gieoQueTab.getAttribute('aria-selected')).toBe('true');
-    expect(batTuTab.getAttribute('aria-selected')).toBe('false');
+    // Realm V shows both segmented tabs and opens Gieo Quẻ Lục Hào cleanly without a birth date
+    const liuyaoTab = screen.getByRole('tab', { name: /Gieo Quẻ Lục Hào/i });
+    const baziTab = screen.getByRole('tab', { name: /Tứ Trụ Bát Tự/i });
+    expect(liuyaoTab.getAttribute('aria-selected')).toBe('true');
+    expect(baziTab.getAttribute('aria-selected')).toBe('false');
+    expect(container.querySelector('.vm-bazi-pillars-grid')).toBeNull();
 
-    // Question input & plain verdict shown while 6-line scholarly table starts collapsed
-    expect(container.querySelector('input[type="text"], textarea')).not.toBeNull();
-    expect(screen.getAllByText(/Quẻ/i).length).toBeGreaterThan(0);
-
-    // Switching to Tứ Trụ without a birth date MUST NOT display fabricated Bát Tự pillars
-    fireEvent.click(batTuTab);
+    // Switching to Tứ Trụ Bát Tự without a birth date MUST NOT display fabricated Bát Tự pillars
+    fireEvent.click(baziTab);
     expect(container.querySelector('.vm-bazi-pillars-grid')).toBeNull();
     expect(container.textContent).not.toContain('01/01/1995');
 

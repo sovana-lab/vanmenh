@@ -719,7 +719,7 @@ describe('V2-M5 Feature 3: Lục Hào Journal Storage, Validation & Security', (
     expect(persisted[0]!.outcomeNote).toBe('KPI online=50%, Chi nhánh A <B, C> D');
   });
 
-  it('pins lazy LiuyaoJournalPanel component identity inside BaziLiuyaoPanel so parent re-renders never wipe unsaved note drafts', async () => {
+  it('preserves LiuyaoJournalPanel draft state across parent BaziLiuyaoPanel re-renders after lazy chunk resolves', async () => {
     const liuyao = makeMockLiuyao();
     const bazi = makeMockBazi();
     render(
@@ -905,11 +905,9 @@ describe('V2-M5 Feature 3: Lục Hào Journal Storage, Validation & Security', (
         </LazyMotion>,
       );
 
-      // First render hits simulated chunk failure -> caught by ErrorBoundary
       const retryBtn = await screen.findByRole('button', { name: /Thử tải lại nhật ký/i });
       expect(importAttempts).toBe(1);
 
-      // Clicking Recover resets ErrorBoundary and remounts BaziLiuyaoPanel -> fresh lazyJournalComponent retries & succeeds!
       fireEvent.click(retryBtn);
 
       await waitFor(() => {

@@ -20,7 +20,7 @@ describe('Zero-PII Analytics & Anonymous Error Beacon', () => {
 
   it('strips all query parameters, hashes, birth date/time, name, and coordinates from URLs', () => {
     const piiUrls = [
-      'https://vanmenh.app/vi/east?y=2006&m=8&d=31&h=1&min=45&name=Nguyen%20Thanh%20The&lat=20.4461&lon=106.3422#step=2&loc=ThaiBinh',
+      'https://vanmenh.app/vi/east?y=1994&m=6&d=18&h=9&min=30&name=Nguyen%20Minh%20Quan&lat=16.0544&lon=108.2022#step=2&loc=DaNang',
       'https://vanmenh.app/vi/east/tu-vi/chart-1996-05-15?gender=male&birth=1996-05-15T14:30',
       'https://vanmenh.app/app/?name=Secret+User&y=1990',
     ];
@@ -66,7 +66,7 @@ describe('Zero-PII Analytics & Anonymous Error Beacon', () => {
     const abortErr = new DOMException('Aborted for 1999-09-09', 'AbortError');
     expect(classifyAnonymousErrorCode(abortErr)).toBe('TIMEOUT_ERROR');
 
-    const genericErr = new Error('Sensitive birth input 2006-08-31 01:45');
+    const genericErr = new Error('Sensitive birth input 1994-06-18 09:30');
     expect(classifyAnonymousErrorCode(genericErr)).toBe('RUNTIME_ERROR');
     expect(classifyAnonymousErrorCode('raw string PII')).toBe('RUNTIME_ERROR');
   });

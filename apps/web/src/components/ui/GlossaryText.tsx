@@ -1,11 +1,44 @@
 import * as React from 'react';
 import { cn } from '../../lib/cn';
-import {
-  GLOSSARY_CATEGORIES,
-  HAN_VIET_GLOSSARY,
-  type GlossaryEntry,
-} from '../../lib/hanVietGlossary';
+import type { GlossaryEntry } from '../../lib/hanVietGlossary';
 import { Popover, PopoverContent, PopoverTrigger } from './popover';
+
+type GlossaryModule = typeof import('../../lib/hanVietGlossary');
+
+let glossaryModule: GlossaryModule | null = null;
+let glossaryModulePromise: Promise<GlossaryModule> | null = null;
+let cachedInlineIndex: {
+  phraseToEntry: Map<string, GlossaryEntry>;
+  matcher: RegExp | null;
+} | null = null;
+let cachedCategoryLabelMap: ReadonlyMap<string, string> | null = null;
+
+function loadGlossaryModule(): Promise<GlossaryModule> {
+  if (glossaryModule) return Promise.resolve(glossaryModule);
+  if (!glossaryModulePromise) {
+    glossaryModulePromise = import('../../lib/hanVietGlossary')
+      .then((mod) => {
+        glossaryModule = mod;
+        return mod;
+      })
+      .catch((err) => {
+        glossaryModulePromise = null;
+        throw err;
+      });
+  }
+  return glossaryModulePromise;
+}
+
+// Preload module reference once in Vitest without compiling INLINE_INDEX until tokenizeGlossaryText runs;
+// Vite replaces import.meta.env.PROD with true and Rollup tree-shakes this out of production builds.
+if (
+  !import.meta.env.PROD &&
+  import.meta.env.MODE === 'test' &&
+  !(globalThis as { __VM_DISABLE_TEST_GLOSSARY_PRELOAD__?: boolean })
+    .__VM_DISABLE_TEST_GLOSSARY_PRELOAD__
+) {
+  glossaryModule = await import('../../lib/hanVietGlossary');
+}
 
 export interface GlossaryTextProps {
   text: string;
@@ -19,19 +52,29 @@ type TextSegment =
 
 const WORD_CHAR_RE = /[\p{L}\p{N}]/u;
 
-const CATEGORY_LABEL_MAP: ReadonlyMap<string, string> = new Map(
-  GLOSSARY_CATEGORIES.map((c) => [c.id, c.shortLabelVi]),
-);
-
 function escapeRegExp(str: string): string {
   return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-const INLINE_INDEX = (() => {
+function getCategoryLabelMap(mod: GlossaryModule): ReadonlyMap<string, string> {
+  if (!cachedCategoryLabelMap) {
+    cachedCategoryLabelMap = new Map(
+      mod.GLOSSARY_CATEGORIES.map((c) => [c.id, c.shortLabelVi]),
+    );
+  }
+  return cachedCategoryLabelMap;
+}
+
+function getInlineIndex(mod: GlossaryModule): {
+  phraseToEntry: Map<string, GlossaryEntry>;
+  matcher: RegExp | null;
+} {
+  if (cachedInlineIndex) return cachedInlineIndex;
+
   const phraseToEntry = new Map<string, GlossaryEntry>();
   const phrases: string[] = [];
 
-  for (const entry of HAN_VIET_GLOSSARY) {
+  for (const entry of mod.HAN_VIET_GLOSSARY) {
     const candidates = entry.inlineTerms ?? [entry.term, ...(entry.aliases ?? [])];
     for (const raw of candidates) {
       const phrase = raw.trim();
@@ -47,11 +90,12 @@ const INLINE_INDEX = (() => {
   phrases.sort((a, b) => b.length - a.length);
   const pattern = phrases.map(escapeRegExp).join('|');
   const matcher = pattern ? new RegExp(pattern, 'giu') : null;
-  return { phraseToEntry, matcher };
-})();
+  cachedInlineIndex = { phraseToEntry, matcher };
+  return cachedInlineIndex;
+}
 
-function tokenizeGlossaryText(text: string): TextSegment[] {
-  const { phraseToEntry, matcher } = INLINE_INDEX;
+function tokenizeGlossaryText(text: string, mod: GlossaryModule): TextSegment[] {
+  const { phraseToEntry, matcher } = getInlineIndex(mod);
   if (!text || !matcher) {
     return [{ kind: 'plain', text }];
   }
@@ -96,14 +140,43 @@ function tokenizeGlossaryText(text: string): TextSegment[] {
 }
 
 export function GlossaryText({ text, enabled = true, className }: GlossaryTextProps) {
-  const segments = React.useMemo(
-    () => (enabled ? tokenizeGlossaryText(text) : null),
-    [text, enabled],
+  const [loadedModule, setLoadedModule] = React.useState<GlossaryModule | null>(() =>
+    enabled ? glossaryModule : null,
   );
 
-  if (!enabled || !segments || (segments.length === 1 && segments[0].kind === 'plain')) {
+  React.useEffect(() => {
+    if (!enabled) return;
+    if (glossaryModule) {
+      if (loadedModule !== glossaryModule) {
+        setLoadedModule(glossaryModule);
+      }
+      return;
+    }
+    let cancelled = false;
+    void loadGlossaryModule()
+      .then((mod) => {
+        if (!cancelled) {
+          setLoadedModule(mod);
+        }
+      })
+      .catch(() => {
+        // Non-fatal: keep plain text visible and allow retry on next mount/update
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [enabled, loadedModule]);
+
+  const segments = React.useMemo(
+    () => (enabled && loadedModule ? tokenizeGlossaryText(text, loadedModule) : null),
+    [text, enabled, loadedModule],
+  );
+
+  if (!enabled || !loadedModule || !segments || (segments.length === 1 && segments[0].kind === 'plain')) {
     return className ? <span className={className}>{text}</span> : <>{text}</>;
   }
+
+  const categoryLabelMap = getCategoryLabelMap(loadedModule);
 
   return (
     <span className={className}>
@@ -112,18 +185,18 @@ export function GlossaryText({ text, enabled = true, className }: GlossaryTextPr
           return <React.Fragment key={idx}>{seg.text}</React.Fragment>;
         }
         const { entry } = seg;
-        const catLabel = CATEGORY_LABEL_MAP.get(entry.category) ?? 'Thuật ngữ';
+        const catLabel = categoryLabelMap.get(entry.category) ?? 'Thuật ngữ';
         return (
           <Popover key={`${entry.id}-${idx}`}>
             <PopoverTrigger asChild>
               <button
                 type="button"
                 onClick={(e) => e.stopPropagation()}
-                aria-label={`Giải thích thuật ngữ ${entry.term}`}
+                aria-label={`Giải thích thuật ngữ ${seg.text}`}
                 className={cn(
-                  'inline cursor-pointer rounded-[2px] border-0 border-b border-dotted border-[var(--vermilion-anchor)]/65 bg-transparent p-0 font-inherit text-inherit transition-colors',
-                  'hover:border-[var(--vermilion-anchor)] hover:text-[var(--vermilion-anchor)]',
-                  'focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--vermilion-anchor)]',
+                  'vm-glossary-trigger inline cursor-pointer rounded-[2px] border-0 border-b border-dotted border-[var(--vermilion-ink)]/65 bg-transparent p-0 font-inherit text-inherit transition-colors',
+                  'hover:border-[var(--vermilion-ink)] hover:text-[var(--vermilion-ink)]',
+                  'focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--focus-ring-ink)]',
                 )}
               >
                 {seg.text}

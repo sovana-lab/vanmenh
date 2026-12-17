@@ -23,7 +23,7 @@ const requireFromWeb = createRequire(path.join(WEB_DIR, 'package.json'));
 const { chromium } = requireFromWeb('playwright');
 
 const USER_REF_HASH =
-  '#name=Nguy%E1%BB%85n+Thanh+Th%E1%BA%BF&g=male&y=2006&m=8&d=31&h=1&min=45&calin=solar&hmode=EXACT_TIME&twin=SANG&loc=Th%C3%A1i+B%C3%ACnh&dest=H%C3%A0+N%E1%BB%99i&silo=nam-phai&yr=2026&cal=VN_HISTORICAL&leap=keep&hosp=1&step=3&realm=tu-vi';
+  '#name=Tr%E1%BA%A7n+Minh+Qu%C3%A2n&g=male&y=1992&m=4&d=12&h=9&min=30&calin=solar&hmode=EXACT_TIME&twin=SANG&loc=H%C3%A0+N%E1%BB%99i&dest=H%C3%A0+N%E1%BB%99i&silo=nam-phai&yr=2026&cal=VN_HISTORICAL&leap=keep&hosp=1&step=3&realm=tu-vi';
 
 function printUsage() {
   console.log(`Usage: node ops/continuous-ux/audit-3d-sanctuary.mjs [options]

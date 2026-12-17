@@ -77,6 +77,10 @@
   --vm-reading-scale: 1;
   --vm-reading-leading: 1.76;
   --vm-reading-gap: 0.85rem;
+
+  /* Gen-2 Ceremonial Motion & Editorial Leading */
+  --vm-ease-ceremonial: cubic-bezier(0.22, 1, 0.36, 1);
+  --vm-heading-leading: 1.38;
 }
 
 :root,
@@ -131,10 +135,19 @@
   --ink-frame: #5B4A37;
   --border-ink: var(--ink-frame);
 
+  /* Gen-2 Editorial Hairlines, Scrim & Tactile Paper Micro-Grain (Hoàng Giấy) */
+  --hairline-subtle: rgba(91, 74, 55, 0.14);
+  --hairline-rule: rgba(91, 74, 55, 0.28);
+  --hairline-gold: rgba(140, 98, 31, 0.42);
+  --thienban-scrim: rgba(247, 239, 224, 0.78);
+  --paper-grain-opacity: 0.032;
+  --paper-grain-blend: multiply;
+
   /* Warm Charcoal Calligraphy Ink (13.6:1 / 8.9:1 / 5.7:1) */
   --ink-deep: #18130F;
   --ink-secondary: #3E3328;
   --ink-muted: #5F5040;
+  --laso-meta-muted: var(--ink-muted);
   --scroll-bg: #EFE4CE;
   --scroll-ink: #18130F;
   --scroll-secondary: #3E3328;
@@ -143,19 +156,34 @@
   --vermilion-anchor: #A82616;
   --vermilion-cta-text: #FFFBF4;
   --vermilion-ink: #8E1E11;
+  --focus-ring-ink: var(--vermilion-ink);
   --vermilion-hover: #8E1E11;
-  --vermilion-soft: rgba(168, 38, 22, 0.10);
+  --vermilion-soft: rgba(168, 38, 22, 0.11);
   --vermilion-border: rgba(168, 38, 22, 0.32);
 
   --astral-gold: #8C621F;
   --astral-gold-ink: #6D4A12;
-  --astral-gold-soft: rgba(140, 98, 31, 0.12);
+  --astral-gold-soft: rgba(140, 98, 31, 0.13);
   --astral-gold-border: rgba(140, 98, 31, 0.34);
 
   --bronze-patina: #2D6A4F;
   --jade-ink: #1F5B42;
-  --jade-soft: rgba(31, 91, 66, 0.11);
+  --jade-soft: rgba(31, 91, 66, 0.12);
   --jade-border: rgba(31, 91, 66, 0.30);
+
+  /* Seal-Grade Tứ Hóa Tokens (WCAG AA >= 4.5:1 on Warm Dó Paper) */
+  --sihua-loc-bg: rgba(30, 99, 66, 0.11);
+  --sihua-loc-ink: #165236;
+  --sihua-loc-border: rgba(22, 82, 54, 0.34);
+  --sihua-quyen-bg: rgba(140, 98, 31, 0.13);
+  --sihua-quyen-ink: #6B470E;
+  --sihua-quyen-border: rgba(107, 71, 14, 0.36);
+  --sihua-khoa-bg: rgba(27, 78, 140, 0.11);
+  --sihua-khoa-ink: #16447A;
+  --sihua-khoa-border: rgba(22, 68, 122, 0.34);
+  --sihua-ky-bg: rgba(122, 34, 24, 0.13);
+  --sihua-ky-ink: #6E1A11;
+  --sihua-ky-border: rgba(110, 26, 17, 0.38);
 
   /* Ngũ Hành 5-Element Colors (WCAG AA/AAA on Warm Dó Paper) */
   --elem-kim: #4A443C;
@@ -164,10 +192,25 @@
   --elem-moc-bg: rgba(30, 99, 66, 0.10);
   --elem-thuy: #1B4E8C;
   --elem-thuy-bg: rgba(27, 78, 140, 0.10);
-  --elem-hoa: #A82616;
-  --elem-hoa-bg: rgba(168, 38, 22, 0.10);
+  --elem-hoa: #931E10;
+  --elem-hoa-bg: rgba(147, 30, 16, 0.10);
   --elem-tho: #7A4B14;
   --elem-tho-bg: rgba(122, 75, 20, 0.11);
+
+  /* Gen-4 Astrolabe Sightline Contrast Tokens (Hoàng Giấy Daylight) */
+  --sightline-tamhop-stroke: var(--vermilion-anchor);
+  --sightline-tamhop-opacity: 0.48;
+  --sightline-tamhop-phi-opacity: 0.24;
+  --sightline-tamhop-chord-opacity: 0.32;
+  --sightline-tamhop-chord-phi-opacity: 0.16;
+  --sightline-xung-stroke: var(--jade-ink);
+  --sightline-xung-opacity: 0.66;
+  --sightline-xung-phi-opacity: 0.33;
+  --sightline-nhihop-stroke: var(--elem-thuy);
+  --sightline-nhihop-opacity: 0.52;
+  --sightline-nhihop-phi-opacity: 0.26;
+  --sightline-anchor-halo-stroke: rgba(255, 250, 240, 0.72);
+  --sightline-anchor-halo: 0 0 0 1px rgba(255, 250, 240, 0.72);
 
   --shadow-card: 0 2px 6px rgba(42, 30, 16, 0.06), 0 10px 28px rgba(42, 30, 16, 0.07);
   --shadow-popover: 0 16px 38px rgba(42, 30, 16, 0.16), 0 2px 8px rgba(42, 30, 16, 0.08);
@@ -218,9 +261,18 @@
   --ink-frame: #8F7C63;
   --border-ink: var(--ink-frame);
 
+  /* Gen-2 Editorial Hairlines, Scrim & Tactile Lacquer Micro-Grain (Sơn Mài) */
+  --hairline-subtle: rgba(242, 232, 213, 0.08);
+  --hairline-rule: rgba(242, 232, 213, 0.18);
+  --hairline-gold: rgba(216, 179, 101, 0.36);
+  --thienban-scrim: rgba(26, 20, 16, 0.78);
+  --paper-grain-opacity: 0.038;
+  --paper-grain-blend: soft-light;
+
   --ink-deep: #F2E8D5;
   --ink-secondary: #D0C3AC;
-  --ink-muted: #A99B84;
+  --ink-muted: #B5A895;
+  --laso-meta-muted: #BCB09E;
   --scroll-bg: var(--bg-surface);
   --scroll-ink: var(--ink-deep);
   --scroll-secondary: var(--ink-secondary);
@@ -228,19 +280,34 @@
   --vermilion-anchor: #C83219;
   --vermilion-cta-text: #FFFBF4;
   --vermilion-ink: #F28B77;
+  --focus-ring-ink: var(--vermilion-ink);
   --vermilion-hover: #B12A13;
-  --vermilion-soft: rgba(200, 50, 25, 0.16);
+  --vermilion-soft: rgba(200, 50, 25, 0.18);
   --vermilion-border: rgba(242, 139, 119, 0.34);
 
   --astral-gold: #D8B365;
   --astral-gold-ink: #E6C77E;
-  --astral-gold-soft: rgba(216, 179, 101, 0.14);
+  --astral-gold-soft: rgba(216, 179, 101, 0.15);
   --astral-gold-border: rgba(216, 179, 101, 0.34);
 
   --bronze-patina: #72D3A0;
   --jade-ink: #72D3A0;
-  --jade-soft: rgba(114, 211, 160, 0.13);
+  --jade-soft: rgba(114, 211, 160, 0.15);
   --jade-border: rgba(114, 211, 160, 0.30);
+
+  /* Seal-Grade Tứ Hóa Tokens (WCAG AA >= 4.5:1 on Sơn Mài Lacquer) */
+  --sihua-loc-bg: rgba(34, 118, 78, 0.22);
+  --sihua-loc-ink: #8CE8B5;
+  --sihua-loc-border: rgba(140, 232, 181, 0.36);
+  --sihua-quyen-bg: rgba(216, 179, 101, 0.18);
+  --sihua-quyen-ink: #F2D28B;
+  --sihua-quyen-border: rgba(242, 210, 139, 0.38);
+  --sihua-khoa-bg: rgba(74, 144, 217, 0.20);
+  --sihua-khoa-ink: #9AD0FF;
+  --sihua-khoa-border: rgba(154, 208, 255, 0.38);
+  --sihua-ky-bg: rgba(168, 38, 22, 0.28);
+  --sihua-ky-ink: #F5B4A8;
+  --sihua-ky-border: rgba(245, 180, 168, 0.40);
 
   /* Ngũ Hành 5-Element Colors (WCAG AA/AAA on Sơn Mài) */
   --elem-kim: #E2E7F0;
@@ -254,6 +321,22 @@
   --elem-tho: #ECC66F;
   --elem-tho-bg: rgba(236, 198, 111, 0.12);
 
+  /* Gen-4 Astrolabe Sightline Contrast Tokens (Sơn Mài Lacquer Dark) */
+  --sightline-tamhop-stroke: #E5735E;
+  --sightline-tamhop-opacity: 0.62;
+  --sightline-tamhop-phi-opacity: 0.24;
+  --sightline-tamhop-chord-opacity: 0.48;
+  --sightline-tamhop-chord-phi-opacity: 0.20;
+  --sightline-xung-stroke: #F0A875;
+  --sightline-xung-opacity: 0.78;
+  --sightline-xung-phi-opacity: 0.30;
+  --sightline-nhihop-stroke: #6FD4A8;
+  --sightline-nhihop-opacity: 0.55;
+  --sightline-nhihop-phi-opacity: 0.22;
+  --sightline-anchor-fill: #F0A875;
+  --sightline-anchor-halo-stroke: #171412;
+  --sightline-anchor-halo: 0 0 0 1.5px #171412, 0 0 6px rgba(240, 168, 117, 0.32);
+
   --shadow-card: 0 2px 6px rgba(0, 0, 0, 0.34), 0 12px 32px rgba(0, 0, 0, 0.32);
   --shadow-popover: 0 18px 44px rgba(0, 0, 0, 0.58), 0 2px 8px rgba(0, 0, 0, 0.38);
   --shadow-drawer: -12px 0 44px rgba(0, 0, 0, 0.62);
@@ -261,6 +344,27 @@
   --brand-mark-glow: 0 0 18px rgba(200, 50, 25, 0.32);
   --seal-hold-bg: rgba(255, 251, 244, 0.20);
   --ceremonial-glow: 0 0 60px rgba(216, 179, 101, 0.08);
+}
+
+:root[data-theme="dark"],
+[data-theme="dark"],
+.dark {
+  --laso-meta-muted: #BCB09E;
+  /* Gen-4 Dark-Mode Astrolabe Sightline Alias Tokens */
+  --sightline-tamhop-stroke: #E5735E;
+  --sightline-tamhop-opacity: 0.62;
+  --sightline-tamhop-phi-opacity: 0.24;
+  --sightline-tamhop-chord-opacity: 0.48;
+  --sightline-tamhop-chord-phi-opacity: 0.20;
+  --sightline-xung-stroke: #F0A875;
+  --sightline-xung-opacity: 0.78;
+  --sightline-xung-phi-opacity: 0.30;
+  --sightline-nhihop-stroke: #6FD4A8;
+  --sightline-nhihop-opacity: 0.55;
+  --sightline-nhihop-phi-opacity: 0.22;
+  --sightline-anchor-fill: #F0A875;
+  --sightline-anchor-halo-stroke: #171412;
+  --sightline-anchor-halo: 0 0 0 1.5px #171412, 0 0 6px rgba(240, 168, 117, 0.32);
 }
 
 /* Global Reading Personalization (Aa): Font, Size, and Line Spacing */
@@ -339,6 +443,9 @@ html[data-reading-size="xl"] {
     font-family: var(--font-sans);
     font-size: 16px;
     line-height: 1.6;
+    font-optical-sizing: auto;
+    font-kerning: normal;
+    text-autospace: normal;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
@@ -353,6 +460,9 @@ html[data-reading-size="xl"] {
     font-family: var(--font-sans);
     font-size: 0.9375rem;
     line-height: 1.6;
+    font-optical-sizing: auto;
+    font-kerning: normal;
+    text-autospace: normal;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
@@ -372,6 +482,7 @@ html[data-reading-size="xl"] {
 
 .font-display {
   font-family: var(--font-display);
+  line-height: var(--vm-heading-leading, 1.38);
 }
 
 .font-classical,
@@ -400,10 +511,26 @@ pre {
    ========================================================================== */
 
 .vm-app-shell {
+  position: relative;
+  isolation: isolate;
   min-height: 100dvh;
   background: var(--bg-canvas);
   color: var(--ink-deep);
   overflow-x: clip;
+}
+
+/* Pre-baked static 120x120 geometric stipple grain (pure vector dots) */
+.vm-app-shell::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: var(--paper-grain-opacity, 0.038);
+  mix-blend-mode: var(--paper-grain-blend, soft-light);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg fill='%23a68b67'%3E%3Crect x='7' y='11' width='1.2' height='1.2' opacity='.7'/%3E%3Ccircle cx='29' cy='19' r='.7' opacity='.55'/%3E%3Crect x='53' y='7' width='1' height='1' opacity='.6'/%3E%3Ccircle cx='81' cy='14' r='.8' opacity='.5'/%3E%3Crect x='104' y='23' width='1.2' height='1.2' opacity='.65'/%3E%3Ccircle cx='16' cy='43' r='.75' opacity='.5'/%3E%3Crect x='41' y='37' width='1' height='1.4' opacity='.6'/%3E%3Ccircle cx='67' cy='47' r='.7' opacity='.65'/%3E%3Crect x='93' y='41' width='1.2' height='1' opacity='.55'/%3E%3Ccircle cx='113' cy='58' r='.7' opacity='.6'/%3E%3Crect x='11' y='71' width='1' height='1' opacity='.65'/%3E%3Ccircle cx='35' cy='64' r='.8' opacity='.5'/%3E%3Crect x='59' y='77' width='1.2' height='1.2' opacity='.55'/%3E%3Ccircle cx='86' cy='69' r='.7' opacity='.65'/%3E%3Crect x='109' y='83' width='1' height='1.2' opacity='.5'/%3E%3Ccircle cx='22' cy='98' r='.75' opacity='.6'/%3E%3Crect x='47' y='105' width='1.2' height='1' opacity='.65'/%3E%3Ccircle cx='74' cy='95' r='.7' opacity='.55'/%3E%3Crect x='98' y='109' width='1' height='1' opacity='.7'/%3E%3Ccircle cx='6' cy='112' r='.65' opacity='.5'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 120px 120px;
+  background-repeat: repeat;
 }
 
 .vm-clean-header {
@@ -678,7 +805,7 @@ pre {
   font-family: var(--font-display);
   font-size: 1.32rem;
   font-weight: 700;
-  line-height: 1.3;
+  line-height: var(--vm-heading-leading, 1.38);
   letter-spacing: -0.015em;
   color: var(--ink-deep);
 }
@@ -714,12 +841,31 @@ pre {
   margin-bottom: 0;
 }
 
+/* Focused Studio reading has a full-width canvas, unlike the split inspector. */
+[data-testid="reading-inspector"].is-inspector-focused .vm-reading-prose {
+  font-size: calc(17px * var(--vm-reading-scale));
+}
+
+/* Keep in-place glossary help in Q&A. Use real inline boxes so neighboring
+   terms and adjacent lines never share overlapping target overlays. */
+.vm-qa-answer-sheet .vm-glossary-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-inline-size: 44px;
+  min-block-size: 44px;
+  max-inline-size: 100%;
+  padding-inline: 2px;
+  vertical-align: middle;
+}
+
 .vm-reading-lead {
   padding: 1rem 1.15rem;
   border-radius: var(--radius-sm);
   background: var(--bg-recessed);
   border: 1px solid var(--border-fine);
-  border-left: 3px solid var(--vermilion-anchor);
+  border-left: 3px solid var(--vermilion-ink);
   font-family: var(--vm-reading-font);
   font-size: calc(15.68px * var(--vm-reading-scale));
   line-height: var(--vm-reading-leading);
@@ -920,6 +1066,8 @@ pre {
 }
 
 .vm-btn-ink:hover:not(:disabled) {
+  background: var(--ink-deep);
+  border-color: var(--ink-deep);
   opacity: 0.9;
 }
 
@@ -991,7 +1139,8 @@ pre {
 .vm-select:focus {
   border-color: var(--ink-deep);
   box-shadow: 0 0 0 3px var(--focus-ring-glow);
-  outline: none;
+  outline: 2px solid transparent;
+  outline-offset: 2px;
 }
 
 .vm-badge,
@@ -1312,6 +1461,16 @@ pre {
   box-shadow: inset 0 1px 0 var(--glass-highlight), var(--glass-shadow);
 }
 
+.laso-autofit-stage {
+  position: relative;
+  width: 100%;
+  max-width: 100%;
+  overflow: hidden;
+  padding: 0;
+  margin: 0;
+  box-sizing: border-box;
+}
+
 .laso-grid {
   --font-sans: var(--vm-font-sans-default);
   --font-display: var(--vm-font-display-default);
@@ -1384,9 +1543,32 @@ pre {
   background: var(--bg-recessed);
 }
 
-.laso-palace.selected,
-.laso-palace.is-active-daihan {
-  box-shadow: inset 0 0 0 2px var(--ink-deep);
+.laso-palace:focus-visible {
+  outline: 2px solid var(--vermilion-ink);
+  outline-offset: -2px;
+  z-index: 8;
+}
+
+.laso-palace.selected {
+  box-shadow: inset 0 0 0 1.5px var(--vermilion-ink);
+  background: var(--bg-recessed);
+}
+
+.laso-palace.selected::after {
+  content: '';
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 4px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--vermilion-ink);
+  pointer-events: none;
+  z-index: 6;
+}
+
+.laso-palace.is-active-daihan:not(.selected) {
+  box-shadow: inset 0 0 0 1.5px var(--astral-gold);
   background: var(--bg-recessed);
 }
 
@@ -1400,16 +1582,16 @@ pre {
   left: 0;
   right: 0;
   height: 2px;
-  opacity: 0.5;
-  transition: opacity 0.14s ease;
+  opacity: 0;
+  transition: opacity 220ms var(--vm-ease-ceremonial);
   pointer-events: none;
   z-index: 5;
 }
 
 .laso-palace:hover .laso-palace-tier-bar,
 .laso-palace.selected .laso-palace-tier-bar,
-.laso-palace.is-active-daihan .laso-palace-tier-bar {
-  opacity: 1;
+.laso-palace:focus-visible .laso-palace-tier-bar {
+  opacity: 0.85;
 }
 
 .laso-palace-content {
@@ -1450,6 +1632,80 @@ pre {
   min-width: 0;
 }
 
+/* Translucent scrim strictly around Thiên Bàn text clusters so sightlines stay visible */
+.laso-thienban-scrim {
+  background: var(--thienban-scrim);
+  border-radius: 0.75rem;
+  padding: 0.5rem 0.75rem;
+  position: relative;
+  z-index: 4;
+  min-width: 0;
+}
+
+@keyframes vm-sightline-enter {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.laso-sightline-enter,
+[data-testid="laso-phi-tinh-arrows"] path {
+  animation: vm-sightline-enter 220ms var(--vm-ease-ceremonial) both;
+}
+
+/* Gen-4 Astrolabe Sightlines & Vertex Anchor Halos */
+[data-testid="laso-sightlines"] [data-sightline="tam-hop-1"],
+[data-testid="laso-sightlines"] [data-sightline="tam-hop-2"] {
+  stroke: var(--sightline-tamhop-stroke);
+  stroke-opacity: var(--sightline-tamhop-opacity);
+}
+
+[data-testid="laso-sightlines"] [data-sightline="tam-hop-chord"] {
+  stroke: var(--sightline-tamhop-stroke);
+  stroke-opacity: var(--sightline-tamhop-chord-opacity);
+}
+
+[data-testid="laso-sightlines"] [data-sightline="xung-chieu"] {
+  stroke: var(--sightline-xung-stroke);
+  stroke-opacity: var(--sightline-xung-opacity);
+}
+
+[data-testid="laso-sightlines"] [data-sightline="nhi-hop"] {
+  stroke: var(--sightline-nhihop-stroke);
+  stroke-opacity: var(--sightline-nhihop-opacity);
+}
+
+[data-testid="laso-sightlines"][data-phi-tinh="true"] [data-sightline="tam-hop-1"],
+[data-testid="laso-sightlines"][data-phi-tinh="true"] [data-sightline="tam-hop-2"] {
+  stroke-opacity: var(--sightline-tamhop-phi-opacity);
+}
+
+[data-testid="laso-sightlines"][data-phi-tinh="true"] [data-sightline="tam-hop-chord"] {
+  stroke-opacity: var(--sightline-tamhop-chord-phi-opacity);
+}
+
+[data-testid="laso-sightlines"][data-phi-tinh="true"] [data-sightline="xung-chieu"] {
+  stroke-opacity: var(--sightline-xung-phi-opacity);
+}
+
+[data-testid="laso-sightlines"][data-phi-tinh="true"] [data-sightline="nhi-hop"] {
+  stroke-opacity: var(--sightline-nhihop-phi-opacity);
+}
+
+/* Gen-11: Sơn Mài dark-mode courtyard sightline layer boost (0.45 -> 0.58; Hoàng Giấy <= 0.35 untouched) */
+:root:not([data-theme="hoang-giay"]) [data-testid="laso-sightlines"][data-sightline-theme="son-mai"],
+[data-theme="son-mai"] [data-testid="laso-sightlines"][data-sightline-theme="son-mai"] {
+  opacity: 0.58 !important;
+}
+
+.laso-vertex-anchors > span,
+.laso-vertex-anchor {
+  box-shadow: var(--sightline-anchor-halo);
+}
+
 .laso-center-desktop-wrap {
   display: flex;
   flex-direction: column;
@@ -1470,8 +1726,10 @@ pre {
 
 .laso-center-title {
   margin: 6px 0 3px;
+  font-family: var(--font-display);
   font-size: 18px;
   font-weight: 700;
+  line-height: var(--vm-heading-leading, 1.38);
   color: var(--ink-deep);
 }
 
@@ -1540,6 +1798,7 @@ pre {
   justify-content: space-between;
   gap: 0.28rem;
   border-bottom: 1px dashed var(--border-fine);
+  padding-top: 2px;
   padding-bottom: 0.22rem;
   min-width: 0;
 }
@@ -1547,6 +1806,7 @@ pre {
 .laso-canchi {
   font-family: var(--font-code);
   font-size: 11.5px;
+  line-height: 1.35;
   color: var(--ink-muted);
 }
 
@@ -1562,12 +1822,14 @@ pre {
 .laso-than-badge,
 .laso-than-sep {
   display: inline;
+  line-height: inherit;
 }
 
 .laso-palace-name {
   font-family: var(--font-display);
   font-size: 14px;
   font-weight: 700;
+  line-height: 1.38;
   letter-spacing: 0.025em;
   color: var(--ink-deep);
   min-width: 0;
@@ -1580,6 +1842,7 @@ pre {
 .laso-daihan {
   font-family: var(--font-code);
   font-size: 11.5px;
+  line-height: 1.35;
   font-weight: 600;
   color: var(--ink-secondary);
   flex-shrink: 0;
@@ -1612,8 +1875,10 @@ pre {
 }
 
 .laso-star-brightness {
+  display: inline-block;
   font-size: 11px;
   font-weight: 500;
+  white-space: nowrap;
 }
 
 .laso-sihua-pill {
@@ -1625,6 +1890,30 @@ pre {
   white-space: nowrap;
   flex-shrink: 0;
   line-height: 1.2;
+}
+
+.laso-sihua-pill.is-loc {
+  background: var(--sihua-loc-bg);
+  color: var(--sihua-loc-ink);
+  border: 1px solid var(--sihua-loc-border);
+}
+
+.laso-sihua-pill.is-quyen {
+  background: var(--sihua-quyen-bg);
+  color: var(--sihua-quyen-ink);
+  border: 1px solid var(--sihua-quyen-border);
+}
+
+.laso-sihua-pill.is-khoa {
+  background: var(--sihua-khoa-bg);
+  color: var(--sihua-khoa-ink);
+  border: 1px solid var(--sihua-khoa-border);
+}
+
+.laso-sihua-pill.is-ky {
+  background: var(--sihua-ky-bg);
+  color: var(--sihua-ky-ink);
+  border: 1px solid var(--sihua-ky-border);
 }
 
 .laso-minor-star-item .laso-sihua-pill,
@@ -1698,24 +1987,65 @@ pre {
   color: var(--ink-muted);
 }
 
-.tuan-triet-pill {
-  display: inline-flex;
-  align-items: center;
-  padding: 2px 6px;
-  font-family: var(--font-sans);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  border-radius: var(--radius-xs);
-  background: var(--bg-elevated);
-  border: 1px solid var(--astral-gold);
-  color: var(--astral-gold-ink);
+/* Gen-17D: Dark-mode 4x4 astrolabe & Thiên Bàn muted metadata contrast lift (+10–12% lightness, WCAG AA >= 4.5:1) */
+:root[data-theme="son-mai"] .laso-palace .laso-canchi:not(.is-phi-stem),
+[data-theme="son-mai"] .laso-palace .laso-canchi:not(.is-phi-stem),
+:root[data-theme="son-mai"] .laso-palace .laso-canchi-mobile:not(.is-phi-stem),
+[data-theme="son-mai"] .laso-palace .laso-canchi-mobile:not(.is-phi-stem),
+:root[data-theme="son-mai"] .laso-palace .laso-vcd-label,
+[data-theme="son-mai"] .laso-palace .laso-vcd-label,
+:root[data-theme="son-mai"] .laso-palace .laso-borrowed-prefix,
+[data-theme="son-mai"] .laso-palace .laso-borrowed-prefix,
+:root[data-theme="son-mai"] .laso-palace .laso-palace-foot,
+[data-theme="son-mai"] .laso-palace .laso-palace-foot,
+:root[data-theme="son-mai"] .laso-center .laso-center-subtitle,
+[data-theme="son-mai"] .laso-center .laso-center-subtitle,
+:root[data-theme="son-mai"] .laso-center .laso-center-desktop-dl dt,
+[data-theme="son-mai"] .laso-center .laso-center-desktop-dl dt,
+:root[data-theme="son-mai"] .laso-center .laso-center-desktop-foot,
+[data-theme="son-mai"] .laso-center .laso-center-desktop-foot,
+:root[data-theme="son-mai"] .laso-center .laso-center-mobile-hint,
+[data-theme="son-mai"] .laso-center .laso-center-mobile-hint,
+:root[data-theme="son-mai"] .vm-mobile-major-brightness,
+[data-theme="son-mai"] .vm-mobile-major-brightness {
+  color: var(--laso-meta-muted, #BCB09E);
 }
 
-.tuan-triet-pill.triet {
-  background: var(--vermilion-anchor);
-  border-color: var(--vermilion-anchor);
-  color: var(--vermilion-cta-text);
+:root[data-theme="son-mai"] .laso-palace .laso-star-brightness,
+[data-theme="son-mai"] .laso-palace .laso-star-brightness {
+  opacity: 0.92;
+}
+
+:root[data-theme="son-mai"] .laso-palace .laso-minor-star-item.is-plain,
+[data-theme="son-mai"] .laso-palace .laso-minor-star-item.is-plain {
+  opacity: 0.94;
+}
+
+/* Twin Carved Seal-Tags: Unified TUẦN & TRIỆT proportion, weight & contrast */
+.tuan-triet-pill,
+.tuan-triet-pill.tuan {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 6px;
+  font-family: var(--font-sans);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.055em;
+  text-transform: uppercase;
+  line-height: 1.15;
+  border-radius: 3px;
+  background: linear-gradient(var(--sihua-quyen-bg), var(--sihua-quyen-bg)), var(--bg-surface);
+  border: 1px solid var(--sihua-quyen-border);
+  color: var(--sihua-quyen-ink);
+  box-shadow: inset 0 0 0 1px var(--hairline-subtle);
+}
+
+.tuan-triet-pill.triet,
+.tuan-triet-pill.both {
+  background: linear-gradient(var(--sihua-ky-bg), var(--sihua-ky-bg)), var(--bg-surface);
+  border-color: var(--sihua-ky-border);
+  color: var(--sihua-ky-ink);
 }
 
 .laso-inline-tt {
@@ -1726,6 +2056,7 @@ pre {
 
 .vm-ngu-hanh-legend {
   display: flex;
+  flex-direction: row;
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
@@ -1737,6 +2068,10 @@ pre {
   border-radius: var(--radius-sm);
 }
 
+.vm-ngu-hanh-legend-header {
+  display: contents;
+}
+
 .vm-ngu-hanh-legend-group {
   display: flex;
   align-items: center;
@@ -1746,7 +2081,10 @@ pre {
 
 .vm-daivan-footer-toggle {
   display: inline-flex;
+  min-width: 44px;
+  min-height: 44px;
   align-items: center;
+  justify-content: center;
   gap: 4px;
   padding: 2px 8px;
   border-radius: var(--radius-xs);
@@ -1757,6 +2095,8 @@ pre {
   font-weight: 600;
   line-height: 1.3;
   cursor: pointer;
+  order: 3;
+  margin-left: auto;
   transition: color 0.14s ease, background-color 0.14s ease, border-color 0.14s ease;
 }
 
@@ -1771,6 +2111,7 @@ pre {
   font-size: 0.75rem;
   font-weight: 700;
   color: var(--ink-secondary);
+  order: 1;
 }
 
 .vm-ngu-hanh-items {
@@ -1778,6 +2119,7 @@ pre {
   align-items: center;
   flex-wrap: wrap;
   gap: 0.35rem;
+  order: 2;
 }
 
 .vm-ngu-hanh-chip {
@@ -1798,6 +2140,68 @@ pre {
   border-radius: 999px;
   background: currentColor;
   flex-shrink: 0;
+}
+
+@media (max-width: 639px) {
+  .vm-ngu-hanh-legend {
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    flex-wrap: nowrap;
+    gap: 0.3rem;
+    padding: 0.3rem 0.55rem 0.5rem;
+  }
+
+  .vm-ngu-hanh-legend-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .vm-ngu-hanh-legend-label {
+    order: 0;
+    white-space: nowrap;
+  }
+
+  .vm-daivan-footer-toggle {
+    order: 0;
+    margin-left: 0;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 2px 6px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .vm-ngu-hanh-items {
+    order: 0;
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .vm-ngu-hanh-chip {
+    flex: 1 1 0;
+    justify-content: center;
+    min-width: 0;
+    gap: 4px;
+    padding: 3px 4px;
+    font-size: 11px;
+    line-height: 1.25;
+    white-space: nowrap;
+  }
+
+  .vm-ngu-hanh-dot {
+    width: 7px;
+    height: 7px;
+  }
 }
 
 /* ==========================================================================
@@ -1936,7 +2340,7 @@ pre {
   line-height: 1.65;
 }
 
-/* Mobile Palace Stacked Cards */
+/* Mobile Palace Stacked Cards & Clean Typography Chính Tinh */
 .vm-mobile-palace-card {
   background: var(--bg-surface);
   border: 1px solid var(--border-fine);
@@ -1951,6 +2355,165 @@ pre {
   border-color: var(--astral-gold-border);
 }
 
+/* Gen-11: eliminate wide double-space visual gap in Can-Chi card header badges (Kỷ Sửu / Tân Tỵ) */
+.vm-mobile-palace-card > div:first-child .mono {
+  word-spacing: -0.22em;
+  letter-spacing: -0.01em;
+}
+
+/* Gen-17D: preserve normal word spacing on .vm-badge pills inside mobile palace card header */
+.vm-mobile-palace-card > div:first-child .mono.vm-badge {
+  word-spacing: normal;
+  letter-spacing: normal;
+}
+
+.vm-mobile-major-stars {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem 0.75rem;
+  min-width: 0;
+}
+
+.vm-mobile-major-star {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 700;
+  line-height: var(--vm-heading-leading, 1.38);
+  letter-spacing: -0.01em;
+  min-width: 0;
+}
+
+.vm-mobile-elem-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: currentColor;
+  flex-shrink: 0;
+}
+
+.vm-mobile-major-brightness {
+  font-family: var(--font-code);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink-muted);
+}
+
+/* Mobile 44px Compact Astrolabe Control Strip */
+.laso-mobile-control-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: nowrap;
+  gap: 0.25rem;
+  min-height: 44px;
+  padding: 2px 3px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--hairline-rule);
+  background: var(--bg-surface);
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+.laso-mobile-control-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.laso-mobile-control-strip button {
+  min-height: 44px;
+  min-width: 44px;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+@media (max-width: 399px) {
+  .laso-mobile-control-strip {
+    padding: 2px;
+    gap: 2px;
+  }
+
+  .laso-mobile-control-strip button {
+    padding-inline: 5px;
+    font-size: 12.5px;
+    letter-spacing: -0.015em;
+  }
+
+  .laso-mobile-control-strip [data-testid="mobile-strip-customize-btn"] {
+    padding-inline: 0;
+    width: 44px;
+  }
+}
+
+@media (min-width: 768px) {
+  .laso-mobile-control-strip.md\:hidden {
+    display: none;
+  }
+}
+
+/* DualLayerPalaceSheet Thumb-Zone 44px Stepper Footer */
+.dual-layer-stepper {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.65rem 1rem calc(0.65rem + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--hairline-rule);
+  background: var(--mobile-surface-solid);
+  flex-shrink: 0;
+  min-width: 0;
+}
+
+.dual-layer-stepper-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0.45rem 0.75rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--hairline-rule);
+  background: var(--bg-canvas);
+  color: var(--ink-deep);
+  font-family: var(--font-sans);
+  font-size: 0.84rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color 180ms var(--vm-ease-ceremonial), border-color 180ms var(--vm-ease-ceremonial);
+}
+
+.dual-layer-stepper-btn:hover:not(:disabled) {
+  background: var(--bg-recessed);
+  border-color: var(--border-strong);
+}
+
+.dual-layer-stepper-btn:focus-visible {
+  outline: 2px solid var(--focus-ring-ink);
+  outline-offset: 2px;
+}
+
+.dual-layer-stepper-pos {
+  font-family: var(--font-code);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--ink-muted);
+  text-align: center;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .vm-mobile-palace-cols {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -1960,11 +2523,100 @@ pre {
 .vm-mobile-deck-visible { display: none; }
 .vm-mobile-deck-hidden { display: none; }
 
-/* Bát Tự & Lục Hào */
-.vm-bazi-pillars-grid {
+/* Bát Tự Vertical Stele ("Bia Đá Tứ Trụ") & Lục Hào */
+.vm-bazi-pillars-grid,
+.bazi-stele-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 0.75rem;
+  min-width: 0;
+}
+
+.bazi-stele-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  text-align: center;
+  gap: 0.42rem;
+  min-width: 0;
+  padding: 0.8rem 0.65rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--hairline-rule);
+  background: var(--bg-canvas);
+  overflow: hidden;
+}
+
+/* Trụ Ngày (Nhật Chủ): dignified double hairline + razor-sharp architectural 2px top cap (no curved border-top) */
+.bazi-stele-card.bazi-stele-day-master,
+.bazi-stele-day-master {
+  position: relative;
+  overflow: hidden;
+  border-top-left-radius: 2px;
+  border-top-right-radius: 2px;
+  background: var(--bg-surface);
+  border: 1px solid var(--hairline-gold);
+  box-shadow: inset 0 0 0 3px var(--bg-surface), inset 0 0 0 4px var(--hairline-subtle), var(--shadow-card);
+}
+
+.bazi-stele-day-master-cap {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  z-index: 1;
+  background: linear-gradient(90deg, var(--astral-gold), var(--vermilion-anchor), var(--astral-gold));
+  pointer-events: none;
+}
+
+.bazi-stele-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.bazi-stele-stratum {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0.22rem 0;
+  min-width: 0;
+}
+
+.bazi-stele-hanzi {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.bazi-stele-divider {
+  width: 100%;
+  height: 0;
+  border: 0;
+  border-top: 1px dashed var(--hairline-rule);
+  margin: 0.1rem 0;
+}
+
+.bazi-stele-plinth {
+  margin-top: auto;
+  padding-top: 0.45rem;
+  border-top: 1px solid var(--hairline-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 0.24rem;
+  font-size: 0.75rem;
+  min-width: 0;
 }
 
 .vm-liuyao-verdict {
@@ -2396,8 +3048,10 @@ pre {
 }
 
 @media (max-width: 1023px) {
-  .vm-bazi-pillars-grid {
+  .vm-bazi-pillars-grid,
+  .bazi-stele-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.6rem;
   }
 }
 
@@ -2485,6 +3139,7 @@ pre {
   }
 
   .laso-grid.vm-studio-laso-grid .laso-palace-head {
+    padding-top: 2px;
     padding-bottom: 0.1rem;
     gap: 0.2rem;
   }
@@ -2492,13 +3147,14 @@ pre {
   .laso-grid.vm-studio-laso-grid .laso-canchi,
   .laso-grid.vm-studio-laso-grid .laso-daihan {
     font-size: 10.5px;
+    line-height: 1.35;
     white-space: nowrap;
     flex-shrink: 0;
   }
 
   .laso-grid.vm-studio-laso-grid .laso-palace-name {
     font-size: 12.25px;
-    line-height: 1.14;
+    line-height: 1.38;
     text-align: center;
   }
 
@@ -2591,7 +3247,7 @@ pre {
     padding: 2px 5px;
     line-height: 1;
     white-space: nowrap;
-    box-shadow: 0 0 0 2px var(--bg-surface);
+    box-shadow: inset 0 0 0 1px var(--hairline-subtle), 0 0 0 2px var(--bg-surface);
   }
 
   .laso-grid.vm-studio-laso-grid .laso-seam-bridge.is-vertical-seam .tuan-triet-pill {
@@ -2636,10 +3292,15 @@ pre {
   margin: 0;
   padding: 6px 8px;
   border-radius: var(--radius-sm);
-  background: var(--bg-surface);
+  background: transparent;
   text-shadow: none;
   overflow-y: auto;
   overflow-x: hidden;
+}
+
+.laso-grid.vm-studio-laso-grid.is-mobile-overview .laso-thienban-scrim {
+  padding: 0.25rem 0.35rem;
+  border-radius: 0.5rem;
 }
 
 /* Pin center Thiên Bàn typography in px so xl (19px root) never clips bottom rows */
@@ -2656,13 +3317,14 @@ pre {
 .laso-grid.vm-studio-laso-grid .laso-center-desktop-wrap h3 {
   margin: 3px 0 2px !important;
   font-size: 15px !important;
-  line-height: 1.22 !important;
+  line-height: var(--vm-heading-leading, 1.38) !important;
 }
 
 .laso-grid.vm-studio-laso-grid .laso-center-desktop-wrap .vm-section-index {
   margin: 0 !important;
   font-size: 10px !important;
-  line-height: 1.2 !important;
+  line-height: 1.45 !important;
+  padding-block: 1px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2794,7 +3456,9 @@ pre {
   .laso-grid.is-mobile-autofit {
     font-size: 13px;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    grid-template-rows: repeat(4, minmax(176px, auto));
+    grid-template-rows: repeat(4, minmax(188px, auto));
+    margin: 0;
+    box-sizing: border-box;
     overflow: visible;
   }
 
@@ -2804,6 +3468,127 @@ pre {
   .laso-grid.is-mobile-autofit .laso-center-desktop-wrap { display: flex !important; }
   .laso-grid.is-mobile-autofit .laso-seam-bridge { display: inline-flex !important; }
   .laso-grid.is-mobile-autofit .laso-inline-tt { display: none !important; }
+
+  /* Gen-4 Mobile Thiên Bàn floor readability: keep core identity >= 9px effective visual size on 360px-390px viewports */
+  .laso-grid.is-mobile-autofit .laso-center {
+    padding: 6px 8px;
+    min-width: 0;
+  }
+
+  .laso-grid.vm-studio-laso-grid.is-mobile-autofit .laso-center-content,
+  .laso-grid.is-mobile-autofit .laso-center-content {
+    padding: 2px 4px;
+    min-width: 0;
+  }
+
+  .laso-grid.vm-studio-laso-grid.is-mobile-autofit .laso-thienban-scrim,
+  .laso-grid.is-mobile-autofit .laso-thienban-scrim {
+    padding: 6px 8px;
+    min-width: 0;
+  }
+
+  .laso-grid.is-mobile-autofit .laso-center-desktop-wrap {
+    gap: 5px;
+    font-size: 16px;
+    line-height: 1.24;
+    min-width: 0;
+  }
+
+  .laso-grid.is-mobile-autofit .laso-center-desktop-wrap .vm-section-index {
+    font-size: 14px !important;
+    line-height: 1.3 !important;
+  }
+
+  .laso-grid.is-mobile-autofit .laso-center-desktop-wrap .vm-badge,
+  .laso-grid.is-mobile-autofit .laso-center-desktop-wrap .sovana-badge {
+    font-size: 13px !important;
+    padding: 2px 7px !important;
+  }
+
+  .laso-grid.is-mobile-autofit .laso-center-desktop-wrap h3,
+  .laso-grid.is-mobile-autofit .laso-center-title {
+    margin: 2px 0 3px !important;
+    font-size: 22px !important;
+    line-height: 1.2 !important;
+  }
+
+  .laso-grid.is-mobile-autofit .laso-center-desktop-wrap .laso-center-subtitle,
+  .laso-grid.is-mobile-autofit .laso-center-desktop-wrap .mono.laso-center-subtitle {
+    font-size: 18.5px !important;
+    line-height: 1.25 !important;
+  }
+
+  .laso-grid.is-mobile-autofit .laso-center-desktop-dl {
+    gap: 5px 10px !important;
+    padding-top: 6px !important;
+    font-size: 16px !important;
+  }
+
+  .laso-grid.is-mobile-autofit .laso-center-desktop-dl dt {
+    font-size: 15px !important;
+    line-height: 1.2 !important;
+    white-space: normal;
+  }
+
+  .laso-grid.is-mobile-autofit .laso-center-desktop-dl dd,
+  .laso-grid.is-mobile-autofit .laso-center-desktop-dl dd.mono {
+    font-size: 18.5px !important;
+    line-height: 1.22 !important;
+    overflow-wrap: anywhere;
+  }
+
+  .laso-grid.is-mobile-autofit .laso-center-desktop-wrap .laso-center-phitinh-flows {
+    font-size: 15px !important;
+    line-height: 1.24 !important;
+  }
+
+  .laso-grid.is-mobile-autofit .laso-center-desktop-wrap .laso-center-desktop-foot {
+    font-size: 15px !important;
+    line-height: 1.24 !important;
+    padding-top: 5px !important;
+  }
+
+  .laso-grid.is-mobile-autofit .laso-palace {
+    padding: 7px 6px 6px;
+    min-width: 0;
+  }
+
+  .laso-grid.is-mobile-autofit .laso-major-stars {
+    gap: 3px;
+  }
+
+  .laso-grid.is-mobile-autofit .laso-major-star {
+    font-size: 13.5px;
+    line-height: 1.24;
+    gap: 2px 4px;
+    max-width: 100%;
+  }
+
+  .laso-grid.is-mobile-autofit .laso-major-star-name {
+    line-height: 1.24;
+    white-space: nowrap;
+  }
+
+  .laso-grid.is-mobile-autofit .laso-star-brightness {
+    font-size: 10.5px;
+    line-height: 1.15;
+    white-space: nowrap;
+    display: inline;
+  }
+
+  .laso-grid.is-mobile-autofit .laso-minor-stars {
+    font-size: 11px;
+    line-height: 1.24;
+    gap: 2px 4px;
+  }
+
+  .laso-grid.is-mobile-autofit .laso-minor-star-item {
+    display: block;
+    width: 100%;
+    line-height: 1.22;
+    overflow-wrap: break-word;
+    word-break: normal;
+  }
 
   .laso-grid.is-mobile-overview:not(.is-mobile-autofit) {
     width: 100% !important;
@@ -3071,7 +3856,46 @@ pre {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .vm-spin {
+  .vm-spin,
+  .laso-sightline-enter,
+  [data-testid="laso-phi-tinh-arrows"] path {
     animation: none !important;
   }
+
+  .laso-palace-tier-bar,
+  .dual-layer-stepper-btn {
+    transition: none !important;
+  }
+}
+
+/* Keep a theme swap atomic; normal interaction transitions remain enabled. */
+:root[data-theme-changing],
+:root[data-theme-changing] *,
+:root[data-theme-changing] *::before,
+:root[data-theme-changing] *::after {
+  transition-property: none !important;
+}
+
+@media (forced-colors: active) {
+  :focus-visible {
+    outline: 2px solid Highlight !important;
+    outline-offset: 2px;
+  }
+
+  .laso-palace:focus-visible {
+    outline-offset: -2px;
+  }
+}
+
+/* Gen-16A: pin Tùy chỉnh scroll-fade scrim flush to bottom-0 with zero 2–3px gap on 360×780 / 390×844 */
+.vm-customize-scroll-cue {
+  position: sticky;
+  bottom: 0;
+  box-shadow: 0 18px 0 0 var(--bg-surface);
+  background-image: linear-gradient(
+    to top,
+    var(--bg-surface) 0%,
+    var(--bg-surface) 42%,
+    transparent 100%
+  );
 }

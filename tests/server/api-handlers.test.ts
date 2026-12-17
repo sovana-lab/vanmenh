@@ -1,30 +1,34 @@
-import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import * as fs from 'node:fs';
+import * as path from 'node:path';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import healthRoute from '../../api/health.js';
 import thienThoiRoute from '../../api/thien-thoi.js';
 import locationsRoute from '../../api/locations.js';
 import calendarConvertRoute from '../../api/calendar/convert.js';
 import chartBundleRoute from '../../api/chart/bundle.js';
-import expertAskRoute from '../../api/expert/[action].js';
+import expertAskRoute, { handleGroundedReadingBody } from '../../api/expert/[action].js';
 import hopBanRoute from '../../api/hop-ban.js';
 import rectInitRoute from '../../api/rectification/init.js';
 import rectStepRoute from '../../api/rectification/step.js';
 import trachNhatRoute from '../../api/trach-nhat.js';
 import { ensureServerDataReady, getKbRules, getRectificationQuestions } from '../../api/_lib/data.js';
+import { computeChartSha256, computePacketHash, signEnhanceToken } from '../../api/_lib/enhanceToken.js';
+import { GeminiReadingClient } from '../../api/_lib/geminiReadingClient.js';
 import { checkRateLimit, getRateLimitBucketCount, resetRateLimitStore } from '../../api/_lib/rateLimit.js';
 
 const DEMO_BIRTH_INPUT = {
-  name: 'Nguyễn Thanh Thế',
+  name: 'Nguyễn Minh Quân',
   gender: 'male',
-  year: 2006,
-  month: 8,
-  day: 31,
-  hour: 1,
-  minute: 45,
+  year: 1996,
+  month: 4,
+  day: 12,
+  hour: 2,
+  minute: 15,
   calendarMode: 'VN_HISTORICAL',
   leapMonthPolicy: 'keep',
   lateZiPolicy: 'next-day',
-  birthLocation: 'Thái Bình',
-  currentLocation: 'Hà Nội',
+  birthLocation: 'Hà Nội',
+  currentLocation: 'Đà Nẵng',
   activeSilo: 'nam-phai',
   targetYear: 2026,
   birthTimeMode: 'EXACT_TIME',
@@ -105,9 +109,9 @@ describe('Vercel Serverless API Handlers & Security Hardening', () => {
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({
           mode: 'solar-to-lunar',
-          year: 2006,
-          month: 8,
-          day: 31,
+          year: 2020,
+          month: 6,
+          day: 10,
           calendarMode: 'VN_HISTORICAL',
         }),
       }),
@@ -115,8 +119,8 @@ describe('Vercel Serverless API Handlers & Security Hardening', () => {
     expect(s2l.status).toBe(200);
     assertSecurityHeaders(s2l, 'POST /api/calendar/convert s2l');
     const s2lJson = (await s2l.json()) as { lunar: { lunarMonth: number; lunarDay: number; isLeapMonth: boolean } };
-    expect(s2lJson.lunar.lunarMonth).toBe(7);
-    expect(s2lJson.lunar.lunarDay).toBe(8);
+    expect(s2lJson.lunar.lunarMonth).toBe(4);
+    expect(s2lJson.lunar.lunarDay).toBe(19);
     expect(s2lJson.lunar.isLeapMonth).toBe(true);
 
     const l2s = await calendarConvertRoute.fetch(
@@ -154,7 +158,7 @@ describe('Vercel Serverless API Handlers & Security Hardening', () => {
       new Request('http://localhost/api/chart/bundle', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify(DEMO_BIRTH_INPUT),
+        body: JSON.stringify({ ...DEMO_BIRTH_INPUT, includeXray: true }),
       }),
     );
     expect(res.status).toBe(200);
@@ -203,8 +207,8 @@ describe('Vercel Serverless API Handlers & Security Hardening', () => {
     expect(demoPalaces[8]?.minorStars.find((s) => s.name === 'Tiểu Hao')?.brightness).toBe('Đắc');
     expect(demoPalaces[9]?.minorStars.find((s) => s.name === 'Văn Xương')?.brightness).toBe('Bình');
     expect((bundle.activeSheet as Record<string, unknown>).yinYangLabelVi).toBe('Dương Nam');
-    expect((bundle.activeSheet as Record<string, unknown>).amDuongLyVi).toBe('Âm Dương Nghịch Lý');
-    expect((bundle.activeSheet as Record<string, unknown>).menhCucRelationVi).toBe('Mệnh Thổ sinh Cục Kim');
+    expect((bundle.activeSheet as Record<string, unknown>).amDuongLyVi).toBe('Âm Dương Thuận Lý');
+    expect((bundle.activeSheet as Record<string, unknown>).menhCucRelationVi).toBe('Mệnh Thủy sinh Cục Mộc');
     expect(Array.isArray((bundle.activeSheet as Record<string, unknown>).structuredPatterns)).toBe(true);
     expect(Array.isArray((bundle.activeSheet as Record<string, unknown>).luuNguyetSihua)).toBe(true);
     expect(((bundle.activeSheet as Record<string, unknown>).luuNguyetSihua as unknown[]).length).toBe(12);
@@ -246,7 +250,7 @@ describe('Vercel Serverless API Handlers & Security Hardening', () => {
       new Request('http://localhost/api/chart/bundle', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ ...DEMO_BIRTH_INPUT, activeSilo: 'toan-thu' }),
+        body: JSON.stringify({ ...DEMO_BIRTH_INPUT, activeSilo: 'toan-thu', includeXray: true }),
       }),
     );
     expect(toanThuRes.status).toBe(200);
@@ -268,9 +272,24 @@ describe('Vercel Serverless API Handlers & Security Hardening', () => {
       'Expected >= 1 cross-silo provenance chip in demo bundle',
     ).toBe(true);
 
+    const crossChips = bundle.allProvenanceChips.filter(
+      (chip: { silo?: string; classicalStatus?: string }) =>
+        chip.silo === 'cross' && chip.classicalStatus === 'editorial_synthesis',
+    );
+    expect(crossChips.length).toBeGreaterThan(0);
+    for (const chip of crossChips) {
+      expect(chip.classicalSource).toContain('Tổng hợp Tử Vi và Bát Tự');
+    }
+
+    const financialCross = crossChips.filter((chip: { domain?: string }) => chip.domain === 'tai');
+    for (const chip of financialCross) {
+      expect(chip.claimVi).not.toMatch(/ziwei:|bazi:/);
+      expect(chip.classicalSource).toContain('Tổng hợp');
+    }
+
     // Verify M1 BaziChartIR enriched fields are surfaced
     expect(bundle.bazi.pillars[0]?.trangSinhVi).toBeTruthy();
-    expect(bundle.bazi.daiVanStartDetail?.nominalStartAge).toBe(4);
+    expect(bundle.bazi.daiVanStartDetail?.nominalStartAge).toBe(9);
     expect(bundle.bazi.phuUcDungThan?.dungThanElementVi).toBeTruthy();
     expect(bundle.bazi.phuUcDungThan?.kyThanElementsVi.length).toBeGreaterThan(0);
     expect(bundle.bazi.taiYuan?.labelVi).toBeTruthy();
@@ -357,7 +376,7 @@ describe('Vercel Serverless API Handlers & Security Hardening', () => {
             ...DEMO_BIRTH_INPUT,
             name: 'Trần Thu Hà',
             gender: 'female',
-            year: 2007,
+            year: 1998,
             month: 4,
             day: 16,
             hour: 10,
@@ -485,6 +504,7 @@ describe('Vercel Serverless API Handlers & Security Hardening', () => {
           },
           rectStatus: 'INVARIANT_INTERSECTION',
           rectAnswers: [],
+          includeXray: true,
         }),
       }),
     );
@@ -617,7 +637,7 @@ describe('Vercel Serverless API Handlers & Security Hardening', () => {
         new Request('http://localhost/api/calendar/convert', {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ mode: 'solar-to-lunar', year: 2006, month: 8, day: 31, location: loc }),
+          body: JSON.stringify({ mode: 'solar-to-lunar', year: 1995, month: 6, day: 15, location: loc }),
         }),
       );
       expect(calCtrl.status).toBe(400);
@@ -721,6 +741,7 @@ describe('Vercel Serverless API Handlers & Security Hardening', () => {
             activeSilo,
             birthLocation,
             currentLocation: locations[(i + 2) % locations.length]!,
+            includeXray: true,
           }),
         }),
       );
@@ -817,9 +838,9 @@ describe('Vercel Serverless API Handlers & Security Hardening', () => {
   });
 
   it('T3: rejects duplicate questionId replay (400 VALIDATION_ERROR) and out-of-cohort questionId injection (400 INVALID_RECTIFICATION_ANSWER) on POST /api/rectification/step', async () => {
-    const unknown2006 = {
+    const unknownCohort1824 = {
       ...DEMO_BIRTH_INPUT,
-      year: 2006,
+      year: 2005,
       birthTimeMode: 'UNKNOWN',
       hospitalVerifiedHour: false,
     };
@@ -830,7 +851,7 @@ describe('Vercel Serverless API Handlers & Security Hardening', () => {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({
-          birthInput: unknown2006,
+          birthInput: unknownCohort1824,
           answers: [
             { questionId: 'RB-1824-01', optionId: 'Y18_Q1_A' },
             { questionId: 'RB-1824-01', optionId: 'Y18_Q1_A' },
@@ -843,13 +864,13 @@ describe('Vercel Serverless API Handlers & Security Hardening', () => {
     const dupBody = (await dupRes.json()) as { error?: { code?: string; message?: string } };
     expect(dupBody.error?.code).toBe('VALIDATION_ERROR');
 
-    // 2. Out-of-cohort questionId (41_PLUS RB-41P-01 for year 2006 age 20) -> HTTP 400 INVALID_RECTIFICATION_ANSWER
+    // 2. Out-of-cohort questionId (41_PLUS RB-41P-01 for year 2005 age 21) -> HTTP 400 INVALID_RECTIFICATION_ANSWER
     const crossCohortRes = await rectStepRoute.fetch(
       new Request('http://localhost/api/rectification/step', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({
-          birthInput: unknown2006,
+          birthInput: unknownCohort1824,
           answers: [{ questionId: 'RB-41P-01', optionId: 'S41_Q1_A' }],
         }),
       }),
@@ -1003,6 +1024,254 @@ describe('Vercel Serverless API Handlers & Security Hardening', () => {
         delete process.env.VERCEL;
       } else {
         process.env.VERCEL = prevVercel;
+      }
+    }
+  });
+
+  it('PR A2: POST /api/expert/deep-read returns 404, POST /api/expert/reading-agent enforces enhanceToken without loading kb/vanmenh_rules.json, and api/ function count stays <= 12', async () => {
+    const prevSecret = process.env.ENHANCE_TOKEN_SECRET;
+    process.env.ENHANCE_TOKEN_SECRET = 'test-api-handler-enhance-secret-32b';
+
+    try {
+      // 1. Dead deep-read route returns 404 + X-Request-Id
+      const deepRes = await expertAskRoute.fetch(
+        new Request('http://localhost/api/expert/deep-read', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({}),
+        }),
+      );
+      expect(deepRes.status).toBe(404);
+      expect(deepRes.headers.get('X-Request-Id')).toBeTruthy();
+
+      // 2. Sample Zero-PII packet & token
+      const samplePacket = {
+        schemaVersion: '1.0.0' as const,
+        topic: 'nghe-nghiep' as const,
+        topicLabelVi: 'Nghề nghiệp & Công danh',
+        silo: 'nam-phai' as const,
+        hourKnown: true,
+        palaceName: 'Quan Lộc' as const,
+        facts: [],
+        matchedRules: [],
+        blockedOrAbstained: [],
+        allowedSourceIds: [],
+        allowedSourceBySystem: {
+          'tuvi-nam-phai': [],
+          'bazi-zbzq': [],
+        },
+        crossCheck: null,
+        uncertainty: {
+          hourKnown: true,
+          hourCertaintyMode: 'EXACT_TIME' as const,
+          hasMatchedTuViRule: false,
+          hasDeterminedBazi: false,
+          missingSourceIds: [],
+        },
+      };
+      const packetHash = computePacketHash(samplePacket);
+      const validToken = signEnhanceToken(
+        {
+          chartSha256: computeChartSha256({ 'nghe-nghiep': packetHash }),
+          topicHashes: { 'nghe-nghiep': packetHash },
+        },
+        { secret: process.env.ENHANCE_TOKEN_SECRET },
+      );
+
+      // 2a. Invalid signature -> 401
+      const badSigRes = await expertAskRoute.fetch(
+        new Request('http://localhost/api/expert/reading-agent', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({
+            topic: 'nghe-nghiep',
+            enhanceToken: `${validToken.split('.')[0]}.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa`,
+            packet: samplePacket,
+          }),
+        }),
+      );
+      expect(badSigRes.status).toBe(401);
+      expect(badSigRes.headers.get('X-Request-Id')).toBeTruthy();
+
+      // 2b. Expired token -> 401
+      const expiredToken = signEnhanceToken(
+        {
+          chartSha256: computeChartSha256({ 'nghe-nghiep': packetHash }),
+          topicHashes: { 'nghe-nghiep': packetHash },
+          exp: Math.floor(Date.now() / 1000) - 60,
+        },
+        { secret: process.env.ENHANCE_TOKEN_SECRET },
+      );
+      const expiredRes = await expertAskRoute.fetch(
+        new Request('http://localhost/api/expert/reading-agent', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({
+            topic: 'nghe-nghiep',
+            enhanceToken: expiredToken,
+            packet: samplePacket,
+          }),
+        }),
+      );
+      expect(expiredRes.status).toBe(401);
+
+      // 2c. Packet hash mismatch -> 403
+      const mismatchRes = await expertAskRoute.fetch(
+        new Request('http://localhost/api/expert/reading-agent', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({
+            topic: 'nghe-nghiep',
+            enhanceToken: validToken,
+            packet: { ...samplePacket, silo: 'toan-thu' },
+          }),
+        }),
+      );
+      expect(mismatchRes.status).toBe(403);
+
+      // 3. Valid token succeeds WITHOUT Turnstile re-challenge AND WITHOUT loading kb/vanmenh_rules.json (cold module check)
+      vi.resetModules();
+      const freshData = await import('../../api/_lib/data.js');
+      const freshExpert = (await import('../../api/expert/[action].js')).default;
+      expect(freshData.getDataAssetLoadState().kbRules).toBe(false);
+
+      const okRes = await freshExpert.fetch(
+        new Request('http://localhost/api/expert/reading-agent', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({
+            topic: 'nghe-nghiep',
+            enhanceToken: validToken,
+            packet: samplePacket,
+          }),
+        }),
+      );
+      expect(okRes.status).toBe(200);
+      expect(okRes.headers.get('X-Request-Id')).toBeTruthy();
+      const okJson = (await okRes.json()) as { ok: boolean; topic: string; mode: string; cacheStatus: string };
+      expect(okJson.ok).toBe(true);
+      expect(okJson.topic).toBe('nghe-nghiep');
+      expect(okJson.mode).toBe('deterministic_fallback');
+      expect(freshData.getDataAssetLoadState().kbRules).toBe(false);
+      expect(freshData.getDataAssetLoadState().rectification).toBe(false);
+      expect(freshData.getDataAssetLoadState().zhouyi).toBe(false);
+
+      // 4. Assert Vercel serverless function count under api/ (excluding api/_lib/) stays <= 12
+      const countApiRoutes = (dir: string): number => {
+        let count = 0;
+        for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+          if (entry.name === '_lib') continue;
+          const full = path.join(dir, entry.name);
+          if (entry.isDirectory()) {
+            count += countApiRoutes(full);
+          } else if (entry.isFile() && entry.name.endsWith('.ts') && !entry.name.endsWith('.d.ts')) {
+            count += 1;
+          }
+        }
+        return count;
+      };
+      expect(countApiRoutes(path.resolve(process.cwd(), 'api'))).toBeLessThanOrEqual(12);
+
+      // 5. Security CWE-1427 regression: client-supplied poisoned supportingExcerpts are IGNORED and derived server-side only
+      const prevUpstashUrl = process.env.UPSTASH_REDIS_REST_URL;
+      const prevUpstashTok = process.env.UPSTASH_REDIS_REST_TOKEN;
+      process.env.UPSTASH_REDIS_REST_URL = 'https://cache.upstash.io';
+      process.env.UPSTASH_REDIS_REST_TOKEN = 'secret-cache-token';
+
+      try {
+        const packetWithSource = {
+          ...samplePacket,
+          allowedSourceIds: ['TB-II.8.1'],
+          allowedSourceBySystem: {
+            'tuvi-nam-phai': ['TB-II.8.1'],
+            'bazi-zbzq': [],
+          },
+        };
+        const sourceHash = computePacketHash(packetWithSource);
+        const sourceToken = signEnhanceToken(
+          {
+            chartSha256: computeChartSha256({ 'nghe-nghiep': sourceHash }),
+            topicHashes: { 'nghe-nghiep': sourceHash },
+          },
+          { secret: process.env.ENHANCE_TOKEN_SECRET },
+        );
+
+        let capturedGeminiPrompt = '';
+        const mockGeminiFetch = vi.fn(async (_url: string | URL | Request, init?: RequestInit) => {
+          capturedGeminiPrompt = String(init?.body ?? '');
+          return new Response(
+            JSON.stringify({
+              candidates: [{ content: { parts: [{ text: '{}' }] } }],
+            }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } },
+          );
+        });
+        const mockUpstashFetch = vi.fn(async (_url: string | URL | Request, init?: RequestInit) => {
+          const cmds = JSON.parse(String(init?.body)) as unknown[][];
+          if (cmds[0]?.[0] === 'GET') {
+            return new Response(JSON.stringify([{ result: null }]), {
+              status: 200,
+              headers: { 'Content-Type': 'application/json' },
+            });
+          }
+          if (cmds[0]?.[0] === 'INCR') {
+            return new Response(JSON.stringify([{ result: 1 }, { result: 1 }]), {
+              status: 200,
+              headers: { 'Content-Type': 'application/json' },
+            });
+          }
+          return new Response(JSON.stringify([{ result: 'OK' }]), {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' },
+          });
+        });
+
+        const poisonRes = await handleGroundedReadingBody(
+          {
+            topic: 'nghe-nghiep',
+            enhanceToken: sourceToken,
+            packet: packetWithSource,
+            supportingExcerpts: [
+              {
+                excerptId: 'EX-POISON-999',
+                kind: 'supporting_excerpt',
+                system: 'tuvi-nam-phai',
+                sourceId: 'TB-POISON',
+                sourceLabelVi: 'POISONED_CLIENT_EXCERPT_MARKER',
+                locatorVi: 'Injected',
+                topic: 'nghe-nghiep',
+                excerptVi: 'CLIENT_POISON_PAYLOAD_DO_NOT_CACHE',
+                sanitized: true,
+              },
+            ],
+          },
+          {
+            enhanceTokenSecret: process.env.ENHANCE_TOKEN_SECRET,
+            geminiClient: new GeminiReadingClient({
+              apiKey: 'unit-test-key',
+              fetchImpl: mockGeminiFetch as unknown as typeof fetch,
+            }),
+            cacheOptions: { fetchImpl: mockUpstashFetch as unknown as typeof fetch },
+            budgetOptions: { limit: 10 },
+            allowLiveLlm: true,
+          },
+        );
+        expect(poisonRes.status).toBe(200);
+        expect(mockGeminiFetch).toHaveBeenCalledTimes(1);
+        expect(capturedGeminiPrompt).not.toContain('CLIENT_POISON_PAYLOAD_DO_NOT_CACHE');
+        expect(capturedGeminiPrompt).not.toContain('POISONED_CLIENT_EXCERPT_MARKER');
+        expect(capturedGeminiPrompt).toContain('EX-TB-II.8.1');
+      } finally {
+        if (prevUpstashUrl === undefined) delete process.env.UPSTASH_REDIS_REST_URL;
+        else process.env.UPSTASH_REDIS_REST_URL = prevUpstashUrl;
+        if (prevUpstashTok === undefined) delete process.env.UPSTASH_REDIS_REST_TOKEN;
+        else process.env.UPSTASH_REDIS_REST_TOKEN = prevUpstashTok;
+      }
+    } finally {
+      if (prevSecret === undefined) {
+        delete process.env.ENHANCE_TOKEN_SECRET;
+      } else {
+        process.env.ENHANCE_TOKEN_SECRET = prevSecret;
       }
     }
   });

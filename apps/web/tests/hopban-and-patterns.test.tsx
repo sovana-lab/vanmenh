@@ -287,6 +287,7 @@ describe('StructuredPatternsPanel & HopBanModal UI Verification', () => {
       ...createBlankBirthProfile(),
       fullName: 'Minh Quân',
       hasBirthDate: true, hasBirthTime: true, hour: 9, minute: 30,
+      hourOrigin: 'entered' as const,
       year: 1994,
       month: 6,
       day: 18,

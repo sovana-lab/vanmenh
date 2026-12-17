@@ -46,7 +46,7 @@ class SacredAudioEngine {
   private enabled = false;
   private prefs: SacredAudioPrefs = readStoredSacredAudioPrefs();
   private scene: AudioSceneId = 'sanctuary';
-  private ducked = false;
+  private duckSources = new Set<string>();
 
   // Dual-Deck HTMLAudio player state (lazy-initialized on enable)
   private deckA: HTMLAudioElement | null = null;
@@ -55,6 +55,7 @@ class SacredAudioEngine {
   private activeSrc: string | null = null;
   private deckPlaying = false;
   private fadeTimer: ReturnType<typeof setInterval> | null = null;
+  private playbackGen = 0;
 
   // Ritual SFX & lifecycle state
   private chargeStopFn: (() => void) | null = null;
@@ -165,7 +166,7 @@ class SacredAudioEngine {
     if (!this.enabled || !this.prefs.bgmEnabled) return 0;
     const base = clampVolume(this.prefs.bgmVolume);
     if (base <= 0.005) return 0;
-    const duckFactor = this.ducked ? DUCK_MULTIPLIER : 1;
+    const duckFactor = this.duckSources.size > 0 ? DUCK_MULTIPLIER : 1;
     return clampVolume(base * BGM_HEADROOM * duckFactor);
   }
 
@@ -175,17 +176,21 @@ class SacredAudioEngine {
     return Boolean(deck && this.activeSrc);
   }
 
-  private pauseDecks(resetActiveSrc = false): void {
-    this.cancelFade();
-    for (const el of [this.deckA, this.deckB]) {
-      if (!el) continue;
-      try {
-        el.pause();
-        el.volume = 0;
-      } catch {
-        // Ignore pause errors in headless environments
-      }
+  private stopDeck(deck: HTMLAudioElement | null): void {
+    if (!deck) return;
+    try {
+      deck.volume = 0;
+      deck.pause();
+    } catch {
+      // Ignore pause errors in headless environments
     }
+  }
+
+  private pauseDecks(resetActiveSrc = false): void {
+    this.playbackGen += 1;
+    this.cancelFade();
+    this.stopDeck(this.deckA);
+    this.stopDeck(this.deckB);
     this.deckPlaying = false;
     if (resetActiveSrc) {
       this.activeSrc = null;
@@ -194,7 +199,12 @@ class SacredAudioEngine {
   }
 
   private rampActiveDeckVolume(pauseWhenZero = false): void {
+    const gen = ++this.playbackGen;
     this.cancelFade();
+    if (this.activeDeck) {
+      const otherDeck = this.getDeck(this.activeDeck === 'A' ? 'B' : 'A');
+      this.stopDeck(otherDeck);
+    }
     const deck = this.getDeck(this.activeDeck);
     if (!deck) return;
 
@@ -217,6 +227,10 @@ class SacredAudioEngine {
 
     let step = 0;
     this.fadeTimer = setInterval(() => {
+      if (gen !== this.playbackGen) {
+        this.cancelFade();
+        return;
+      }
       step += 1;
       const ratio = Math.min(1, step / VOLUME_RAMP_STEPS);
       const currentTarget = this.computeTargetBgmVolume();
@@ -283,11 +297,32 @@ class SacredAudioEngine {
     initialTargetVol: number,
     outgoingDeck: HTMLAudioElement | null,
   ): void {
+    const gen = ++this.playbackGen;
     this.cancelFade();
+    if (!outgoingDeck) {
+      const otherDeck = incomingDeck === this.deckA ? this.deckB : this.deckA;
+      if (otherDeck && otherDeck !== incomingDeck) {
+        this.stopDeck(otherDeck);
+      }
+    }
     const outgoingStartVol = outgoingDeck ? clampVolume(outgoingDeck.volume) : 0;
 
+    const stopStaleIncoming = () => {
+      if (incomingDeck !== this.getDeck(this.activeDeck) || !this.enabled || !this.prefs.bgmEnabled) {
+        try {
+          incomingDeck.pause();
+          incomingDeck.volume = 0;
+        } catch {
+          // Ignore
+        }
+      }
+    };
+
     const beginFade = () => {
-      if (!this.enabled || !this.prefs.bgmEnabled) return;
+      if (gen !== this.playbackGen || !this.enabled || !this.prefs.bgmEnabled) {
+        stopStaleIncoming();
+        return;
+      }
       this.deckPlaying = true;
       this.removeGestureUnlock();
       this.emitChange();
@@ -295,6 +330,13 @@ class SacredAudioEngine {
       let step = 0;
       const startInVol = clampVolume(incomingDeck.volume);
       this.fadeTimer = setInterval(() => {
+        if (gen !== this.playbackGen || !this.enabled || !this.prefs.bgmEnabled) {
+          this.cancelFade();
+          if (gen === this.playbackGen && outgoingDeck && outgoingDeck !== incomingDeck) {
+            this.stopDeck(outgoingDeck);
+          }
+          return;
+        }
         step += 1;
         const progress = Math.min(1, step / CROSSFADE_STEPS);
         const liveTarget = this.computeTargetBgmVolume();
@@ -306,12 +348,7 @@ class SacredAudioEngine {
           this.cancelFade();
           incomingDeck.volume = liveTarget;
           if (outgoingDeck && outgoingDeck !== incomingDeck) {
-            try {
-              outgoingDeck.pause();
-              outgoingDeck.volume = 0;
-            } catch {
-              // Ignore
-            }
+            this.stopDeck(outgoingDeck);
           }
         }
       }, CROSSFADE_STEP_MS);
@@ -324,18 +361,17 @@ class SacredAudioEngine {
         incomingDeck.volume = clampVolume(Math.min(0.02, initialTargetVol));
         void playPromise
           .then(() => {
-            if (!this.enabled || !this.prefs.bgmEnabled) {
-              try {
-                incomingDeck.pause();
-                incomingDeck.volume = 0;
-              } catch {
-                // Ignore
-              }
+            if (gen !== this.playbackGen || !this.enabled || !this.prefs.bgmEnabled) {
+              stopStaleIncoming();
               return;
             }
             beginFade();
           })
           .catch(() => {
+            if (gen !== this.playbackGen) return;
+            if (outgoingDeck && outgoingDeck !== incomingDeck) {
+              this.stopDeck(outgoingDeck);
+            }
             // Autoplay blocked until next user gesture
             this.deckPlaying = false;
             if (this.enabled) {
@@ -347,6 +383,10 @@ class SacredAudioEngine {
         beginFade();
       }
     } catch {
+      if (gen !== this.playbackGen) return;
+      if (outgoingDeck && outgoingDeck !== incomingDeck) {
+        this.stopDeck(outgoingDeck);
+      }
       this.deckPlaying = false;
       this.emitChange();
     }
@@ -355,7 +395,7 @@ class SacredAudioEngine {
   private unlockAndStartAmbience(): void {
     if (!this.enabled) return;
     this.configureAudioSession();
-    const ctx = this.ensureContext();
+    const ctx = this.ensureContext(false);
     if (this.prefs.bgmEnabled) {
       this.startOrCrossfadeBgm();
     }
@@ -366,10 +406,16 @@ class SacredAudioEngine {
         return;
       }
       if (this.isContextSuspendedOrInterrupted(ctx)) {
+        const resumeGen = this.playbackGen;
         void ctx
           .resume()
           .then(() => {
-            if (!this.enabled) return;
+            if (!this.enabled || resumeGen !== this.playbackGen) {
+              if ((!this.enabled || this.pausedByVisibility) && this.ctx?.state === 'running') {
+                void this.ctx.suspend().catch(() => undefined);
+              }
+              return;
+            }
             if (this.ctx?.state === 'running') {
               if (this.prefs.bgmEnabled && !this.deckPlaying) {
                 this.startOrCrossfadeBgm();
@@ -445,8 +491,9 @@ class SacredAudioEngine {
     this.visibilityListenersBound = true;
 
     const handleHide = () => {
-      if (!this.enabled && !this.deckPlaying && !this.ctx) return;
+      if (!this.enabled && !this.deckPlaying && !this.ctx && !this.chargeStopFn) return;
       this.pausedByVisibility = true;
+      this.stopCharge();
       this.pauseDecks(false);
       if (this.ctx && this.ctx.state === 'running') {
         void this.ctx.suspend().catch(() => undefined);
@@ -459,7 +506,7 @@ class SacredAudioEngine {
       if (!this.pausedByVisibility && !this.ctx && !this.activeDeck) return;
       if (
         this.pausedByVisibility ||
-        (this.ctx && this.isContextSuspendedOrInterrupted(this.ctx)) ||
+        (this.ctx && (this.isContextSuspendedOrInterrupted(this.ctx) || this.ctx.state === 'closed')) ||
         (this.prefs.bgmEnabled && !this.deckPlaying)
       ) {
         this.pausedByVisibility = false;
@@ -484,8 +531,11 @@ class SacredAudioEngine {
 
   public isPlaying(): boolean {
     if (!this.enabled) return false;
-    if (this.ctx && this.isContextSuspendedOrInterrupted(this.ctx)) return false;
-    return Boolean(this.isHtmlDeckPlaying() || (this.ctx && this.ctx.state === 'running'));
+    const hasActiveTrack = this.isHtmlDeckPlaying();
+    const hasActiveOscillator = Boolean(
+      this.chargeStopFn && this.ctx && this.ctx.state === 'running',
+    );
+    return hasActiveTrack || hasActiveOscillator;
   }
 
   public getPrefs(): SacredAudioPrefs {
@@ -501,7 +551,7 @@ class SacredAudioEngine {
   }
 
   public isDucked(): boolean {
-    return this.ducked;
+    return this.duckSources.size > 0;
   }
 
   private getActivePreset(): SoundscapePreset {
@@ -548,9 +598,16 @@ class SacredAudioEngine {
     this.emitChange();
   }
 
-  public setDucked(nextDucked: boolean): void {
-    if (this.ducked === nextDucked) return;
-    this.ducked = nextDucked;
+  public setDucked(nextDucked: boolean, sourceId = 'default'): void {
+    const token = sourceId || 'default';
+    const wasDucked = this.duckSources.size > 0;
+    if (nextDucked) {
+      this.duckSources.add(token);
+    } else {
+      this.duckSources.delete(token);
+    }
+    const nowDucked = this.duckSources.size > 0;
+    if (wasDucked === nowDucked) return;
     if (this.enabled && this.deckPlaying) {
       this.rampActiveDeckVolume(false);
     }
@@ -580,7 +637,7 @@ class SacredAudioEngine {
       }
       return true;
     }
-    if (this.enabled && !this.isPlaying()) {
+    if (this.enabled && this.prefs.bgmEnabled && !this.isPlaying()) {
       this.setEnabled(true);
       return true;
     }
@@ -610,6 +667,9 @@ class SacredAudioEngine {
       this.removeGestureUnlock();
       this.stopCharge();
       this.pauseDecks(false);
+      if (this.ctx && this.ctx.state === 'running') {
+        void this.ctx.suspend().catch(() => undefined);
+      }
     }
     this.emitChange();
   }
@@ -619,17 +679,24 @@ class SacredAudioEngine {
     return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   }
 
-  private ensureContext(): AudioContext | null {
+  private ensureContext(autoResume = true): AudioContext | null {
     if (!this.enabled || typeof window === 'undefined') return null;
     const AudioCtx =
       window.AudioContext ||
       (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!AudioCtx) return null;
+    if (this.ctx?.state === 'closed') {
+      this.ctx = null;
+      this.stopCharge();
+    }
     if (!this.ctx) {
       try {
         const created = new AudioCtx();
         created.onstatechange = () => {
-          if (this.enabled && this.ctx?.state === 'running') {
+          if (this.ctx === created && created.state === 'closed') {
+            this.ctx = null;
+            this.stopCharge();
+          } else if (this.enabled && this.ctx?.state === 'running') {
             this.removeGestureUnlock();
           } else if (this.enabled && this.ctx && this.isContextSuspendedOrInterrupted(this.ctx)) {
             this.pauseDecks(false);
@@ -642,8 +709,18 @@ class SacredAudioEngine {
         return null;
       }
     }
-    if (this.isContextSuspendedOrInterrupted(this.ctx)) {
-      void this.ctx.resume().catch(() => undefined);
+    if (autoResume && this.isContextSuspendedOrInterrupted(this.ctx)) {
+      const ctx = this.ctx;
+      void ctx
+        .resume()
+        .then(() => {
+          if (!this.enabled || this.pausedByVisibility) {
+            void ctx.suspend().catch(() => {});
+            return null;
+          }
+          return ctx;
+        })
+        .catch(() => undefined);
     }
     return this.ctx;
   }
@@ -715,7 +792,7 @@ class SacredAudioEngine {
     const sfx = this.getSfxScale();
     if (sfx <= 0.005) return;
     const ctx = this.ensureContext();
-    if (!ctx) return;
+    if (!ctx || ctx.state !== 'running') return;
     const now = ctx.currentTime;
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
@@ -738,7 +815,7 @@ class SacredAudioEngine {
     const sfx = this.getSfxScale();
     if (sfx <= 0.005) return;
     const ctx = this.ensureContext();
-    if (!ctx) return;
+    if (!ctx || ctx.state !== 'running') return;
     const now = ctx.currentTime;
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
@@ -761,7 +838,7 @@ class SacredAudioEngine {
     const sfx = this.getSfxScale();
     if (sfx <= 0.005) return;
     const ctx = this.ensureContext();
-    if (!ctx) return;
+    if (!ctx || ctx.state !== 'running') return;
     const now = ctx.currentTime;
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
@@ -784,7 +861,7 @@ class SacredAudioEngine {
     const sfx = this.getSfxScale();
     if (sfx <= 0.005) return;
     const ctx = this.ensureContext();
-    if (!ctx) return;
+    if (!ctx || ctx.state !== 'running') return;
     const now = ctx.currentTime;
     const baseFreq = PENTATONIC_HZ[((branchIndex % 6) + 6) % 6] ?? 392.0;
 
@@ -813,7 +890,7 @@ class SacredAudioEngine {
     const sfx = this.getSfxScale();
     if (sfx <= 0.005) return;
     const ctx = this.ensureContext();
-    if (!ctx) return;
+    if (!ctx || ctx.state !== 'running') return;
     const now = ctx.currentTime;
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
@@ -837,12 +914,14 @@ class SacredAudioEngine {
         // Ignore already stopped
       }
     };
+    this.emitChange();
   }
 
   public stopCharge(): void {
     if (this.chargeStopFn) {
       this.chargeStopFn();
       this.chargeStopFn = null;
+      this.emitChange();
     }
   }
 
@@ -853,7 +932,7 @@ class SacredAudioEngine {
     const sfx = this.getSfxScale();
     if (sfx <= 0.005) return;
     const ctx = this.ensureContext();
-    if (!ctx) return;
+    if (!ctx || ctx.state !== 'running') return;
     const now = ctx.currentTime;
 
     const drumOsc = ctx.createOscillator();
@@ -880,7 +959,7 @@ class SacredAudioEngine {
     const sfx = this.getSfxScale();
     if (sfx <= 0.005) return;
     const ctx = this.ensureContext();
-    if (!ctx) return;
+    if (!ctx || ctx.state !== 'running') return;
     const now = ctx.currentTime;
 
     [1680, 2490].forEach((freq, idx) => {

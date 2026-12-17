@@ -1,6 +1,39 @@
 import { BRANCHES_VI } from './constants';
+import { SHICHEN_TIME_RANGES } from './starMetadata';
 import { formatCalendarModeVi, hasExactClock, type BirthProfileState } from './urlState';
-import type { WebFullBundle, WebRectificationViewModel } from '../types/viewModels';
+import type {
+  WebFullBundle,
+  WebParaconsistentConflict,
+  WebProvenanceChip,
+  WebRectificationViewModel,
+} from '../types/viewModels';
+
+const CLINICAL_MEDICAL_CLAIM_RE =
+  /tim mạch|thị lực|sức khỏe mắt|huyết áp|đường huyết|dạ dày|phẫu thuật|tiểu phẫu|khám mắt|khám sức khỏe định kỳ|sức khỏe di truyền|di truyền|đột quỵ|tai biến|ung thư|tiểu đường|viêm loét|xương khớp|hô hấp|tiêu hóa|thần kinh|trầm cảm|mất ngủ mãn tính|suy nhược cơ thể|thận thủy|gan thận|gan mật|phòng bệnh sớm|chẩn đoán|điều trị|phổi/i;
+
+const RESTRICTED_MEDICAL_SECTION_RE = /(?:^|[^0-9A-Za-z.])(?:II\.11(?![0-9])|11\.[12](?:\.\d+)?\b)/i;
+
+export function isRestrictedMedicalText(text?: string | null): boolean {
+  if (!text) return false;
+  return CLINICAL_MEDICAL_CLAIM_RE.test(text) || RESTRICTED_MEDICAL_SECTION_RE.test(text);
+}
+
+export function isRestrictedMedicalChip(chip: WebProvenanceChip): boolean {
+  if (chip.domain === 'tat_ach' && chip.silo !== 'bazi') return true;
+  return (
+    isRestrictedMedicalText(chip.claimVi) ||
+    isRestrictedMedicalText(chip.actionableAdviceVi) ||
+    isRestrictedMedicalText(chip.classicalSource) ||
+    isRestrictedMedicalText(chip.literalMeaningVi) ||
+    isRestrictedMedicalText(chip.badgeText) ||
+    isRestrictedMedicalText(chip.premisesSummaryVi)
+  );
+}
+
+export function isRestrictedMedicalConflict(conflict: WebParaconsistentConflict): boolean {
+  if (conflict.domain === 'tat_ach') return true;
+  return isRestrictedMedicalText(conflict.resolutionHintVi);
+}
 
 export interface TextDossierOptions {
   maskIdentity?: boolean;
@@ -10,8 +43,8 @@ export function describeBirthHour(profile: BirthProfileState, result?: WebRectif
   if (profile.lockedShichenBranch != null && BRANCHES_VI[profile.lockedShichenBranch]) {
     const branch = BRANCHES_VI[profile.lockedShichenBranch];
     const source = profile.hourOrigin === 'estimated' ? 'ước tính qua đối chiếu'
-      : profile.hourOrigin === 'manual' ? 'tự chọn' : 'từ hồ sơ cũ';
-    return { showClock: false, label: `Khung giờ ${branch} (${source})` };
+      : profile.hourOrigin === 'manual' ? 'tự chọn' : profile.hourOrigin === 'entered' ? 'do bạn nhập' : 'từ hồ sơ cũ';
+    return { showClock: false, label: `Khung giờ ${branch} · ${SHICHEN_TIME_RANGES[profile.lockedShichenBranch]} (${source})` };
   }
   if (hasExactClock(profile)) {
     return {
@@ -20,7 +53,22 @@ export function describeBirthHour(profile: BirthProfileState, result?: WebRectif
         : profile.hourOrigin === 'legacy' ? 'Giờ trong hồ sơ cũ' : 'Giờ trong hồ sơ',
     };
   }
-  return { showClock: false, label: result?.status === 'IN_PROGRESS' ? 'Đang đối chiếu giờ sinh' : 'Chưa rõ giờ sinh' };
+  return {
+    showClock: false,
+    label: result?.status === 'IN_PROGRESS' ? 'Đang đối chiếu giờ sinh'
+      : profile.hourCertaintyMode === 'TIME_WINDOW' ? 'Chỉ biết khoảng giờ sinh' : 'Chưa rõ giờ sinh',
+  };
+}
+
+export type BirthHourDescription = ReturnType<typeof describeBirthHour>;
+
+export function describeTemporalBirth(temporal: WebFullBundle['temporal'], hour: BirthHourDescription) {
+  const iso = temporal.inputEcho.isoWallClock;
+  return {
+    solarDate: hour.showClock ? `${iso.replace('T', ' ')} (${temporal.timezone.utcOffsetLabel})` : iso.split('T')[0],
+    solarClock: hour.showClock
+      ? `${temporal.trueSolarTime.formattedTime} (Giờ ${temporal.trueSolarTime.shichenBranchVi})` : null,
+  };
 }
 
 export function buildPlainTextDossier(
@@ -83,7 +131,10 @@ export function buildPlainTextDossier(
         .join(', ')})`,
   );
 
-  const ruleLines = allProvenanceChips.slice(0, 28).map(
+  const safeProvenanceChips = allProvenanceChips.filter((c) => !isRestrictedMedicalChip(c));
+  const safeConflicts = conflicts.filter((cf) => !isRestrictedMedicalConflict(cf));
+
+  const ruleLines = safeProvenanceChips.slice(0, 28).map(
     (c) =>
       `- [${c.classicalSource}]: ${c.claimVi}${
         c.actionableAdviceVi ? ` -> Gợi ý: ${c.actionableAdviceVi}` : ''
@@ -91,8 +142,8 @@ export function buildPlainTextDossier(
   );
 
   const conflictLines =
-    conflicts.length > 0
-      ? conflicts.map((cf) => `- ${cf.resolutionHintVi}`)
+    safeConflicts.length > 0
+      ? safeConflicts.map((cf) => `- ${cf.resolutionHintVi}`)
       : ['- Không ghi nhận dị biệt trọng yếu giữa các trường phái trên lá số này.'];
 
   const migNote =

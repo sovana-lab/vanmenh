@@ -1,10 +1,15 @@
-import { lazy, Suspense } from 'react';
-import { ArrowLeft, BookOpen, Compass, Edit3, MessageSquareText, PlusCircle, User } from 'lucide-react';
-import { InlineStarRatingBar, type FeedbackChartContext } from '../components/FeedbackWidget';
-import { BirthProfileForm } from '../components/studio/BirthProfileForm';
+import { Suspense, useEffect, useState } from 'react';
+import { describeBirthHour } from '../lib/textDossier';
+import { lazyWithRetry } from '../lib/lazyWithRetry';
+import { Compass, Edit3, PlusCircle, User, X } from 'lucide-react';
+import { ChunkErrorBoundary } from '../components/ChunkErrorBoundary';
+import { InlineStarRatingBar, type FeedbackChartContext } from '../components/feedbackBus';
+import { HourSourceCheck } from '../components/HourSourceCheck';
+import { MotionProvider } from '../components/MotionProvider';
 import type { InspectorTabId } from '../components/studio/LiveReadingInspector';
 import type { StudioTierMode, StudioWorkspaceView } from '../components/studio/StudioShell';
-import type { RectificationAnswerInput } from '../lib/apiClient';
+import type { QimenPresetInput } from '../components/expert/ExtendedToolsTab';
+import { isXrayQueryEnabled, type RectificationAnswerInput } from '../lib/apiClient';
 import type { ReadingModeId } from '../lib/readingPrefs';
 import type {
   ActiveSiloMode,
@@ -23,30 +28,37 @@ import type {
 import { pad2 } from './eastInitialState';
 import type { RectStatusOverride } from './useEastRectification';
 
-const LiveReadingInspector = lazy(() => import('../components/studio/LiveReadingInspector'));
-const PlainReadingView = lazy(() =>
+const PlainReadingView = lazyWithRetry(() =>
   import('../components/plain-reading/PlainReadingView').then((m) => ({
     default: m.PlainReadingView,
   })),
 );
-const PalaceEditorialSheet = lazy(() =>
+const ExpertOverviewTab = lazyWithRetry(() =>
+  import('../components/expert/ExpertOverviewTab').then((m) => ({
+    default: m.ExpertOverviewTab,
+  })),
+);
+const PalaceEditorialSheet = lazyWithRetry(() =>
   import('../components/PalaceEditorialSheet').then((m) => ({ default: m.PalaceEditorialSheet })),
 );
-const ExtendedToolsTab = lazy(() =>
+const ExtendedToolsTab = lazyWithRetry(() =>
   import('../components/expert/ExtendedToolsTab').then((m) => ({ default: m.ExtendedToolsTab })),
+);
+const Step2Rectification = lazyWithRetry(() =>
+  import('../components/Step2Rectification').then((m) => ({ default: m.Step2Rectification })),
 );
 
 export interface EastStudioWorkspaceProps {
-  showStudioOnboarding: boolean;
   isDesktop: boolean;
+  isDemoChart?: boolean;
   primaryTab: PrimaryTabId;
   studioTier: StudioTierMode;
   onSelectStudioTier: (tier: StudioTierMode) => void;
   onSelectStudioView: (view: StudioWorkspaceView) => void;
-  section: 'bat-tu' | 'gieo-que';
+  section?: 'bat-tu' | 'gieo-que';
+  onChangeSection?: (next: 'bat-tu' | 'gieo-que') => void;
   toolSubTab: ToolSubTabId;
   hasRealBirthDate: boolean;
-  isLunarDivergentVnCn: boolean;
   isInvariantBundle: boolean;
   profile: BirthProfileState;
   setProfile: React.Dispatch<React.SetStateAction<BirthProfileState>>;
@@ -60,6 +72,10 @@ export interface EastStudioWorkspaceProps {
   effectiveRectStatus: RectStatusOverride;
   userAge: number;
   castMode: 'mai-hoa' | 'coin-cast';
+  savedProfiles?: BirthProfileState[];
+  hopBanPartner?: BirthProfileState | null;
+  qimenPreset?: QimenPresetInput | null;
+  onOpenQimenAt?: (preset: QimenPresetInput) => void;
   savedProfilesCount: number;
   selectedBranch: number | null;
   setSelectedBranch: (b: number | null) => void;
@@ -82,23 +98,24 @@ export interface EastStudioWorkspaceProps {
   copiedAiPromptToast: boolean;
   feedbackChartContext: FeedbackChartContext | null;
   onUpdateProfile: (patch: Partial<BirthProfileState>) => void;
-  onSelectPreset: (presetProfile: BirthProfileState) => void;
-  onResetBlank: () => void;
-  onProceedStep2: () => void;
-  onSkipToStep3: () => void;
   onRetryBundle: () => void;
   rectBusy?: boolean;
+  consecutiveSkips?: number;
   onBackRectification?: () => void;
   onRetryRectification: () => void;
   onSelectToolSubTab: (next: ToolSubTabId) => void;
   onCastMaiHoa: () => void;
   onCastThreeCoins: () => void;
-  onReplayLiuyaoLines: (lines: readonly LiuyaoLineValue[]) => void;
+  onReplayLiuyaoLines: (
+    lines: readonly LiuyaoLineValue[],
+    meta?: { createdAtMs?: number; focusRelative?: string },
+  ) => void;
   onAnswerRectQuestion: (qid: string, oid: string) => void;
+  onSkipRectQuestion: (qid: string) => void;
   onLifeEventsChange: (events: RectificationLifeEventAnchor[]) => void;
   onHeadToHeadChoice: (choice: RectificationHeadToHeadChoice) => void;
   onConfirmHospitalHour: () => void;
-  onManualLockBranch: (branchIndex: number) => void;
+  onManualLockBranch: (branchIndex: number, origin?: 'manual' | 'estimated') => void;
   onResetRectification: () => void;
   onProceedToReading: () => void;
   onReadGeneral: () => void;
@@ -119,14 +136,15 @@ export interface EastStudioWorkspaceProps {
 }
 
 export function EastStudioWorkspace({
-  showStudioOnboarding,
+  isDemoChart = false,
   primaryTab,
   studioTier,
   onSelectStudioTier,
   onSelectStudioView,
-  toolSubTab, section,
+  toolSubTab,
+  section,
+  onChangeSection,
   hasRealBirthDate,
-  isLunarDivergentVnCn,
   isInvariantBundle,
   profile,
   setProfile,
@@ -140,14 +158,14 @@ export function EastStudioWorkspace({
   effectiveRectStatus,
   userAge,
   castMode,
+  savedProfiles = [],
+  hopBanPartner = null,
+  qimenPreset = null,
+  onOpenQimenAt,
   savedProfilesCount,
   selectedBranch,
   setSelectedBranch,
   palaceDrawerNonce,
-  inspectorTab,
-  setInspectorTab,
-  isInspectorFocused,
-  setIsInspectorFocused,
   showDualDiff,
   setShowDualDiff,
   readingMode,
@@ -157,23 +175,20 @@ export function EastStudioWorkspace({
   shareMaskName,
   setShareMaskName,
   copiedUrlToast,
-  copiedDossierToast,
   copiedAiPromptToast,
   feedbackChartContext,
   onUpdateProfile,
-  onSelectPreset,
-  onResetBlank,
-  onProceedStep2,
-  onSkipToStep3,
   onRetryBundle,
   onRetryRectification,
   onBackRectification,
   rectBusy,
+  consecutiveSkips,
   onSelectToolSubTab,
   onCastMaiHoa,
   onCastThreeCoins,
   onReplayLiuyaoLines,
   onAnswerRectQuestion,
+  onSkipRectQuestion,
   onLifeEventsChange,
   onHeadToHeadChoice,
   onConfirmHospitalHour,
@@ -186,45 +201,92 @@ export function EastStudioWorkspace({
   onToggleSilo,
   onChangeTargetYear,
   onChangeReadingMode,
-  onOpenGlossary,
   onOpenHopBan,
   onOpenSavedProfiles,
   onOpenPoster,
   onOpenXRay,
   onOpenProfileDialog,
   onCopyShareUrl,
-  onCopyTextDossier,
   onCopyAiMasterPrompt,
 }: EastStudioWorkspaceProps) {
-  return (
-    <div className="mx-auto w-full max-w-[1280px] px-2 sm:px-4 py-2">
-      {showStudioOnboarding && (
-        <div className="flex min-h-[calc(100dvh-7rem)] items-center justify-center py-4">
-          <BirthProfileForm
-            variant="onboarding"
-            title="Lập Lá Số Mới"
-            subtitle="Nhập ngày giờ sinh và nơi sinh bên dưới."
-            profile={profile}
-            temporal={hasRealBirthDate ? (bundle?.temporal ?? null) : null}
-            isLunarDivergentVnCn={hasRealBirthDate && isLunarDivergentVnCn}
-            onUpdateProfile={onUpdateProfile}
-            onSelectPreset={onSelectPreset}
-            onResetBlank={onResetBlank}
-            onProceedStep2={onProceedStep2}
-            onSkipToStep3={onSkipToStep3}
-          />
-        </div>
-      )}
+  const birthHour = describeBirthHour(profile);
+  const xrayEnabled = isXrayQueryEnabled();
+  const [demoBannerDismissed, setDemoBannerDismissed] = useState(false);
+  const [khaoGioPhase, setKhaoGioPhase] = useState<'source-check' | 'bayesian'>('source-check');
 
-      {!showStudioOnboarding && (
-        <>
+  useEffect(() => {
+    if (!isDemoChart) {
+      setDemoBannerDismissed(false);
+    }
+  }, [isDemoChart]);
+
+  useEffect(() => {
+    if (primaryTab !== 'cong-cu' || toolSubTab !== 'khao-gio') {
+      setKhaoGioPhase('source-check');
+    }
+  }, [primaryTab, toolSubTab]);
+
+  const handleOpenBayesianPhase = () => {
+    setKhaoGioPhase('bayesian');
+    if (!rectification && !rectBusy) {
+      onRetryRectification();
+    }
+  };
+
+  const handleResetPhase2 = () => {
+    onResetRectification();
+    onRetryRectification();
+  };
+
+  return (
+    <MotionProvider>
+      <div className="mx-auto w-full max-w-[1280px] px-2 sm:px-4 py-2">
+          {isDemoChart && !demoBannerDismissed && (
+            <aside
+              role="status"
+              aria-label="Thông báo lá số mẫu"
+              data-testid="demo-chart-banner"
+              className="vm-print-hide mx-auto mb-3 max-w-[760px] rounded-xl border border-[var(--astral-gold-border)] bg-[var(--bg-surface)] px-2.5 py-0.5 sm:px-3.5 sm:py-1"
+            >
+              <div className="flex flex-nowrap items-center justify-between gap-2">
+                <p className="m-0 min-w-0 flex-1 truncate text-[13px] font-medium leading-tight text-[var(--ink-deep)]">
+                  <span className="sm:hidden">Đang xem lá số mẫu (1995)</span>
+                  <span className="hidden sm:inline">
+                    Đang xem lá số mẫu (15/06/1995 · 10:00 · Hà Nội) — nhập ngày sinh để lập lá số riêng
+                  </span>
+                </p>
+                <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
+                  <button
+                    type="button"
+                    data-testid="demo-banner-enter-birth-btn"
+                    className="inline-flex h-[44px] min-h-[44px] items-center justify-center rounded-lg bg-[var(--vermilion-anchor)] px-2.5 sm:px-3 text-[13px] font-semibold text-[var(--vermilion-cta-text)] whitespace-nowrap transition-colors hover:bg-[var(--vermilion-hover)] cursor-pointer"
+                    onClick={() => onOpenProfileDialog('new')}
+                  >
+                    Nhập ngày sinh
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="demo-banner-dismiss-btn"
+                    aria-label="Đóng thông báo lá số mẫu"
+                    onClick={() => setDemoBannerDismissed(true)}
+                    className="inline-flex h-[44px] min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-[var(--border-fine)] bg-[var(--bg-recessed)] text-[var(--ink-secondary)] transition-colors hover:bg-[var(--bg-elevated)] hover:text-[var(--ink-deep)] cursor-pointer"
+                  >
+                    <X size={16} aria-hidden="true" />
+                  </button>
+                </div>
+              </div>
+            </aside>
+          )}
           {primaryTab === 'cong-cu' && hasRealBirthDate && (
-            <div className="mx-auto max-w-[1040px] mb-4">
-              <div className="vm-profile-bar">
+            <div
+              data-testid="mobile-profile-context-ribbon"
+              className="mx-auto mb-3 max-w-[1040px] sm:hidden"
+            >
+              <div className="vm-profile-bar py-2! px-3!">
                 <div className="vm-profile-bar-info">
-                  <div className="vm-profile-bar-name">
-                    <User size={16} aria-hidden="true" />
-                    <span>{profile.fullName.trim() || 'Lá Số Cá Nhân'}</span>
+                  <div className="vm-profile-bar-name text-[13.5px]">
+                    <User size={14} aria-hidden="true" className="shrink-0 text-[var(--astral-gold-ink)]" />
+                    <span className="truncate">{profile.fullName.trim() || 'Lá Số Cá Nhân'}</span>
                     <span className="vm-badge" style={{ fontSize: '0.75rem' }}>
                       {profile.gender === 'male' ? 'Nam' : 'Nữ'}
                     </span>
@@ -234,13 +296,11 @@ export function EastStudioWorkspace({
                       </span>
                     )}
                   </div>
-                  <div className="vm-profile-bar-meta">
+                  <div className="vm-profile-bar-meta truncate">
                     {pad2(profile.day)}/{pad2(profile.month)}/{profile.year} ·{' '}
-                    {profile.hourCertaintyMode === 'EXACT_TIME'
+                    {birthHour.showClock
                       ? `${pad2(profile.hour)}:${pad2(profile.minute)}`
-                      : profile.hourCertaintyMode === 'TIME_WINDOW'
-                        ? 'Khoảng giờ'
-                        : 'Chưa rõ giờ'}{' '}
+                      : birthHour.label}{' '}
                     · {profile.birthLocation || 'Hà Nội'} · Xem năm {profile.targetYear}
                   </div>
                 </div>
@@ -285,9 +345,9 @@ export function EastStudioWorkspace({
           {primaryTab !== 'cong-cu' && bundleError && (
             <div className="mx-auto w-full max-w-[760px] px-4 py-8 vm-print-hide">
               <div className="rounded-2xl border border-[var(--vermilion-border)] bg-[var(--bg-surface)] p-6 space-y-3" role="alert">
-                <h2 className="m-0 font-display text-xl font-bold text-[var(--ink-deep)]">
+                <h1 className="m-0 font-display text-xl font-bold text-[var(--ink-deep)]">
                   Không thể tải dữ liệu lá số
-                </h2>
+                </h1>
                 <p className="m-0 text-[15.5px] leading-relaxed text-[var(--ink-secondary)]">
                   {bundleError}
                 </p>
@@ -303,37 +363,131 @@ export function EastStudioWorkspace({
             </div>
           )}
 
-          {primaryTab === 'cong-cu' && (
-            <div className={hasRealBirthDate ? 'mx-auto max-w-[1040px] vm-screen-workspace' : 'mx-auto max-w-[1040px]'}>
-              <Suspense
-                fallback={
-                  <div className="rounded-2xl border border-[var(--border-fine)] bg-[var(--bg-surface)] p-8 text-center text-sm text-[var(--ink-secondary)]">
-                    Đang mở công cụ chuyên sâu...
+          {primaryTab === 'cong-cu' && toolSubTab === 'khao-gio' && (
+            khaoGioPhase === 'source-check' ? (
+              <HourSourceCheck
+                profile={profile}
+                bundle={bundle}
+                onChange={onUpdateProfile}
+                onRead={onProceedToReading}
+                onOpenBayesianRectification={hasRealBirthDate ? handleOpenBayesianPhase : undefined}
+              />
+            ) : (
+              <div data-testid="khao-gio-bayesian-phase" className="mx-auto max-w-[760px] space-y-4 px-4 py-6">
+                <button
+                  type="button"
+                  data-testid="back-to-hour-source-btn"
+                  className="vm-plain-link min-h-[44px]"
+                  onClick={() => setKhaoGioPhase('source-check')}
+                >
+                  Quay lại kiểm tra nguồn giờ
+                </button>
+                {rectError ? (
+                  <div className="vm-card space-y-3" role="alert">
+                    <h3 className="vm-expert-h3">Chưa thể cập nhật câu trả lời</h3>
+                    <p className="vm-reading-prose">{rectError}</p>
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        className="vm-btn vm-btn-primary min-h-[44px]"
+                        onClick={onRetryRectification}
+                      >
+                        Thử lại
+                      </button>
+                      <button type="button" className="vm-btn min-h-[44px]" onClick={onReadGeneral}>
+                        Đọc phần chung
+                      </button>
+                    </div>
                   </div>
-                }
-              >
+                ) : rectification ? (
+                  <ChunkErrorBoundary fallbackTitle="Không thể tải bộ câu hỏi khảo giờ sinh">
+                    <Suspense
+                      fallback={
+                        <div role="status" className="vm-card py-6 text-center text-sm text-[var(--ink-secondary)]">
+                          Đang mở bộ câu hỏi đối chiếu mốc đời thực…
+                        </div>
+                      }
+                    >
+                      <Step2Rectification
+                        rectification={rectification}
+                        userAge={userAge}
+                        birthInputBranch={
+                          rectification.posteriors.find((item) => item.isBirthInput)?.branchIndex ?? -1
+                        }
+                        onReadGeneral={onReadGeneral}
+                        timeMode={profile.timeMode}
+                        busy={rectBusy}
+                        consecutiveSkips={consecutiveSkips}
+                        onBack={onBackRectification}
+                        hourCertaintyMode={profile.hourCertaintyMode}
+                        chartSha256={bundle?.chartSha256 ?? null}
+                        rectAnswers={rectAnswers}
+                        lifeEvents={rectLifeEvents}
+                        onLifeEventsChange={onLifeEventsChange}
+                        onHeadToHeadChoice={onHeadToHeadChoice}
+                        onAnswerQuestion={onAnswerRectQuestion}
+                        onSkipQuestion={onSkipRectQuestion}
+                        onConfirmHospitalHour={onConfirmHospitalHour}
+                        onManualLockBranch={onManualLockBranch}
+                        onResetRectification={handleResetPhase2}
+                        onProceedStep3={onProceedToReading}
+                      />
+                    </Suspense>
+                  </ChunkErrorBoundary>
+                ) : (
+                  <div role="status" className="vm-card space-y-3 py-6 text-center text-sm">
+                    <p className="m-0">Đang chuẩn bị câu hỏi đối chiếu mốc đời thực…</p>
+                    <button type="button" className="vm-btn min-h-[44px]" onClick={onReadGeneral}>
+                      Đọc phần chung
+                    </button>
+                  </div>
+                )}
+              </div>
+            )
+          )}
+          {primaryTab === 'cong-cu' && toolSubTab !== 'khao-gio' && (
+            <div className={hasRealBirthDate ? 'mx-auto max-w-[1040px] vm-screen-workspace' : 'mx-auto max-w-[1040px]'}>
+              <ChunkErrorBoundary fallbackTitle="Không thể tải công cụ chuyên sâu">
+                <Suspense
+                  fallback={
+                    <div
+                      role="status"
+                      aria-live="polite"
+                      className="rounded-2xl border border-[var(--border-fine)] bg-[var(--bg-surface)] p-8 text-center text-sm text-[var(--ink-secondary)]"
+                    >
+                      Đang mở công cụ chuyên sâu...
+                    </div>
+                  }
+                >
                 <ExtendedToolsTab
                   section={section}
-                  onChangeSection={onSelectStudioView}
+                  onChangeSection={onChangeSection ?? onSelectStudioView}
                   initialSubTab={toolSubTab}
                   activeSubTab={toolSubTab}
                   onChangeSubTab={onSelectToolSubTab}
                   profile={profile}
+                  savedProfiles={savedProfiles}
+                  initialPartnerProfile={hopBanPartner}
+                  qimenPreset={qimenPreset}
+                  onOpenQimenAt={onOpenQimenAt}
                   bundle={bundle}
                   bundleLoading={bundleLoading}
                   bundleError={bundleError}
                   onRetryBundle={onRetryBundle}
+                  readingMode={readingMode}
                   rectification={rectification}
                   rectError={rectError}
                   onRetryRectification={onRetryRectification}
                   onBackRectification={onBackRectification}
                   rectBusy={rectBusy}
+                  consecutiveSkips={consecutiveSkips}
                   userAge={userAge}
                   castMode={castMode}
                   onCastMaiHoa={onCastMaiHoa}
                   onCastThreeCoins={onCastThreeCoins}
                   onReplayLiuyaoLines={onReplayLiuyaoLines}
                   onAnswerQuestion={onAnswerRectQuestion}
+                  onSkipQuestion={onSkipRectQuestion}
                   rectLifeEvents={rectLifeEvents}
                   onLifeEventsChange={onLifeEventsChange}
                   onHeadToHeadChoice={onHeadToHeadChoice}
@@ -359,81 +513,100 @@ export function EastStudioWorkspace({
                   onCopyShareUrl={onCopyShareUrl}
                   onCopyAiPrompt={onCopyAiMasterPrompt}
                 />
-              </Suspense>
+                </Suspense>
+              </ChunkErrorBoundary>
             </div>
           )}
 
           {bundle && hasRealBirthDate && primaryTab !== 'cong-cu' && (
             <div className="vm-screen-workspace">
-              {/* Deep reading sub-views (Hỏi Chuyên Gia / 6 Chương Sâu) */}
-              {isInspectorFocused ? (
-                <div className="mx-auto w-full max-w-[920px] px-2 sm:px-4 py-3 space-y-4">
-                  <div className="flex items-center justify-between gap-3">
-                    <button
-                      type="button"
-                      onClick={() => onSelectStudioTier('plain')}
-                      className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[var(--border-fine)] bg-[var(--bg-surface)] px-3.5 text-sm font-medium text-[var(--ink-deep)] hover:border-[var(--border-strong)] cursor-pointer"
-                    >
-                      <ArrowLeft size={15} aria-hidden="true" />
-                      <span>Quay lại Đọc Dễ Hiểu</span>
-                    </button>
-                  </div>
-                  <Suspense
-                    fallback={<div className="vm-expert-card">Đang mở phần đọc chuyên sâu...</div>}
-                  >
-                    <LiveReadingInspector
-                      profile={profile}
-                      bundle={bundle}
-                      selectedBranch={selectedBranch}
-                      activeTab={inspectorTab}
-                      isFocused={true}
-                      showFocusToggle={false}
-                      readingMode={readingMode}
-                      onChangeReadingMode={onChangeReadingMode}
-                      onOpenGlossary={onOpenGlossary}
-                      rectAnswers={rectAnswers}
-                      rectStatus={effectiveRectStatus}
-                      copiedDossierToast={copiedDossierToast}
-                      onChangeTab={setInspectorTab}
-                      onToggleFocus={() => setIsInspectorFocused(false)}
-                      onSelectBranch={(b) => {
-                        setSelectedBranch(b);
-                        setInspectorTab('cung');
-                      }}
-                      onCopyDossier={onCopyTextDossier}
-                      onGoToRectification={onGoToRectification}
-                      onOpenXRay={onOpenXRay}
-                      onChangeTargetYear={onChangeTargetYear}
-                    />
-                  </Suspense>
+              {primaryTab === 'tong-quan' ? (
+                <div
+                  data-testid="studio-overview-workspace"
+                  className="mx-auto w-full max-w-[1040px] px-1 sm:px-2 py-2"
+                >
+                  {bundle.expertReport ? (
+                    <ChunkErrorBoundary fallbackTitle="Không thể tải tổng quan theo năm">
+                      <Suspense
+                        fallback={
+                          <div
+                            role="status"
+                            aria-live="polite"
+                            className="mx-auto w-full max-w-[760px] px-4 py-8 text-sm text-[var(--ink-muted)]"
+                          >
+                            Đang mở tổng quan theo năm &amp; 12 Lưu Nguyệt...
+                          </div>
+                        }
+                      >
+                        <ExpertOverviewTab
+                          bundle={bundle}
+                          birthHour={birthHour}
+                          report={bundle.expertReport}
+                          readingMode={readingMode}
+                          onSwitchToExpert={
+                            readingMode === 'plain' ? () => onChangeReadingMode('expert') : undefined
+                          }
+                          onInspectPalace={onInspectPalace}
+                          onGoToHandbook={() => onSelectStudioTier('plain')}
+                          onGoToQa={() => onSelectStudioView('hoi-chuyen-gia')}
+                          onGoToRectification={onGoToRectification}
+                          onChangeTargetYear={onChangeTargetYear}
+                        />
+                        <InlineStarRatingBar
+                          className="mt-4"
+                          chartContext={feedbackChartContext}
+                        />
+                      </Suspense>
+                    </ChunkErrorBoundary>
+                  ) : (
+                    <section className="mx-auto max-w-[760px] rounded-2xl border border-[var(--border-fine)] bg-[var(--bg-surface)] p-6 space-y-3">
+                      <p className="m-0 text-xs font-semibold uppercase tracking-[0.14em] text-[var(--astral-gold-ink)]">
+                        TỔNG QUAN THEO NĂM
+                      </p>
+                      <h1 className="m-0 font-display text-xl font-bold text-[var(--ink-deep)]">
+                        Chưa có dữ liệu báo cáo Lưu Nguyệt cho lá số này
+                      </h1>
+                      <button
+                        type="button"
+                        className="vm-btn vm-btn-primary min-h-[44px]"
+                        onClick={() => onSelectStudioTier('plain')}
+                      >
+                        Quay lại Luận giải
+                      </button>
+                    </section>
+                  )}
                 </div>
               ) : studioTier === 'plain' ? (
-                /* TIER 1 (DEFAULT): Plain-Vietnamese Focus Mode */
-                <Suspense
-                  fallback={<div className="mx-auto w-full max-w-[760px] px-4 py-8 text-sm text-[var(--ink-muted)]">Đang mở bản đọc dễ hiểu...</div>}
-                >
-                  <PlainReadingView
-                    profile={profile}
-                    bundle={bundle}
-                    isInvariantBundle={isInvariantBundle}
-                    feedbackChartContext={feedbackChartContext}
-                    onOpenBoard={(branchIndex) => {
-                      if (typeof branchIndex === 'number') {
-                        onInspectPalace(branchIndex);
-                      } else {
-                        onSelectStudioTier('board');
-                      }
-                    }}
-                    onOpenAnnual={() => onSelectStudioView('tong-quan')}
-                    onOpenQa={() => onSelectStudioView('hoi-chuyen-gia')}
-                    onOpenHandbook={() => onSelectStudioView('sau-chuong')}
-                    onOpenBaziLiuyao={() => onSelectStudioView('bat-tu')}
-                    onOpenHopBan={onOpenHopBan}
-                    onOpenTrachNhat={() => onSelectStudioView('chon-ngay')}
-                    onOpenRectification={onGoToRectification}
-                    onOpenShare={() => setShareOpen(true)}
-                  />
-                </Suspense>
+                /* TIER 1 (DEFAULT): Style A Continuous 6-Chapter Reading or DateReading */
+                <ChunkErrorBoundary fallbackTitle="Không thể tải bản luận giải">
+                  <Suspense
+                    fallback={
+                      <div
+                        role="status"
+                        aria-live="polite"
+                        className="mx-auto w-full max-w-[760px] px-4 py-8 text-sm text-[var(--ink-muted)]"
+                      >
+                        Đang mở bản đọc dễ hiểu...
+                      </div>
+                    }
+                  >
+                    <PlainReadingView
+                      profile={profile}
+                      bundle={bundle}
+                      isInvariantBundle={isInvariantBundle}
+                      feedbackChartContext={feedbackChartContext}
+                      onOpenBoard={(branchIndex) => {
+                        if (typeof branchIndex === 'number') {
+                          onInspectPalace(branchIndex);
+                        } else {
+                          onSelectStudioTier('board');
+                        }
+                      }}
+                      onOpenBaziLiuyao={() => onSelectStudioView('bat-tu')}
+                      onOpenRectification={onGoToRectification}
+                    />
+                  </Suspense>
+                </ChunkErrorBoundary>
               ) : isInvariantBundle ? (
                 /* TIER 2 INVARIANT GUARD */
                 <div className="mx-auto w-full max-w-[760px] px-4 py-8">
@@ -441,11 +614,11 @@ export function EastStudioWorkspace({
                     <p className="m-0 text-xs font-semibold uppercase tracking-[0.14em] text-[var(--astral-gold-ink)]">
                       CHẾ ĐỘ BẢO TOÀN · CHƯA KHÓA GIỜ SINH
                     </p>
-                    <h2 className="m-0 font-display text-2xl font-bold text-[var(--ink-deep)]">
+                    <h1 className="m-0 font-display text-2xl font-bold text-[var(--ink-deep)]">
                       Chưa hiển thị toàn bàn 12 cung khi giờ sinh chưa được xác nhận
-                    </h2>
+                    </h1>
                     <p className="m-0 text-[16.5px] leading-[1.78] text-[var(--ink-secondary)]">
-                      Vì lá số Tử Vi thay đổi hoàn toàn theo khung giờ 2 tiếng (12 canh giờ), hệ thống không đoán bừa bản đồ 12 cung khi chưa khóa giờ sinh. Hãy hoàn tất bài Khảo Giờ Sinh (chỉ 2–3 phút) để mở chính xác Lá Số 12 Cung.
+                      Khi chưa rõ giờ, vị trí các cung chưa được xác định. Bạn có thể tiếp tục đọc theo ngày sinh hoặc kiểm tra nguồn giờ mình biết.
                     </p>
                     <button
                       type="button"
@@ -454,7 +627,7 @@ export function EastStudioWorkspace({
                       onClick={onGoToRectification}
                     >
                       <Compass size={17} aria-hidden="true" />
-                      <span>Bắt đầu Khảo Giờ Sinh</span>
+                      <span>Kiểm tra giờ sinh</span>
                     </button>
                   </section>
                 </div>
@@ -464,10 +637,18 @@ export function EastStudioWorkspace({
                   data-testid="studio-board-workspace"
                   className="mx-auto w-full max-w-[1120px] px-1 sm:px-2 py-2 space-y-3"
                 >
-                  <Suspense
-                    fallback={<div className="vm-expert-card">Đang mở toàn bàn 12 cung...</div>}
-                  >
-                    {bundle.temporal.civilTime?.isDivergentFromSolar && (
+                  <h1 className="sr-only">
+                    Toàn bàn 12 cung Tử Vi — {profile.fullName.trim() || 'Lá Số Cá Nhân'}
+                  </h1>
+                  <ChunkErrorBoundary fallbackTitle="Không thể tải toàn bàn 12 cung">
+                    <Suspense
+                      fallback={
+                        <div role="status" aria-live="polite" className="vm-expert-card">
+                          Đang mở toàn bàn 12 cung...
+                        </div>
+                      }
+                    >
+                    {birthHour.showClock && bundle.temporal.civilTime?.isDivergentFromSolar && (
                       <div
                         role="status"
                         data-testid="chart-civil-solar-banner"
@@ -496,7 +677,7 @@ export function EastStudioWorkspace({
                               lockedShichenBranch: null,
                             }))
                           }
-                          className="inline-flex min-h-[36px] shrink-0 items-center rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs font-semibold text-[var(--vermilion-ink)] hover:bg-[var(--bg-elevated)] cursor-pointer whitespace-nowrap"
+                          className="inline-flex min-h-[44px] shrink-0 items-center rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs font-semibold text-[var(--vermilion-ink)] hover:bg-[var(--bg-elevated)] cursor-pointer whitespace-nowrap"
                         >
                           {(profile.timeMode ?? 'civil') === 'true-solar'
                             ? `Đổi sang giờ ${bundle.temporal.civilTime.shichenBranchVi}`
@@ -507,10 +688,13 @@ export function EastStudioWorkspace({
 
                     <PalaceEditorialSheet
                       profileName={profile.fullName}
+                      birthHour={birthHour}
                       gender={profile.gender}
                       sheet={bundle.activeSheet}
                       temporal={bundle.temporal}
+                      readingDocument={bundle.readingDocument}
                       provenanceChips={bundle.allProvenanceChips}
+                      showScholarlyXRay={xrayEnabled}
                       consensusMode={bundle.consensusMode}
                       hasSihuaFork={bundle.hasSihuaFork}
                       forkedStars={bundle.forkedStars}
@@ -531,10 +715,8 @@ export function EastStudioWorkspace({
                       onToggleDualDiff={() => setShowDualDiff((v) => !v)}
                       onChangeTargetYear={onChangeTargetYear}
                       onSelectBranch={(b) => setSelectedBranch(b)}
-                      onPrint={() => window.print()}
                       onOpenPoster={onOpenPoster}
-                      onOpenShare={() => setShareOpen(true)}
-                      onOpenXRay={onOpenXRay}
+                      onOpenShare={() => setShareOpen((v) => !v)}
                       shareOpen={shareOpen}
                       shareMaskName={shareMaskName}
                       copiedUrlToast={copiedUrlToast}
@@ -542,40 +724,22 @@ export function EastStudioWorkspace({
                       onToggleShareMask={setShareMaskName}
                       onCopyShareUrl={onCopyShareUrl}
                       onCopyAiPrompt={onCopyAiMasterPrompt}
+                      onPrint={() => window.print()}
+                      onOpenXRay={xrayEnabled ? onOpenXRay : undefined}
                       onEditProfile={() => onOpenProfileDialog('edit')}
                     />
-
-                    {/* Subtle Deep Reading Actions below 12-Palace Board */}
-                    <div className="vm-print-hide flex flex-wrap items-center justify-center gap-2.5 pt-2">
-                      <button
-                        type="button"
-                        onClick={() => onSelectStudioView('sau-chuong')}
-                        className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[var(--border-fine)] bg-[var(--bg-surface)] px-4 text-sm font-medium text-[var(--ink-deep)] hover:border-[var(--border-strong)] cursor-pointer"
-                      >
-                        <BookOpen size={15} aria-hidden="true" className="text-[var(--astral-gold-ink)]" />
-                        <span>Đọc 6 Chương Sâu</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => onSelectStudioView('hoi-chuyen-gia')}
-                        className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[var(--border-fine)] bg-[var(--bg-surface)] px-4 text-sm font-medium text-[var(--ink-deep)] hover:border-[var(--border-strong)] cursor-pointer"
-                      >
-                        <MessageSquareText size={15} aria-hidden="true" className="text-[var(--astral-gold-ink)]" />
-                        <span>Hỏi Chuyên Gia</span>
-                      </button>
-                    </div>
 
                     <InlineStarRatingBar
                       className="mt-3"
                       chartContext={feedbackChartContext}
                     />
-                  </Suspense>
+                    </Suspense>
+                  </ChunkErrorBoundary>
                 </div>
               )}
             </div>
           )}
-        </>
-      )}
-    </div>
+      </div>
+    </MotionProvider>
   );
 }

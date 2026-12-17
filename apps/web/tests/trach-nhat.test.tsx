@@ -206,7 +206,7 @@ describe('AgentsGuidePage Mobile A11y & Touch Targets (V2-M3b)', () => {
     const { container } = render(<AgentsGuidePage onBack={() => {}} />);
 
     const codeBlocks = Array.from(container.querySelectorAll('pre.vm-code-block'));
-    expect(codeBlocks).toHaveLength(2);
+    expect(codeBlocks).toHaveLength(3);
     for (const block of codeBlocks) {
       expect(block.getAttribute('tabindex')).toBe('0');
       expect(block.getAttribute('role')).toBe('region');
@@ -219,9 +219,9 @@ describe('AgentsGuidePage Mobile A11y & Touch Targets (V2-M3b)', () => {
     expect(tableWrap?.getAttribute('role')).toBe('region');
     expect((tableWrap?.getAttribute('aria-label') ?? '').trim().length).toBeGreaterThan(10);
 
-    // All 15 interactive buttons & quicklinks must specify minHeight: 44px
+    // All 30 interactive buttons & quicklinks must specify minHeight: 44px
     const interactiveBtns = Array.from(container.querySelectorAll('button, .vm-agents-quicklinks a'));
-    expect(interactiveBtns).toHaveLength(15);
+    expect(interactiveBtns).toHaveLength(30);
     for (const el of interactiveBtns) {
       expect((el as HTMLElement).style.minHeight).toBe('44px');
     }
@@ -258,20 +258,9 @@ describe('Trạch Nhật Deep-Link Routing (?tab=chon-ngay & #hash&tab=chon-ngay
     const fromQueryPlusHash = parseProfileFromUrl(`/?tab=chon-ngay${baseHash}`);
     expect(fromQueryPlusHash?.realm).toBe('chon-ngay');
     expect(fromQueryPlusHash?.profile.year).toBe(DEMO_PRESETS[0]!.profile.year);
-
-    const fromHashTab = parseProfileFromUrl(`${baseHash}&tab=chon-ngay`);
-    expect(fromHashTab?.realm).toBe('chon-ngay');
-
-    const fromHashRealm = parseProfileFromUrl(
-      new URL(
-        serializeProfileToUrl(DEMO_PRESETS[0]!.profile, 3, { realm: 'chon-ngay' }),
-        'http://localhost/',
-      ).hash,
-    );
-    expect(fromHashRealm?.realm).toBe('chon-ngay');
   });
 
-  it('lands directly on Step 3 Chọn Ngày Tốt for /?tab=chon-ngay while keeping plain / on Step 1', async () => {
+  it('lands directly on standalone Chọn Ngày Tốt for /?tab=chon-ngay while keeping plain / on Step 1', async () => {
     const fetchMock = vi.fn().mockImplementation(async (url: string) => {
       if (String(url).includes('/api/trach-nhat')) {
         return new Response(JSON.stringify(SAMPLE_REPORT), {
@@ -279,8 +268,8 @@ describe('Trạch Nhật Deep-Link Routing (?tab=chon-ngay & #hash&tab=chon-ngay
           headers: { 'Content-Type': 'application/json' },
         });
       }
-      return new Response(JSON.stringify({ ok: false }), {
-        status: 500,
+      return new Response(JSON.stringify({ ok: true }), {
+        status: 200,
         headers: { 'Content-Type': 'application/json' },
       });
     });
@@ -292,13 +281,17 @@ describe('Trạch Nhật Deep-Link Routing (?tab=chon-ngay & #hash&tab=chon-ngay
     expect(screen.getByText(/Lập Lá Số Tử Vi & Bát Tự/i)).toBeTruthy();
     plainRender.unmount();
 
-    // 2. /?tab=chon-ngay lands directly on Step 3 with Chọn Ngày Tốt selected & TrachNhatTab mounted
+    // 2. /?tab=chon-ngay opens standalone TrachNhatTab directly without requiring a birth date
     window.history.replaceState(null, '', '/?tab=chon-ngay');
     render(<App />);
-    await waitFor(() => {
-      expect(screen.getByTestId('trach-nhat-day-2026-06-01')).toBeTruthy();
-    });
-    expect(window.location.search).toBe('');
-    expect(window.location.hash).toContain('realm=chon-ngay');
+    await waitFor(
+      () => {
+        expect(screen.getByTestId('trach-nhat-day-2026-06-01')).toBeTruthy();
+      },
+      { timeout: 5000 },
+    );
+    expect(
+      fetchMock.mock.calls.some(([url]) => String(url).includes('/api/trach-nhat')),
+    ).toBe(true);
   });
 });

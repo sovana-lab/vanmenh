@@ -17,6 +17,13 @@ export interface GlossaryCategoryMeta {
   readonly shortLabelVi: string;
 }
 
+export interface GlossaryContextNote {
+  readonly palace: 'Quan Lộc' | 'Phu Thê' | 'Tài Bạch';
+  readonly condition: string;
+  readonly meaning: string;
+  readonly source: string;
+}
+
 export interface GlossaryEntry {
   readonly id: string;
   readonly term: string;
@@ -24,6 +31,7 @@ export interface GlossaryEntry {
   readonly category: GlossaryCategoryId;
   readonly shortMeaningVi: string;
   readonly everydayExampleVi: string;
+  readonly contextNotes?: readonly GlossaryContextNote[];
   /**
    * Phrases safe to auto-highlight inline inside prose.
    * Defaults to `[term, ...(aliases ?? [])]` when omitted.
@@ -95,6 +103,22 @@ const STAR_ALIASES: Readonly<Record<string, readonly string[]>> = {
   'Tràng Sinh': ['Trường Sinh'],
 };
 
+// These are conditional, Nam Phái reference notes, not labels inferred from a name.
+const CONTEXT_NOTES: Readonly<Partial<Record<string, readonly GlossaryContextNote[]>>> = {
+  'Thiên Tướng': [
+    { palace: 'Quan Lộc', condition: 'Đơn thủ, đắc tại Sửu/Mùi hoặc Tỵ/Hợi', meaning: 'Nguồn đọc Sửu/Mùi thuận về đường nghề, còn Tỵ/Hợi thiên về kỹ năng chuyên môn. Cùng chữ Đắc nhưng không cùng câu luận. Sát tinh là một nhóm sao, không phải tên riêng Thất Sát; gặp Kình đồng cung còn phải xét riêng.', source: 'Tân Biên, phần II mục 3.11, 8.11' },
+    { palace: 'Phu Thê', condition: 'Đơn thủ tại Sửu/Mùi/Tỵ/Hợi; tách riêng trường hợp đồng cung Tử Vi', meaning: 'Khi đọc quan hệ, xét cách hai bên quyết việc chung và thời điểm cam kết. Trường hợp cùng Tử Vi có thêm nét cả hai đều giữ ý riêng; không dùng kết luận nghề nghiệp.', source: 'Tân Biên, phần II mục 14.11' },
+  ],
+  'Thất Sát': [
+    { palace: 'Quan Lộc', condition: 'Đơn thủ Dần/Thân khác với đồng cung Vũ Khúc hoặc Liêm Trinh', meaning: 'Vị trí Dần/Thân nhấn vào cách xử lý việc khó. Tại Sửu/Mùi, nếu đồng cung Liêm Trinh thì đối chiếu riêng cơ hội nghề đi kèm thay đổi ở mục 8.2. Chỉ có Đắc không được lấy câu Dần/Thân.', source: 'Tân Biên, phần II mục 3.13, 8.2, 8.13' },
+    { palace: 'Phu Thê', condition: 'Xét cung, vị trí và chính tinh đi cùng; không suy từ chữ Đắc', meaning: 'Tại Sửu/Mùi, đồng cung Liêm Trinh thì đọc theo khác biệt khi cam kết ở mục 14.2, không lấy lời Quan Lộc. Nếu không có tổ hợp đó, không mượn nhánh này. Gặp Kình Dương là điều kiện khác, không đồng nghĩa với Hóa Kỵ.', source: 'Tân Biên, phần II mục 3.13, 14.2, 14.13' },
+  ],
+  'Đẩu Quân': [
+    { palace: 'Quan Lộc', condition: 'Tọa thủ và được nhiều sao hỗ trợ hội hợp; nguồn nhấn vào Tử Vi và Thiên Phủ', meaning: 'Có thể bổ trợ mặt công danh trong tổ hợp này. Đây là tác dụng có điều kiện, không đổi Đẩu Quân từ phụ tinh thành chính tinh và không gọi nó luôn là cát tinh.', source: 'Tân Biên, phần II mục 3.51' },
+    { palace: 'Phu Thê', condition: 'Xét các sao hội hợp thuận hay bất lợi', meaning: 'Nguồn tách hai chiều theo sao hội hợp. Chỉ thấy Đẩu Quân thì chưa đủ để luận mức hòa hợp hay độ bền của quan hệ.', source: 'Tân Biên, phần II mục 14.32' },
+  ],
+};
+
 const STAR_GLOSSARY_ENTRIES: readonly GlossaryEntry[] = (() => {
   const seenIds = new Set<string>();
   return Object.entries(STAR_EVERYDAY_SYMBOLISM).map(([starName, lex]) => {
@@ -136,6 +160,7 @@ const STAR_GLOSSARY_ENTRIES: readonly GlossaryEntry[] = (() => {
       category: isMajor ? 'chinh-tinh' : 'phu-tinh',
       shortMeaningVi: baseMeaning,
       everydayExampleVi: workExample,
+      ...(CONTEXT_NOTES[starName] ? { contextNotes: CONTEXT_NOTES[starName] } : {}),
     };
   });
 })();
@@ -157,7 +182,7 @@ const PALACE_GLOSSARY_ENTRIES: readonly GlossaryEntry[] = [
     aliases: ['Cung Thân', 'Thân cung'],
     inlineTerms: ['Cung Thân', 'Thân cung'],
     category: 'cung',
-    shortMeaningVi: 'Xu hướng hành động và trọng tâm cuộc sống rõ dần từ khoảng sau tuổi 30.',
+    shortMeaningVi: 'Cung Thân gợi ý lĩnh vực bạn thường thể hiện tính cách qua hành động.',
     everydayExampleVi:
       'Ví dụ: Thân cư Quan Lộc nghĩa là càng trưởng thành bạn càng dồn tâm sức cho sự nghiệp.',
   },
@@ -222,7 +247,7 @@ const PALACE_GLOSSARY_ENTRIES: readonly GlossaryEntry[] = [
     category: 'cung',
     shortMeaningVi: 'Sức khỏe thể chất, điểm yếu cơ thể cần phòng ngừa và áp lực tâm lý ẩn bên trong.',
     everydayExampleVi:
-      'Ví dụ: xem cung Tật Ách để biết nên giữ nhịp ngủ nghỉ, tiêu hóa hay giảm căng thẳng thần kinh.',
+      'Ví dụ: xem cung Tật Ách để tham chiếu nếp sinh hoạt, nhịp nghỉ ngơi và cách điều tiết áp lực sống.',
   },
   {
     id: 'cung-tai-bach',
@@ -291,9 +316,9 @@ const TU_HOA_GLOSSARY_ENTRIES: readonly GlossaryEntry[] = [
     id: 'tu-hoa-hoa-ky',
     term: 'Hóa Kỵ',
     category: 'tu-hoa',
-    shortMeaningVi: 'Điểm vướng bận, chấp niệm, dễ sinh hiểu lầm, áp lực hoặc phải tự làm kỹ mới yên tâm.',
+    shortMeaningVi: 'Một trong bốn phép Hóa; ý nghĩa cần xét theo vị trí, tổ hợp và cách luận của từng nguồn.',
     everydayExampleVi:
-      'Ví dụ: Hóa Kỵ rơi vào cung nào thì bạn hay bận lòng về mảng đó nhất — làm chậm, kiểm tra kỹ sẽ giảm rủi ro.',
+      'Mỗi cung và tổ hợp có thể được luận khác nhau; không dùng tên gọi để kết luận toàn bộ lá số.',
   },
 ];
 
@@ -523,6 +548,211 @@ const BRIGHTNESS_CODE_TO_TERM: Readonly<Record<string, string>> = {
   'ham dia': 'Hãm địa',
 };
 
+export function parseGlossaryStarQuery(raw: string) {
+  const text = normalizeVietnamese(raw);
+  const result = /^(.*?)\s*(?:\(([^()]+)\)|\s+(mieu|vuong|dac|binh|ham)(?: dia| hoa)?)$/.exec(text);
+  if (!result) return undefined;
+  const entry = LOOKUP_INDEX.get(result[1]!.trim());
+  const brightnessTerm = BRIGHTNESS_CODE_TO_TERM[result[2]?.trim() ?? result[3] ?? ''];
+  if (!entry || !brightnessTerm || (entry.category !== 'chinh-tinh' && entry.category !== 'phu-tinh')) return undefined;
+  return { entry, brightnessTerm };
+}
+
+export function extractGlossaryStarPlacements(bundle: WebFullBundle | null | undefined, term: string, grade?: string) {
+  const sheet = bundle?.activeSheet;
+  if (!sheet || sheet.isInvariantMasked || bundle?.effectiveShichenBranch === null || bundle?.expertReport?.mode === 'INVARIANT_ONLY') return [];
+  return sheet.palacesByBranch.flatMap(palace => {
+    const resident = [...palace.majorStars, ...palace.minorStars];
+    const direct = resident.find(star => star.name === term);
+    const star = direct ?? palace.borrowedMajorStars.find(candidate => candidate.name === term);
+    if (!star) return [];
+    const brightness = star.brightness
+      ? BRIGHTNESS_CODE_TO_TERM[normalizeVietnamese(star.brightness)] ?? star.brightness : undefined;
+    if (grade && brightness !== grade) return [];
+    const coPresent = direct
+      ? resident.filter(other => other.name !== term && (other.isMajor ||
+          ['Kình Dương', 'Đà La', 'Đẩu Quân'].includes(other.name)))
+        .map(other => other.name).sort((a, b) => a.localeCompare(b, 'vi'))
+      : [];
+    return [{ palace: palace.palaceName, branch: palace.branchVi, brightness, borrowed: !direct, coPresent,
+      transform: star.sihuaTransform }];
+  }).sort((a, b) => a.palace.localeCompare(b.palace, 'vi') || a.branch.localeCompare(b.branch, 'vi'));
+}
+
+/** Only direct placements supported by the reviewed palace passages. */
+export function hoaKyPalaceNotes(bundle: WebFullBundle | null | undefined): GlossaryContextNote[] {
+  const sheet = bundle?.activeSheet;
+  if (!sheet || sheet.silo !== 'nam-phai' || sheet.isInvariantMasked ||
+      bundle?.effectiveShichenBranch == null || bundle.expertReport?.mode === 'INVARIANT_ONLY') return [];
+  return sheet.palacesByBranch.flatMap<GlossaryContextNote>(p => {
+    const residents = [...p.majorStars, ...p.minorStars];
+    const hasKy = residents.some(s => s.name === 'Hóa Kỵ' || s.sihuaTransform === 'Hóa Kỵ');
+    if (!hasKy) return [];
+    if (p.palaceName === 'Quan Lộc' && [1, 7].includes(p.branchIndex) &&
+        p.majorStars.some(s => s.name === 'Thái Dương') && p.majorStars.some(s => s.name === 'Thái Âm')) {
+      return [{ palace: 'Quan Lộc' as const, condition: `Hóa Kỵ tại ${p.branchVi}, cùng cung Thái Dương và Thái Âm`,
+        meaning: 'Nguồn nêu một cách đọc thuận về đường nghề trong tổ hợp này. Đây chỉ là một điều kiện để tham khảo, không bảo đảm kết quả công việc.',
+        source: 'Tử Vi Đẩu Số Tân Biên, phần II mục 8.19; đối chiếu mục 3.26.' }];
+    }
+    if (p.palaceName === 'Phu Thê') {
+      return [{ palace: 'Phu Thê' as const, condition: `Hóa Kỵ tại cung ${p.branchVi}`,
+        meaning: 'Nguồn lưu ý khả năng bất đồng trong quan hệ vợ chồng. Một yếu tố riêng không quyết định chất lượng hay kết cục của mối quan hệ.',
+        source: 'Tử Vi Đẩu Số Tân Biên, phần II mục 14.22.' }];
+    }
+    return [];
+  });
+}
+
+/** Source-bounded observations, never using projected stars as occupants. */
+export function focusPalaceNotes(bundle: WebFullBundle | null | undefined, term: string): GlossaryContextNote[] {
+  const sheet = bundle?.activeSheet;
+  if (!sheet || sheet.silo !== 'nam-phai' || sheet.isInvariantMasked ||
+      bundle?.effectiveShichenBranch == null || bundle.expertReport?.mode === 'INVARIANT_ONLY') return [];
+  return sheet.palacesByBranch.flatMap<GlossaryContextNote>(p => {
+    const directAndClear = !p.tuanTrung && !p.trietLo &&
+      ![...p.majorStars, ...p.minorStars].some(s =>
+        s.name === 'Kình Dương' || s.name === 'Hóa Kỵ' || s.sihuaTransform === 'Hóa Kỵ');
+    if (term === 'Thiên Đồng' && p.palaceName === 'Quan Lộc' && directAndClear &&
+        !p.voChinhDieu && p.majorStars.length === 1 && p.majorStars[0]?.name === term &&
+        ['Tỵ', 'Hợi'].includes(p.branchVi)) {
+      return [{ palace: 'Quan Lộc', condition: `Thiên Đồng đơn thủ tại ${p.branchVi}`,
+        meaning: 'Nguồn xét công việc có tính di chuyển. Đây là một góc nhìn, không ấn định nghề hay dự báo công việc của bạn.',
+        source: 'Tử Vi Đẩu Số Tân Biên, phần II mục 8.3.' }];
+    }
+    if (term === 'Thiên Đồng' && p.palaceName === 'Phu Thê' && directAndClear &&
+        !p.voChinhDieu && p.majorStars.length === 1 && p.majorStars[0]?.name === term &&
+        p.branchVi === 'Mão') {
+      return [{ palace: 'Phu Thê', condition: `Thiên Đồng đơn thủ tại ${p.branchVi}`,
+        meaning: 'Nguồn gắn vị trí này với việc chậm kết hôn thì dễ thuận hơn. Đây là một cách đọc, không dự báo thời điểm hay kết cục, và không dùng câu phân vai giới tính.',
+        source: 'Tử Vi Đẩu Số Tân Biên, phần II mục 14.3.' }];
+    }
+    if (term === 'Thiên Lương' && p.palaceName === 'Quan Lộc' && directAndClear &&
+        !p.voChinhDieu && p.majorStars.length === 1 && p.majorStars[0]?.name === term &&
+        ['Sửu', 'Mùi'].includes(p.branchVi)) {
+      return [{ palace: 'Quan Lộc', condition: `Thiên Lương đơn thủ tại ${p.branchVi}`,
+        meaning: 'Nguồn xếp vị trí này ở mức bình thường và gợi hướng chuyên về y dược, sư phạm hoặc buôn bán. Đây là hướng tham khảo, không phải dự báo nghề của bạn.',
+        source: 'Tử Vi Đẩu Số Tân Biên, phần II mục 8.12.' }];
+    }
+    if (term === 'Thái Âm' && p.palaceName === 'Phu Thê' && directAndClear &&
+        !p.voChinhDieu && p.majorStars.length === 1 && p.majorStars[0]?.name === term &&
+        ['Dậu', 'Tuất', 'Hợi'].includes(p.branchVi)) {
+      return [{ palace: 'Phu Thê', condition: `Thái Âm đơn thủ tại ${p.branchVi}`,
+        meaning: 'Nguồn gắn vị trí này với sự hòa thuận lâu dài và có câu nhắc lập gia đình sớm. Đây là một cách đọc, không dự báo thời điểm kết hôn hay thuộc tính người phối ngẫu.',
+        source: 'Tử Vi Đẩu Số Tân Biên, phần II mục 14.8.' }];
+    }
+    if (term === 'Thất Sát' && p.palaceName === 'Quan Lộc' && directAndClear &&
+        !p.voChinhDieu && p.majorStars.length === 1 && p.majorStars[0]?.name === term &&
+        ['Dần', 'Thân'].includes(p.branchVi) &&
+        [...p.majorStars, ...p.minorStars].some(s => s.sihuaTransform === 'Hóa Quyền' || s.name === 'Hóa Quyền')) {
+      return [{ palace: 'Quan Lộc', condition: `Thất Sát tọa thủ tại ${p.branchVi} gặp Hóa Quyền đồng cung`,
+        meaning: 'Nguồn nói về uy quyền và sự nể trọng khi Thất Sát tại Dần/Thân gặp Hóa Quyền cùng cung. Đây là một cách đọc có điều kiện, không bảo đảm chức vụ hay quyền hạn.',
+        source: 'Tử Vi Đẩu Số Tân Biên, phần II mục 8.29.' }];
+    }
+    if (term === 'Thất Sát' && p.palaceName === 'Phu Thê' && directAndClear &&
+        !p.voChinhDieu && p.majorStars.length === 1 && p.majorStars[0]?.name === term &&
+        ['Dần', 'Thân'].includes(p.branchVi)) {
+      return [{ palace: 'Phu Thê', condition: `Thất Sát đơn thủ tại ${p.branchVi}`,
+        meaning: 'Nguồn bàn đến việc kết hôn muộn và tính cương cường của hai người. Đây không phải kết luận về thời điểm hay tính cách của bạn.',
+        source: 'Tử Vi Đẩu Số Tân Biên, phần II mục 14.13.' }];
+    }
+    if ((term === 'Ân Quang' || term === 'Thiên Quý') && p.palaceName === 'Phu Thê' && directAndClear &&
+        p.minorStars.some(s => s.name === 'Ân Quang') && p.minorStars.some(s => s.name === 'Thiên Quý')) {
+      return [{ palace: 'Phu Thê', condition: `Ân Quang và Thiên Quý cùng tọa tại ${p.branchVi}`,
+        meaning: 'Nguồn liên hệ tình nghĩa với việc kết đôi. Đây là một cách đọc, không xác định câu chuyện của hai người.',
+        source: 'Tử Vi Đẩu Số Tân Biên, phần II mục 14.28.' }];
+    }
+    if ((term === 'Cô Thần' || term === 'Quả Tú') && p.palaceName === 'Phu Thê' && directAndClear &&
+        p.minorStars.some(s => s.name === 'Cô Thần') && p.minorStars.some(s => s.name === 'Quả Tú')) {
+      return [{ palace: 'Phu Thê', condition: `Cô Thần và Quả Tú cùng tọa tại ${p.branchVi}`,
+        meaning: 'Nguồn liên hệ Cô Thần và Quả Tú cùng cung Phu Thê với bất hòa hoặc xa cách. Đây là một cách đọc, không dự báo chia ly.',
+        source: 'Tử Vi Đẩu Số Tân Biên, phần II mục 14.30.' }];
+    }
+    if (['Lộc Tồn', 'Bạch Hổ', 'Tấu Thư', 'Phục Binh', 'Thái Tuế'].includes(term) &&
+        (p.palaceName === 'Quan Lộc' || p.palaceName === 'Phu Thê')) {
+      const resident = p.minorStars;
+      const present = (name: string) => resident.some(s => s.name === name);
+      if (p.tuanTrung || p.trietLo || [...p.majorStars, ...resident].some(s =>
+        s.name === 'Kình Dương' || s.name === 'Hóa Kỵ' || s.sihuaTransform === 'Hóa Kỵ')) return [];
+      const career = p.palaceName === 'Quan Lộc';
+      if (term === 'Lộc Tồn' && present(term)) return [{ palace: p.palaceName,
+        condition: `Lộc Tồn tọa thủ tại ${p.branchVi}`,
+        meaning: career
+          ? 'Nguồn đề cập năng lực tổ chức trong đường nghề. Một yếu tố riêng không bảo đảm chức vụ hay tài chính.'
+          : 'Nguồn nhắc cân nhắc thời điểm kết hôn khi xem sự hòa hợp. Điều này không quy định tuổi kết hôn hay bảo đảm quan hệ.',
+        source: `Tử Vi Đẩu Số Tân Biên, phần II mục ${career ? '8.18' : '14.23'}.` }];
+      if (!career && term === 'Phục Binh' && present(term)) return [{ palace: 'Phu Thê',
+        condition: `Phục Binh tọa thủ tại ${p.branchVi}`,
+        meaning: 'Nguồn xét việc hai người đã quen biết và qua lại trước khi kết hôn. Đây không phải khẳng định về câu chuyện của bạn.',
+        source: 'Tử Vi Đẩu Số Tân Biên, phần II mục 14.26.' }];
+      if (!career && term === 'Thái Tuế' && present(term)) return [{ palace: 'Phu Thê',
+        condition: `Thái Tuế tọa thủ tại ${p.branchVi}`,
+        meaning: 'Nguồn lưu ý Thái Tuế tại Phu Thê có thể đi cùng xích mích trong gia đình. Một sao riêng không quyết định chất lượng hay kết cục quan hệ.',
+        source: 'Tử Vi Đẩu Số Tân Biên, phần II mục 14.25.' }];
+      if (career && (term === 'Bạch Hổ' || term === 'Tấu Thư') && present('Bạch Hổ') && present('Tấu Thư')) {
+        return [{ palace: 'Quan Lộc', condition: `Bạch Hổ và Tấu Thư cùng tọa tại ${p.branchVi}`,
+          meaning: 'Nguồn nhấn vào khả năng văn chương và việc học ngoại ngữ. Đây là một cách đọc để đối chiếu, không bảo đảm năng lực.',
+          source: 'Tử Vi Đẩu Số Tân Biên, phần II mục 8.39.' }];
+      }
+      return [];
+    }
+    if ((term === 'Văn Xương' || term === 'Văn Khúc' || term === 'Thiên Mã') &&
+        (p.palaceName === 'Quan Lộc' || p.palaceName === 'Phu Thê')) {
+      const resident = p.minorStars;
+      const blocked = p.tuanTrung || p.trietLo || [...p.majorStars, ...resident].some(s =>
+        s.name === 'Kình Dương' || s.name === 'Hóa Kỵ' || s.sihuaTransform === 'Hóa Kỵ');
+      if (blocked) return [];
+      const pair = resident.some(s => s.name === 'Văn Xương') && resident.some(s => s.name === 'Văn Khúc');
+      const career = p.palaceName === 'Quan Lộc';
+      if (term !== 'Thiên Mã' && pair) return [{ palace: p.palaceName,
+        condition: `Văn Xương và Văn Khúc cùng tọa tại ${p.branchVi}`,
+        meaning: career
+          ? 'Nguồn nhấn mạnh năng lực văn chương trong đường nghề. Đây là một cách đọc, không bảo đảm kết quả công việc.'
+          : 'Nguồn đề cập học thức của người bạn đời và sự hòa hợp khi sống chung. Đây không phải bảo đảm về một mối quan hệ.',
+        source: `Tử Vi Đẩu Số Tân Biên, phần II mục ${career ? '8.15' : '14.16'}.` }];
+      if (term === 'Thiên Mã' && resident.some(s => s.name === term)) return [{ palace: p.palaceName,
+        condition: `Thiên Mã tọa thủ tại ${p.branchVi}`,
+        meaning: career
+          ? 'Nguồn liên hệ đường nghề với công việc có tính di chuyển. Đây không phải một lựa chọn nghề nghiệp được định sẵn.'
+          : 'Nguồn liên hệ sự gặp gỡ của vợ chồng với nơi xa. Điều này không xác định nơi hay thời điểm gặp gỡ.',
+        source: `Tử Vi Đẩu Số Tân Biên, phần II mục ${career ? '8.22' : '14.24'}.` }];
+      return [];
+    }
+    if (term === 'Đẩu Quân' && p.palaceName === 'Tài Bạch' && p.minorStars.some(s => s.name === term)) {
+      return [{ palace: 'Tài Bạch', condition: `Đẩu Quân tọa thủ tại ${p.branchVi}`,
+        meaning: 'Cách đọc này chú ý đến việc gìn giữ tiền của. Một sao riêng không bảo đảm kết quả tài chính.',
+        source: 'Tử Vi Đẩu Số Tân Biên, phần II mục 12.29.' }];
+    }
+    if (term === 'Thiên Tướng' && p.palaceName === 'Quan Lộc' && !p.voChinhDieu && !p.tuanTrung && !p.trietLo &&
+        p.majorStars.length === 1 && p.majorStars[0]?.name === term &&
+        ['D', 'Đắc', 'Đắc địa'].includes(p.majorStars[0].brightness ?? '') &&
+        [1, 5, 7, 11].includes(p.branchIndex) && !p.majorStars[0].sihuaTransform &&
+        !p.minorStars.some(s => s.name === 'Kình Dương' || s.name === 'Hóa Kỵ' || s.sihuaTransform === 'Hóa Kỵ')) {
+      const suuMui = p.branchIndex === 1 || p.branchIndex === 7;
+      return [{
+        palace: 'Quan Lộc',
+        condition: `Thiên Tướng đơn thủ tại ${p.branchVi}, độ Đắc`,
+        meaning: suuMui
+          ? 'Cách đọc này nhấn vào khả năng đảm nhiệm nhiều mặt công việc và đường tiến thân có thể bớt trở ngại. Nó không bảo đảm chức vụ hay thăng tiến.'
+          : 'Cách đọc này đặt trọng tâm vào công việc cần tay nghề kỹ thuật hoặc mỹ thuật, không xem mức độ nổi bật là thước đo duy nhất. Đó không phải một lời chọn nghề thay bạn.',
+        source: `Tử Vi Đẩu Số Tân Biên, phần II, mục 8.11: Thiên Tướng đơn thủ tại ${suuMui ? 'Sửu/Mùi' : 'Tỵ/Hợi'}. Độ Đắc đối chiếu phần II, mục 3.11. Đây là diễn ý, không phải lời sách.`,
+      }];
+    }
+    if (term === 'Thất Sát' && p.palaceName === 'Quan Lộc' && !p.voChinhDieu && !p.tuanTrung && !p.trietLo &&
+        p.majorStars.length === 1 && p.majorStars[0]?.name === term &&
+        ['M', 'Miếu', 'Miếu địa'].includes(p.majorStars[0].brightness ?? '') &&
+        [0, 2, 6, 8].includes(p.branchIndex) && !p.majorStars[0].sihuaTransform &&
+        !p.minorStars.some(s => s.name === 'Kình Dương' || s.name === 'Hóa Kỵ' || s.sihuaTransform === 'Hóa Kỵ')) {
+      const danThan = p.branchIndex === 2 || p.branchIndex === 8;
+      return [{ palace: 'Quan Lộc', condition: `Thất Sát đơn thủ tại ${p.branchVi}, độ Miếu`,
+        meaning: danThan
+          ? 'Nguồn đặt trọng tâm vào việc giải quyết công việc khó và vượt trở ngại. Đây không phải bảo đảm thành công.'
+          : 'Nguồn cũng xét đường nghề nhưng nhắc đến những trở ngại đi kèm. Đây không phải dự báo chắc chắn.',
+        source: 'Tử Vi Đẩu Số Tân Biên, phần II mục 3.13 và 8.13.' }];
+    }
+    return [];
+  });
+}
+
 export function lookupGlossaryTerm(term: string): GlossaryEntry | undefined {
   if (!term) return undefined;
   const exact = EXACT_LOOKUP_INDEX.get(normalizeExactKey(term));
@@ -530,6 +760,8 @@ export function lookupGlossaryTerm(term: string): GlossaryEntry | undefined {
   const key = normalizeVietnamese(term);
   const direct = LOOKUP_INDEX.get(key);
   if (direct) return direct;
+  const decorated = parseGlossaryStarQuery(term);
+  if (decorated) return decorated.entry;
   const mappedBrightness = BRIGHTNESS_CODE_TO_TERM[key];
   if (mappedBrightness) {
     return LOOKUP_INDEX.get(normalizeVietnamese(mappedBrightness));
@@ -560,6 +792,8 @@ export function searchGlossaryEntries(
     return true;
   });
 
+  const decorated = parseGlossaryStarQuery(query);
+  if (decorated) return filtered.filter(entry => entry.id === decorated.entry.id);
   const q = normalizeVietnamese(query);
   if (!q) {
     return [...filtered];

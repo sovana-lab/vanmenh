@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Download, Share2, X } from 'lucide-react';
 import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 import { formatCalendarModeVi, type BirthProfileState } from '../lib/urlState';
+import { describeBirthHour, describeTemporalBirth } from '../lib/textDossier';
 import { SHA_STAR_NAMES } from '../lib/starMetadata';
 import { useDialogA11y } from '../lib/useDialogA11y';
 import { ARCHIVAL_COLORS } from '../styles/tokens';
@@ -220,6 +221,12 @@ function getSeamPosition(
   }
 }
 
+function posterBirthMetadata(profile: BirthProfileState, temporal: WebFullBundle['temporal']): string {
+  const hour = describeBirthHour(profile);
+  const birth = describeTemporalBirth(temporal, hour);
+  return escapeXml(`DL: ${birth.solarDate} · ${birth.solarClock ? `Giờ Mặt Trời Thật: ${birth.solarClock}` : hour.label}`);
+}
+
 function buildTraditionalSheetSvg(
   profile: BirthProfileState,
   bundle: WebFullBundle,
@@ -350,7 +357,7 @@ function buildTraditionalSheetSvg(
       </text>`
     : `
       <text x="${centerX + 36}" y="${centerY + 126}" fill="${ARCHIVAL_COLORS.inkSecondary}" font-family="'Chiron Sung HK Variable', Georgia, serif" font-size="12.5">
-        DL: ${escapeXml(temporal.inputEcho.isoWallClock.replace('T', ' '))} (${escapeXml(temporal.timezone.utcOffsetLabel)}) · Giờ Mặt Trời Thật: ${escapeXml(temporal.trueSolarTime.formattedTime)} (Giờ ${escapeXml(temporal.trueSolarTime.shichenBranchVi)})
+        ${posterBirthMetadata(profile, temporal)}
       </text>
       <text x="${centerX + 36}" y="${centerY + 150}" fill="${ARCHIVAL_COLORS.inkSecondary}" font-family="'Chiron Sung HK Variable', Georgia, serif" font-size="12.5">
         ${escapeXml(lunarLineText)}
@@ -465,6 +472,8 @@ function buildTopographicPosterSvg(
     : (profile.fullName.trim() || 'Lá Số Cá Nhân');
   const cx = 370;
   const cy = 570;
+  const hourBranch = describeBirthHour(profile).showClock
+    ? temporal.trueSolarTime.shichenBranch : profile.lockedShichenBranch;
 
   const ringPaths: string[] = [];
   const seed = temporal.pillars.lunarYearPillar.stemIndex * 1.6 + activeSheet.cucNumber * 1.1;
@@ -481,7 +490,7 @@ function buildTopographicPosterSvg(
       const y = cy - r * 0.97 * Math.cos(th);
       pts.push(`${s === 0 ? 'M' : 'L'} ${x.toFixed(1)} ${y.toFixed(1)}`);
     }
-    const isShichen = rIdx === temporal.trueSolarTime.shichenBranch;
+    const isShichen = rIdx === hourBranch;
     const stroke = isShichen ? ARCHIVAL_COLORS.vermilionAnchor : ARCHIVAL_COLORS.inkDeep;
     const sw = isShichen ? '2.6' : '1.4';
     const op = isShichen ? '0.92' : (0.24 + ((11 - rIdx) / 11) * 0.62).toFixed(2);
@@ -490,7 +499,7 @@ function buildTopographicPosterSvg(
     );
   }
 
-  const anchorR = 56 + temporal.trueSolarTime.shichenBranch * 19.5;
+  const anchorR = 56 + (hourBranch ?? 0) * 19.5;
   const menhRad = (activeSheet.menhBranch * 30 * Math.PI) / 180;
   const ax = cx + anchorR * Math.sin(menhRad);
   const ay = cy - anchorR * Math.cos(menhRad);
@@ -591,7 +600,7 @@ function buildTopographicPosterSvg(
   </text>`
     : `
   <text x="72" y="260" fill="${ARCHIVAL_COLORS.inkSecondary}" font-family="'Chiron Sung HK Variable', Georgia, serif" font-size="13">
-    DL: ${escapeXml(temporal.inputEcho.isoWallClock.replace('T', ' '))} (${escapeXml(temporal.timezone.utcOffsetLabel)}) · Giờ Mặt Trời Thật: ${escapeXml(temporal.trueSolarTime.formattedTime)} (${escapeXml(temporal.trueSolarTime.shichenBranchVi)})
+    ${posterBirthMetadata(profile, temporal)}
   </text>
   <text x="72" y="284" fill="${ARCHIVAL_COLORS.inkSecondary}" font-family="'Chiron Sung HK Variable', Georgia, serif" font-size="13">
     Nơi sinh: ${escapeXml(temporal.location.canonicalName)} (${temporal.location.lat.toFixed(4)}°N, ${temporal.location.lon.toFixed(4)}°E) · ${escapeXml(activeSheet.cucNameVi)}
@@ -629,7 +638,7 @@ function buildTopographicPosterSvg(
   <line x1="72" y1="156" x2="1528" y2="156" stroke="${ARCHIVAL_COLORS.inkDeep}" stroke-width="1.5"/>
 
   <text x="72" y="200" fill="${ARCHIVAL_COLORS.vermilionInk}" font-family="'Chiron Sung HK Variable', Georgia, serif" font-size="13" font-weight="600" letter-spacing="1.4">
-    HỒ SƠ TỌA ĐỘ &amp; THỜI KHẮC SINH THẬT
+    HỒ SƠ NGÀY SINH
   </text>
   <text x="72" y="232" fill="${ARCHIVAL_COLORS.inkDeep}" font-family="'LXGW WenKai TC', 'Chiron Sung HK Variable', Georgia, serif" font-size="24" font-weight="700">
     ${escapeXml(displayName)} (${profile.gender === 'male' ? 'Nam mạng' : 'Nữ mạng'})
@@ -688,34 +697,64 @@ export function buildPosterSvgMarkup(
   return buildTraditionalSheetSvg(profile, bundle, embeddedStyleBlock, maskIdentity);
 }
 
-function renderSvgMarkupToPngBlob(svgMarkup: string): Promise<Blob | null> {
+const DOWNLOAD_URL_REVOKE_DELAY_MS = 1000;
+
+export function renderSvgMarkupToPngBlob(svgMarkup: string): Promise<Blob | null> {
   return new Promise((resolve) => {
     const svgBlob = new Blob([svgMarkup], { type: 'image/svg+xml;charset=utf-8' });
     const url = URL.createObjectURL(svgBlob);
-    const img = new Image();
-    img.onload = () => {
-      const canvas = document.createElement('canvas');
-      canvas.width = 3200;
-      canvas.height = 2400;
-      const ctx = canvas.getContext('2d');
-      if (!ctx) {
-        URL.revokeObjectURL(url);
-        resolve(null);
-        return;
-      }
-      ctx.fillStyle = ARCHIVAL_COLORS.bgCanvas;
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-      ctx.drawImage(img, 0, 0, 3200, 2400);
-      canvas.toBlob((pngBlob) => {
-        URL.revokeObjectURL(url);
-        resolve(pngBlob);
-      }, 'image/png');
-    };
-    img.onerror = () => {
+    let settled = false;
+    let revoked = false;
+    const revokeOnce = () => {
+      if (revoked) return;
+      revoked = true;
       URL.revokeObjectURL(url);
-      resolve(null);
     };
-    img.src = url;
+    const finish = (blob: Blob | null) => {
+      if (settled) return;
+      settled = true;
+      resolve(blob);
+    };
+
+    try {
+      const img = new Image();
+      img.onload = () => {
+        let delegatedToBlob = false;
+        try {
+          const canvas = document.createElement('canvas');
+          canvas.width = 3200;
+          canvas.height = 2400;
+          const ctx = canvas.getContext('2d');
+          if (!ctx) {
+            finish(null);
+            return;
+          }
+          ctx.fillStyle = ARCHIVAL_COLORS.bgCanvas;
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(img, 0, 0, 3200, 2400);
+          delegatedToBlob = true;
+          canvas.toBlob((pngBlob) => {
+            finish(pngBlob);
+          }, 'image/png');
+        } catch {
+          delegatedToBlob = false;
+          finish(null);
+        } finally {
+          revokeOnce();
+          if (!delegatedToBlob) {
+            finish(null);
+          }
+        }
+      };
+      img.onerror = () => {
+        revokeOnce();
+        finish(null);
+      };
+      img.src = url;
+    } catch {
+      revokeOnce();
+      finish(null);
+    }
   });
 }
 
@@ -741,21 +780,40 @@ export function RetinaPosterModal({
 
   useEffect(() => {
     if (!isOpen) return;
-    void import('../lib/loadClassicalCjkFont').then((m) => m.ensureClassicalCjkFont());
+    void import('../lib/loadClassicalCjkFont')
+      .then((m) => m.ensureClassicalCjkFont())
+      .catch(() => {});
     if (embeddedFontCss) return;
     let cancelled = false;
-    void import('../lib/posterFontCss').then((mod) => {
-      if (!cancelled) {
-        setEmbeddedFontCss(mod.getEmbeddedPosterFontCss());
-      }
-    });
+    void import('../lib/posterFontCss')
+      .then((mod) => {
+        if (!cancelled) {
+          setEmbeddedFontCss(mod.getEmbeddedPosterFontCss());
+        }
+      })
+      .catch(() => {});
     return () => {
       cancelled = true;
     };
   }, [isOpen, embeddedFontCss]);
 
   const dialogRef = useRef<HTMLDivElement | null>(null);
+  const isMountedRef = useRef(true);
+  const pendingRevokeTimersRef = useRef<Map<ReturnType<typeof setTimeout>, string>>(new Map());
   useDialogA11y(isOpen, onClose, dialogRef);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    const pendingTimers = pendingRevokeTimersRef.current;
+    return () => {
+      isMountedRef.current = false;
+      for (const [timerId, url] of pendingTimers) {
+        clearTimeout(timerId);
+        URL.revokeObjectURL(url);
+      }
+      pendingTimers.clear();
+    };
+  }, []);
 
   const isInvariantOnly = Boolean(
     bundle.activeSheet.isInvariantMasked ||
@@ -805,34 +863,53 @@ export function RetinaPosterModal({
 
   const layoutSuffix = layoutMode === 'traditional' ? 'thap-nhi-cung' : 'dia-hinh';
 
+  function scheduleRevokeObjectUrl(url: string) {
+    const timerId = setTimeout(() => {
+      pendingRevokeTimersRef.current.delete(timerId);
+      URL.revokeObjectURL(url);
+    }, DOWNLOAD_URL_REVOKE_DELAY_MS);
+    pendingRevokeTimersRef.current.set(timerId, url);
+  }
+
+  function triggerBlobDownload(blob: Blob, filename: string) {
+    const downloadUrl = URL.createObjectURL(blob);
+    let scheduledRevoke = false;
+    try {
+      const a = document.createElement('a');
+      a.href = downloadUrl;
+      a.download = filename;
+      document.body.appendChild(a);
+      try {
+        a.click();
+      } finally {
+        a.remove();
+      }
+      scheduleRevokeObjectUrl(downloadUrl);
+      scheduledRevoke = true;
+    } finally {
+      if (!scheduledRevoke) {
+        URL.revokeObjectURL(downloadUrl);
+      }
+    }
+  }
+
   function handleDownloadSvg() {
     const blob = new Blob([svgMarkup], { type: 'image/svg+xml;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `${safeSlug}-${layoutSuffix}.svg`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    URL.revokeObjectURL(url);
+    triggerBlobDownload(blob, `${safeSlug}-${layoutSuffix}.svg`);
   }
 
   async function handleDownloadRetinaPng() {
     setIsRenderingPng(true);
     try {
       const pngBlob = await renderSvgMarkupToPngBlob(svgMarkup);
+      if (!isMountedRef.current) return;
       if (pngBlob) {
-        const pngUrl = URL.createObjectURL(pngBlob);
-        const a = document.createElement('a');
-        a.href = pngUrl;
-        a.download = `${safeSlug}-${layoutSuffix}-2x.png`;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        URL.revokeObjectURL(pngUrl);
+        triggerBlobDownload(pngBlob, `${safeSlug}-${layoutSuffix}-2x.png`);
       }
     } finally {
-      setIsRenderingPng(false);
+      if (isMountedRef.current) {
+        setIsRenderingPng(false);
+      }
     }
   }
 
@@ -841,7 +918,7 @@ export function RetinaPosterModal({
     setIsRenderingPng(true);
     try {
       const pngBlob = await renderSvgMarkupToPngBlob(svgMarkup);
-      if (!pngBlob) return;
+      if (!isMountedRef.current || !pngBlob) return;
       const file = new File([pngBlob], `${safeSlug}-${layoutSuffix}-2x.png`, {
         type: 'image/png',
       });
@@ -854,7 +931,9 @@ export function RetinaPosterModal({
     } catch {
       // User cancelled share sheet
     } finally {
-      setIsRenderingPng(false);
+      if (isMountedRef.current) {
+        setIsRenderingPng(false);
+      }
     }
   }
 
@@ -890,13 +969,14 @@ export function RetinaPosterModal({
               style={{ maxWidth: '480px', width: '100%' }}
               onClick={(e) => e.stopPropagation()}
             >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
-                <h2 id="poster-modal-title" className="vm-expert-h3" style={{ margin: 0 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', flexWrap: 'nowrap' }}>
+                <h2 id="poster-modal-title" className="vm-expert-h3" style={{ margin: 0, flex: '1 1 0', minWidth: 0 }}>
                   Chưa thể xuất ảnh lá số 12 cung
                 </h2>
                 <button
                   type="button"
                   className="vm-btn vm-btn-sm"
+                  style={{ minWidth: '44px', minHeight: '44px', flexShrink: 0 }}
                   aria-label="Đóng hộp thoại"
                   onClick={onClose}
                 >
@@ -906,7 +986,12 @@ export function RetinaPosterModal({
               <p className="vm-reading-prose" style={{ marginTop: '0.7rem' }}>
                 Hồ sơ đang ở chế độ Bảo toàn (chưa khóa giờ sinh). Vui lòng hoàn tất Khảo Giờ Sinh để xác nhận 12 cung Tử Vi trước khi lưu ảnh lá số.
               </p>
-              <button type="button" className="vm-btn vm-btn-primary" onClick={onClose}>
+              <button
+                type="button"
+                className="vm-btn vm-btn-primary"
+                style={{ minHeight: '44px' }}
+                onClick={onClose}
+              >
                 Đã hiểu
               </button>
             </div>
@@ -950,8 +1035,8 @@ export function RetinaPosterModal({
             transition={{ duration: shouldReduceMotion ? 0 : 0.22, ease: [0.22, 1, 0.36, 1] }}
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="vm-card-header" style={{ marginBottom: '0.85rem' }}>
-              <div>
+            <div className="vm-card-header" style={{ marginBottom: '0.85rem', flexWrap: 'nowrap' }}>
+              <div style={{ flex: '1 1 0', minWidth: 0 }}>
                 <h3 id="poster-modal-title" className="vm-section-title">
                   Lưu Ảnh Lá Số Rõ Nét (3200×2400 px)
                 </h3>
@@ -962,7 +1047,7 @@ export function RetinaPosterModal({
               <button
                 type="button"
                 className="vm-btn vm-btn-sm"
-                style={{ minWidth: '44px', minHeight: '44px' }}
+                style={{ minWidth: '44px', minHeight: '44px', flexShrink: 0 }}
                 aria-label="Đóng cửa sổ lưu ảnh"
                 onClick={onClose}
               >
@@ -989,6 +1074,7 @@ export function RetinaPosterModal({
                   type="button"
                   aria-pressed={layoutMode === 'traditional'}
                   className={`vm-btn vm-btn-sm ${layoutMode === 'traditional' ? 'vm-btn-ink' : ''}`}
+                  style={{ minHeight: '44px' }}
                   onClick={() => setLayoutMode('traditional')}
                 >
                   <span>Lá Số 12 Cung Truyền Thống</span>
@@ -997,6 +1083,7 @@ export function RetinaPosterModal({
                   type="button"
                   aria-pressed={layoutMode === 'topographic'}
                   className={`vm-btn vm-btn-sm ${layoutMode === 'topographic' ? 'vm-btn-ink' : ''}`}
+                  style={{ minHeight: '44px' }}
                   onClick={() => setLayoutMode('topographic')}
                 >
                   <span>Bản Đồ Địa Hình &amp; Tứ Trụ</span>
@@ -1021,6 +1108,7 @@ export function RetinaPosterModal({
               >
                 <input
                   type="checkbox"
+                  data-testid="poster-mask-identity-checkbox"
                   checked={maskIdentity}
                   onChange={(e) => setMaskIdentity(e.target.checked)}
                   style={{ width: '18px', height: '18px', accentColor: 'var(--vermilion-anchor)' }}
@@ -1062,7 +1150,12 @@ export function RetinaPosterModal({
                 Ảnh rõ nét · 3200×2400 px · Sẵn sàng lưu điện thoại hoặc in ấn
               </span>
               <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
-                <button type="button" className="vm-btn" onClick={handleDownloadSvg}>
+                <button
+                  type="button"
+                  className="vm-btn"
+                  style={{ minHeight: '44px' }}
+                  onClick={handleDownloadSvg}
+                >
                   <Download size={16} strokeWidth={1.5} aria-hidden="true" />
                   <span>Tải file in khổ lớn (.SVG)</span>
                 </button>
@@ -1070,6 +1163,7 @@ export function RetinaPosterModal({
                   <button
                     type="button"
                     className="vm-btn"
+                    style={{ minHeight: '44px' }}
                     disabled={isRenderingPng}
                     onClick={() => void handleNativeSharePng()}
                   >
@@ -1080,6 +1174,7 @@ export function RetinaPosterModal({
                 <button
                   type="button"
                   className="vm-btn vm-btn-primary"
+                  style={{ minHeight: '44px' }}
                   disabled={isRenderingPng}
                   onClick={() => void handleDownloadRetinaPng()}
                 >

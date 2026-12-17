@@ -1,20 +1,20 @@
-import { lazy, Suspense, useState } from 'react';
+import { Suspense, useState, type ComponentProps } from 'react';
 import {
-  Bot,
   CalendarCheck,
-  Check,
   Compass,
-  FileImage,
   FolderHeart,
+  Grid3X3,
   HeartHandshake,
   Layers,
-  Link2,
   MessageSquareText,
 } from 'lucide-react';
 import type { RectificationAnswerInput } from '../../lib/apiClient';
+import type { ReadingModeId } from '../../lib/readingPrefs';
+import { lazyWithRetry } from '../../lib/lazyWithRetry';
 import { sacredAudio } from '../../lib/sacredAudio';
 import { handleRovingTabKeyDown } from '../../lib/useDialogA11y';
 import type { BirthProfileState, ToolSubTabId } from '../../lib/urlState';
+import type { WebQimenIntent, WebQimenPresetInput } from '../../types/qimen';
 import type {
   LiuyaoLineValue,
   RectificationHeadToHeadChoice,
@@ -22,21 +22,68 @@ import type {
   WebFullBundle,
   WebRectificationViewModel,
 } from '../../types/viewModels';
+import { ChunkErrorBoundary } from '../ChunkErrorBoundary';
 
-const ExpertQaTab = lazy(() =>
+const ExpertQaTab = lazyWithRetry(() =>
   import('./ExpertQaTab').then((m) => ({ default: m.ExpertQaTab })),
 );
-const TrachNhatTab = lazy(() =>
-  import('../TrachNhatTab').then((m) => ({ default: m.TrachNhatTab })),
-);
-const BaziLiuyaoPanel = lazy(() =>
+const BaziLiuyaoPanel = lazyWithRetry(() =>
   import('../BaziLiuyaoPanel').then((m) => ({ default: m.BaziLiuyaoPanel })),
 );
-const Step2Rectification = lazy(() =>
-  import('../Step2Rectification').then((m) => ({ default: m.Step2Rectification })),
+const TrachNhatTab = lazyWithRetry(() =>
+  import('../TrachNhatTab').then((m) => ({ default: m.TrachNhatTab })),
+);
+const QimenPanel = lazyWithRetry(() =>
+  import('../QimenPanel').then((m) => ({ default: m.QimenPanel })),
+);
+const HopBanWorkspace = lazyWithRetry(() =>
+  import('../HopBanWorkspace').then((m) => ({ default: m.HopBanWorkspace })),
 );
 
 export type ExtendedSubTab = ToolSubTabId | 'tien-ich';
+
+export interface QimenPresetInput {
+  date?: string;
+  time?: string;
+  hour?: number;
+  minute?: number;
+  location?: string;
+  intent?: WebQimenIntent | string;
+  note?: string;
+  sourceLabel?: string;
+  nonce?: number;
+}
+
+const STEMS_VI_INDEX: Readonly<Record<string, number>> = {
+  Giáp: 0,
+  Ất: 1,
+  Bính: 2,
+  Đinh: 3,
+  Mậu: 4,
+  Kỷ: 5,
+  Canh: 6,
+  Tân: 7,
+  Nhâm: 8,
+  Quý: 9,
+};
+
+function normalizeQimenPreset(preset: QimenPresetInput | null): WebQimenPresetInput | null {
+  if (!preset || !preset.date) return null;
+  const time =
+    preset.time ??
+    (typeof preset.hour === 'number'
+      ? `${String(Math.max(0, Math.min(23, Math.floor(preset.hour)))).padStart(2, '0')}:${String(
+          Math.max(0, Math.min(59, Math.floor(preset.minute ?? 0))),
+        ).padStart(2, '0')}`
+      : '09:00');
+  return {
+    date: preset.date,
+    time,
+    ...(preset.location ? { location: preset.location } : {}),
+    ...(preset.intent ? { intent: preset.intent as WebQimenIntent } : {}),
+    ...(preset.note || preset.sourceLabel ? { note: preset.note ?? preset.sourceLabel } : {}),
+  };
+}
 
 function normalizeSubTab(raw: ExtendedSubTab): ToolSubTabId {
   return raw === 'tien-ich' ? 'hop-ban' : raw;
@@ -49,34 +96,44 @@ export interface ExtendedToolsTabProps {
   activeSubTab?: ToolSubTabId;
   onChangeSubTab?: (next: ToolSubTabId) => void;
   profile: BirthProfileState;
+  savedProfiles?: BirthProfileState[];
+  initialPartnerProfile?: BirthProfileState | null;
+  qimenPreset?: QimenPresetInput | null;
+  onOpenQimenAt?: (preset: QimenPresetInput) => void;
   bundle: WebFullBundle | null;
   bundleLoading?: boolean;
   bundleError?: string | null;
   onRetryBundle?: () => void;
+  readingMode?: ReadingModeId;
   rectification: WebRectificationViewModel | null;
   rectError: string | null;
   rectBusy?: boolean;
+  consecutiveSkips?: number;
   onBackRectification?: () => void;
   onRetryRectification?: () => void;
   userAge: number;
   castMode: 'mai-hoa' | 'coin-cast';
   onCastMaiHoa: () => void;
   onCastThreeCoins: () => void;
-  onReplayLiuyaoLines?: (lines: readonly LiuyaoLineValue[]) => void;
+  onReplayLiuyaoLines?: (
+    lines: readonly LiuyaoLineValue[],
+    meta?: { createdAtMs?: number; focusRelative?: string },
+  ) => void;
   onAnswerQuestion: (questionId: string, optionId: string) => void;
+  onSkipQuestion?: (questionId: string) => void;
   rectLifeEvents?: RectificationLifeEventAnchor[];
   onLifeEventsChange?: (lifeEvents: RectificationLifeEventAnchor[]) => void;
   onHeadToHeadChoice?: (choice: RectificationHeadToHeadChoice, challengeId?: string) => void;
   onConfirmHospitalHour: () => void;
-  onManualLockBranch: (branchIndex: number) => void;
+  onManualLockBranch: (branchIndex: number, origin?: 'manual' | 'estimated') => void;
   onResetRectification: () => void;
   onProceedToReading: () => void;
   onReadGeneral?: () => void;
   onStartRectificationFromUnknown?: () => void;
-  onOpenHopBan: () => void;
+  onOpenHopBan?: () => void;
   onOpenSavedProfiles: () => void;
-  onOpenPoster: () => void;
-  onOpenShare: () => void;
+  onOpenPoster?: () => void;
+  onOpenShare?: () => void;
   onOpenCalibration?: () => void;
   savedCount: number;
   rectAnswers?: readonly RectificationAnswerInput[];
@@ -102,19 +159,24 @@ const TOOL_SUBTABS: ReadonlyArray<{
     icon: () => <MessageSquareText size={15} aria-hidden="true" />,
   },
   {
+    id: 'bazi-liuyao',
+    label: 'Bát Tự & Gieo Quẻ',
+    icon: () => <Layers size={15} aria-hidden="true" />,
+  },
+  {
     id: 'chon-ngay',
     label: 'Chọn Ngày Tốt',
     icon: () => <CalendarCheck size={15} aria-hidden="true" />,
   },
   {
-    id: 'hop-ban',
-    label: 'Hợp Bàn & Lưu Trữ',
-    icon: () => <HeartHandshake size={15} aria-hidden="true" />,
+    id: 'ky-mon',
+    label: 'Kỳ Môn',
+    icon: () => <Grid3X3 size={15} aria-hidden="true" />,
   },
   {
-    id: 'bazi-liuyao',
-    label: 'Bát Tự & Lục Hào',
-    icon: () => <Layers size={15} aria-hidden="true" />,
+    id: 'hop-ban',
+    label: 'Hợp Bàn',
+    icon: () => <HeartHandshake size={15} aria-hidden="true" />,
   },
   {
     id: 'khao-gio',
@@ -125,56 +187,36 @@ const TOOL_SUBTABS: ReadonlyArray<{
 
 export function ExtendedToolsTab({
   initialSubTab = 'bazi-liuyao',
-  activeSubTab, section, onChangeSection,
+  activeSubTab,
+  section,
+  onChangeSection,
   onChangeSubTab,
   profile,
+  savedProfiles = [],
+  initialPartnerProfile = null,
+  qimenPreset = null,
+  onOpenQimenAt,
   bundle,
   bundleLoading = false,
   bundleError = null,
   onRetryBundle,
-  rectification,
-  rectError,
-  onRetryRectification,
-  onBackRectification,
-  rectBusy,
-  userAge,
+  readingMode = 'plain',
   castMode,
   onCastMaiHoa,
   onCastThreeCoins,
   onReplayLiuyaoLines,
-  onAnswerQuestion,
-  rectLifeEvents,
-  onLifeEventsChange,
-  onHeadToHeadChoice,
-  onConfirmHospitalHour,
-  onManualLockBranch,
-  onResetRectification,
-  onProceedToReading,
-  onReadGeneral = onProceedToReading,
-  onOpenHopBan,
   onOpenSavedProfiles,
-  onOpenPoster,
-  onOpenShare,
   onOpenCalibration,
   savedCount,
   rectAnswers = [],
   rectStatus = null,
   onInspectPalace,
-  shareOpen = false,
-  shareMaskName = false,
-  copiedUrlToast = false,
-  copiedAiPromptToast = false,
-  onToggleShareMask,
-  onCopyShareUrl,
-  onCopyAiPrompt,
 }: ExtendedToolsTabProps) {
   const [internalSubTab, setInternalSubTab] = useState<ToolSubTabId>(() =>
     normalizeSubTab(initialSubTab),
   );
-  const [localShareOpen, setLocalShareOpen] = useState(false);
 
   const subTab = activeSubTab ? normalizeSubTab(activeSubTab) : internalSubTab;
-  const effectiveShareOpen = onCopyShareUrl ? shareOpen : localShareOpen;
 
   const handleSelectSubTab = (next: ToolSubTabId) => {
     sacredAudio.playWoodblockTap();
@@ -184,6 +226,27 @@ export function ExtendedToolsTab({
 
   const hasRealBirthDate = profile.hasBirthDate !== false;
 
+  const trachNhatProfileKey = [
+    hasRealBirthDate ? '1' : '0',
+    profile.inputCalendarType,
+    profile.year,
+    profile.month,
+    profile.day,
+    profile.lunarYear,
+    profile.lunarMonth,
+    profile.lunarDay,
+    profile.lunarIsLeapMonth ? '1' : '0',
+    profile.hour,
+    profile.minute,
+    profile.gender,
+    profile.birthLocation,
+    profile.calendarMode,
+    profile.hourCertaintyMode,
+    profile.lockedShichenBranch ?? '',
+    profile.leapMonthPolicy,
+    profile.lateZiPolicy,
+  ].join('|');
+
   const isInvariantOnly = Boolean(
     bundle &&
       (bundle.activeSheet.isInvariantMasked ||
@@ -192,10 +255,53 @@ export function ExtendedToolsTab({
         bundle.activeSheet.palacesByBranch.length < 12),
   );
 
+  const trachNhatProps: ComponentProps<typeof TrachNhatTab> = {
+    profile,
+    ...(onOpenQimenAt
+      ? {
+          onOpenQimenAt: (handoff) =>
+            onOpenQimenAt({
+              date: handoff.date,
+              time: handoff.time,
+              location: handoff.location,
+              intent: handoff.intent,
+              note: handoff.note,
+            }),
+        }
+      : {}),
+  };
+
+  const yearPillar = hasRealBirthDate ? bundle?.bazi?.pillars?.[0] : undefined;
+  const dayStemVi = hasRealBirthDate ? bundle?.bazi?.dayMasterStemVi : undefined;
+  const natalYearStemIndex =
+    yearPillar && yearPillar.stemVi in STEMS_VI_INDEX ? STEMS_VI_INDEX[yearPillar.stemVi]! : null;
+  const natalDayStemIndex =
+    dayStemVi && dayStemVi in STEMS_VI_INDEX ? STEMS_VI_INDEX[dayStemVi]! : null;
+  const baziDungThanElement = hasRealBirthDate
+    ? (bundle?.bazi?.dungThanSynthesis?.dungThanElementVi ??
+      bundle?.bazi?.phuUcDungThan?.dungThanElementVi ??
+      null)
+    : null;
+  const natalLabelVi =
+    hasRealBirthDate && yearPillar
+      ? `${profile.fullName.trim() || 'Bản Mệnh'} · Năm ${yearPillar.stemVi} ${yearPillar.branchVi}`
+      : null;
+  const normalizedQimenPreset = normalizeQimenPreset(qimenPreset);
+
+  const qimenProps: ComponentProps<typeof QimenPanel> = {
+    defaultLocation: profile.currentLocation || profile.birthLocation || 'Hà Nội',
+    defaultCalendarMode: profile.calendarMode,
+    natalYearStemIndex,
+    natalDayStemIndex,
+    baziDungThanElement,
+    natalLabelVi,
+    preset: normalizedQimenPreset,
+  };
+
   const renderMissingBirthDateCard = (featureTitle: string, showSavedShortcut = false) => (
     <section className="vm-expert-card">
       <p className="vm-kicker-label">CHƯA CÓ THÔNG TIN SINH THẦN</p>
-      <h2 className="vm-expert-h2">Nhập ngày giờ sinh để dùng {featureTitle}</h2>
+      <h1 className="vm-expert-h2">Nhập ngày giờ sinh để dùng {featureTitle}</h1>
       <p className="vm-reading-prose" style={{ fontSize: '0.95rem', color: 'var(--ink-secondary)' }}>
         Hệ thống chỉ an sao và luận giải khi bạn đã nhập ngày sinh thật — không tự tạo lá số mẫu hay đoán giờ sinh ngầm.
       </p>
@@ -256,7 +362,6 @@ export function ExtendedToolsTab({
 
   return (
     <div className="vm-workspace-column">
-      {!section && (<>
       <div
         className="vm-subtab-bar vm-print-hide lg:hidden"
         role="tablist"
@@ -269,9 +374,12 @@ export function ExtendedToolsTab({
               key={item.id}
               type="button"
               role="tab"
+              id={`extended-tool-tab-${item.id}`}
               aria-selected={isActive}
+              aria-controls={`extended-tool-panel-${item.id}`}
               tabIndex={isActive ? 0 : -1}
               className={`vm-subtab-btn ${isActive ? 'active' : ''}`}
+              style={{ minHeight: '44px' }}
               onClick={() => handleSelectSubTab(item.id)}
               onKeyDown={(e) => {
                 const target = e.target as HTMLElement | null;
@@ -289,283 +397,136 @@ export function ExtendedToolsTab({
         })}
       </div>
 
-      {subTab === 'hoi-chuyen-gia' && (
-        !hasRealBirthDate ? (
-          renderMissingBirthDateCard('Hỏi Chuyên Gia', true)
-        ) : bundle?.expertReport ? (
-          <Suspense
-            fallback={
-              <div className="vm-expert-card">Đang mở mục Hỏi Chuyên Gia...</div>
-            }
-          >
-            <ExpertQaTab
-              profile={profile}
-              bundle={bundle}
-              report={bundle.expertReport}
-              rectAnswers={rectAnswers}
-              rectStatus={rectStatus}
-              onInspectPalace={onInspectPalace ?? (() => {})}
-            />
-          </Suspense>
-        ) : (
-          renderBundleFallback('Đang tổng hợp dữ liệu lá số cho Hỏi Chuyên Gia...')
-        )
-      )}
-
-      </>)}
-      {subTab === 'chon-ngay' && (
-        <div className="vm-print-hide">
-          <Suspense
-            fallback={
-              <div className="vm-expert-card">
-                Đang mở lịch Chọn Ngày Tốt (12 Trực · 28 Tú · Hoàng Đạo)...
-              </div>
-            }
-          >
-            <TrachNhatTab profile={profile} />
-          </Suspense>
-        </div>
-      )}
-
-      {subTab === 'hop-ban' && !hasRealBirthDate && renderMissingBirthDateCard('Hợp Bàn & Xuất Ấn Bản', true)}
-
-      {section && subTab === 'hop-ban' && hasRealBirthDate && (
-        <section className="vm-expert-card">
-          <h2 className="vm-expert-h2">So sánh hai lá số</h2>
-          <p className="vm-reading-prose">Chọn người thứ hai để xem điểm chung và khác biệt.</p>
-          <div className="vm-expert-grid-2">
-            <button type="button" className="vm-btn vm-btn-primary" onClick={onOpenHopBan}>Nhập thông tin</button>
-            <button type="button" className="vm-btn" onClick={onOpenSavedProfiles}>Chọn hồ sơ đã lưu</button>
-          </div>
-        </section>
-      )}
-      {!section && subTab === 'hop-ban' && hasRealBirthDate && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
-          <section className="vm-expert-card">
-            <p className="vm-kicker-label">HỢP BÀN, LƯU TRỮ &amp; CHIA SẺ</p>
-            <h2 className="vm-expert-h2">Hợp Bàn 2 Lá Số &amp; Xuất Ấn Bản</h2>
-            <p className="vm-reading-prose" style={{ fontSize: '0.95rem', color: 'var(--ink-secondary)' }}>
-              Tất cả công cụ dưới đây chạy riêng tư trên trình duyệt, không lưu trữ thông tin cá nhân trên máy chủ.
-            </p>
-            <div className="vm-expert-grid-2">
-              <button
-                type="button"
-                className="vm-btn"
-                style={{ minHeight: '52px', justifyContent: 'flex-start' }}
-                onClick={onOpenHopBan}
-              >
-                <HeartHandshake size={18} aria-hidden="true" />
-                <span>Hợp Bàn Vợ Chồng · Đối Tác · Cha Mẹ – Con Cái</span>
-              </button>
-              <button
-                type="button"
-                className="vm-btn"
-                style={{ minHeight: '52px', justifyContent: 'flex-start' }}
-                disabled={!bundle || isInvariantOnly}
-                title={
-                  !bundle || isInvariantOnly
-                    ? 'Cần khóa giờ sinh (Khảo Giờ Sinh) trước khi xuất ảnh lá số 12 cung'
-                    : undefined
+      <div
+        role="tabpanel"
+        id={`extended-tool-panel-${subTab}`}
+        aria-labelledby={`extended-tool-tab-${subTab}`}
+      >
+        {subTab === 'hoi-chuyen-gia' &&
+          (!hasRealBirthDate ? (
+            renderMissingBirthDateCard('Hỏi Chuyên Gia', true)
+          ) : bundle?.expertReport ? (
+            <ChunkErrorBoundary>
+              <Suspense
+                fallback={
+                  <div className="vm-expert-card" role="status" aria-live="polite">
+                    Đang mở mục Hỏi Chuyên Gia...
+                  </div>
                 }
-                onClick={onOpenPoster}
               >
-                <FileImage size={18} aria-hidden="true" />
-                <span>
-                  {!bundle || isInvariantOnly
-                    ? 'Lưu Ảnh Lá Số Rõ Nét (Cần khóa giờ sinh)'
-                    : 'Lưu Ảnh Lá Số Rõ Nét (PNG/SVG)'}
-                </span>
-              </button>
-              <button
-                type="button"
-                className="vm-btn"
-                style={{ minHeight: '52px', justifyContent: 'flex-start' }}
-                onClick={onOpenSavedProfiles}
-              >
-                <FolderHeart size={18} aria-hidden="true" />
-                <span>Hồ sơ đã lưu trên máy ({savedCount})</span>
-              </button>
-              <button
-                type="button"
-                className="vm-btn"
-                style={{ minHeight: '52px', justifyContent: 'flex-start' }}
-                onClick={() => {
-                  if (onCopyShareUrl) {
-                    onOpenShare();
-                  } else {
-                    setLocalShareOpen((v) => !v);
-                    onOpenShare();
-                  }
-                }}
-              >
-                <Link2 size={18} aria-hidden="true" />
-                <span>{copiedUrlToast ? 'Đã sao chép liên kết!' : 'Chia sẻ liên kết riêng tư'}</span>
-              </button>
-              <button
-                type="button"
-                data-testid="tools-copy-ai-prompt-btn"
-                className={`vm-btn ${copiedAiPromptToast ? 'vm-btn-ink' : ''}`}
-                style={{ minHeight: '52px', justifyContent: 'flex-start' }}
-                disabled={!bundle || isInvariantOnly}
-                title={
-                  !bundle || isInvariantOnly
-                    ? 'Cần khóa giờ sinh (Khảo Giờ Sinh) trước khi xuất hồ sơ AI Thầy Số'
-                    : 'Sao chép hồ sơ Markdown (<4KB) để dán vào ChatGPT, Claude, Gemini, Cursor...'
-                }
-                onClick={() => onCopyAiPrompt?.()}
-              >
-                {copiedAiPromptToast ? (
-                  <Check size={18} aria-hidden="true" />
-                ) : (
-                  <Bot size={18} aria-hidden="true" />
-                )}
-                <span>
-                  {copiedAiPromptToast
-                    ? 'Đã sao chép cho AI Thầy Số!'
-                    : !bundle || isInvariantOnly
-                      ? 'Copy cho AI Thầy Số (Cần khóa giờ sinh)'
-                      : 'Copy cho AI Thầy Số'}
-                </span>
-              </button>
-            </div>
-
-            {(onToggleShareMask || (effectiveShareOpen && onCopyShareUrl)) && (
-              <div
-                style={{
-                  marginTop: '0.85rem',
-                  paddingTop: '0.85rem',
-                  borderTop: '1px solid var(--border-fine)',
-                  display: 'flex',
-                  flexWrap: 'wrap',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: '0.6rem',
-                }}
-              >
-                {onToggleShareMask && (
-                  <label
-                    style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '0.45rem',
-                      minHeight: '44px',
-                      cursor: 'pointer',
-                      fontSize: '0.92rem',
-                      color: 'var(--ink-secondary)',
-                    }}
-                  >
-                    <input
-                      type="checkbox"
-                      checked={shareMaskName}
-                      onChange={(e) => onToggleShareMask(e.target.checked)}
-                    />
-                    <span>Ẩn họ tên thật khi chia sẻ &amp; xuất AI</span>
-                  </label>
-                )}
-                {effectiveShareOpen && onCopyShareUrl && (
-                  <button
-                    type="button"
-                    className="vm-btn vm-btn-primary vm-btn-sm"
-                    style={{ minHeight: '44px' }}
-                    onClick={onCopyShareUrl}
-                  >
-                    {copiedUrlToast ? 'Đã sao chép liên kết!' : 'Sao chép liên kết'}
-                  </button>
-                )}
-              </div>
-            )}
-          </section>
-        </div>
-      )}
-
-      {subTab === 'bazi-liuyao' && (
-        bundle ? (
-          <section className="vm-expert-card">
-            <Suspense
-              fallback={
-                <div style={{ padding: '1rem', color: 'var(--ink-muted)' }}>
-                  Đang mở bảng Tứ Trụ Bát Tự &amp; Chu Dịch Lục Hào...
-                </div>
-              }
-            >
-              <BaziLiuyaoPanel
-                bazi={bundle.bazi}
-                liuyao={bundle.liuyao}
-                castMode={castMode}
-                onCastMaiHoa={onCastMaiHoa}
-                onCastThreeCoins={onCastThreeCoins}
-                onReplayLiuyaoLines={onReplayLiuyaoLines}
-                hasBirthDate={profile.hasBirthDate !== false}
-                isInvariantOnly={isInvariantOnly}
-                onOpenCalibration={onOpenCalibration}
-                mode={section ? 'realm5' : 'stacked'}
-                activeSection={section}
-                onChangeSection={onChangeSection}
-              />
-            </Suspense>
-          </section>
-        ) : (
-          renderBundleFallback('Đang lập Tứ Trụ Bát Tự & Quẻ Chu Dịch...')
-        )
-      )}
-
-      {subTab === 'khao-gio' && !hasRealBirthDate && renderMissingBirthDateCard('Khảo Giờ Sinh')}
-
-      {subTab === 'khao-gio' && hasRealBirthDate && (
-        <section className="vm-expert-card">
-          {rectError ? (
-            <div className="vm-expert-card-accent" role="alert" style={{ padding: '0.4rem 0 0.4rem 0.85rem' }}>
-              <h3 className="vm-expert-h3">Chưa thể cập nhật câu trả lời</h3>
-              <p className="vm-reading-prose">{rectError}</p>
-              <button type="button" className="vm-btn min-h-[44px]" onClick={onReadGeneral}>Đọc phần chung</button>
-              {onRetryRectification && (
-                <button
-                  type="button"
-                  className="vm-btn vm-btn-primary"
-                  style={{ minHeight: '44px' }}
-                  onClick={onRetryRectification}
-                >
-                  Thử lại
-                </button>
-              )}
-            </div>
-          ) : rectification ? (
-            <Suspense
-              fallback={
-                <div style={{ padding: '1rem', color: 'var(--ink-muted)' }}>
-                  Đang mở bộ câu hỏi Khảo Giờ Sinh...
-                </div>
-              }
-            >
-              <Step2Rectification
-                rectification={rectification}
-                userAge={userAge}
-                birthInputBranch={rectification.posteriors.find(item => item.isBirthInput)?.branchIndex ?? -1}
-                onReadGeneral={onReadGeneral}
-                timeMode={profile.timeMode}
-                busy={rectBusy}
-                onBack={onBackRectification}
-                hourCertaintyMode={profile.hourCertaintyMode}
-                chartSha256={bundle?.chartSha256 ?? null}
-                rectAnswers={rectAnswers}
-                lifeEvents={rectLifeEvents}
-                onLifeEventsChange={onLifeEventsChange}
-                onHeadToHeadChoice={onHeadToHeadChoice}
-                onAnswerQuestion={onAnswerQuestion}
-                onConfirmHospitalHour={onConfirmHospitalHour}
-                onManualLockBranch={onManualLockBranch}
-                onResetRectification={onResetRectification}
-                onProceedStep3={onProceedToReading}
-              />
-            </Suspense>
+                <ExpertQaTab
+                  profile={profile}
+                  bundle={bundle}
+                  report={bundle.expertReport}
+                  readingMode={readingMode}
+                  rectAnswers={rectAnswers}
+                  rectStatus={rectStatus}
+                  onInspectPalace={onInspectPalace ?? (() => {})}
+                />
+              </Suspense>
+            </ChunkErrorBoundary>
           ) : (
-            <div role="status" className="py-6 text-center text-sm">
-              Đang chuẩn bị câu hỏi…
-              <button type="button" className="vm-btn min-h-[44px]" onClick={onReadGeneral}>Đọc phần chung</button>
-            </div>
-          )}
-        </section>
-      )}
+            renderBundleFallback('Đang tổng hợp dữ liệu lá số cho Hỏi Chuyên Gia...')
+          ))}
+
+        {subTab === 'chon-ngay' && (
+          <div>
+            <ChunkErrorBoundary>
+              <Suspense
+                fallback={
+                  <div className="vm-expert-card" role="status" aria-live="polite">
+                    Đang mở lịch Chọn Ngày Tốt (12 Trực · 28 Tú · Hoàng Đạo)...
+                  </div>
+                }
+              >
+                <TrachNhatTab
+                  key={trachNhatProfileKey}
+                  {...trachNhatProps}
+                />
+              </Suspense>
+            </ChunkErrorBoundary>
+          </div>
+        )}
+
+        {subTab === 'ky-mon' && (
+          <div>
+            <ChunkErrorBoundary fallbackTitle="Không thể tải bàn Kỳ Môn Độn Giáp">
+              <Suspense
+                fallback={
+                  <div className="vm-expert-card" role="status" aria-live="polite">
+                    Đang mở bàn Kỳ Môn Độn Giáp (Cửu Cung Lạc Thư · Chai Bổ)...
+                  </div>
+                }
+              >
+                <QimenPanel {...qimenProps} />
+              </Suspense>
+            </ChunkErrorBoundary>
+          </div>
+        )}
+
+        {subTab === 'hop-ban' && !hasRealBirthDate && renderMissingBirthDateCard('Hợp Bàn 2 Lá Số', true)}
+
+        {subTab === 'hop-ban' && hasRealBirthDate && (
+          <ChunkErrorBoundary fallbackTitle="Không thể tải không gian Hợp Bàn 2 Lá Số">
+            <Suspense
+              fallback={
+                <div
+                  className="vm-expert-card"
+                  role="status"
+                  aria-live="polite"
+                  data-testid="hopban-workspace-loading"
+                >
+                  Đang mở không gian Hợp Bàn 2 Lá Số...
+                </div>
+              }
+            >
+              <HopBanWorkspace
+                inline={true}
+                currentProfile={profile}
+                savedProfiles={savedProfiles}
+                initialPartnerProfile={initialPartnerProfile}
+              />
+            </Suspense>
+          </ChunkErrorBoundary>
+        )}
+
+        {subTab === 'bazi-liuyao' &&
+          (bundle ? (
+            <section className="vm-expert-card">
+              <ChunkErrorBoundary>
+                <Suspense
+                  fallback={
+                    <div
+                      role="status"
+                      aria-live="polite"
+                      style={{ padding: '1rem', color: 'var(--ink-muted)' }}
+                    >
+                      Đang mở bảng Tứ Trụ Bát Tự &amp; Gieo Quẻ Lục Hào...
+                    </div>
+                  }
+                >
+                  <BaziLiuyaoPanel
+                    bazi={bundle.bazi}
+                    liuyao={bundle.liuyao}
+                    castMode={castMode}
+                    onCastMaiHoa={onCastMaiHoa}
+                    onCastThreeCoins={onCastThreeCoins}
+                    onReplayLiuyaoLines={onReplayLiuyaoLines}
+                    hasBirthDate={hasRealBirthDate}
+                    defaultLiuyaoOpen={!hasRealBirthDate}
+                    isInvariantOnly={isInvariantOnly}
+                    onOpenCalibration={onOpenCalibration}
+                    mode="realm5"
+                    activeSection={section}
+                    onChangeSection={onChangeSection}
+                  />
+                </Suspense>
+              </ChunkErrorBoundary>
+            </section>
+          ) : (
+            renderBundleFallback('Đang lập Tứ Trụ Bát Tự & Quẻ Lục Hào...')
+          ))}
+      </div>
     </div>
   );
 }

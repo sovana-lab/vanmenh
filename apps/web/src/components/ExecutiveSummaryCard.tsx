@@ -1,4 +1,5 @@
 import { Briefcase, CalendarRange, Compass, HeartPulse } from 'lucide-react';
+import { describeBirthHour, describeTemporalBirth } from '../lib/textDossier';
 import type { BirthProfileState } from '../lib/urlState';
 import type { WebFullBundle, WebPalaceViewModel, WebStarViewModel } from '../types/viewModels';
 import { NumerologyConvergenceCard } from './NumerologyConvergenceCard';
@@ -56,6 +57,8 @@ function scorePalaceVitality(palace: WebPalaceViewModel): number {
 }
 
 export function ExecutiveSummaryCard({ profile, bundle }: ExecutiveSummaryCardProps) {
+  const birthHour = describeBirthHour(profile);
+  const { solarClock } = describeTemporalBirth(bundle.temporal, birthHour);
   const { activeSheet, bazi, domainSections, temporal } = bundle;
   const palaces = activeSheet.palacesByBranch;
 
@@ -177,9 +180,23 @@ export function ExecutiveSummaryCard({ profile, bundle }: ExecutiveSummaryCardPr
   };
 
   const firstDaiVan = bazi.daiVanList[0];
-  const phuUc = bazi.phuUcDungThan;
+  const effectiveDungThan = bazi.dungThanSynthesis?.dungThanElementVi
+    ? bazi.dungThanSynthesis
+    : (bazi.phuUcDungThan ?? bazi.dungThanSynthesis);
   const lunarActive = temporal.lunarActive;
   const pillarsLabel = bazi.pillars.map((p) => `${p.stemVi} ${p.branchVi}`).join(' · ');
+  const lunarYearLabel = temporal.pillars.lunarYearPillar?.labelVi?.trim() ?? '';
+  const yearPillar = bazi.pillars[0];
+  const baziYearLabel =
+    yearPillar && yearPillar.stemVi && yearPillar.branchVi
+      ? `${yearPillar.stemVi.trim()} ${yearPillar.branchVi.trim()}`
+      : '';
+  const isValidCanChiLabel = (val: string) =>
+    Boolean(val) && !val.includes('—') && !/chưa rõ|chưa khóa/i.test(val);
+  const hasLapXuanDivergence =
+    isValidCanChiLabel(lunarYearLabel) &&
+    isValidCanChiLabel(baziYearLabel) &&
+    lunarYearLabel !== baziYearLabel;
 
   return (
     <section className="vm-exec-summary" aria-labelledby="exec-summary-heading">
@@ -196,7 +213,7 @@ export function ExecutiveSummaryCard({ profile, bundle }: ExecutiveSummaryCardPr
           </p>
         </div>
         <span className="vm-badge vm-badge-vermilion">
-          {activeSheet.cucNameVi} · {activeSheet.napAmVi}
+          {`${activeSheet.cucNameVi} · ${activeSheet.napAmVi}`}
         </span>
       </div>
 
@@ -210,11 +227,20 @@ export function ExecutiveSummaryCard({ profile, bundle }: ExecutiveSummaryCardPr
             {lunarActive.isLeapMonth ? ' Nhuận' : ''} · {temporal.pillars.lunarYearPillar.labelVi} · Tiết{' '}
             {temporal.solarTerm.termNameVi}
           </strong>
+          {hasLapXuanDivergence && (
+            <span
+              data-testid="exec-lap-xuan-caveat"
+              className="vm-badge vm-badge-gold"
+              style={{ marginTop: '0.25rem', width: 'fit-content' }}
+            >
+              {`Lập Xuân: Âm lịch ${lunarYearLabel} · Bát Tự ${baziYearLabel}`}
+            </span>
+          )}
         </div>
         <div className="vm-calibrated-cell">
-          <span className="vm-calibrated-label">Giờ mặt trời thực</span>
+          <span className="vm-calibrated-label">{solarClock ? 'Giờ mặt trời thực' : 'Giờ sinh'}</span>
           <strong className="vm-calibrated-val mono">
-            {temporal.trueSolarTime.formattedTime} · Giờ {temporal.trueSolarTime.shichenBranchVi}
+            {solarClock ?? birthHour.label}
           </strong>
         </div>
         <div className="vm-calibrated-cell">
@@ -225,7 +251,7 @@ export function ExecutiveSummaryCard({ profile, bundle }: ExecutiveSummaryCardPr
           <span className="vm-calibrated-label">Đại Vận &amp; Dụng Thần</span>
           <strong className="vm-calibrated-val">
             {firstDaiVan ? `Khởi ${firstDaiVan.startAge}–${firstDaiVan.endAge} tuổi (${firstDaiVan.labelVi})` : `Khởi ${bazi.daiVanStartAge} tuổi`}
-            {phuUc ? ` · Dụng ${phuUc.dungThanElementVi}, Hỷ ${phuUc.hyThanElementVi}` : ''}
+            {effectiveDungThan ? ` · Dụng ${effectiveDungThan.dungThanElementVi}, Hỷ ${effectiveDungThan.hyThanElementVi}` : ''}
           </strong>
         </div>
       </div>
@@ -325,7 +351,7 @@ export function ExecutiveSummaryCard({ profile, bundle }: ExecutiveSummaryCardPr
               Thân cư {thanPalace.palaceName} ({thanPalace.branchVi})
             </span>
             <span className="vm-badge vm-badge-gold">
-              Nhật chủ {bazi.dayMasterStemVi} ({bazi.dayMasterElement}) · {bazi.strengthLabelVi}
+              {`Nhật chủ ${bazi.dayMasterStemVi} (${bazi.dayMasterElement}) · ${bazi.strengthLabelVi}`}
             </span>
           </div>
 

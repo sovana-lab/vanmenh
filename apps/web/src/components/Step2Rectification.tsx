@@ -33,6 +33,7 @@ export interface Step2RectificationProps {
   onReadGeneral?: () => void;
   onBack?: () => void;
   busy?: boolean;
+  consecutiveSkips?: number;
   rectification: ExtendedRectificationViewModel;
   userAge: number;
   birthInputBranch: number;
@@ -45,8 +46,9 @@ export interface Step2RectificationProps {
   onLifeEventsChange?: (lifeEvents: RectificationLifeEventAnchor[]) => void;
   onHeadToHeadChoice?: (choice: RectificationHeadToHeadChoice, challengeId?: string) => void;
   onAnswerQuestion: (questionId: string, optionId: string) => void;
+  onSkipQuestion?: (questionId: string) => void;
   onConfirmHospitalHour: () => void;
-  onManualLockBranch: (branchIndex: number) => void;
+  onManualLockBranch: (branchIndex: number, origin?: 'manual' | 'estimated') => void;
   onSelectAndOpenBranch?: (branchIndex: number) => void;
   onResetRectification: () => void;
   onProceedStep3: () => void;
@@ -58,22 +60,25 @@ export function Step2Rectification(props: Step2RectificationProps) {
   const { rectification: vm, busy, onBack, rectAnswers, onReadGeneral, onProceedStep3 } = props;
   const count = vm.askedCount;
   const mode = props.hourCertaintyMode ?? vm.hourCertaintyMode ?? 'UNKNOWN';
+  const skips = props.consecutiveSkips ?? 0;
+  const stoppedForSkips = skips >= 3;
   const limit = Math.min(vm.maxQuestions, mode === 'UNKNOWN' ? 6 : 5);
   const [stage, setStage] = useState<Stage>('questions');
   const [round, setRound] = useState(count > 3 ? 5 : 3);
   const [events, setEvents] = useState(props.lifeEvents ?? vm.lifeEvents ?? []);
   const verified = vm.status === 'HOSPITAL_VERIFIED';
-  const finished = stage === 'result' || !!vm.headToHeadChoice || verified || vm.status === 'LOCKED';
+  const finished = stoppedForSkips || stage === 'result' || !!vm.headToHeadChoice || verified || vm.status === 'LOCKED';
   const refining = !finished && stage === 'refinement';
   const canAsk = vm.status === 'IN_PROGRESS' && count < limit && vm.nextQuestion;
   const checkpoint = count === 3 || count === 5;
   const question = !finished && !refining && canAsk && (!checkpoint || count < round)
     ? getQuestionCopy(canAsk) : null;
-  const canRefine = props.onLifeEventsChange || (props.onHeadToHeadChoice && vm.headToHeadChallenge);
-  const reveal = finished || (!question && !canAsk && !canRefine);
-  const showGeneralFirst = reveal && !verified && !hasSuggestion(vm);
   const activeEvents = props.lifeEvents ?? events;
-  const canUndo = onBack && (rectAnswers ?? vm.answeredHistory).length > 0;
+  const allowPortrait = (mode !== 'UNKNOWN' || !props.onSkipQuestion) && activeEvents.length === 0;
+  const canRefine = props.onLifeEventsChange || (allowPortrait && props.onHeadToHeadChoice && vm.headToHeadChallenge);
+  const reveal = finished || (!refining && !canAsk && (Boolean(props.onSkipQuestion) || !canRefine));
+  const showGeneralFirst = reveal && !verified && (mode === 'UNKNOWN' || !hasSuggestion(vm));
+  const canUndo = Boolean(onBack && ((rectAnswers ?? vm.answeredHistory).length > 0 || skips > 0));
   const heading = useRef<HTMLHeadingElement>(null);
   const phase = reveal ? 'result' : refining ? 'refinement' : question?.id ?? 'checkpoint';
   useEffect(() => {
@@ -113,7 +118,8 @@ export function Step2Rectification(props: Step2RectificationProps) {
         </div>
         <h2 id="step2-question-heading" tabIndex={-1} ref={heading}>
           {reveal ? verified ? 'Giờ sinh bạn đã xác nhận'
-            : showGeneralFirst ? 'Chưa đủ căn cứ để chọn giờ sinh' : 'Khung giờ phù hợp hơn'
+            : stoppedForSkips || !hasSuggestion(vm) ? 'Chưa đủ căn cứ để chọn giờ sinh'
+              : mode === 'UNKNOWN' ? 'Kết quả đối chiếu giờ sinh' : 'Khung giờ phù hợp hơn'
             : refining ? 'Đối chiếu thêm'
               : question?.promptVi ?? (canAsk ? 'Bạn muốn dừng ở đây hay trả lời thêm?' : 'Bạn đã trả lời xong')}
         </h2>
@@ -122,6 +128,11 @@ export function Step2Rectification(props: Step2RectificationProps) {
       <fieldset disabled={busy} aria-busy={busy} className="grid min-w-0 gap-3">
         {question ? (
           <>
+            {count === 0 && props.onLifeEventsChange && props.onSkipQuestion && (
+              <button type="button" className="vm-btn" onClick={() => setStage('refinement')}>
+                Thêm mốc nhớ rõ
+              </button>
+            )}
             <p>Chọn điều gần với trải nghiệm của bạn nhất.</p>
             {question.options.map((option) => (
               <button type="button" disabled={busy} key={option.id} className="vm-btn vm-hour-option"
@@ -133,11 +144,25 @@ export function Step2Rectification(props: Step2RectificationProps) {
                 <ChevronRight size={18} aria-hidden="true" className="shrink-0" />
               </button>
             ))}
+            {props.onSkipQuestion && (
+              <button type="button" className="vm-btn" onClick={() => props.onSkipQuestion?.(question.id)}>
+                Không nhớ / Bỏ qua
+              </button>
+            )}
+            {skips > 0 && <span className="text-sm text-[var(--ink-secondary)]">Đã bỏ qua liên tiếp {skips}/3 câu.</span>}
+          </>
+        ) : stoppedForSkips ? (
+          <>
+            <p data-testid="rectification-inconclusive-notice">Bạn đã bỏ qua ba câu liên tiếp. Bạn có thể tiếp tục với những thông tin đã biết.</p>
+            <button type="button" className="vm-btn vm-btn-primary" onClick={onReadGeneral ?? onProceedStep3}>
+              {mode === 'UNKNOWN' ? 'Đọc theo ngày sinh' : 'Đọc phần chung'}
+            </button>
           </>
         ) : reveal ? (
           <Result {...props} lifeEvents={activeEvents} />
         ) : refining ? (
           <Refinement {...props} lifeEvents={activeEvents}
+            onHeadToHeadChoice={allowPortrait ? props.onHeadToHeadChoice : undefined}
             onLifeEventsChange={props.onLifeEventsChange && ((next) => {
               setEvents(next);
               props.onLifeEventsChange?.(next);
@@ -164,13 +189,13 @@ export function Step2Rectification(props: Step2RectificationProps) {
       </fieldset>
 
       <footer className="flex flex-wrap items-center gap-2">
-        {!reveal && (canUndo || refining || (question && checkpoint)) && (
+        {((!reveal && (canUndo || refining || (question && checkpoint))) || (stoppedForSkips && Boolean(onBack))) && (
           <button type="button" disabled={busy} className="vm-btn" onClick={back}>
             <ArrowLeft size={16} aria-hidden="true" /> Quay lại
           </button>
         )}
-        {!showGeneralFirst && (
-          <button type="button" className="vm-btn" onClick={onReadGeneral ?? onProceedStep3}>
+        {!showGeneralFirst && !stoppedForSkips && (
+          <button type="button" className={skips > 0 ? 'vm-btn vm-btn-primary' : 'vm-btn'} onClick={onReadGeneral ?? onProceedStep3}>
             Đọc phần chung
           </button>
         )}
@@ -178,6 +203,9 @@ export function Step2Rectification(props: Step2RectificationProps) {
           <button type="button" disabled={busy} className="vm-btn" onClick={props.onConfirmHospitalHour}>
             Xác nhận giờ sinh đã nhập
           </button>
+        )}
+        {reveal && !finished && props.onSkipQuestion && props.onLifeEventsChange && (
+          <button type="button" className="vm-btn" disabled={busy} onClick={() => setStage('refinement')}>Thêm mốc nhớ rõ</button>
         )}
         {reveal && (
           <button type="button" className="vm-btn" disabled={busy} onClick={reset}>Làm lại</button>

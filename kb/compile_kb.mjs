@@ -8,6 +8,7 @@
  * 100% compatibility with `sovana-solver` & `< 260 KB` lazy-chunk limits.
  */
 
+import { reviewSource } from './src/source-review.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -606,6 +607,7 @@ export function compileVanmenhKB({ requireCalibratedRarity = false } = {}) {
   };
 
   for (const rule of allRules) {
+    reviewSource(rule);
     if (typeof rule.id !== 'string' || rule.id.length === 0) {
       throw new Error('Rule missing id');
     }

@@ -4,6 +4,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  StoryInsightCardModal,
   buildStoryCaptionVi,
   buildStoryInsightSvgMarkup,
 } from '../src/components/StoryInsightCardModal';
@@ -50,21 +51,34 @@ describe('StoryInsightCardModal & DailyBriefingCard Story 9:16 integration', () 
     expect(source).not.toContain('dangerouslySetInnerHTML');
 
     const bundle = createMockBundle('saigon-1968');
-    const container = mount(
+    const briefing = buildDailyPersonalBriefing(bundle, new Date('2026-12-09T03:00:00Z'));
+
+    // Retired trigger check (7719d88): DailyBriefingCard no longer exposes daily-briefing-story-btn
+    const briefingContainer = mount(
       <DailyBriefingCard
         bundle={bundle}
         profileName="Nguyễn Văn A"
         onInspectPalace={vi.fn()}
       />,
     );
-
-    const openBtn = container.querySelector('[data-testid="daily-briefing-story-btn"]') as HTMLButtonElement | null;
-    expect(openBtn).not.toBeNull();
-    expect(openBtn!.className).toContain('min-h-[36px]');
-
+    expect(briefingContainer.querySelector('[data-testid="daily-briefing-story-btn"]')).toBeNull();
     act(() => {
-      openBtn!.click();
+      mountedRoot!.unmount();
     });
+    mountedRoot = null;
+    briefingContainer.remove();
+    mountedContainer = null;
+
+    const onClose = vi.fn();
+    const container = mount(
+      <StoryInsightCardModal
+        isOpen={true}
+        bundle={bundle}
+        briefing={briefing}
+        profileName="Nguyễn Văn A"
+        onClose={onClose}
+      />,
+    );
 
     const modal = container.querySelector('[data-testid="story-card-modal"]');
     expect(modal).not.toBeNull();
@@ -83,7 +97,7 @@ describe('StoryInsightCardModal & DailyBriefingCard Story 9:16 integration', () 
     act(() => {
       closeBtn!.click();
     });
-    expect(container.querySelector('[data-testid="story-card-modal"]')).toBeNull();
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it('safely escapes XML-unsafe profile names in 1080x1920 SVG markup', () => {
@@ -116,17 +130,16 @@ describe('StoryInsightCardModal & DailyBriefingCard Story 9:16 integration', () 
     });
 
     try {
+      const briefing = buildDailyPersonalBriefing(bundle, new Date('2026-12-09T03:00:00Z'));
       const container = mount(
-        <DailyBriefingCard
+        <StoryInsightCardModal
+          isOpen={true}
           bundle={bundle}
+          briefing={briefing}
           profileName="Trần Minh Khôi"
-          onInspectPalace={vi.fn()}
+          onClose={vi.fn()}
         />,
       );
-
-      act(() => {
-        (container.querySelector('[data-testid="daily-briefing-story-btn"]') as HTMLButtonElement).click();
-      });
 
       const previewImg = container.querySelector('[data-testid="story-card-svg-preview"]') as HTMLImageElement;
       const decodedBefore = decodeURIComponent(previewImg.getAttribute('src') ?? '');
@@ -172,16 +185,14 @@ describe('StoryInsightCardModal & DailyBriefingCard Story 9:16 integration', () 
     });
 
     const container = mount(
-      <DailyBriefingCard
+      <StoryInsightCardModal
+        isOpen={true}
         bundle={bundle}
+        briefing={briefing}
         profileName="Lê Hoàng Nam"
-        onInspectPalace={vi.fn()}
+        onClose={vi.fn()}
       />,
     );
-
-    act(() => {
-      (container.querySelector('[data-testid="daily-briefing-story-btn"]') as HTMLButtonElement).click();
-    });
 
     const copyBtn = container.querySelector(
       '[data-testid="story-card-copy-caption-btn"]',

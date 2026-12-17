@@ -50,6 +50,9 @@ export interface ValidatedChartBundleRequest {
   inquiryNowMs: number;
   rectAnswers: readonly ValidatedRectificationAnswer[];
   rectStatus: 'IN_PROGRESS' | 'LOCKED' | 'INVARIANT_INTERSECTION' | 'HOSPITAL_VERIFIED' | null;
+  includeAltSilos?: boolean;
+  includeXray?: boolean;
+  includeDebugFacts?: boolean;
 }
 
 export interface ValidatedCalendarConvertRequest {
@@ -92,6 +95,7 @@ export interface ValidatedRectificationStepRequest {
   answers: readonly ValidatedRectificationAnswer[];
   lifeEvents?: readonly ValidatedRectificationLifeEvent[];
   headToHeadChoice?: HeadToHeadChoice;
+  skippedQuestionIds?: readonly string[];
 }
 
 export type ValidatedHopBanMode = 'HON_NHAN' | 'HOP_TAC' | 'CHA_ME_CON_CAI';
@@ -218,7 +222,30 @@ export function validateBirthInput(
 export function validateChartBundleBody(
   body: Record<string, unknown>,
 ): { ok: true; data: ValidatedChartBundleRequest } | { ok: false; response: Response } {
-  return runVal('val.chartBundle', { body, nowMs: Date.now() });
+  for (const flagKey of ['includeAltSilos', 'includeXray', 'includeDebugFacts'] as const) {
+    const raw = body[flagKey];
+    if (raw !== undefined && typeof raw !== 'boolean') {
+      return {
+        ok: false,
+        response: errorResponse(
+          400,
+          'VALIDATION_ERROR',
+          `Tham số '${flagKey}' phải là kiểu boolean (true/false).`,
+        ),
+      };
+    }
+  }
+  const validated = runVal<ValidatedChartBundleRequest>('val.chartBundle', { body, nowMs: Date.now() });
+  if (!validated.ok) return validated;
+  return {
+    ok: true,
+    data: {
+      ...validated.data,
+      includeAltSilos: body.includeAltSilos === true,
+      includeXray: body.includeXray === true,
+      includeDebugFacts: body.includeDebugFacts === true,
+    },
+  };
 }
 
 export function validateRectificationInitBody(
@@ -230,7 +257,14 @@ export function validateRectificationInitBody(
 export function validateRectificationStepBody(
   body: Record<string, unknown>,
 ): { ok: true; data: ValidatedRectificationStepRequest } | { ok: false; response: Response } {
-  return runVal('val.rectStep', { body, nowMs: Date.now() });
+  const raw = body.skippedQuestionIds;
+  if (raw !== undefined && (!Array.isArray(raw) || raw.length > 96 ||
+    raw.some(id => typeof id !== 'string' || !/^[A-Za-z0-9_-]{1,64}$/.test(id)))) {
+    return { ok: false, response: errorResponse(400, 'INVALID_SKIPPED_QUESTIONS', 'Danh sách câu bỏ qua không hợp lệ.') };
+  }
+  const validated = runVal<ValidatedRectificationStepRequest>('val.rectStep', { body, nowMs: Date.now() });
+  if (!validated.ok || !Array.isArray(raw) || raw.length === 0) return validated;
+  return { ok: true, data: { ...validated.data, skippedQuestionIds: [...new Set<string>(raw)] } };
 }
 
 export function validateHopBanBody(

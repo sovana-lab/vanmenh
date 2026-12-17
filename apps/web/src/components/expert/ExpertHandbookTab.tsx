@@ -1,17 +1,18 @@
+import { ReadingEvidence } from './ReadingEvidence';
+import { ReadingGuide } from './ReadingGuide';
 import { useState } from 'react';
 import {
-  AlertTriangle,
   ArrowRight,
   BookOpen,
   CalendarRange,
   Check,
-  CheckCircle2,
   Compass,
   Copy,
+  Layers,
   Printer,
-  Sparkles,
 } from 'lucide-react';
 import type { ReadingModeId } from '../../lib/readingPrefs';
+import { scrollWithReducedMotion } from '../../lib/scroll';
 import type { WebExpertReportViewModel, WebFullBundle } from '../../types/viewModels';
 import { GlossaryText } from '../ui/GlossaryText';
 import { StructuredPatternsPanel } from '../StructuredPatternsPanel';
@@ -48,7 +49,7 @@ export function ExpertHandbookTab({
       <div className="vm-reading-column">
         <section className="border-b border-[var(--border-fine)] pb-6">
           <p className="vm-kicker-label">CẨM NANG CHUYÊN GIA 6 CHƯƠNG</p>
-          <h2 className="vm-expert-h2">{report.invariantFallback.headlineVi}</h2>
+          <h1 className="vm-expert-h2">{report.invariantFallback.headlineVi}</h1>
           <p className="vm-reading-prose">{report.invariantFallback.explanationVi}</p>
           <button
             type="button"
@@ -65,37 +66,22 @@ export function ExpertHandbookTab({
 
   const scrollToChapter = (id: string) => {
     const el = document.getElementById(`chapter-${id}`);
-    if (el && typeof el.scrollIntoView === 'function') {
-      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
+    scrollWithReducedMotion(el, { block: 'start' });
   };
 
   return (
     <div className="vm-reading-column flex flex-col gap-6">
+      <h1 className="sr-only">Cẩm nang luận giải lá số</h1>
       {/* Book Header & Controls */}
       <section className="border-b border-[var(--border-fine)] pb-6">
         <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
-          CẨM NANG CHUYÊN GIA · 6 CHƯƠNG TRỌN ĐỜI
+          ĐỌC THEO CHỦ ĐỀ
         </p>
 
-        <h2 className="vm-expert-h2">
-          {isPlain ? 'Cẩm Nang Đời Thực 6 Chương' : 'Luận Giải Toàn Diện Theo Bố Cục 2 Tầng'}
-        </h2>
-        <p className="vm-reading-prose text-[var(--ink-secondary)]">
-          {isPlain ? (
-            <>
-              Tập trung vào <strong>giải mã đời thường và việc Nên/Tránh</strong> cho từng mảng cuộc sống. Chạm vào các thuật ngữ gạch chân để xem giải nghĩa nhanh.
-            </>
-          ) : (
-            <>
-              Mỗi chương tách rõ <strong>Tầng 1 (Giải mã đời thực &amp; việc Nên/Tránh)</strong> để đọc hiểu ngay, và{' '}
-              <strong>Tầng 2 (Căn cứ sao &amp; trích dẫn cổ thư)</strong> ngay bên dưới để bạn tự kiểm chứng.
-            </>
-          )}
-        </p>
+        <h2 className="vm-expert-h2">Luận giải lá số</h2>
 
         {/* Quick-Jump Chapter Pills */}
-        <nav aria-label="Mục lục 6 chương chuyên gia" className="mb-4 flex flex-wrap gap-2">
+        <nav aria-label="Mục lục" className="mb-4 flex flex-wrap gap-2">
           {report.chapters.map((ch) => (
             <button
               key={ch.id}
@@ -161,7 +147,7 @@ export function ExpertHandbookTab({
               onClick={onOpenXRay}
               className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-2 text-xs font-semibold text-[var(--ink-deep)] transition-colors hover:bg-[var(--bg-recessed)] cursor-pointer"
             >
-              <Sparkles size={15} aria-hidden="true" />
+              <Layers size={15} aria-hidden="true" />
               <span>Xem đủ {bundle.totalKbRulesLoaded} quy tắc cổ thư</span>
             </button>
           )}
@@ -169,6 +155,7 @@ export function ExpertHandbookTab({
       </section>
 
       {/* 6 Chapters */}
+      <ReadingEvidence bundle={bundle} />
       {report.chapters.map((ch) => (
         <article
           key={ch.id}
@@ -185,6 +172,7 @@ export function ExpertHandbookTab({
             </h3>
           </div>
 
+          <ReadingGuide report={report} bundle={bundle} chapter={ch} plain={isPlain} />
           {/* Chapter 6: Selected-Year Specific Focus Card (alongside decadal Đại Vận roadmap) */}
           {(ch.number === 6 || ch.id === 'van-han') && report.annualTransitSummary && (() => {
             const annual = report.annualTransitSummary;
@@ -229,7 +217,7 @@ export function ExpertHandbookTab({
                   <button
                     type="button"
                     onClick={() => onInspectPalace(annual.luuNienBranchIndex)}
-                    className="inline-flex min-h-[34px] items-center gap-1 rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs font-semibold text-[var(--ink-deep)] hover:bg-[var(--bg-recessed)] cursor-pointer"
+                    className="inline-flex min-h-[44px] items-center gap-1 rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-xs font-semibold text-[var(--ink-deep)] hover:bg-[var(--bg-recessed)] cursor-pointer"
                   >
                     <span>
                       Lưu Niên: {annual.luuNienPalaceName} ({annual.luuNienBranchVi})
@@ -287,7 +275,7 @@ export function ExpertHandbookTab({
                             {m.labelVi}
                           </span>
                         </div>
-                        <p className="m-0 text-[var(--ink-secondary)] leading-relaxed">{m.reasonVi}</p>
+                        {!isPlain && <p className="m-0 text-[var(--ink-secondary)] leading-relaxed">{m.reasonVi}</p>}
                       </div>
                     ))}
                   </div>
@@ -296,7 +284,7 @@ export function ExpertHandbookTab({
             );
           })()}
 
-          {/* TẦNG 1 — GIẢI MÃ ĐỜI THỰC */}
+          {!isPlain && (
           <div className="mt-3">
             <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
               Tầng 1 · Luận giải đời thực &amp; hành động
@@ -325,77 +313,10 @@ export function ExpertHandbookTab({
               </div>
             )}
 
-            {/* Chapter 6: Visual 10 Đại Vận Timeline (100-Year Span) */}
-            {ch.id === 'van-han' && report.daiHanRoadmap.length > 0 && (
-              <div className="mt-4 flex flex-col gap-2.5">
-                <div className="text-sm font-bold text-[var(--ink-deep)]">
-                  Bản đồ {report.daiHanRoadmap.length} Đại Vận (100 năm trọn đời)
-                </div>
-                {report.daiHanRoadmap.map((dh) => {
-                  const toneColor =
-                    dh.tone === 'BUT_PHA'
-                      ? 'var(--jade-ink)'
-                      : dh.tone === 'THU_THACH'
-                        ? 'var(--vermilion-ink)'
-                        : 'var(--ink-secondary)';
-                  return (
-                    <div
-                      key={dh.index}
-                      className={
-                        dh.isCurrent
-                          ? 'rounded-xl border border-[var(--ink-deep)] bg-[var(--bg-recessed)] p-4'
-                          : 'rounded-xl bg-[var(--bg-recessed)] p-4'
-                      }
-                    >
-                      <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
-                        <strong className="text-[15px] text-[var(--ink-deep)]">
-                          Tuổi {dh.startAge}–{dh.endAge} ({dh.startYear}–{dh.endYear}) · Cung {dh.palaceName} ({dh.branchVi})
-                          {dh.isCurrent ? ' · ĐANG ĐI QUA' : ''}
-                        </strong>
-                        <span className="text-xs font-bold" style={{ color: toneColor }}>
-                          {dh.score}/100 · {dh.verdictVi}
-                        </span>
-                      </div>
-                      <p className="vm-reading-prose m-0">
-                        <GlossaryText text={dh.summaryVi} enabled={isPlain} />
-                      </p>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
 
-            {/* Do / Don't Flat Surface */}
-            <div className="mt-4 grid grid-cols-1 gap-4 rounded-xl bg-[var(--bg-recessed)] p-4 @md:grid-cols-2">
-              <div>
-                <div className="inline-flex items-center gap-1.5 text-sm font-bold text-[var(--jade-ink)]">
-                  <CheckCircle2 size={15} aria-hidden="true" />
-                  <span>Nên ưu tiên</span>
-                </div>
-                <ul className="vm-bullet-list">
-                  {ch.layer1Practical.doListVi.map((item, i) => (
-                    <li key={i}>
-                      <GlossaryText text={item} enabled={isPlain} />
-                    </li>
-                  ))}
-                </ul>
-              </div>
-              <div>
-                <div className="inline-flex items-center gap-1.5 text-sm font-bold text-[var(--vermilion-ink)]">
-                  <AlertTriangle size={15} aria-hidden="true" />
-                  <span>Cần tránh</span>
-                </div>
-                <ul className="vm-bullet-list">
-                  {ch.layer1Practical.dontListVi.map((item, i) => (
-                    <li key={i}>
-                      <GlossaryText text={item} enabled={isPlain} />
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </div>
           </div>
 
+          )}
           {/* TẦNG 2 — CĂN CỨ TINH ĐẨU & NGUỒN CỔ THƯ (Expert Mode Only) */}
           {!isPlain && (
             <CitationAccordion

@@ -19,6 +19,7 @@ import {
   openApp,
   openChartCustomize,
   openPosterModal,
+  openUnknownHourReading,
   openStep1Calibration,
   setTheme,
   switchExpertTab,
@@ -262,7 +263,8 @@ export const TIER2_TESTS = [
           hourCertaintyMode: 'UNKNOWN',
           birthLocation: 'Hà Nội',
         });
-        await s.page.getByRole('button', { name: /Tìm giờ sinh phù hợp/i }).click();
+        const reading = await openUnknownHourReading(s.page);
+        await reading.getByRole('button', { name: 'Thử tìm giờ sinh', exact: true }).click();
         await s.page.locator('#step2-question-heading').waitFor({ state: 'visible' });
 
         // Answer all Step 2 questions with the final ("Không rõ / Không chắc") option until INVARIANT_INTERSECTION
@@ -444,7 +446,7 @@ export const TIER2_TESTS = [
     id: 'T2-R2-01',
     tier: 2,
     feature: 'R2',
-    name: '2006 leap month (2006-08-31 -> 08/07 Nhuận/2006) & leapMonthPolicy modes work via API',
+    name: '2006 leap month (2006-09-02 -> 10/07 Nhuận/2006) & leapMonthPolicy modes work via API',
     async fn(ctxEnv) {
       const results = {};
       for (const policy of ['keep', 'split-15', 'next-month']) {
@@ -457,7 +459,7 @@ export const TIER2_TESTS = [
         const json = await res.json();
         assert.equal(json.temporal.lunarActive.lunarYear, 2006);
         assert.equal(json.temporal.lunarActive.lunarMonth, 7);
-        assert.equal(json.temporal.lunarActive.lunarDay, 8);
+        assert.equal(json.temporal.lunarActive.lunarDay, 10);
         assert.equal(json.temporal.lunarActive.isLeapMonth, true);
         results[policy] = json.activeSheet.menhBranch;
       }
@@ -659,7 +661,7 @@ export const TIER2_TESTS = [
         await dateErr.waitFor({ state: 'visible' });
 
         const primaryBtn = getStep1Form(s.page)
-          .getByRole('button', { name: /Xem lá số|Tìm giờ sinh/i })
+          .getByRole('button', { name: /Xem lá số|Lập lá số|Tìm giờ sinh|Xem kết quả theo ngày sinh/i })
           .first();
         assert.equal(await primaryBtn.isDisabled(), true);
         s.assertClean('T2-R3-01');

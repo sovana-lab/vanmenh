@@ -16,6 +16,7 @@ export type OverviewSubView = 'bat-mach' | 'chuyen-gia';
 export type ToolSubTabId =
   | 'hoi-chuyen-gia'
   | 'chon-ngay'
+  | 'ky-mon'
   | 'hop-ban'
   | 'bazi-liuyao'
   | 'khao-gio';
@@ -89,12 +90,14 @@ export function parseExpertTabParam(raw: string | null): ExpertTabId | null {
     case 'la-so':
       return 'la-so';
     case 'chuyen-gia':
+    case 'sau-chuong':
       return 'chuyen-gia';
     case 'hoi-chuyen-gia':
       return 'hoi-chuyen-gia';
     case 'chon-ngay':
       return 'chon-ngay';
     case 'cong-cu':
+    case 'ky-mon':
     case 'hop-ban':
     case 'tien-ich':
     case 'bazi-liuyao':
@@ -123,6 +126,7 @@ function resolveSingleTabParam(
     case 'thien-thoi':
       return { primaryTab: 'tong-quan', overviewSubView: 'bat-mach' };
     case 'chuyen-gia':
+    case 'sau-chuong':
       return { primaryTab: 'tong-quan', overviewSubView: 'chuyen-gia' };
     case 'la-so':
       return { primaryTab: 'la-so' };
@@ -130,6 +134,8 @@ function resolveSingleTabParam(
       return { primaryTab: 'cong-cu', toolSubTab: 'hoi-chuyen-gia' };
     case 'chon-ngay':
       return { primaryTab: 'cong-cu', toolSubTab: 'chon-ngay' };
+    case 'ky-mon':
+      return { primaryTab: 'cong-cu', toolSubTab: 'ky-mon' };
     case 'hop-ban':
     case 'tien-ich':
       return { primaryTab: 'cong-cu', toolSubTab: 'hop-ban' };
@@ -146,11 +152,14 @@ function resolveSingleTabParam(
         toolSubTab:
           subRaw === 'hoi-chuyen-gia' ||
           subRaw === 'chon-ngay' ||
+          subRaw === 'ky-mon' ||
           subRaw === 'hop-ban' ||
           subRaw === 'bazi-liuyao' ||
           subRaw === 'khao-gio'
             ? subRaw
-            : 'hoi-chuyen-gia',
+            : subRaw === 'gieo-que' || subRaw === 'bat-tu'
+              ? 'bazi-liuyao'
+              : 'hoi-chuyen-gia',
       };
     default:
       return null;
@@ -394,7 +403,7 @@ export const DEMO_PRESETS: readonly DemoPreset[] = [
       lateZiPolicy: 'next-day',
       activeSilo: 'nam-phai',
       targetYear: new Date().getFullYear(),
-      hospitalVerifiedHour: true,
+      hospitalVerifiedHour: false,
       lockedShichenBranch: null,
       careerCategory: 'finance_business',
     },
@@ -410,6 +419,75 @@ function generateSavedProfileId(): string {
     return `custom-${globalThis.crypto.randomUUID()}`;
   }
   return `custom-${Date.now()}-${saveProfileSeq}-${Math.random().toString(36).slice(2, 7)}`;
+}
+
+// eslint-disable-next-line no-control-regex
+const CONTROL_CHARS_RE = /[\u0000-\u001F\u007F-\u009F]/g;
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) return false;
+  const proto = Object.getPrototypeOf(value);
+  return proto === Object.prototype || proto === null;
+}
+
+function sanitizeText(raw: unknown, maxLen = 120): string {
+  if (typeof raw !== 'string' || !raw) return '';
+  return raw.replace(CONTROL_CHARS_RE, '').slice(0, maxLen);
+}
+
+function coerceFiniteInt(value: unknown): number | null {
+  if (typeof value === 'number') {
+    return Number.isFinite(value) ? Math.trunc(value) : null;
+  }
+  if (typeof value === 'string') {
+    const trimmed = value.trim();
+    if (!/^[+-]?\d+(?:\.\d+)?$/.test(trimmed)) return null;
+    const parsed = Number(trimmed);
+    return Number.isFinite(parsed) ? Math.trunc(parsed) : null;
+  }
+  return null;
+}
+
+function coerceIntInRange(value: unknown, min: number, max: number, fallback: number): number {
+  const n = coerceFiniteInt(value);
+  return n !== null && n >= min && n <= max ? n : fallback;
+}
+
+function coerceClampedInt(value: unknown, min: number, max: number, fallback: number): number {
+  const n = coerceFiniteInt(value);
+  return n !== null ? Math.min(max, Math.max(min, n)) : fallback;
+}
+
+function normalizeCalendarMode(value: unknown): CalendarMode {
+  if (value === 'VN_UTC7' || value === 'CN_UTC8' || value === 'VN_HISTORICAL') return value;
+  return 'VN_HISTORICAL';
+}
+
+function normalizeLeapMonthPolicy(value: unknown): LeapMonthPolicy {
+  if (value === 'keep' || value === 'split-15' || value === 'next-month' || value === 'prev-month') {
+    return value;
+  }
+  return 'keep';
+}
+
+function normalizeLateZiPolicy(value: unknown): LateZiPolicy {
+  return value === 'current-day' ? 'current-day' : 'next-day';
+}
+
+function normalizeTimeMode(value: unknown): BirthTimeMode {
+  return value === 'true-solar' ? 'true-solar' : 'civil';
+}
+
+function normalizeActiveSilo(value: unknown): ActiveSiloMode {
+  if (value === 'toan-thu' || value === 'bac-phai-phi-tinh' || value === 'nam-phai') return value;
+  return 'nam-phai';
+}
+
+function normalizeHourOrigin(value: unknown): NonNullable<BirthProfileState['hourOrigin']> {
+  if (value === 'entered' || value === 'manual' || value === 'estimated' || value === 'legacy') {
+    return value;
+  }
+  return 'legacy';
 }
 
 function normalizeBirthTimeWindow(value: unknown): BirthTimeWindow {
@@ -431,48 +509,99 @@ function normalizeHourCertaintyMode(value: unknown): BirthTimeCertaintyMode {
 }
 
 export function hasExactClock(p: Partial<BirthProfileState>): boolean {
+  if (!p || typeof p !== 'object' || Array.isArray(p)) return false;
   return (p.hourCertaintyMode ?? 'EXACT_TIME') === 'EXACT_TIME' && p.hasBirthTime !== false &&
     Number.isInteger(p.hour) && p.hour! >= 0 && p.hour! <= 23 &&
     Number.isInteger(p.minute) && p.minute! >= 0 && p.minute! <= 59;
 }
 
+// Note: hasExactClock stays provenance-neutral so HopBanModal can still display
+// its unconfirmed warning for legacy/estimated profiles; resolution/normalization
+// paths explicitly reject hourOrigin === 'estimated' as a confirmed clock.
 export function hasResolvedHour(profile: BirthProfileState): boolean {
-  return hasExactClock(profile) || profile.lockedShichenBranch != null;
+  return (hasExactClock(profile) && profile.hourOrigin !== 'estimated') || profile.lockedShichenBranch != null;
 }
 
-export function normalizeBirthProfile(raw: Partial<BirthProfileState>): BirthProfileState {
+export function mergeBirthProfileUpdate(profile: BirthProfileState, patch: Partial<BirthProfileState>): BirthProfileState {
+  const changed = (['year', 'month', 'day', 'birthLocation'] as const).some(
+    key => patch[key] !== undefined && patch[key] !== profile[key],
+  );
+  return changed ? { ...profile, ...patch, lockedShichenBranch: null, hospitalVerifiedHour: false,
+    ...(profile.lockedShichenBranch != null
+      ? { hasBirthTime: false, hourCertaintyMode: 'UNKNOWN' as const, ...(patch.hourOrigin === undefined ? { hourOrigin: undefined } : {}) }
+      : {}) }
+    : { ...profile, ...patch };
+}
+
+export function normalizeBirthProfile(raw: Partial<BirthProfileState> | unknown): BirthProfileState {
   const base = createBlankBirthProfile();
-  const merged = { ...base, ...raw };
-  const exact = hasExactClock(raw);
+  if (!isPlainObject(raw)) {
+    return base;
+  }
+  const hourOrigin = normalizeHourOrigin(raw.hourOrigin);
+  const exact = hasExactClock(raw as Partial<BirthProfileState>) && hourOrigin !== 'estimated';
   const mode = normalizeHourCertaintyMode(raw.hourCertaintyMode);
+  const rawYear = coerceFiniteInt(raw.year);
+  const rawMonth = coerceFiniteInt(raw.month);
+  const rawDay = coerceFiniteInt(raw.day);
+  const hasValidBirthDate =
+    rawYear !== null && rawYear >= 1900 && rawYear <= 2100 &&
+    rawMonth !== null && rawMonth >= 1 && rawMonth <= 12 &&
+    rawDay !== null && rawDay >= 1 && rawDay <= getCivilMonthDays(rawYear, rawMonth);
+  const hasBirthDate = typeof raw.hasBirthDate === 'boolean' ? raw.hasBirthDate : hasValidBirthDate;
   const lock = raw.lockedShichenBranch;
   const validLock = typeof lock === 'number' && Number.isInteger(lock) && lock >= 0 && lock < 12;
+  // Saved or shared branches with no provenance came from the old quiz. Keep a
+  // branch only when a person chose it, so an estimate never reads as an hour.
+  const lockHasUserEvidence = hourOrigin === 'entered' || hourOrigin === 'manual';
   const hourCertaintyMode = !exact && mode === 'EXACT_TIME' && raw.hasBirthDate !== false
     ? 'UNKNOWN' : mode;
+
+  const year = rawYear !== null && rawYear >= 1900 && rawYear <= 2100 ? rawYear : base.year;
+  const month = rawMonth !== null ? Math.min(12, Math.max(1, rawMonth)) : base.month;
+  const maxDays = getCivilMonthDays(year, month);
+  const day = rawDay !== null ? Math.min(maxDays, Math.max(1, rawDay)) : Math.min(base.day, maxDays);
+  const hour = !exact && hourCertaintyMode === 'UNKNOWN'
+    ? 12
+    : coerceIntInRange(raw.hour, 0, 23, base.hour);
+  const minute = !exact && hourCertaintyMode === 'UNKNOWN'
+    ? 0
+    : coerceIntInRange(raw.minute, 0, 59, base.minute);
+  const lunarYear = coerceIntInRange(raw.lunarYear, 1899, 2101, year);
+  const lunarMonth = coerceClampedInt(raw.lunarMonth, 1, 12, month);
+  const lunarDay = coerceClampedInt(raw.lunarDay, 1, 30, Math.min(30, day));
+  const id = sanitizeText(raw.id, 120).trim() || base.id;
+
   return {
-    ...merged,
-    hasBirthDate: raw.hasBirthDate ?? true,
-    hasBirthTime: exact,
-    hourOrigin: raw.hourOrigin ?? 'legacy',
-    hospitalVerifiedHour: exact && !validLock && raw.hospitalVerifiedHour === true,
-    lockedShichenBranch: validLock ? lock : null,
-    ...(!exact && hourCertaintyMode === 'UNKNOWN' ? { hour: 12, minute: 0 } : {}),
+    id,
+    fullName: sanitizeText(raw.fullName, 120),
+    gender: raw.gender === 'female' ? 'female' : 'male',
+    year,
+    month,
+    day,
+    hour,
+    minute,
     inputCalendarType: raw.inputCalendarType === 'lunar' ? 'lunar' : 'solar',
-    lunarYear:
-      typeof raw.lunarYear === 'number' && Number.isInteger(raw.lunarYear)
-        ? raw.lunarYear
-        : merged.year,
-    lunarMonth:
-      typeof raw.lunarMonth === 'number' && Number.isInteger(raw.lunarMonth)
-        ? raw.lunarMonth
-        : merged.month,
-    lunarDay:
-      typeof raw.lunarDay === 'number' && Number.isInteger(raw.lunarDay)
-        ? raw.lunarDay
-        : merged.day,
-    lunarIsLeapMonth: Boolean(raw.lunarIsLeapMonth),
+    lunarYear,
+    lunarMonth,
+    lunarDay,
+    lunarIsLeapMonth: raw.lunarIsLeapMonth === true,
     hourCertaintyMode,
     birthTimeWindow: normalizeBirthTimeWindow(raw.birthTimeWindow),
+    birthLocation: sanitizeText(raw.birthLocation, 120),
+    currentLocation: sanitizeText(raw.currentLocation, 120),
+    calendarMode: normalizeCalendarMode(raw.calendarMode),
+    leapMonthPolicy: normalizeLeapMonthPolicy(raw.leapMonthPolicy),
+    lateZiPolicy: normalizeLateZiPolicy(raw.lateZiPolicy),
+    timeMode: normalizeTimeMode(raw.timeMode),
+    activeSilo: normalizeActiveSilo(raw.activeSilo),
+    targetYear: coerceIntInRange(raw.targetYear, 1900, 2100, base.targetYear),
+    hospitalVerifiedHour: false,
+    lockedShichenBranch: validLock && lockHasUserEvidence ? lock : null,
+    careerCategory: sanitizeText(raw.careerCategory, 80),
+    hasBirthDate,
+    hasBirthTime: exact,
+    hourOrigin,
   };
 }
 
@@ -484,7 +613,7 @@ export function loadSavedProfiles(): BirthProfileState[] {
     const parsed = JSON.parse(raw) as unknown;
     if (!Array.isArray(parsed)) return [];
     return parsed
-      .filter((item): item is Partial<BirthProfileState> => Boolean(item) && typeof item === 'object')
+      .filter((item): item is Record<string, unknown> => isPlainObject(item))
       .map((item) => normalizeBirthProfile(item));
   } catch {
     return [];
@@ -570,11 +699,13 @@ export function serializeProfileToUrl(
   params.set('y', String(profile.year));
   params.set('m', String(profile.month));
   params.set('d', String(profile.day));
-  if (hasExactClock(profile) || profile.hourCertaintyMode === 'TIME_WINDOW') {
+  if ((hasExactClock(profile) && profile.hourOrigin !== 'estimated') || profile.hourCertaintyMode === 'TIME_WINDOW') {
     params.set('h', String(profile.hour));
     params.set('min', String(profile.minute));
   }
-  if (profile.hourOrigin && profile.hourOrigin !== 'legacy') params.set('hs', profile.hourOrigin);
+  if (hasResolvedHour(profile) && profile.hourOrigin && profile.hourOrigin !== 'legacy') {
+    params.set('hs', profile.hourOrigin);
+  }
   if (profile.lateZiPolicy === 'current-day') params.set('zi', 'current-day');
   params.set('calin', profile.inputCalendarType);
   // ponytail: omit stale lunar params when calin=solar so preset ly=1968 never leaks into solar URLs
@@ -595,7 +726,6 @@ export function serializeProfileToUrl(
   params.set('cal', profile.calendarMode);
   params.set('leap', profile.leapMonthPolicy);
   if (profile.timeMode === 'true-solar') params.set('tm', 'solar');
-  if (hasExactClock(profile) && profile.hospitalVerifiedHour && profile.lockedShichenBranch === null) params.set('hosp', '1');
   if (profile.lockedShichenBranch !== null) {
     params.set('lock', String(profile.lockedShichenBranch));
   }
@@ -661,12 +791,8 @@ function parseRealmOrTab(
   return parseRealmParam(realmRaw, step);
 }
 
-// eslint-disable-next-line no-control-regex
-const CONTROL_CHARS_RE = /[\u0000-\u001F\u007F-\u009F]/g;
-
 function sanitizeUrlText(raw: string | null, maxLen = 120): string {
-  if (!raw) return '';
-  return raw.replace(CONTROL_CHARS_RE, '').slice(0, maxLen);
+  return sanitizeText(raw, maxLen);
 }
 
 export function parseProfileFromUrl(input: string): {
@@ -711,18 +837,25 @@ export function parseProfileFromUrl(input: string): {
   const lunarIsLeapMonth = params.get('lleap') === '1';
 
   const requestedMode = normalizeHourCertaintyMode(params.get('hmode'));
-  const hasClock = /^\d{1,2}$/.test(params.get('h') ?? '') && /^\d{1,2}$/.test(params.get('min') ?? '') &&
-    hourRaw >= 0 && hourRaw <= 23 && minuteRaw >= 0 && minuteRaw <= 59;
-  const hourCertaintyMode = requestedMode === 'EXACT_TIME' && !hasClock ? 'UNKNOWN' : requestedMode;
   const origin = params.get('hs');
+  const hourOrigin = origin === 'manual' || origin === 'estimated' || origin === 'entered' ? origin : 'legacy';
+  const hasClock = /^\d{1,2}$/.test(params.get('h') ?? '') && /^\d{1,2}$/.test(params.get('min') ?? '') &&
+    hourRaw >= 0 && hourRaw <= 23 && minuteRaw >= 0 && minuteRaw <= 59 &&
+    hourOrigin !== 'estimated';
+  const hourCertaintyMode = requestedMode === 'EXACT_TIME' && !hasClock ? 'UNKNOWN' : requestedMode;
   const birthTimeWindow = normalizeBirthTimeWindow(params.get('twin'));
 
   const lockParam = params.get('lock');
   const lockParsed =
     lockParam !== null && lockParam.trim() !== '' ? Number(lockParam) : Number.NaN;
+  const validLock =
+    Number.isInteger(lockParsed) && lockParsed >= 0 && lockParsed <= 11 ? lockParsed : null;
+  // A lock was the old quiz's self-estimated branch. It only survives when the
+  // link says a person chose it and carries no clock; otherwise it would turn
+  // an estimate into a reading. A recorded clock always wins over a branch.
   const lockedShichenBranch =
-    Number.isInteger(lockParsed) && lockParsed >= 0 && lockParsed <= 11
-      ? lockParsed
+    validLock !== null && !hasClock && (hourOrigin === 'entered' || hourOrigin === 'manual')
+      ? validLock
       : null;
 
   const stepRaw = Number(params.get('step') ?? 1);
@@ -752,14 +885,14 @@ export function parseProfileFromUrl(input: string): {
       fullName: maskName ? 'Ẩn danh' : sanitizedName,
       hasBirthDate: true,
       hasBirthTime: hourCertaintyMode === 'EXACT_TIME',
-      hourOrigin: origin === 'manual' || origin === 'estimated' || origin === 'entered' ? origin : 'legacy',
+      hourOrigin,
       lateZiPolicy: params.get('zi') === 'current-day' ? 'current-day' : 'next-day',
       gender: params.get('g') === 'female' ? 'female' : 'male',
       year,
       month,
       day,
-      hour,
-      minute,
+      hour: !hasClock && hourCertaintyMode === 'UNKNOWN' ? 12 : hour,
+      minute: !hasClock && hourCertaintyMode === 'UNKNOWN' ? 0 : minute,
       inputCalendarType,
       lunarYear,
       lunarMonth,
@@ -782,15 +915,9 @@ export function parseProfileFromUrl(input: string): {
           : params.get('cal') === 'CN_UTC8'
             ? 'CN_UTC8'
             : 'VN_HISTORICAL',
-      leapMonthPolicy:
-        params.get('leap') === 'split-15'
-          ? 'split-15'
-          : params.get('leap') === 'next-month'
-            ? 'next-month'
-            : 'keep',
+      leapMonthPolicy: normalizeLeapMonthPolicy(params.get('leap')),
       timeMode: params.get('tm') === 'solar' ? 'true-solar' : 'civil',
-      hospitalVerifiedHour:
-        hourCertaintyMode === 'EXACT_TIME' && lockedShichenBranch === null && params.get('hosp') === '1',
+      hospitalVerifiedHour: false,
       lockedShichenBranch,
     },
   };

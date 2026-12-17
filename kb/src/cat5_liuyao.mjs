@@ -30,38 +30,38 @@ export function buildCat5LiuyaoRules() {
     {
       stratum: 1,
       domain: 'quan',
-      polarity: 'CAT',
+      polarity: 'TRUNG',
       when: { op: 'liuyao_the_ung_relation', relation: 'UNG_SINH_THE' },
-      claimVi: '[Lục Hào · Ứng Sinh Thế] Hào Ứng tương sinh hào Thế: đối tác, khách hàng hoặc hoàn cảnh bên ngoài chủ động thuận chiều nâng đỡ cho mục tiêu của đương số.',
-      actionableAdviceVi: 'Mạnh dạn mở lời đề xuất hợp tác, đàm phán ký kết vì thiện chí từ phía đối phương đang ở mức thuận lợi.',
-      classicalSource: 'Tăng San Bốc Dịch — Dã Hạc Lão Nhân · Luận Thế Ứng Tương Sinh',
+      claimVi: '[Lục Hào · Ứng Sinh Thế] Hào Ứng sinh hào Thế. Trong mục hỏi việc buôn bán, Tăng San luận quan hệ này theo chiều người ngoài giúp mình; ý nghĩa còn tùy câu hỏi và toàn quẻ.',
+      actionableAdviceVi: 'Xác định người hoặc việc mà hào Ứng đại diện trước khi liên hệ với hoàn cảnh thực tế.',
+      classicalSource: 'Tăng San Bốc Dịch · Cầu tài, buôn bán',
     },
     {
       stratum: 1,
       domain: 'tai',
       polarity: 'TRUNG',
       when: { op: 'liuyao_the_ung_relation', relation: 'THE_SINH_UNG' },
-      claimVi: '[Lục Hào · Thế Sinh Ứng] Hào Thế sinh xuất cho hào Ứng: bản thân phải chủ động bỏ công sức, chi phí hoặc nhượng bộ trước để vun đắp mối quan hệ hay dự án.',
-      actionableAdviceVi: 'Tính toán rõ biên lợi nhuận và giới hạn đầu tư ban đầu để tránh hao tổn nguồn lực một chiều.',
-      classicalSource: 'Tăng San Bốc Dịch — Dã Hạc Lão Nhân · Thế Sinh Ứng Tiết Khí Luận',
+      claimVi: '[Lục Hào · Thế Sinh Ứng] Hào Thế sinh hào Ứng. Trong mục hỏi việc buôn bán, Tăng San luận theo chiều mình giúp người ngoài; chưa xác định khoản chi hay nhượng bộ cụ thể.',
+      actionableAdviceVi: 'Xác định người hoặc việc mà hào Ứng đại diện trước khi liên hệ với hoàn cảnh thực tế.',
+      classicalSource: 'Tăng San Bốc Dịch · Cầu tài, buôn bán',
     },
     {
       stratum: 1,
       domain: 'quan',
-      polarity: 'HUNG',
+      polarity: 'TRUNG',
       when: { op: 'liuyao_the_ung_relation', relation: 'UNG_KHAC_THE' },
-      claimVi: '[Lục Hào · Ứng Khắc Thế] Hào Ứng khắc chế hào Thế: phía đối tác, thị trường hoặc điều kiện khách quan đang đặt ra rào cản và áp lực kiểm soát đối với mình.',
-      actionableAdviceVi: 'Giữ thế phòng thủ chặt chẽ về điều khoản pháp lý, không vội nhượng bộ nguyên tắc cốt lõi khi vị thế đàm phán chưa cân bằng.',
-      classicalSource: 'Bốc Phệ Chính Tông · Thập Bát Vấn Đáp (Ứng Khắc Thế)',
+      claimVi: '[Lục Hào · Ứng Khắc Thế] Hào Ứng khắc hào Thế. Tăng San bàn đến quan hệ này trong mục hỏi việc buôn bán; chỉ dấu này không xác định hành vi hay ý định của đối phương.',
+      actionableAdviceVi: 'Xác định người hoặc việc mà hào Ứng đại diện và xét thêm các hào khác.',
+      classicalSource: 'Tăng San Bốc Dịch · Cầu tài, buôn bán',
     },
     {
       stratum: 1,
       domain: 'tai',
-      polarity: 'CAT',
+      polarity: 'TRUNG',
       when: { op: 'liuyao_the_ung_relation', relation: 'THE_KHAC_UNG' },
-      claimVi: '[Lục Hào · Thế Khắc Ứng] Hào Thế khắc được hào Ứng: quyền chủ động điều phối và khả năng làm chủ bài toán nằm trong tầm kiểm soát thực tế của đương số.',
-      actionableAdviceVi: 'Tiến hành thực thi dứt khoát theo lộ trình đã định, song giữ thái độ lịch thiệp để đối tác tâm phục.',
-      classicalSource: 'Tăng San Bốc Dịch — Dã Hạc Lão Nhân · Thế Khắc Ứng Chủ Động Luận',
+      claimVi: '[Lục Hào · Thế Khắc Ứng] Hào Thế khắc hào Ứng. Tăng San bàn đến quan hệ này trong mục hỏi việc buôn bán; chỉ dấu này không bảo đảm quyền kiểm soát thực tế.',
+      actionableAdviceVi: 'Xác định người hoặc việc mà hào Ứng đại diện và xét thêm các hào khác.',
+      classicalSource: 'Tăng San Bốc Dịch · Cầu tài, buôn bán',
     },
     {
       stratum: 1,
@@ -97,26 +97,26 @@ export function buildCat5LiuyaoRules() {
       domain: 'menh',
       polarity: 'TRUNG',
       when: { op: 'liuyao_state_flag', flag: 'theTuanKhong' },
-      claimVi: '[Lục Hào · Thế Lâm Tuần Không] Hào Thế lâm Tuần Không: tâm ý đương số còn đang phân vân chưa quyết hẳn, hoặc điều kiện thực thi cần đợi ngày Xuất Không mới thành hình.',
-      actionableAdviceVi: 'Xác định lại cam kết thực sự của bản thân; về mặt ứng kỳ, các cột mốc thường mở khóa khi qua hết tuần Giáp hiện tại.',
+      claimVi: '[Lục Hào · Thế Lâm Tuần Không] Hào Thế lâm Tuần Không. Tăng San phân biệt hào vượng, động và các tình trạng khác; chỉ riêng dấu hiệu này chưa đủ định thời điểm ứng hay tâm ý của người hỏi.',
+      actionableAdviceVi: 'Xét thêm trạng thái động tĩnh, vượng suy và toàn quẻ trước khi luận ứng kỳ.',
       classicalSource: 'Tăng San Bốc Dịch — Dã Hạc Lão Nhân · Tuần Không Chương',
     },
     {
       stratum: 1,
       domain: 'phu_the',
-      polarity: 'HUNG',
+      polarity: 'TRUNG',
       when: { op: 'liuyao_state_flag', flag: 'ungTuanKhong' },
-      claimVi: '[Lục Hào · Ứng Lâm Tuần Không] Hào Ứng rơi vào Tuần Không: lời hứa của đối tác hoặc thông tin từ phía bên kia chưa có thực chất bảo chứng ngay lúc này.',
-      actionableAdviceVi: 'Kiểm chứng năng lực thực thi bằng đặt cọc hoặc văn bản ràng buộc cụ thể trước khi giải ngân nguồn lực.',
+      claimVi: '[Lục Hào · Ứng Lâm Tuần Không] Hào Ứng lâm Tuần Không. Tăng San có luận về Thế, Ứng lâm không, nhưng điều kiện này chưa xác lập ý định hay độ tin cậy của người khác.',
+      actionableAdviceVi: 'Xét hào Ứng đại diện cho điều gì trong câu hỏi và đối chiếu toàn quẻ.',
       classicalSource: 'Tăng San Bốc Dịch — Dã Hạc Lão Nhân · Luận Ứng Không Bất Thực',
     },
     {
       stratum: 1,
       domain: 'quan',
-      polarity: 'HUNG',
+      polarity: 'TRUNG',
       when: { op: 'liuyao_state_flag', flag: 'theNguyetPha' },
-      claimVi: '[Lục Hào · Thế Phùng Nguyệt Phá] Hào Thế bị Nguyệt Kiến xung phá: kế hoạch trong tháng hiện tại chịu sức ép hao tổn từ bối cảnh vĩ mô, cần đợi xuất nguyệt hoặc ngày Hợp để hàn gắn.',
-      actionableAdviceVi: 'Tạm hoãn ký kết mạo hiểm ngay trong tháng xung; dùng thời gian này gia cố lỗ hổng vận hành.',
+      claimVi: '[Lục Hào · Thế Phùng Nguyệt Phá] Hào Thế bị Nguyệt Kiến xung phá. Tăng San phân biệt hào động với hào tĩnh và các điều kiện sinh trợ; dấu hiệu này chưa xác định nguyên nhân khó khăn hay ngày giải quyết.',
+      actionableAdviceVi: 'Xét động tĩnh và các yếu tố sinh trợ trước khi luận ứng kỳ.',
       classicalSource: 'Tăng San Bốc Dịch — Dã Hạc Lão Nhân · Nguyệt Phá Chương',
     },
     {
@@ -149,10 +149,10 @@ export function buildCat5LiuyaoRules() {
     {
       stratum: 1,
       domain: 'quan',
-      polarity: 'CAT',
+      polarity: 'TRUNG',
       when: { op: 'liuyao_state_flag', flag: 'hoaTienThan' },
-      claimVi: '[Lục Hào · Động Hóa Tiến Thần] Hào động hóa Tiến Thần (Hợi→Tý, Dần→Mão, Tỵ→Ngọ, Thân→Dậu, Sửu→Thìn, Thìn→Mùi, Mùi→Tuất): khí thế sự việc đang đà tăng trưởng mạnh dần lên.',
-      actionableAdviceVi: 'Bền bỉ đẩy mạnh tiến độ theo lộ trình hiện tại vì xu hướng tích lũy đang mở rộng thuận chiều.',
+      claimVi: '[Lục Hào · Động Hóa Tiến Thần] Có hào động hóa Tiến Thần. Tăng San phân biệt hào có lợi hay bất lợi cho việc hỏi trước khi luận tiến là tốt hay xấu.',
+      actionableAdviceVi: 'Xét vai trò của hào động và toàn quẻ trước khi áp dụng vào việc đang hỏi.',
       classicalSource: 'Tăng San Bốc Dịch — Dã Hạc Lão Nhân · Tiến Thần Thoái Thần Chương',
     },
 
@@ -162,17 +162,17 @@ export function buildCat5LiuyaoRules() {
       domain: 'quan',
       polarity: 'TRUNG',
       when: { op: 'liuyao_state_flag', flag: 'hoaThoaiThan' },
-      claimVi: '[Lục Hào · Động Hóa Thoái Thần] Hào động hóa Thoái Thần (Tý→Hợi, Mão→Dần, Ngọ→Tỵ, Dậu→Thân...): xung lực ban đầu có xu hướng giảm nhiệt hoặc chủ động thu hẹp quy mô.',
-      actionableAdviceVi: 'Nếu là rủi ro/tranh chấp thì hóa Thoái là tin mừng giảm nhẹ; nếu là dự án mới thì cần bổ sung động lực duy trì.',
+      claimVi: '[Lục Hào · Động Hóa Thoái Thần] Có hào động hóa Thoái Thần. Tăng San phân biệt hào có lợi hay bất lợi cho việc hỏi trước khi luận thoái là tốt hay xấu.',
+      actionableAdviceVi: 'Xét vai trò của hào động và toàn quẻ trước khi áp dụng vào việc đang hỏi.',
       classicalSource: 'Tăng San Bốc Dịch — Dã Hạc Lão Nhân · Tiến Thần Thoái Thần Chương',
     },
     {
       stratum: 1,
       domain: 'tai',
-      polarity: 'CAT',
+      polarity: 'TRUNG',
       when: { op: 'liuyao_state_flag', flag: 'hoaHoiDauSinh' },
-      claimVi: '[Lục Hào · Động Hóa Hồi Đầu Sinh] Hào động biến ra hào quay lại tương sinh chính nó: cơ chế tự tái tạo nguồn lực bền vững, càng triển khai càng được tiếp sức.',
-      actionableAdviceVi: 'Tự tin đầu tư dài hạn vào phương án này vì mô hình có khả năng tự nuôi sống dòng tiền/giá trị.',
+      claimVi: '[Lục Hào · Động Hóa Hồi Đầu Sinh] Có hào biến sinh lại hào động tương ứng. Điều kiện này chưa xác định hào đó có lợi cho việc hỏi hay không.',
+      actionableAdviceVi: 'Xét hào liên quan đến việc hỏi và toàn quẻ trước khi áp dụng nhận xét.',
       classicalSource: 'Tăng San Bốc Dịch — Dã Hạc Lão Nhân · Động Biến Sinh Khắc Chương',
     },
     {
@@ -217,7 +217,7 @@ export function buildCat5LiuyaoRules() {
     {
       stratum: 2,
       domain: 'menh',
-      polarity: 'CAT',
+      polarity: 'TRUNG',
       when: {
         op: 'and',
         args: [
@@ -225,8 +225,8 @@ export function buildCat5LiuyaoRules() {
           { op: 'liuyao_state_flag', flag: 'theDong' },
         ],
       },
-      claimVi: '[Lục Hào · Động Không Bất Không] Hào Thế tuy lâm Tuần Không nhưng phát động ("Vượng không, động không xuất không tắc ứng"): không phải hư không mà chỉ chờ đúng ngày Xuất Không để bùng phát.',
-      actionableAdviceVi: 'Hoàn tất mọi khâu chuẩn bị ngay trong tuần hiện tại để sẵn sàng đón nhịp thành tựu ngay khi bước sang tuần can chi mới.',
+      claimVi: '[Lục Hào · Động Không Bất Không] Hào Thế vừa động vừa lâm Tuần Không. Tăng San cho rằng hào động không vì không vong mà vô dụng, nhưng ứng cát hay hung còn tùy vai trò của hào.',
+      actionableAdviceVi: 'Xét dụng thần và toàn quẻ trước khi luận ứng kỳ; không mặc định đây là thời điểm thành công.',
       classicalSource: 'Tăng San Bốc Dịch — Dã Hạc Lão Nhân · Không Vong Ứng Kỳ Chương',
     },
     {
@@ -240,8 +240,8 @@ export function buildCat5LiuyaoRules() {
           { op: 'liuyao_state_flag', flag: 'theDong' },
         ],
       },
-      claimVi: '[Lục Hào · Phá Nhi Phùng Động] Hào Thế Nguyệt Phá nhưng phát động: tuy hiện tại vướng trở lực lớn nhưng vẫn còn cơ chuyển mình khi sang tháng mới hoặc gặp ngày Lục Hợp.',
-      actionableAdviceVi: 'Kiên trì sửa chữa điểm nghẽn hiện tại và dời lịch chốt quyết định sang sau tiết khí tháng kế tiếp.',
+      claimVi: '[Lục Hào · Phá Nhi Phùng Động] Hào Thế vừa động vừa gặp Nguyệt Phá. Tăng San xét khả năng ứng khi ra khỏi tháng phá hoặc gặp hợp, nhưng không mặc định kết quả thuận lợi.',
+      actionableAdviceVi: 'Đối chiếu vai trò của hào Thế, ngày tháng và các hào khác trước khi luận ứng kỳ.',
       classicalSource: 'Tăng San Bốc Dịch — Dã Hạc Lão Nhân · Nguyệt Phá Ứng Kỳ Chương',
     },
     {
@@ -277,7 +277,7 @@ export function buildCat5LiuyaoRules() {
     {
       stratum: 2,
       domain: 'quan',
-      polarity: 'CAT',
+      polarity: 'TRUNG',
       when: {
         op: 'and',
         args: [
@@ -285,14 +285,14 @@ export function buildCat5LiuyaoRules() {
           { op: 'liuyao_state_flag', flag: 'theVuongTuong' },
         ],
       },
-      claimVi: '[Lục Hào · Thừa Vượng Hóa Tiến] Hào Thế vượng tướng đồng hành cùng hào động Hóa Tiến Thần: đà thăng tiến công việc và mở rộng dự án đang vào guồng thuận lợi bậc nhất.',
-      actionableAdviceVi: 'Tập trung toàn bộ nguồn lực nhân sự tốt nhất để mở rộng quy mô ngay trên đà thắng.',
-      classicalSource: 'Tăng San Bốc Dịch — Dã Hạc Lão Nhân · Thừa Vượng Hóa Tiến Luận',
+      claimVi: '[Lục Hào · Thế Vượng và Hóa Tiến] Hào Thế vượng tướng và có hào động hóa Tiến Thần. Hai dấu hiệu này chưa xác định hào tiến có phải hào Thế hay có lợi cho việc hỏi.',
+      actionableAdviceVi: 'Xét hào động, dụng thần và toàn quẻ trước khi liên hệ với công việc.',
+      classicalSource: 'Tổng hợp của ứng dụng · Đối chiếu Tăng San Bốc Dịch, Tiến Thần Thoái Thần',
     },
     {
       stratum: 2,
       domain: 'tai',
-      polarity: 'CAT',
+      polarity: 'TRUNG',
       when: {
         op: 'and',
         args: [
@@ -300,14 +300,14 @@ export function buildCat5LiuyaoRules() {
           { op: 'liuyao_state_flag', flag: 'theVuongTuong' },
         ],
       },
-      claimVi: '[Lục Hào · Vượng Thế Hồi Đầu Sinh] Hào Thế vượng lại có hào động hóa Hồi Đầu Sinh tiếp sức: nguồn lợi nhuận và uy tín được bồi đắp liên hoàn từ gốc đến ngọn.',
-      actionableAdviceVi: 'Tái đầu tư lợi nhuận vào chính mô hình cốt lõi đang vận hành hiệu quả để hưởng lợi thế tích lũy.',
-      classicalSource: 'Tăng San Bốc Dịch — Dã Hạc Lão Nhân · Nguyên Thần Hồi Đầu Sinh',
+      claimVi: '[Lục Hào · Thế Vượng và Hồi Đầu Sinh] Hào Thế vượng tướng và có hào động hóa Hồi Đầu Sinh. Điều kiện này chưa xác định hào được sinh có phải hào Thế hoặc nguyên thần.',
+      actionableAdviceVi: 'Xét hào động, dụng thần và toàn quẻ trước khi liên hệ với việc hỏi.',
+      classicalSource: 'Tổng hợp của ứng dụng · Đối chiếu Tăng San Bốc Dịch, Động Biến Sinh Khắc',
     },
     {
       stratum: 2,
       domain: 'tat_ach',
-      polarity: 'HUNG',
+      polarity: 'TRUNG',
       when: {
         op: 'and',
         args: [
@@ -315,9 +315,9 @@ export function buildCat5LiuyaoRules() {
           { op: 'liuyao_state_flag', flag: 'theHuuTu' },
         ],
       },
-      claimVi: '[Lục Hào · Suy Thế Phùng Hồi Đầu Khắc] Thế hào suy yếu kèm động hóa Hồi Đầu Khắc: cảnh báo sai lầm chiến thuật tự gây bất lợi, cần dừng lại hiệu chỉnh ngay từ gốc.',
-      actionableAdviceVi: 'Tạm dừng giải ngân hoặc triển khai mới, mời bên thứ ba độc lập kiểm toán lại toàn bộ giả định của kế hoạch.',
-      classicalSource: 'Tăng San Bốc Dịch — Dã Hạc Lão Nhân · Hồi Đầu Khắc Trọng Đoạn',
+      claimVi: '[Lục Hào · Thế Suy và Hồi Đầu Khắc] Hào Thế hưu tù và có hào động hóa Hồi Đầu Khắc. Điều kiện này chưa xác định hào bị khắc có phải hào Thế hay có lợi cho việc hỏi.',
+      actionableAdviceVi: 'Xét hào động, dụng thần và toàn quẻ trước khi liên hệ với việc hỏi.',
+      classicalSource: 'Tổng hợp của ứng dụng · Đối chiếu Tăng San Bốc Dịch, Động Biến Sinh Khắc',
     },
     {
       stratum: 2,
@@ -338,7 +338,7 @@ export function buildCat5LiuyaoRules() {
     {
       stratum: 2,
       domain: 'phu_the',
-      polarity: 'HUNG',
+      polarity: 'TRUNG',
       when: {
         op: 'and',
         args: [
@@ -346,8 +346,8 @@ export function buildCat5LiuyaoRules() {
           { op: 'liuyao_state_flag', flag: 'ungTuanKhong' },
         ],
       },
-      claimVi: '[Lục Hào · Thế Ứng Giai Không] Cả hào Thế lẫn hào Ứng cùng lâm Tuần Không: đôi bên đều chưa sẵn sàng cam kết thực chất, kế hoạch còn nằm trên ý tưởng.',
-      actionableAdviceVi: 'Chưa nên ép ký kết vội; hãy để cả hai bên hoàn thiện điều kiện thực tế trước khi quay lại bàn đàm phán.',
+      claimVi: '[Lục Hào · Thế Ứng Giai Không] Cả hào Thế và hào Ứng cùng lâm Tuần Không. Tăng San có nhận xét về sự thiếu chắc chắn trong trường hợp này; không thể từ đó xác định cam kết của hai bên.',
+      actionableAdviceVi: 'Xét câu hỏi, động tĩnh và vượng suy của từng hào trước khi áp dụng nhận xét.',
       classicalSource: 'Tăng San Bốc Dịch — Dã Hạc Lão Nhân · Thế Ứng Giai Không Luận',
     },
     {
@@ -410,13 +410,13 @@ export function buildCat5LiuyaoRules() {
         }
       ]
     },
-    "claimVi": "[Tăng San Bốc Dịch · Tuần Không — Nguyên Lý Chân / Giả Không] Hào Thế lâm Tuần Không nhưng lại vượng tướng hoặc phát động là trạng thái 'Giả Không': sự việc chỉ tạm thời trì hoãn hay chưa lộ rõ ngay, đến kỳ Xuất Tuần hoặc ngày Xung Không sẽ thực thi.",
-    "actionableAdviceVi": "Chưa nên kết luận thất bại khi kết quả chưa hiện ngay; tiếp tục chuẩn bị nguồn lực và chọn thời điểm chuyển sang chu kỳ mới để triển khai.",
+    "claimVi": "[Tăng San Bốc Dịch · Tuần Không] Hào Thế lâm Tuần Không và vượng tướng hoặc phát động. Sách không coi mọi trường hợp này là vô dụng, nhưng còn xét toàn quẻ trước khi luận kết quả và ứng kỳ.",
+    "actionableAdviceVi": "Đối chiếu toàn quẻ và vai trò của hào Thế trước khi luận thời điểm; chưa thể bảo đảm sự việc sẽ thành khi xuất Không.",
     "classicalSource": "增刪卜易 · 旬空章第二十六 (zh_liuyao_zeng_shan_bu_yi.md:5358)",
     "hanziOriginal": "旺不為空，動不為空，有日建動爻生扶者不為空…月破為空…眞空即春土、夏金、秋木、三冬逢火是眞空。",
     "hanViet": "Vượng bất vi Không, động bất vi Không, hữu Nhật kiến động hào sinh phù giả bất vi Không... Nguyệt phá vi Không... Chân Không tức xuân Thổ, hạ Kim, thu Mộc, tam đông phùng Hỏa thị Chân Không.",
-    "literalMeaningVi": "Hào vượng tướng, hào phát động hoặc được Nhật kiến/hào động sinh phù thì không phải Không thật (chỉ tạm ẩn chờ xuất Tuần); hào bị Nguyệt Phá hoặc rơi vào Chân Không theo mùa mới là Không hoàn toàn.",
-    "classicalStatus": "verified"
+    "literalMeaningVi": "Đoạn dẫn phân biệt vượng, động, sinh trợ, Nguyệt Phá và Chân Không theo mùa; không tự xác lập kết quả thuận lợi hoặc ngày ứng cụ thể.",
+    "classicalStatus": "editorial_synthesis"
   },
   {
     "stratum": 2,
@@ -445,31 +445,25 @@ export function buildCat5LiuyaoRules() {
     "claimVi": "[Tăng San Bốc Dịch · Tuần Không — Thế Lâm Không Hưu Tù Tĩnh] Tâm thế hoặc thực lực chủ thể (Hào Thế) đang phân tán, thiếu chuẩn bị hoặc chưa có điều kiện ngoại cảnh nâng đỡ trong giai đoạn này.",
     "actionableAdviceVi": "Tạm hoãn quyết định cam kết lớn; ưu tiên bổ sung thông tin, củng cố năng lực và chờ thời điểm chín muồi hơn.",
     "classicalSource": "增刪卜易 · 旬空章第二十六 (zh_liuyao_zeng_shan_bu_yi.md:5358-5360)",
-    "hanziOriginal": "凡遇旬空…靜而休囚無助，乃為到底全空。",
-    "hanViet": "Phàm ngộ Tuần Không... tĩnh nhi hưu tù vô trợ, nãi vi đáo để toàn Không.",
-    "literalMeaningVi": "Hào Thế rơi vào Tuần Không mà tĩnh lặng, lại hưu tù không được sinh trợ thì dễ rơi vào bế tắc hoặc khó thành tựu thực chất.",
-    "classicalStatus": "verified"
+    "classicalStatus": "editorial_synthesis"
   },
   {
     "stratum": 1,
     "domain": "phu_the",
-    "polarity": "HUNG",
+    "polarity": "TRUNG",
     "when": {
       "op": "liuyao_state_flag",
       "flag": "ungTuanKhong"
     },
-    "claimVi": "[Tăng San Bốc Dịch · Tuần Không — Ứng Lâm Tuần Không] Đối tác, khách hàng hoặc điều kiện bên ngoài hiện chưa dứt khoát; hợp đồng hoặc lời hứa cần chờ kiểm chứng sau khi qua hạn Tuần Không.",
-    "actionableAdviceVi": "Xác minh lại điều khoản bằng văn bản, đặt mốc thời gian phản hồi cụ thể và giữ phương án dự phòng.",
+    "claimVi": "[Tăng San Bốc Dịch · Ứng Lâm Tuần Không] Hào Ứng lâm Tuần Không. Xét thêm động tĩnh và vượng suy trước khi luận; dấu hiệu này không xác lập ý định hay độ tin cậy của người khác.",
+    "actionableAdviceVi": "Đối chiếu vai trò của hào Ứng với câu hỏi và toàn quẻ.",
     "classicalSource": "增刪卜易 · 旬空章第二十六 (zh_liuyao_zeng_shan_bu_yi.md:5349-5360)",
-    "hanziOriginal": "應爻旬空，對方猶疑未決或事未實。",
-    "hanViet": "Ứng hào Tuần Không, đối phương do dự vị quyết hoặc sự vị thực.",
-    "literalMeaningVi": "Hào Ứng (đối tác, mục tiêu hoặc hoàn cảnh đối diện) lâm Tuần Không báo hiệu phía đối ứng còn thiếu cam kết rõ ràng hoặc thông tin chưa đầy đủ.",
-    "classicalStatus": "verified"
+    "classicalStatus": "editorial_synthesis"
   },
   {
     "stratum": 2,
     "domain": "quan",
-    "polarity": "HUNG",
+    "polarity": "TRUNG",
     "when": {
       "op": "and",
       "args": [
@@ -486,13 +480,13 @@ export function buildCat5LiuyaoRules() {
         }
       ]
     },
-    "claimVi": "[Tăng San Bốc Dịch · Nguyệt Phá — Hào Tĩnh Vô Trợ] Chủ thể đang chịu sức ép trực tiếp từ bối cảnh tháng hiện tại (Nguyệt Phá) mà chưa có động lực xoay chuyển nội tại.",
-    "actionableAdviceVi": "Không nên đối đầu trực diện với hoàn cảnh bất lợi trong tháng xung phá; giữ an toàn nguồn lực và chờ qua tháng sau.",
+    "claimVi": "[Tăng San Bốc Dịch · Nguyệt Phá — Hào Tĩnh] Hào Thế gặp Nguyệt Phá và không phát động. Đoạn sách còn xét việc có Nhật thần hoặc hào động sinh trợ; quy tắc này chưa kiểm tra điều kiện đó.",
+    "actionableAdviceVi": "Xét thêm sinh trợ và vai trò của hào Thế trước khi áp dụng kết luận của đoạn sách.",
     "classicalSource": "增刪卜易 · 月破章第二十七 (zh_liuyao_zeng_shan_bu_yi.md:251,255)",
     "hanziOriginal": "月建沖之爲月破…惟靜而不動又無日辰動爻生助者則到底而破矣。",
     "hanViet": "Nguyệt kiến xung chi vi Nguyệt Phá... duy tĩnh nhi bất động hựu vô Nhật thần động hào sinh trợ giả tắc đáo để nhi phá hỹ.",
-    "literalMeaningVi": "Hào bị Địa Chi tháng kiến trực xung gọi là Nguyệt Phá; nếu tĩnh mà hưu tù không có Nhật hay hào động cứu giúp thì lực suy tan rã.",
-    "classicalStatus": "verified"
+    "literalMeaningVi": "Nguyệt Kiến xung hào được gọi là Nguyệt Phá; đoạn luận về hào không động còn yêu cầu không có Nhật thần hay hào động sinh trợ.",
+    "classicalStatus": "editorial_synthesis"
   },
   {
     "stratum": 2,
@@ -511,29 +505,29 @@ export function buildCat5LiuyaoRules() {
         }
       ]
     },
-    "claimVi": "[Tăng San Bốc Dịch · Nguyệt Phá — Hào Động Xuất Nguyệt Thực Phá] Tuy gặp trở ngại thời điểm trước mắt nhưng bản thân đã chủ động chuyển động; sự việc có cơ hội tháo gỡ khi bước sang tháng mới hoặc ngày tương hợp.",
-    "actionableAdviceVi": "Kiên trì giữ đà hành động có kiểm soát và đặt lịch tái đánh giá vào giai đoạn chuyển tháng tiếp theo.",
+    "claimVi": "[Tăng San Bốc Dịch · Nguyệt Phá — Hào Động] Hào Thế vừa động vừa gặp Nguyệt Phá. Sách xét ứng kỳ khi xuất tháng phá hoặc gặp hợp, nhưng hào động có thể ứng cát hay hung; chưa xác định kết quả thuận lợi.",
+    "actionableAdviceVi": "Xét vai trò của hào Thế và toàn quẻ trước khi áp dụng các mốc ứng kỳ trong sách.",
     "classicalSource": "增刪卜易 · 月破章第二十七 (zh_liuyao_zeng_shan_bu_yi.md:255)",
     "hanziOriginal": "神兆機於動…目下雖破，出月則不破，今日雖破，實破之日則不破，合之日則不破。",
     "hanViet": "Thần triệu cơ ư động... mục hạ tuy phá, xuất nguyệt tắc bất phá, kim nhật tuy phá, thực phá chi nhật tắc bất phá, hợp chi nhật tắc bất phá.",
-    "literalMeaningVi": "Thần cơ hiện ở hào động: dẫu hiện tại lâm Nguyệt Phá nhưng nếu phát động thì qua tháng, đến ngày Thực Phá hoặc ngày Hợp Phá sẽ hết phá.",
-    "classicalStatus": "verified"
+    "literalMeaningVi": "Đoạn nguồn bàn về ứng kỳ của hào động gặp phá, đồng thời nêu khả năng họa hoặc phúc; hết trạng thái phá không đồng nghĩa việc hỏi thành công.",
+    "classicalStatus": "editorial_synthesis"
   },
   {
     "stratum": 1,
     "domain": "tai",
-    "polarity": "CAT",
+    "polarity": "TRUNG",
     "when": {
       "op": "liuyao_state_flag",
       "flag": "hoaTienThan"
     },
-    "claimVi": "[Tăng San Bốc Dịch · Tiến Thần] Xu hướng sự việc đang tiến triển theo chiều tăng dần quy mô, ảnh hưởng và đà phát triển — rất thuận nếu đây là hào cát hoặc Dụng Thần.",
-    "actionableAdviceVi": "Tận dụng đà tăng trưởng để mở rộng hợp tác hoặc đẩy nhanh tiến độ hạng mục trọng tâm.",
-    "classicalSource": "增刪卜易 · 進神退神章第二十九 (zh_liuyao_zeng_shan_bu_yi.md:439-447)",
+    "claimVi": "[Tăng San Bốc Dịch · Tiến Thần] Có hào động hóa Tiến Thần. Tăng San xét hào có lợi hay bất lợi cho việc hỏi và có trường hợp phải đợi điều kiện thích hợp; dấu hiệu này không xác định việc đang tăng trưởng.",
+    "actionableAdviceVi": "Xác định hào hóa Tiến có lợi hay bất lợi cho việc hỏi trước khi áp dụng nhận xét.",
+    "classicalSource": "增刪卜易 · 進神退神章第二十九 (zh_liuyao_zeng_shan_bu_yi.md:437,441,447,675)",
     "hanziOriginal": "亥化子，寅化卯，巳化午，申化酉，丑化辰，辰化未，未化戌…進神由此而進也，如春天花木枝繁葉茂。",
     "hanViet": "Hợi hóa Tý, Dần hóa Mão, Tỵ hóa Ngọ, Thân hóa Dậu, Sửu hóa Thìn, Thìn hóa Mùi, Mùi hóa Tuất... Tiến Thần do thử nhi tiến dã, như xuân thiên hoa mộc chi phồn diệp mậu.",
-    "literalMeaningVi": "Bảy cặp Địa Chi hóa Tiến Thần tượng trưng cho khí lực tăng trưởng liên tục như cây cối mùa xuân nảy lộc xum xuê.",
-    "classicalStatus": "verified"
+    "literalMeaningVi": "Đoạn trích liệt kê các cặp hóa Tiến và ví với cây cối mùa xuân; đoạn trước phân biệt hỷ, kỵ khi luận tốt xấu.",
+    "classicalStatus": "editorial_synthesis"
   },
   {
     "stratum": 1,
@@ -543,18 +537,18 @@ export function buildCat5LiuyaoRules() {
       "op": "liuyao_state_flag",
       "flag": "hoaThoaiThan"
     },
-    "claimVi": "[Tăng San Bốc Dịch · Thoái Thần] Động lực hoặc quy mô của yếu tố hóa Thoái đang thu hẹp dần; nếu là Kỵ Thần (rủi ro/trở ngại) thì đây là tín hiệu giảm nhẹ đáng mừng.",
-    "actionableAdviceVi": "Tinh gọn đầu tư, tránh mở rộng dàn trải và thu hồi dần các hạng mục kém hiệu quả.",
-    "classicalSource": "增刪卜易 · 進神退神章第二十九 (zh_liuyao_zeng_shan_bu_yi.md:443-449)",
+    "claimVi": "[Tăng San Bốc Dịch · Thoái Thần] Có hào động hóa Thoái Thần. Tăng San phân biệt hào có lợi hay bất lợi cho việc hỏi và nêu trường hợp hỏi việc gần, hào được thời hoặc sinh trợ thì chưa thoái; không suy ra trở ngại đang giảm.",
+    "actionableAdviceVi": "Xác định hào hóa Thoái có lợi hay bất lợi cho việc hỏi trước khi áp dụng nhận xét.",
+    "classicalSource": "增刪卜易 · 進神退神章第二十九 (zh_liuyao_zeng_shan_bu_yi.md:437,445,449,530,675)",
     "hanziOriginal": "子化亥，卯化寅，午化巳，酉化申，辰化丑，未化辰，戌化未…退神由此而退也，如秋天花木漸漸凋零。",
     "hanViet": "Tý hóa Hợi, Mão hóa Dần, Ngọ hóa Tỵ, Dậu hóa Thân, Thìn hóa Sửu, Mùi hóa Thìn, Tuất hóa Mùi... Thoái Thần do thử nhi thoái dã, như thu thiên hoa mộc tiệm tiệm điêu linh.",
-    "literalMeaningVi": "Bảy cặp Địa Chi hóa Thoái Thần tượng trưng cho khí thế giảm dần, co hẹp hoặc rút lui như lá cây mùa thu.",
-    "classicalStatus": "verified"
+    "literalMeaningVi": "Đoạn trích liệt kê các cặp hóa Thoái và ví với cây cối mùa thu; ý nghĩa cát hung còn tùy hỷ, kỵ của hào.",
+    "classicalStatus": "editorial_synthesis"
   },
   {
     "stratum": 2,
     "domain": "phuc",
-    "polarity": "CAT",
+    "polarity": "TRUNG",
     "when": {
       "op": "and",
       "args": [
@@ -568,18 +562,18 @@ export function buildCat5LiuyaoRules() {
         }
       ]
     },
-    "claimVi": "[Tăng San Bốc Dịch · Phi Phục Thần — Phi Lai Sinh Phục] Nguồn lực hoặc cơ hội cốt lõi chưa lộ diện công khai trên bề mặt nhưng đang được điều kiện hiện tại âm thầm bảo trợ và nuôi lớn.",
-    "actionableAdviceVi": "Kiên nhẫn bồi đắp mối quan hệ hậu thuẫn và chuẩn bị sẵn sàng cho thời điểm cơ hội chính thức xuất hiện.",
+    "claimVi": "[Tăng San Bốc Dịch · Phi Lai Sinh Phục] Có Phục Thần được Phi Thần tương sinh. Quy tắc chưa xác định Phục Thần đó có phải Dụng Thần của việc hỏi, nên chưa thể kết luận về cơ hội hay hậu thuẫn thực tế.",
+    "actionableAdviceVi": "Xác định Dụng Thần theo việc hỏi rồi đối chiếu quan hệ Phi–Phục và các điều kiện sinh trợ.",
     "classicalSource": "增刪卜易 · 飛伏神章第二十八 (zh_liuyao_zeng_shan_bu_yi.md:333,344)",
     "hanziOriginal": "亥水而生寅木，謂之飛來生伏得長生，此用神不現，尋得伏神而遇生扶有用。",
     "hanViet": "Hợi Thủy nhi sinh Dần Mộc, vị chi Phi lai sinh Phục đắc Trường Sinh, thử Dụng Thần bất hiện, tầm đắc Phục Thần nhi ngộ sinh phù hữu dụng.",
-    "literalMeaningVi": "Dụng Thần ẩn dưới hào Phi Thần nhưng được Phi Thần tương sinh (Phi sinh Phục) là tượng được nâng đỡ nuôi dưỡng ngầm, tuy ẩn mà hữu dụng.",
-    "classicalStatus": "verified"
+    "literalMeaningVi": "Ví dụ trong sách đã chọn Dụng Thần trước khi xét Phi sinh Phục; không mặc định mọi Phục Thần đều là mục tiêu của việc hỏi.",
+    "classicalStatus": "editorial_synthesis"
   },
   {
     "stratum": 2,
     "domain": "tat_ach",
-    "polarity": "HUNG",
+    "polarity": "TRUNG",
     "when": {
       "op": "and",
       "args": [
@@ -593,13 +587,13 @@ export function buildCat5LiuyaoRules() {
         }
       ]
     },
-    "claimVi": "[Tăng San Bốc Dịch · Phi Phục Thần — Phi Lai Khắc Phục] Yếu tố đang tìm kiếm bị kìm hãm bởi chính hoàn cảnh hoặc cấu trúc hiện hành bao bọc bên trên.",
-    "actionableAdviceVi": "Xem xét gỡ bỏ ràng buộc hiện tại hoặc tìm kênh tiếp cận mới thay vì cố chờ kết quả từ kênh cũ.",
+    "claimVi": "[Tăng San Bốc Dịch · Phi Lai Khắc Phục] Có Phục Thần bị Phi Thần tương khắc. Quy tắc chưa xác định Phục Thần đó có phải Dụng Thần của việc hỏi hoặc đã xét đủ ngoại lệ trong sách.",
+    "actionableAdviceVi": "Xác định Dụng Thần theo việc hỏi và xét thêm vượng suy, ngày tháng, các hào động trước khi kết luận.",
     "classicalSource": "增刪卜易 · 飛伏神章第二十八 (zh_liuyao_zeng_shan_bu_yi.md:342,350)",
     "hanziOriginal": "辰土克子水，此乃飛來克伏，謂之飛克，伏神遭克害，名爲伏神受制，有用亦無用矣。",
     "hanViet": "Thìn Thổ khắc Tý Thủy, thử nãi Phi lai khắc Phục, vị chi Phi khắc, Phục Thần tao khắc hại, danh vi Phục Thần thụ chế.",
-    "literalMeaningVi": "Phục Thần ẩn dưới hào Phi Thần bị chính Phi Thần khắc chế gọi là Phi Khắc Phục, khiến nguồn lực tiềm ẩn khó thoát ra được.",
-    "classicalStatus": "verified"
+    "literalMeaningVi": "Ví dụ trong sách đã chọn Dụng Thần; phần sau còn phân biệt các trường hợp Phục Thần hữu dụng và không ra được.",
+    "classicalStatus": "editorial_synthesis"
   },
   {
     "stratum": 2,
@@ -618,13 +612,13 @@ export function buildCat5LiuyaoRules() {
         }
       ]
     },
-    "claimVi": "[Tăng San Bốc Dịch · Phi Phục Thần — Không Hạ Phục Thần Dị Ư Dẫn Bạt] Rào cản bề mặt hiện đang lỏng lẻo hoặc tạm thời vắng bóng, tạo điều kiện thuận lợi để cơ hội ẩn tàng nhanh chóng lộ diện.",
-    "actionableAdviceVi": "Chủ động bước ra nắm bắt cơ hội khi khoảng trống thuận lợi xuất hiện.",
+    "claimVi": "[Tăng San Bốc Dịch · Phi Phục Thần] Có Phục Thần nằm dưới Phi Thần gặp Tuần Không hoặc Nguyệt Phá. Quy tắc chưa chọn Dụng Thần theo câu hỏi hoặc xét đủ điều kiện của Phục Thần, nên chưa xác định cơ hội thực tế hay thời điểm xuất hiện.",
+    "actionableAdviceVi": "Xác định Dụng Thần và xét trạng thái của Phục Thần cùng các ngoại lệ trước khi áp dụng đoạn sách.",
     "classicalSource": "增刪卜易 · 飛伏神章第二十八 (zh_liuyao_zeng_shan_bu_yi.md:344-346)",
     "hanziOriginal": "空下伏神，易於引撥…但得飛神臨破休囚入墓而伏神皆易出也。",
     "hanViet": "Không hạ Phục Thần, dị ư dẫn bạt... đãn đắc Phi Thần lâm phá hưu tù nhập mộ nhi Phục Thần giai dị xuất dã.",
-    "literalMeaningVi": "Phục Thần nằm dưới Phi Thần lâm Tuần Không hoặc Nguyệt Phá thì lớp che chắn mỏng yếu nên Phục Thần rất dễ xuất hiện.",
-    "classicalStatus": "verified"
+    "literalMeaningVi": "Đoạn nguồn nêu Phi Thần suy yếu có thể giúp Phục Thần xuất hiện; phần liền sau còn liệt kê các trường hợp Phục Thần không ra được.",
+    "classicalStatus": "editorial_synthesis"
   },
   {
     "stratum": 1,
@@ -634,61 +628,55 @@ export function buildCat5LiuyaoRules() {
       "op": "liuyao_state_flag",
       "flag": "theAmDong"
     },
-    "claimVi": "[Tăng San Bốc Dịch · Ám Động & Nhật Phá] Dù bề ngoài có vẻ yên tĩnh, chủ thể đang âm thầm tích tụ lực đẩy và biến chuyển ngầm dưới tác động trực tiếp của hoàn cảnh ngày gieo quẻ.",
-    "actionableAdviceVi": "Quan sát kỹ các chuyển động hậu trường và giữ tâm thế chủ động chuẩn bị trước thay đổi sắp tới.",
+    "claimVi": "[Tăng San Bốc Dịch · Ám Động] Hào Thế tĩnh, được bộ tính xếp vượng hoặc tướng theo tháng và bị Nhật thần xung, nên được gắn cờ Ám Động. Sách phân biệt hỷ và kỵ khi xét tác dụng của hào; dấu hiệu này chưa xác định hành động hay tâm thế của người hỏi.",
+    "actionableAdviceVi": "Xét vai trò của hào Thế, Dụng Thần và các quan hệ sinh khắc trước khi liên hệ với việc hỏi.",
     "classicalSource": "增刪卜易 · 暗動章第二十二 (zh_liuyao_zeng_shan_bu_yi.md:5226)",
     "hanziOriginal": "靜爻旺相日辰沖之爲暗動，靜爻休囚日辰沖之爲破。",
     "hanViet": "Tĩnh hào vượng tướng Nhật thần xung chi vi Ám Động, tĩnh hào hưu tù Nhật thần xung chi vi Phá.",
     "literalMeaningVi": "Hào tĩnh nhưng vượng tướng mà bị Nhật thần xung kích gọi là Ám Động (chuyển động ngầm); hào tĩnh mà hưu tù bị Nhật xung mới gọi là Nhật Phá.",
-    "classicalStatus": "verified"
+    "classicalStatus": "editorial_synthesis"
   },
   {
     "stratum": 1,
     "domain": "tai",
-    "polarity": "CAT",
+    "polarity": "TRUNG",
     "when": {
       "op": "liuyao_state_flag",
       "flag": "hoaHoiDauSinh"
     },
-    "claimVi": "[Tăng San Bốc Dịch · Biến Hào — Hồi Đầu Sinh] Bước chuyển đổi đang thực hiện sẽ mang lại nguồn lực bồi đắp ngược trở lại, càng đi sâu càng có hậu thuẫn.",
-    "actionableAdviceVi": "Mạnh dạn triển khai bước tiếp theo vì hệ quả lâu dài mang tính nuôi dưỡng tích cực.",
+    "claimVi": "[Lục Hào · Hồi Đầu Sinh] Có hào biến sinh lại hào động tương ứng. Đoạn dẫn xét quan hệ giữa quẻ gốc và quẻ biến, chưa xác nhận kết luận cho điều kiện một hào này.",
+    "actionableAdviceVi": "Phân biệt quan hệ quẻ với quan hệ hào và xác định hào liên quan đến việc hỏi.",
     "classicalSource": "增刪卜易 · 卦變生克墓絕章第二十四 (zh_liuyao_zeng_shan_bu_yi.md:5273-5275)",
-    "hanziOriginal": "動爻變出回頭生，諸事得助而吉。",
-    "hanViet": "Động hào biến xuất hồi đầu sinh, chư sự đắc trợ nhi cát.",
-    "literalMeaningVi": "Hào phát động biến sang hào mới có Ngũ Hành sinh ngược lại hào gốc gọi là Hồi Đầu Sinh, báo hiệu hậu thuẫn tăng cường.",
-    "classicalStatus": "verified"
+    "classicalStatus": "editorial_synthesis"
   },
   {
     "stratum": 1,
     "domain": "tat_ach",
-    "polarity": "HUNG",
+    "polarity": "TRUNG",
     "when": {
       "op": "liuyao_state_flag",
       "flag": "hoaHoiDauKhac"
     },
-    "claimVi": "[Tăng San Bốc Dịch · Biến Hào — Hồi Đầu Khắc] Phương án hành động hiện tại tiềm ẩn hệ quả tự triệt tiêu hoặc gây áp lực ngược trở lại bản thân ở chặng cuối.",
-    "actionableAdviceVi": "Rà soát lại rủi ro dài hạn trước khi ký kết hoặc điều chỉnh phương án để tránh tự làm khó mình về sau.",
+    "claimVi": "[Lục Hào · Hồi Đầu Khắc] Có hào biến khắc lại hào động tương ứng. Đoạn dẫn đang xét quan hệ ngũ hành của quẻ biến, nên chưa xác nhận kết luận cho điều kiện một hào này.",
+    "actionableAdviceVi": "Phân biệt quan hệ của quẻ với quan hệ của hào, rồi xét hào liên quan đến việc hỏi.",
     "classicalSource": "增刪卜易 · 卦變生克墓絕章第二十四 (zh_liuyao_zeng_shan_bu_yi.md:5273)",
     "hanziOriginal": "凡遇卦化克者，不論用神之衰旺皆以凶推。",
     "hanViet": "Phàm ngộ quái hóa khắc giả, bất luận Dụng Thần chi suy vượng giai dĩ hung suy.",
-    "literalMeaningVi": "Hào động hoặc quẻ biến quay lại khắc chế gốc (Hồi Đầu Khắc) là dấu hiệu phản tác dụng ở giai đoạn sau.",
-    "classicalStatus": "verified"
+    "literalMeaningVi": "Câu trích xét quẻ hóa khắc, không đồng nhất với việc có bất kỳ hào động nào hóa khắc.",
+    "classicalStatus": "editorial_synthesis"
   },
   {
     "stratum": 1,
     "domain": "phu_the",
-    "polarity": "CAT",
+    "polarity": "TRUNG",
     "when": {
       "op": "liuyao_the_ung_relation",
       "relation": "UNG_SINH_THE"
     },
-    "claimVi": "[Tăng San Bốc Dịch · Tương Quan Thế – Ứng Hỗ Trợ] Hoàn cảnh và đối tác (Ứng) đang có xu hướng nâng đỡ, thuận lợi cho phía chủ thể (Thế).",
-    "actionableAdviceVi": "Chủ động đề xuất hợp tác minh bạch để tận dụng thiện chí sẵn có từ đối tác.",
-    "classicalSource": "增刪卜易 · 世應章 (zh_liuyao_zeng_shan_bu_yi.md)",
-    "hanziOriginal": "世應相生相合，主客協和；世應相沖相克，多有阻隔。",
-    "hanViet": "Thế Ứng tương sinh tương hợp, chủ khách hiệp hòa; Thế Ứng tương xung tương khắc, đa hữu trở cách.",
-    "literalMeaningVi": "Hào Thế và Hào Ứng sinh hợp thì chủ – khách thuận thảo; xung khắc thì cần thương lượng điều chỉnh kỳ vọng.",
-    "classicalStatus": "verified"
+    "claimVi": "[Lục Hào · Ứng Sinh Thế] Hào Ứng sinh hào Thế. Tăng San bàn về quan hệ này trong mục buôn bán; điều kiện này chưa xác định thiện chí hay tình cảm của người khác.",
+    "actionableAdviceVi": "Xác định hào Ứng đại diện cho ai hoặc việc gì theo câu hỏi, rồi xét toàn quẻ.",
+    "classicalSource": "Tăng San Bốc Dịch · Cầu tài, buôn bán (zh_liuyao_zeng_shan_bu_yi.md:3460)",
+    "classicalStatus": "editorial_synthesis"
   },
   {
     "stratum": 1,
@@ -698,13 +686,10 @@ export function buildCat5LiuyaoRules() {
       "op": "liuyao_has_moving",
       "value": true
     },
-    "claimVi": "[Mai Hoa Dịch Số · Thể Dụng Tổng Quyết — Phân Chủ Khách] Cấu trúc Bản Quái – Hỗ Quái – Biến Quái cho phép nhìn trọn dòng thời gian khởi đầu, quá trình chuyển tiếp và kết quả cuối cùng của vấn đề.",
-    "actionableAdviceVi": "Đánh giá công việc theo cả ba chặng (khởi đầu – quá trình – kết cục) thay vì chỉ nhìn phản ứng tức thời.",
+    "claimVi": "[Đối chiếu Mai Hoa Dịch Số] Quẻ có ít nhất một hào động. Điều kiện này chưa phân Thể–Dụng hay xét các quái theo phương pháp Mai Hoa, nên chưa xác lập diễn biến hoặc kết cục.",
+    "actionableAdviceVi": "Phân biệt cách luận Lục Hào với Thể–Dụng của Mai Hoa trước khi áp dụng đoạn sách.",
     "classicalSource": "梅花易數 · 體用總訣 (zh_iching_mei_hua_yi_shu.md:860,1183)",
-    "hanziOriginal": "體卦為主，用卦為事，互卦為事之中間，變卦為事之終。",
-    "hanViet": "Thể quái vi chủ, Dụng quái vi sự, Hỗ quái vi sự chi trung gian, Biến quái vi sự chi chung.",
-    "literalMeaningVi": "Quẻ Thể là bản thân chủ thể, quẻ Dụng là sự việc hoặc đối tượng, quẻ Hỗ là diễn biến trung gian, quẻ Biến là kết cục sau cùng.",
-    "classicalStatus": "verified"
+    "classicalStatus": "editorial_synthesis"
   },
   {
     "stratum": 1,
@@ -719,7 +704,7 @@ export function buildCat5LiuyaoRules() {
     "classicalSource": "梅花易數 · 體用總訣 (zh_iching_mei_hua_yi_shu.md:1187)",
     "hanziOriginal": "用生體，有進益之喜。",
     "hanViet": "Dụng sinh Thể, hữu tiến ích chi hỉ.",
-    "literalMeaningVi": "Quẻ Dụng sinh cho quẻ Thể là dấu hiệu thu được lợi ích, trợ lực từ sự việc hoặc đối tác.",
+    "literalMeaningVi": "Dụng sinh Thể, sách xem là có thêm lợi ích.",
     "classicalStatus": "verified"
   },
   {
@@ -735,7 +720,7 @@ export function buildCat5LiuyaoRules() {
     "classicalSource": "梅花易數 · 體用總訣 (zh_iching_mei_hua_yi_shu.md:1187)",
     "hanziOriginal": "體克用，諸事吉。",
     "hanViet": "Thể khắc Dụng, chư sự cát.",
-    "literalMeaningVi": "Quẻ Thể khắc chế được quẻ Dụng là chủ thể làm chủ tình thế, việc khó nhưng làm được.",
+    "literalMeaningVi": "Thể khắc Dụng, sách xem các việc là thuận.",
     "classicalStatus": "verified"
   },
   {
@@ -751,7 +736,7 @@ export function buildCat5LiuyaoRules() {
     "classicalSource": "梅花易數 · 體用總訣 (zh_iching_mei_hua_yi_shu.md:1185-1187)",
     "hanziOriginal": "體生用，有耗失之患。",
     "hanViet": "Thể sinh Dụng, hữu hao thất chi hoạn.",
-    "literalMeaningVi": "Quẻ Thể sinh cho quẻ Dụng là bị tiết khí, dễ tốn công sức hoặc chi phí nhiều hơn thu về.",
+    "literalMeaningVi": "Thể sinh Dụng, có điều đáng lo về hao tổn.",
     "classicalStatus": "verified"
   },
   {
@@ -767,7 +752,7 @@ export function buildCat5LiuyaoRules() {
     "classicalSource": "梅花易數 · 體用總訣 (zh_iching_mei_hua_yi_shu.md:1187)",
     "hanziOriginal": "用克體，諸事凶。",
     "hanViet": "Dụng khắc Thể, chư sự hung.",
-    "literalMeaningVi": "Quẻ Dụng khắc quẻ Thể báo hiệu áp lực từ bên ngoài lấn át, cần thận trọng phòng thủ.",
+    "literalMeaningVi": "Dụng khắc Thể, sách xem các việc là bất lợi.",
     "classicalStatus": "verified"
   },
   {
@@ -783,7 +768,7 @@ export function buildCat5LiuyaoRules() {
     "classicalSource": "梅花易數 · 體用總訣 (zh_iching_mei_hua_yi_shu.md:1187)",
     "hanziOriginal": "體用比和，則百事順遂。",
     "hanViet": "Thể Dụng tỷ hòa, tắc bách sự thuận toại.",
-    "literalMeaningVi": "Quẻ Thể và quẻ Dụng đồng hành Ngũ Hành gọi là Tỷ Hòa, chủ đồng thuận và suôn sẻ.",
+    "literalMeaningVi": "Thể và Dụng tỷ hòa, sách xem các việc là thuận.",
     "classicalStatus": "verified"
   }
 ];
@@ -793,54 +778,45 @@ export function buildCat5LiuyaoRules() {
     {
       stratum: 1,
       domain: 'menh',
-      polarity: 'CAT',
+      polarity: 'TRUNG',
       when: { op: 'liuyao_dung_than_status', source: 'HEXAGRAM_LINE' },
-      claimVi: '[Tăng San Bốc Dịch · Dụng Thần Hiển Hiện Bản Quái] Dụng Thần xuất hiện trực tiếp trên sáu hào của Bản Quái: đối tượng cầu hỏi, mục tiêu hoặc nhân sự then chốt đang hiện diện rõ ràng trong cục diện thực tế.',
+      claimVi: '[Lục Hào · Dụng Thần Hiện Trên Quẻ] Bộ tính chọn được Dụng Thần trên các hào của bản quẻ. Vị trí trong quẻ không xác nhận sự hiện diện của mục tiêu hay nhân sự ngoài thực tế.',
       actionableAdviceVi: 'Tập trung quan sát vượng suy và tương tác trực tiếp của hào Dụng Thần với Nhật Nguyệt để định thời điểm hành động.',
-      classicalSource: '增刪卜易 · 用神章第八 (zh_liuyao_zeng_shan_bu_yi.md:192)',
-      hanziOriginal: '凡占諸事，先看用神。用神旺相，諸事皆吉。',
-      hanViet: 'Phàm chiêm chư sự, tiên khán Dụng Thần. Dụng Thần vượng tướng, chư sự giai cát.',
-      literalMeaningVi: 'Khi gieo quẻ hỏi mọi việc, trước hết phải xét Dụng Thần; Dụng Thần vượng tướng thì sự việc hanh thông.',
-      classicalStatus: 'verified',
+      classicalSource: 'Đối chiếu Tăng San Bốc Dịch · Dụng Thần (zh_liuyao_zeng_shan_bu_yi.md:6003-6008)',
+      classicalStatus: 'editorial_synthesis',
     },
     {
       stratum: 1,
       domain: 'quan',
-      polarity: 'CAT',
+      polarity: 'TRUNG',
       when: { op: 'liuyao_dung_than_status', source: 'NHAT_NGUYET' },
-      claimVi: '[Tăng San Bốc Dịch · Nhật Nguyệt Kiến Tác Dụng Thần] Dụng Thần tuy không hiện trên quẻ nhưng lại chính là Nhật Thần hoặc Nguyệt Kiến đương lệnh: mục tiêu được thời vận và bối cảnh vĩ mô trực tiếp bảo chứng.',
-      actionableAdviceVi: 'Bám sát nhịp thời vụ, chính sách hoặc lịch trình chung của thị trường vì thời thế đang nâng đỡ mục tiêu này.',
-      classicalSource: '增刪卜易 · 月將章第十六 · 日辰章第十七 (zh_liuyao_zeng_shan_bu_yi.md:210-212)',
-      hanziOriginal: '卦中無用神，以日月為用神，大旺之象。',
-      hanViet: 'Quái trung vô Dụng Thần, dĩ Nhật Nguyệt vi Dụng Thần, đại vượng chi tượng.',
-      literalMeaningVi: 'Trong quẻ không hiện Dụng Thần mà lấy Nhật hoặc Nguyệt làm Dụng Thần là tượng đắc thời đại vượng.',
-      classicalStatus: 'verified',
+      claimVi: '[Lục Hào · Dụng Thần Từ Nhật Nguyệt] Bộ tính chọn Dụng Thần từ Nhật hoặc Nguyệt. Trạng thái này chưa xác định sự ủng hộ của thời vận, chính sách hay thị trường đối với việc hỏi.',
+      actionableAdviceVi: 'Đối chiếu cách chọn Dụng Thần theo câu hỏi và toàn quẻ trước khi luận kết quả.',
+      classicalSource: 'Đối chiếu Tăng San Bốc Dịch · Phi Phục Thần (zh_liuyao_zeng_shan_bu_yi.md:342)',
+      classicalStatus: 'editorial_synthesis',
     },
     {
       stratum: 1,
       domain: 'tai',
       polarity: 'TRUNG',
       when: { op: 'liuyao_dung_than_status', isLuongHien: true },
-      claimVi: '[Tăng San Bốc Dịch · Dụng Thần Lưỡng Hiện] Dụng Thần xuất hiện ở hai hào khác nhau trong cùng một quẻ: trước mắt có hơn một lựa chọn, nguồn thu hoặc phương án song song cần phân biệt chính – phụ.',
-      actionableAdviceVi: 'So sánh kỹ phương án nào đang phát động hoặc không bị Không – Phá để dồn nguồn lực vào lựa chọn thực chất nhất.',
-      classicalSource: '增刪卜易 · 用神章第八 · 用神兩現 (zh_liuyao_zeng_shan_bu_yi.md:192)',
+      claimVi: '[Lục Hào · Dụng Thần Lưỡng Hiện] Bộ tính ghi nhận Dụng Thần lưỡng hiện. Hai vị trí trong quẻ không xác nhận số lựa chọn, nguồn thu hay phương án ngoài thực tế.',
+      actionableAdviceVi: 'Đối chiếu cả hai hào với việc hỏi và ứng kỳ; không mặc định bỏ hào Không hoặc Phá trong mọi trường hợp.',
+      classicalSource: 'Tăng San Bốc Dịch · Lưỡng Hiện chương 32 (zh_liuyao_zeng_shan_bu_yi.md:836)',
       hanziOriginal: '用神兩現，舍其休囚而用旺相，舍其靜爻而用動爻。',
       hanViet: 'Dụng Thần lưỡng hiện, xả kỳ hưu tù nhi dụng vượng tướng, xả kỳ tĩnh hào nhi dụng động hào.',
-      literalMeaningVi: 'Khi Dụng Thần hiện hai lần, bỏ hào hưu tù lấy hào vượng tướng, bỏ hào tĩnh lấy hào động làm trọng tâm.',
-      classicalStatus: 'verified',
+      literalMeaningVi: 'Phần trích nêu phép chọn cổ; đoạn tiếp theo còn bàn trường hợp ứng vào hào Tuần Không hoặc Nguyệt Phá.',
+      classicalStatus: 'editorial_synthesis',
     },
     {
       stratum: 1,
       domain: 'phuc',
       polarity: 'TRUNG',
       when: { op: 'liuyao_dung_than_status', source: 'PHUC_THAN' },
-      claimVi: '[Tăng San Bốc Dịch · Dụng Thần Ẩn Phục] Dụng Thần không lộ trên Bản Quái mà ẩn tàng ở tầng Phục Thần dưới Phi Thần: cơ hội, thông tin hoặc đối tượng cầu tìm hiện còn bị che khuất, chưa lộ diện hoàn toàn.',
-      actionableAdviceVi: 'Kiên nhẫn điều tra sâu hơn đằng sau bề nổi sự việc và chờ thời điểm Phi Thần bị xung khai để Dụng Thần xuất lộ.',
-      classicalSource: '增刪卜易 · 飛伏神章 (zh_liuyao_zeng_shan_bu_yi.md:192)',
-      hanziOriginal: '卦無用神，須尋伏神；伏神得引拔則出。',
-      hanViet: 'Quái vô Dụng Thần, tu tầm Phục Thần; Phục Thần đắc dẫn bạt tắc xuất.',
-      literalMeaningVi: 'Quẻ không có Dụng Thần phải tìm Phục Thần; Phục Thần được dẫn dắt hoặc xung khai thì mới hiển lộ.',
-      classicalStatus: 'verified',
+      claimVi: '[Lục Hào · Dụng Thần Từ Phục Thần] Bộ tính chọn Dụng Thần từ Phục Thần. Vị trí này chưa xác nhận thông tin, cơ hội hay đối tượng ngoài thực tế đang bị che khuất.',
+      actionableAdviceVi: 'Đối chiếu cách chọn Dụng Thần và trạng thái Phi–Phục trước khi luận kết quả hoặc ứng kỳ.',
+      classicalSource: 'Đối chiếu Tăng San Bốc Dịch · Phi Phục Thần (zh_liuyao_zeng_shan_bu_yi.md:324,333,344,350)',
+      classicalStatus: 'editorial_synthesis',
     },
     {
       stratum: 1,
@@ -1357,6 +1333,22 @@ export function buildCat5LiuyaoRules() {
       classicalStatus: 'verified',
     },
   ];
+
+  // A line's Thế–Ứng relationship does not establish Mai Hoa's quái Thể–Dụng.
+  const relations = {
+    UNG_SINH_THE: 'Hào Ứng sinh hào Thế.',
+    THE_KHAC_UNG: 'Hào Thế khắc hào Ứng.',
+    THE_SINH_UNG: 'Hào Thế sinh hào Ứng.',
+    UNG_KHAC_THE: 'Hào Ứng khắc hào Thế.',
+    TY_HOA: 'Hào Thế và hào Ứng cùng hành.',
+  };
+  for (const rule of canonicalClassics) {
+    if (!rule.classicalSource.includes('梅花易數') || rule.when.op !== 'liuyao_the_ung_relation') continue;
+    rule.claimVi = relations[rule.when.relation] + ' Quan hệ hào này chưa xác lập Thể–Dụng của Mai Hoa; không đủ để áp dụng kết luận về các quái trong đoạn dẫn.';
+    rule.actionableAdviceVi = 'Phân biệt Thế–Ứng của Lục Hào với Thể–Dụng của Mai Hoa trước khi đối chiếu sách.';
+    rule.polarity = 'TRUNG';
+    rule.classicalStatus = 'editorial_synthesis';
+  }
 
   return [...raw, ...canonicalClassics, ...expandedLiuyaoDiagnostics].map((r, i) => ({
 

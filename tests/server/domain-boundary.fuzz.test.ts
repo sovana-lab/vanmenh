@@ -106,7 +106,7 @@ async function postBundle(payload: Record<string, unknown>): Promise<{ status: n
     new Request('http://localhost/api/chart/bundle', {
       method: 'POST',
       headers: nextIpHeaders(),
-      body: JSON.stringify(payload),
+      body: JSON.stringify({ includeXray: true, ...payload }),
     }),
   );
   const raw = await res.text();

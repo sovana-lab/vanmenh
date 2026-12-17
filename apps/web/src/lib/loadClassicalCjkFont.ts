@@ -7,7 +7,11 @@ let cjkFontPromise: Promise<void> | null = null;
  */
 export function ensureClassicalCjkFont(): Promise<void> {
   if (!cjkFontPromise) {
-    cjkFontPromise = import('../styles/chiron-cjk.css').then(() => undefined);
+    cjkFontPromise = import('../styles/chiron-cjk.css')
+      .then(() => undefined)
+      .catch(() => {
+        cjkFontPromise = null;
+      });
   }
   return cjkFontPromise;
 }

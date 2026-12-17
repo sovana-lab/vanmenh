@@ -1,10 +1,103 @@
+import type { ChapterDocumentV2 } from '../../../../shared/contracts/index.js';
+import { sanitizeLegacyTuViScoreText } from '../lib/classicalPulseLabels';
 import { collectDisplayMinorStars, getStarElement, SHA_STAR_NAMES } from '../lib/starMetadata';
+import {
+  classifyThanSatAnchorNotesUi,
+  detectBaziPhucNgamPhanNgamUi,
+  resolveActiveDaiVanCanChi,
+} from './bazi-liuyao/BaziFourPillarsSection';
+import {
+  describeBirthHour,
+  describeTemporalBirth,
+  isRestrictedMedicalChip,
+  isRestrictedMedicalText,
+} from '../lib/textDossier';
 import type { BirthProfileState } from '../lib/urlState';
 import type { FiveElementVi, WebFullBundle, WebPalaceViewModel } from '../types/viewModels';
+
+type ChapterSubSectionKind = 'core' | 'interactions' | 'timing' | 'guidance';
+interface ChapterSubSectionV2 {
+  readonly id: string;
+  readonly kind: ChapterSubSectionKind;
+  readonly headingVi: string;
+  readonly bodyVi: string;
+  readonly highlightsVi?: readonly string[] | undefined;
+}
+interface DeepChapterDocumentV2 extends ChapterDocumentV2 {
+  readonly sections?: readonly ChapterSubSectionV2[] | undefined;
+  readonly guidanceBulletsVi?: readonly string[] | undefined;
+  readonly readingMinutes?: number | undefined;
+}
 
 interface PrintFullDossierProps {
   profile: BirthProfileState;
   bundle: WebFullBundle;
+}
+
+const AVOID_BREAK_INSIDE_STYLE: React.CSSProperties = {
+  breakInside: 'avoid',
+  pageBreakInside: 'avoid',
+};
+
+const AVOID_BREAK_AFTER_STYLE: React.CSSProperties = {
+  breakAfter: 'avoid',
+  pageBreakAfter: 'avoid',
+};
+
+const AUTO_BREAK_INSIDE_STYLE: React.CSSProperties = {
+  breakInside: 'auto',
+  pageBreakInside: 'auto',
+};
+
+/**
+ * Defense-in-depth print filter for II.11 / clinical medical rule metadata.
+ */
+function isRestrictedPrintRule(rule: ChapterDocumentV2['provenance']['rules'][number]): boolean {
+  return (
+    isRestrictedMedicalText(rule.section) ||
+    isRestrictedMedicalText(rule.term) ||
+    isRestrictedMedicalText(rule.sourceLabelVi) ||
+    isRestrictedMedicalText(rule.meaningVi) ||
+    isRestrictedMedicalText(rule.placementVi) ||
+    isRestrictedMedicalText(rule.practicalCueVi) ||
+    isRestrictedMedicalText(rule.toanThuNoteVi)
+  );
+}
+
+function splitNonEmptyParagraphs(text: string): string[] {
+  return text
+    .split(/\n+/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+}
+
+const PRINT_INTERACTION_LABEL: Readonly<Record<string, string>> = {
+  NGU_HOP: 'Ngũ Hợp',
+  THIEN_CAN_XUNG: 'Thiên Can Xung',
+  LUC_HOP: 'Lục Hợp',
+  LUC_XUNG: 'Lục Xung',
+  TAM_HOP: 'Tam Hợp',
+  BAN_TAM_HOP: 'Bán Tam Hợp',
+  TAM_HOI: 'Tam Hội',
+  TAM_HINH: 'Tam Hình',
+  TU_HINH: 'Tự Hình',
+  TUONG_HINH: 'Tương Hình',
+  BAN_HINH: 'Bán Hình',
+  TAM_HINH_DU_BO: 'Tam Hình Đủ Bộ',
+  LUC_HAI: 'Lục Hại',
+  TUONG_PHA: 'Tương Phá',
+};
+
+const PRINT_PILLAR_POS_LABEL: Readonly<Record<string, string>> = {
+  year: 'Năm',
+  month: 'Tháng',
+  day: 'Ngày',
+  hour: 'Giờ',
+};
+
+function normalizeNonEmptyItems(items?: readonly string[] | undefined): string[] {
+  if (!items || items.length === 0) return [];
+  return items.map((item) => item.trim()).filter(Boolean);
 }
 
 const GRID_POS_BY_BRANCH: readonly [number, number][] = [
@@ -231,7 +324,9 @@ function renderPrintPalace(
  * Page 1: 12-Palace 4x4 Chart · Page 2: BaZi Four Pillars & 10-Decade Cycles · Page 3+: 6 Handbook Chapters.
  */
 export function PrintFullDossier({ profile, bundle }: PrintFullDossierProps) {
-  const { activeSheet: sheet, temporal, bazi, expertReport } = bundle;
+  const { activeSheet: sheet, temporal, bazi, expertReport, numerology, convergence } = bundle;
+  const birthHour = describeBirthHour(profile);
+  const birth = describeTemporalBirth(temporal, birthHour);
   const chapters = expertReport?.chapters ?? [];
   const synth = bazi.dungThanSynthesis ?? bazi.phuUcDungThan;
   const displayName = profile.fullName.trim() || 'Lá Số Cá Nhân';
@@ -245,6 +340,133 @@ export function PrintFullDossier({ profile, bundle }: PrintFullDossierProps) {
     temporal.inputEcho.isoWallClock.slice(0, 10) ||
     `${String(profile.year).padStart(4, '0')}-${String(profile.month).padStart(2, '0')}-${String(profile.day).padStart(2, '0')}`;
 
+  // Page 2 Tiết Khí / Lập Xuân boundary notice
+  const bg = bazi.boundaryGuard;
+  const legacyLapXuanFlag = Boolean(
+    (bazi as { lapXuanBoundary?: unknown }).lapXuanBoundary,
+  );
+  const temporalLunarY = temporal.pillars.lunarYearPillar.labelVi.trim();
+  const temporalBaziY = temporal.pillars.baziYearPillar.labelVi.trim();
+  const hasLapXuanNotice = Boolean(
+    legacyLapXuanFlag ||
+      bg?.isLapXuanDivergent ||
+      (bg?.lunarYearPillarVi &&
+        bg?.baziYearPillarVi &&
+        bg.lunarYearPillarVi.trim() !== bg.baziYearPillarVi.trim()) ||
+      (temporalLunarY && temporalBaziY && temporalLunarY !== temporalBaziY),
+  );
+  const termGapMin =
+    bg?.termGapMin != null
+      ? bg.termGapMin
+      : temporal.solarTerm?.minSecondsToTermBoundary != null
+        ? Math.round(temporal.solarTerm.minSecondsToTermBoundary / 60)
+        : null;
+  const hasTermProximityNotice = Boolean(
+    bg?.isSolarTermDayAmbiguity ||
+      (bg?.termGapMin != null && bg.termGapMin <= 1440) ||
+      temporal.uncertainty?.isSolarTermBoundaryAmbiguous ||
+      temporal.uncertainty?.isSolarTermDayAmbiguity ||
+      (temporal.solarTerm?.minSecondsToTermBoundary != null &&
+        temporal.solarTerm.minSecondsToTermBoundary <= 86_400),
+  );
+  const showPrintTietKhiNotice = hasLapXuanNotice || hasTermProximityNotice;
+  const noticeLunarY = (bg?.lunarYearPillarVi?.trim() || temporalLunarY) || '';
+  const noticeBaziY = (bg?.baziYearPillarVi?.trim() || temporalBaziY) || '';
+  const noticeTermName = bg?.termNameVi || temporal.solarTerm?.termNameVi || '';
+  const noticeNextTermName = bg?.nextTermNameVi || temporal.solarTerm?.nextTermNameVi || '';
+
+  const printPersonalYearDisplay = numerology
+    ? numerology.personalYearMaster
+      ? `${numerology.personalYearMaster}/${numerology.personalYear}`
+      : String(numerology.personalYear)
+    : '';
+  const printActivePinnacle =
+    numerology?.pinnacles.find((p) => p.isActive) ?? numerology?.pinnacles[0] ?? null;
+  const printChaldeanDisplay =
+    numerology && numerology.chaldeanExpression !== null
+      ? numerology.chaldeanCompound !== null
+        ? `${numerology.chaldeanExpression} (${numerology.chaldeanCompound})`
+        : String(numerology.chaldeanExpression)
+      : '—';
+  const doc = bundle.readingDocument;
+  const dateReading = doc?.dateReading;
+  const tanBienBirthContext =
+    sheet.silo === 'nam-phai'
+      ? (doc?.tanBienBirthContext ?? dateReading?.tanBienBirthContext)
+      : undefined;
+  const docChapters: readonly DeepChapterDocumentV2[] | null =
+    !isInvariantOnly && doc?.mode === 'full_6_chapters' && doc.chapters.length > 0
+      ? doc.chapters
+      : null;
+
+  const invariantBranchByPos: Record<'year' | 'month' | 'day', string> = {
+    year: bazi.pillars[0]?.branchVi ?? '',
+    month: bazi.pillars[1]?.branchVi ?? '',
+    day: bazi.pillars[2]?.branchVi ?? '',
+  };
+  const visibleThanSat = (bazi.thanSat ?? []).flatMap((ts) => {
+    if (!isInvariantOnly) return [ts];
+    const invPositions = ts.pillarPositions.filter(
+      (pos): pos is 'year' | 'month' | 'day' => pos !== 'hour',
+    );
+    if (invPositions.length === 0) return [];
+    const invBranches = Array.from(
+      new Set(invPositions.map((pos) => invariantBranchByPos[pos]).filter(Boolean)),
+    );
+    return [{ ...ts, pillarPositions: invPositions, branchesVi: invBranches }];
+  });
+  const printGuardPillars = isInvariantOnly
+    ? bazi.pillars.filter((p) => p.roleVi !== 'Giờ')
+    : bazi.pillars;
+  const thanSatNotes = classifyThanSatAnchorNotesUi(
+    visibleThanSat,
+    printGuardPillars,
+    bazi.dayMasterStemVi,
+  );
+
+  const activePrintDaiVan = !isInvariantOnly
+    ? (bazi.daiVanList.find((dv) => dv.isCurrent === true) ??
+       (bazi.luuNien?.activeDaiVanIndex != null
+         ? (bazi.daiVanList.find((dv) => dv.index === bazi.luuNien!.activeDaiVanIndex) ??
+            (bazi.luuNien.activeDaiVanIndex >= 1
+              ? bazi.daiVanList[bazi.luuNien.activeDaiVanIndex - 1]
+              : undefined))
+         : undefined))
+    : undefined;
+  const activePrintDaiVanCanChi = !isInvariantOnly
+    ? resolveActiveDaiVanCanChi(bazi, activePrintDaiVan)
+    : null;
+  const luuNienPhucPhan = bazi.luuNien
+    ? detectBaziPhucNgamPhanNgamUi(
+        printGuardPillars,
+        bazi.luuNien.pillar.stemVi,
+        bazi.luuNien.pillar.branchVi,
+        activePrintDaiVanCanChi,
+      )
+    : null;
+  const printLnStemInts = (bazi.luuNien?.interactions?.stemInteractions ?? []).filter(
+    (si) => !isInvariantOnly || !si.positions.includes('hour'),
+  );
+  const printLnBranchInts = (bazi.luuNien?.interactions?.branchInteractions ?? []).filter(
+    (bi) => !isInvariantOnly || !bi.positions.includes('hour'),
+  );
+  const printLnSummaryFallback =
+    printLnStemInts.length === 0 && printLnBranchInts.length === 0
+      ? (bazi.luuNien?.interactions?.summaryTags ?? [])
+      : [];
+  const printLnLabels = [
+    ...(luuNienPhucPhan?.labelsVi ?? []),
+    ...printLnStemInts.map(
+      (si) =>
+        `${PRINT_INTERACTION_LABEL[si.kind] ?? si.kind}: ${si.stemsVi.join('–')}${si.resultElementVi ? ` (${si.resultElementVi})` : ''}`,
+    ),
+    ...printLnBranchInts.map(
+      (bi) =>
+        `${PRINT_INTERACTION_LABEL[bi.kind] ?? bi.kind}: ${bi.branchesVi.join('–')}${bi.resultElementVi ? ` → ${bi.resultElementVi}` : ''}`,
+    ),
+    ...printLnSummaryFallback.map((tag) => PRINT_INTERACTION_LABEL[tag] ?? tag),
+  ];
+
   return (
     <aside
       className="vm-print-dossier"
@@ -257,11 +479,9 @@ export function PrintFullDossier({ profile, bundle }: PrintFullDossierProps) {
           <>
             <header className="vm-print-header">
               <div>
-                <strong>VẬN MỆNH · HỒ SƠ BẢO TOÀN (3 TRỤ BẤT BIẾN)</strong>
+                <strong>VẬN MỆNH · HỒ SƠ THEO NGÀY (CHƯA KHÓA GIỜ SINH)</strong>
               </div>
-              <div>
-                Lưu Niên {profile.targetYear} · Mã kiểm chứng {bundle.chartSha256.slice(0, 16)}
-              </div>
+              <div>Mã kiểm chứng {bundle.chartSha256.slice(0, 16)}</div>
             </header>
 
             <div className="vm-print-invariant-card" data-testid="print-invariant-cover">
@@ -273,8 +493,9 @@ export function PrintFullDossier({ profile, bundle }: PrintFullDossierProps) {
               </div>
               <p className="vm-print-prose" style={{ marginTop: '6pt' }}>
                 Giờ sinh chưa được xác nhận nên hồ sơ bản in tạm ẩn bản đồ 12 cung Tử Vi, Cục số,
-                Mệnh Chủ / Thân Chủ và Giờ Mặt Trời Thật để bảo đảm 0% suy đoán bừa. Chỉ lưu trữ các
-                yếu tố bất biến theo ngày – tháng – năm sinh.
+                Mệnh Chủ / Thân Chủ và Giờ Mặt Trời Thật. Chỉ lưu trữ phần suy ra từ ngày – tháng –
+                năm sinh, tính tại 12:00. Ba trụ này có thể đổi nếu ngày sinh gần ranh giới tiết khí
+                hoặc giờ sinh nằm trong 23:00–23:59.
               </p>
               <dl className="vm-print-center-dl">
                 <div>
@@ -296,7 +517,7 @@ export function PrintFullDossier({ profile, bundle }: PrintFullDossierProps) {
                   <dd>{temporal.location.canonicalName}</dd>
                 </div>
                 <div>
-                  <dt>3 Trụ bất biến (Năm · Tháng · Ngày)</dt>
+                  <dt>3 trụ theo ngày (Năm · Tháng · Ngày)</dt>
                   <dd>
                     {temporal.pillars.baziYearPillar.labelVi} ·{' '}
                     {temporal.pillars.baziMonthPillar.labelVi} · {temporal.pillars.dayPillar.labelVi}
@@ -377,8 +598,7 @@ export function PrintFullDossier({ profile, bundle }: PrintFullDossierProps) {
                       <div>
                         <dt>Dương lịch</dt>
                         <dd>
-                          {temporal.inputEcho.isoWallClock.replace('T', ' ')} (
-                          {temporal.timezone.utcOffsetLabel})
+                          {birth.solarDate}
                         </dd>
                       </div>
                       <div>
@@ -390,10 +610,9 @@ export function PrintFullDossier({ profile, bundle }: PrintFullDossierProps) {
                         </dd>
                       </div>
                       <div>
-                        <dt>Giờ Mặt Trời Thật</dt>
+                        <dt>{birth.solarClock ? 'Giờ Mặt Trời Thật' : 'Giờ sinh'}</dt>
                         <dd className="vm-print-tst">
-                          {temporal.trueSolarTime.formattedTime} (Giờ{' '}
-                          {temporal.trueSolarTime.shichenBranchVi})
+                          {birth.solarClock ?? birthHour.label}
                         </dd>
                       </div>
                       <div>
@@ -444,7 +663,7 @@ export function PrintFullDossier({ profile, bundle }: PrintFullDossierProps) {
       <section className="vm-print-section vm-print-page-break">
         <h2 className="vm-print-h2">
           {isInvariantOnly
-            ? `Bát Tự 3 Trụ Bất Biến · Nhật Chủ ${bazi.dayMasterStemVi} (${bazi.dayMasterElement} · Chế độ bảo toàn 3 trụ)`
+            ? `Bát Tự 3 Trụ Theo Ngày · Nhật Chủ ${bazi.dayMasterStemVi} (${bazi.dayMasterElement} · Chế độ bảo toàn 3 trụ)`
             : `Tứ Trụ Bát Tự · Nhật Chủ ${bazi.dayMasterStemVi} (${bazi.dayMasterElement} · ${bazi.strengthLabelVi})`}
         </h2>
 
@@ -502,8 +721,24 @@ export function PrintFullDossier({ profile, bundle }: PrintFullDossierProps) {
         </table>
 
         <div className="vm-print-bazi-notes">
-          <p>
-            <strong>Điều Hậu (Cùng Thông Bảo Giám):</strong> {bazi.dieuHauSummaryVi}
+          {showPrintTietKhiNotice && (
+            <p data-testid="print-tiet-khi-notice" style={AVOID_BREAK_INSIDE_STYLE}>
+              <strong>Lưu ý ranh giới Tiết Khí{hasLapXuanNotice ? ' & Lập Xuân' : ''}:</strong>{' '}
+              {hasLapXuanNotice && noticeLunarY && noticeBaziY
+                ? `Bát Tự đổi năm theo tiết Lập Xuân (Âm lịch ${noticeLunarY} · Trụ Năm Bát Tự ${noticeBaziY}). `
+                : hasLapXuanNotice
+                  ? 'Ngày sinh nằm quanh giao điểm Lập Xuân nên Trụ Năm Bát Tự có thể khác năm Âm lịch. '
+                  : ''}
+              {hasTermProximityNotice
+                ? `Thời điểm sinh gần mốc chuyển tiết khí${noticeTermName ? ` (${noticeTermName}${noticeNextTermName ? ` → ${noticeNextTermName}` : ''})` : ''}${termGapMin !== null ? ` (cách khoảng ${termGapMin >= 60 ? `${Math.round(termGapMin / 60)} giờ` : `${termGapMin} phút`})` : ''}, nên Trụ Năm/Tháng phụ thuộc giờ giao tiết chính xác.`
+                : 'Trụ Năm và Trụ Tháng Bát Tự phân định theo lịch Tiết Khí thay vì ngày mùng 1 Tết Âm lịch.'}
+            </p>
+          )}
+          <p data-testid="print-bazi-dieu-hau-summary">
+            <strong>Điều Hậu (Cùng Thông Bảo Giám):</strong>{' '}
+            {isInvariantOnly
+              ? (dateReading?.dieuHauNoteVi ?? bazi.dieuHauSummaryVi)
+              : bazi.dieuHauSummaryVi}
           </p>
           {!isInvariantOnly && synth && (
             <p>
@@ -523,6 +758,30 @@ export function PrintFullDossier({ profile, bundle }: PrintFullDossierProps) {
                 .join(' · ')}
             </p>
           )}
+          {bazi.luuNien && (
+            <p data-testid="print-bazi-luu-nien">
+              <strong>Lưu Niên Bát Tự ({bazi.luuNien.targetYear}):</strong>{' '}
+              {bazi.luuNien.pillar.labelVi} ({bazi.luuNien.stemTenGod} · {bazi.luuNien.napAmVi} ·{' '}
+              {bazi.luuNien.truongSinhVi})
+              {printLnLabels.length > 0 ? ` — ${printLnLabels.join(' · ')}` : ''}
+            </p>
+          )}
+          {visibleThanSat.length > 0 && (
+            <p data-testid="print-bazi-than-sat">
+              <strong>{isInvariantOnly ? 'Thần Sát (3 trụ theo ngày):' : 'Thần Sát Bát Tự:'}</strong>{' '}
+              {visibleThanSat
+                .map((ts, idx) => {
+                  const note = thanSatNotes[idx];
+                  const posLabel = ts.pillarPositions
+                    .map((pos) => PRINT_PILLAR_POS_LABEL[pos] ?? pos)
+                    .join(', ');
+                  const footnote =
+                    note?.isYinYangBlade && note.classicalNoteVi ? ` [${note.classicalNoteVi}]` : '';
+                  return `${ts.nameVi} — Trụ ${posLabel} (${ts.branchesVi.join(', ')})${note?.anchorVi ? ` · ${note.anchorVi}` : ''}${footnote}`;
+                })
+                .join(' ; ')}
+            </p>
+          )}
           {isInvariantOnly && (
             <p>
               <strong>Lưu ý chế độ bảo toàn:</strong> Tỷ trọng Vượng/Nhược 4 trụ, Tương tác Trụ Giờ
@@ -531,89 +790,426 @@ export function PrintFullDossier({ profile, bundle }: PrintFullDossierProps) {
             </p>
           )}
         </div>
+
+        {(numerology || convergence) && (
+          <div
+            data-testid="print-numerology-convergence"
+            className="vm-print-bazi-notes break-inside-avoid"
+            style={{
+              ...AVOID_BREAK_INSIDE_STYLE,
+              marginTop: '8pt',
+              paddingTop: '6pt',
+              borderTop: '1px solid #d4c7b4',
+            }}
+          >
+            <h3
+              className="vm-print-h3 break-after-avoid"
+              style={{ ...AVOID_BREAK_AFTER_STYLE, marginTop: 0, marginBottom: '4pt' }}
+            >
+              Thần Số Học &amp; Hội Tụ Đông–Tây
+              {convergence ? ` · Hội tụ ${convergence.alignmentScore}/100` : ''}
+              {convergence?.isProvisional || isInvariantOnly ? ' (Tạm tính — chưa khóa giờ)' : ''}
+            </h3>
+            {numerology && (
+              <p>
+                <strong>Chỉ số cốt lõi:</strong> Chủ đạo {numerology.lifePath} · Sứ mệnh{' '}
+                {numerology.expression !== null ? numerology.expression : '—'} · Linh hồn{' '}
+                {numerology.soulUrge !== null ? numerology.soulUrge : '—'} · Nhân cách{' '}
+                {numerology.personality !== null ? numerology.personality : '—'} · Năm cá nhân{' '}
+                {printPersonalYearDisplay} · Chaldean {printChaldeanDisplay} ·{' '}
+                {numerology.solarSignVi} ({numerology.solarElementVi})
+                {printActivePinnacle
+                  ? ` · Đỉnh ${printActivePinnacle.index} đang sống: Số ${printActivePinnacle.number} (${printActivePinnacle.endAge !== null ? `${printActivePinnacle.startAge}–${printActivePinnacle.endAge}t` : `${printActivePinnacle.startAge}t+`})`
+                  : ''}
+                {numerology.karmicDebts.length > 0
+                  ? ` · Nợ nghiệp: ${numerology.karmicDebts.join(', ')}`
+                  : ''}
+                .
+              </p>
+            )}
+            {convergence && (
+              <>
+                <p>
+                  <strong>Hội tụ 3 hệ:</strong> {convergence.headlineVi}. {convergence.timingPulseVi}
+                </p>
+                <p>
+                  <strong>Trọng tâm hành động:</strong> {convergence.actionableFocusVi}
+                </p>
+              </>
+            )}
+          </div>
+        )}
       </section>
 
-      {/* Page 3+: 6-Chapter Expert Handbook OR Invariant Archival Summary */}
+      {/* Page 3+: Style A 6-Chapter ReadingDocumentV2 OR Invariant Archival Summary */}
       {isInvariantOnly ? (
         <section className="vm-print-section vm-print-page-break">
           <h2 className="vm-print-h2">Tổng Hợp Luận Giải Bảo Toàn (Chưa Khóa Giờ Sinh)</h2>
-          <article className="vm-print-chapter" data-testid="print-invariant-summary">
-            <h3 className="vm-print-h3">
-              {expertReport?.invariantFallback?.headlineVi ??
-                'Đang ở chế độ Bất Biến (chưa rõ giờ sinh)'}
+          <article
+            className="vm-print-chapter"
+            data-testid="print-invariant-summary"
+            style={AUTO_BREAK_INSIDE_STYLE}
+          >
+            <h3 className="vm-print-h3" style={AVOID_BREAK_AFTER_STYLE}>
+              {dateReading?.headlineVi ??
+                expertReport?.invariantFallback?.headlineVi ??
+                'Đang đọc theo ngày (chưa rõ giờ sinh)'}
             </h3>
             <p className="vm-print-prose">
-              {expertReport?.invariantFallback?.explanationVi ??
-                'Để giữ cam kết 0% suy đoán bừa, các phần phụ thuộc giờ sinh (12 cung Tử Vi, 6 chương chuyên gia, sóng 12 tháng) được tạm ẩn cho đến khi bạn khóa giờ sinh.'}
+              {dateReading?.explanationVi ??
+                expertReport?.invariantFallback?.explanationVi ??
+                'Các phần phụ thuộc giờ sinh (12 cung Tử Vi và phần luận theo năm) được tạm ẩn cho đến khi bạn nhập giờ sinh; phần đang in chỉ dựa trên ngày tháng năm sinh.'}
             </p>
-            {expertReport?.invariantFallback &&
-              expertReport.invariantFallback.baziHighlightsVi.length > 0 && (
+            {dateReading && dateReading.dayOnlyBaziNotesVi.length > 0 && (
+              <div data-testid="print-day-only-bazi">
+                <h4 className="vm-print-h3">Quan sát Bát Tự từ 3 trụ đã biết (Tử Bình Chân Thuyên)</h4>
                 <ul className="vm-print-invariant-list">
-                  {expertReport.invariantFallback.baziHighlightsVi.map((line, idx) => (
-                    <li key={`inv-hl-${idx}`} className="vm-print-prose">
+                  {dateReading.dayOnlyBaziNotesVi.map((line, idx) => (
+                    <li key={`day-bazi-${idx}`} className="vm-print-prose">
                       {line}
                     </li>
                   ))}
                 </ul>
-              )}
+                {dateReading.dieuHauNoteVi && (
+                  <p className="vm-print-prose">
+                    <strong>Điều Hậu (Cùng Thông Bảo Giám):</strong> {dateReading.dieuHauNoteVi}
+                  </p>
+                )}
+              </div>
+            )}
+            {tanBienBirthContext && tanBienBirthContext.items.length > 0 && (
+              <div data-testid="print-day-only-tan-bien">
+                <h4 className="vm-print-h3">Bối cảnh Bản Mệnh và Mùa sinh (Tử Vi Đẩu Số Tân Biên)</h4>
+                {tanBienBirthContext.items.map((item) => (
+                  <p key={`${item.section}-${item.labelVi}`} className="vm-print-prose">
+                    <strong>{item.labelVi}:</strong> {item.detailVi}{' '}
+                    <span className="vm-print-citations">({item.sourceVi})</span>
+                  </p>
+                ))}
+              </div>
+            )}
+            {dateReading?.hourRectificationHintVi && (
+              <p className="vm-print-prose">{dateReading.hourRectificationHintVi}</p>
+            )}
+            {doc?.methodologyFooterVi && (
+              <p className="vm-print-citations">{doc.methodologyFooterVi}</p>
+            )}
           </article>
+        </section>
+      ) : docChapters && doc ? (
+        <section
+          className="vm-print-section vm-print-page-break"
+          data-testid="print-six-chapters-grounded"
+        >
+          <h2 className="vm-print-h2">Luận giải 6 chương có căn cứ ({sheet.siloLabelVi})</h2>
+          <div
+            className="vm-print-chapter"
+            data-testid="print-hero-summary"
+            style={AUTO_BREAK_INSIDE_STYLE}
+          >
+            <h3 className="vm-print-h3" style={AVOID_BREAK_AFTER_STYLE}>
+              {doc.hero.headlineVi}
+            </h3>
+            {doc.hero.subtitleVi && <p className="vm-print-prose">{doc.hero.subtitleVi}</p>}
+            {doc.hero.chartBasisMetaVi && (
+              <p className="vm-print-citations">{doc.hero.chartBasisMetaVi}</p>
+            )}
+            {doc.hero.keyTakeawaysVi.length > 0 && (
+              <ul className="vm-print-invariant-list">
+                {doc.hero.keyTakeawaysVi.map((point, idx) => (
+                  <li key={`hero-pt-${idx}`} className="vm-print-prose">
+                    {point}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {doc.siloBoundaryNoteVi && (
+              <p className="vm-print-prose">{doc.siloBoundaryNoteVi}</p>
+            )}
+          </div>
+          {docChapters.map((ch, idx) => {
+            const sections = (ch.sections ?? []).filter((sec) =>
+              Boolean(
+                sec.headingVi.trim() ||
+                  sec.bodyVi.trim() ||
+                  normalizeNonEmptyItems(sec.highlightsVi).length > 0,
+              ),
+            );
+            const guidanceBullets = normalizeNonEmptyItems(ch.guidanceBulletsVi);
+            const readingMinutes =
+              typeof ch.readingMinutes === 'number' &&
+              Number.isFinite(ch.readingMinutes) &&
+              ch.readingMinutes > 0
+                ? Math.round(ch.readingMinutes)
+                : null;
+            const safeProvenanceRules = ch.provenance.rules.filter((r) => !isRestrictedPrintRule(r));
+            const safeBaziBasis =
+              ch.provenance.baziBasis && !isRestrictedMedicalText(ch.provenance.baziBasis.sourceVi)
+                ? ch.provenance.baziBasis
+                : undefined;
+            const safeRuleCount =
+              safeProvenanceRules.length === ch.provenance.rules.length
+                ? ch.provenance.ruleCount
+                : safeProvenanceRules.length;
+
+            return (
+              <article
+                key={ch.id}
+                id={`chapter-print-${ch.id}`}
+                className="vm-print-chapter"
+                style={sections.length > 0 ? AUTO_BREAK_INSIDE_STYLE : undefined}
+              >
+                <h3 className="vm-print-h3 break-after-avoid" style={AVOID_BREAK_AFTER_STYLE}>
+                  Chương {idx + 1} · {ch.titleVi}
+                </h3>
+                {readingMinutes !== null && (
+                  <p
+                    className="vm-print-citations break-after-avoid"
+                    data-testid={`print-chapter-reading-time-${ch.id}`}
+                    style={{
+                      ...AVOID_BREAK_AFTER_STYLE,
+                      marginTop: 0,
+                      marginBottom: '4pt',
+                    }}
+                  >
+                    Đọc khoảng: ~{readingMinutes} phút
+                  </p>
+                )}
+                {ch.leadParagraphVi && <p className="vm-print-prose">{ch.leadParagraphVi}</p>}
+                {sections.length > 0 && (
+                  <div
+                    className="vm-print-chapter-sections"
+                    data-testid={`print-chapter-sections-${ch.id}`}
+                  >
+                    {sections.map((sec) => {
+                      const paragraphs = splitNonEmptyParagraphs(sec.bodyVi);
+                      const highlights = normalizeNonEmptyItems(sec.highlightsVi);
+                      return (
+                        <section
+                          key={sec.id}
+                          className="vm-print-subsection break-inside-avoid"
+                          data-section-kind={sec.kind}
+                          data-testid={`print-chapter-subsection-${ch.id}-${sec.id}`}
+                          style={{
+                            ...AVOID_BREAK_INSIDE_STYLE,
+                            marginTop: '6pt',
+                          }}
+                        >
+                          {sec.headingVi.trim() && (
+                            <h4
+                              className="vm-print-subsection-heading break-after-avoid"
+                              style={{
+                                ...AVOID_BREAK_AFTER_STYLE,
+                                fontSize: '9.3pt',
+                                fontWeight: 700,
+                                margin: '0 0 3pt',
+                                color: '#2d261e',
+                              }}
+                            >
+                              {sec.headingVi}
+                            </h4>
+                          )}
+                          {paragraphs.map((para, pIdx) => (
+                            <p key={`${sec.id}-p-${pIdx}`} className="vm-print-prose">
+                              {para}
+                            </p>
+                          ))}
+                          {highlights.length > 0 && (
+                            <ul
+                              className="vm-print-invariant-list vm-print-subsection-highlights break-inside-avoid"
+                              data-testid={`print-subsection-highlights-${ch.id}-${sec.id}`}
+                              style={{
+                                ...AVOID_BREAK_INSIDE_STYLE,
+                                marginTop: '3pt',
+                                marginBottom: '4pt',
+                              }}
+                            >
+                              {highlights.map((item, hIdx) => (
+                                <li key={`${sec.id}-hl-${hIdx}`} className="vm-print-prose">
+                                  {item}
+                                </li>
+                              ))}
+                            </ul>
+                          )}
+                        </section>
+                      );
+                    })}
+                  </div>
+                )}
+                {ch.practicalImplicationVi && (
+                  <p className="vm-print-prose">
+                    <strong>Hàm ý thực tế:</strong> {ch.practicalImplicationVi}
+                  </p>
+                )}
+                {guidanceBullets.length > 0 && (
+                  <div
+                    className="vm-print-guidance break-inside-avoid"
+                    data-testid={`print-chapter-guidance-${ch.id}`}
+                    style={{
+                      ...AVOID_BREAK_INSIDE_STYLE,
+                      marginTop: '5pt',
+                      marginBottom: '5pt',
+                    }}
+                  >
+                    <h4
+                      className="vm-print-guidance-heading break-after-avoid"
+                      style={{
+                        ...AVOID_BREAK_AFTER_STYLE,
+                        fontSize: '9pt',
+                        fontWeight: 700,
+                        margin: '0 0 3pt',
+                        color: '#2d261e',
+                      }}
+                    >
+                      Gợi ý hành động cụ thể
+                    </h4>
+                    <ul
+                      className="vm-print-invariant-list"
+                      style={{ marginTop: '2pt', marginBottom: 0 }}
+                    >
+                      {guidanceBullets.map((bullet, bIdx) => (
+                        <li key={`${ch.id}-guide-${bIdx}`} className="vm-print-prose">
+                          {bullet}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                {ch.culturalScopeNoteVi && (
+                  <p className="vm-print-prose">{ch.culturalScopeNoteVi}</p>
+                )}
+                {ch.baziBlock && (
+                  <div
+                    className="break-inside-avoid"
+                    data-testid={`print-bazi-crosscheck-${ch.id}`}
+                    style={AVOID_BREAK_INSIDE_STYLE}
+                  >
+                    <p className="vm-print-prose">
+                      <strong>Đối chiếu Bát Tự — {ch.baziBlock.verdictLabelVi}:</strong>{' '}
+                      {ch.baziBlock.summaryVi}{' '}
+                      {ch.baziBlock.comparisonSummaryVi
+                        ? `${ch.baziBlock.comparisonSummaryVi} `
+                        : ''}
+                      {ch.baziBlock.practicalShiftVi}
+                    </p>
+                    {ch.baziBlock.dieuHauNoteVi && (
+                      <p data-testid={`print-bazi-dieu-hau-${ch.id}`} className="vm-print-prose">
+                        <strong>Điều Hậu (Cùng Thông Bảo Giám):</strong>{' '}
+                        {ch.baziBlock.dieuHauNoteVi}
+                      </p>
+                    )}
+                  </div>
+                )}
+                {ch.abstentionVi && <p className="vm-print-prose">{ch.abstentionVi}</p>}
+                {ch.id === 'ban-than' &&
+                  tanBienBirthContext &&
+                  tanBienBirthContext.items.length > 0 && (
+                    <div
+                      className="break-inside-avoid"
+                      data-testid="print-verified-ban-than-birth-context"
+                      style={AVOID_BREAK_INSIDE_STYLE}
+                    >
+                      {tanBienBirthContext.items.map((item) => (
+                        <p key={`${item.section}-${item.labelVi}`} className="vm-print-prose">
+                          <strong>{item.labelVi}:</strong> {item.detailVi} ({item.sourceVi})
+                        </p>
+                      ))}
+                    </div>
+                  )}
+                {(safeProvenanceRules.length > 0 || safeBaziBasis) && (
+                  <div
+                    className="vm-print-citations break-inside-avoid"
+                    style={AVOID_BREAK_INSIDE_STYLE}
+                  >
+                    <strong>
+                      {safeProvenanceRules.length > 0
+                        ? `Cơ sở & Nguồn (${safeRuleCount} quy tắc):`
+                        : 'Cơ sở & Nguồn:'}
+                    </strong>{' '}
+                    {safeProvenanceRules
+                      .map((r) => `${r.term} (${r.section}, ${r.sourceLabelVi})`)
+                      .join(' · ')}
+                    {safeBaziBasis
+                      ? `${safeProvenanceRules.length > 0 ? ' · ' : ''}${safeBaziBasis.sourceVi}`
+                      : ''}
+                  </div>
+                )}
+              </article>
+            );
+          })}
+          {doc.methodologyFooterVi && (
+            <p className="vm-print-citations" data-testid="print-methodology-footer">
+              {doc.methodologyFooterVi}
+            </p>
+          )}
         </section>
       ) : (
         <section className="vm-print-section vm-print-page-break">
-          <h2 className="vm-print-h2">Cẩm Nang Luận Giải Chuyên Gia (6 Chương)</h2>
+          <h2 className="vm-print-h2">Luận giải lá số ({sheet.siloLabelVi})</h2>
 
           {chapters.length >= 6
-            ? chapters.map((ch) => (
-                <article key={ch.id} id={`chapter-print-${ch.id}`} className="vm-print-chapter">
-                  <h3 className="vm-print-h3">
-                    Chương {ch.number} · {ch.titleVi} ({ch.palacesLabelVi})
-                  </h3>
-                  <p className="vm-print-prose">
-                    <strong>{ch.layer1Practical.bottomLineVi}</strong>
-                  </p>
-                  {ch.layer1Practical.paragraphsVi.map((para, idx) => (
-                    <p key={`${ch.id}-p-${idx}`} className="vm-print-prose">
-                      {para}
+            ? chapters.map((ch) => {
+                const safeCitations = ch.layer2Evidence.classicalCitations.filter(
+                  (c) =>
+                    !isRestrictedMedicalText(c.sourceVi) && !isRestrictedMedicalText(c.quoteVi),
+                );
+                return (
+                  <article
+                    key={ch.id}
+                    id={`chapter-print-${ch.id}`}
+                    className="vm-print-chapter"
+                    style={AUTO_BREAK_INSIDE_STYLE}
+                  >
+                    <h3 className="vm-print-h3" style={AVOID_BREAK_AFTER_STYLE}>
+                      Chương {ch.number} · {ch.titleVi} ({ch.palacesLabelVi})
+                    </h3>
+                    <p className="vm-print-prose">
+                      <strong>{sanitizeLegacyTuViScoreText(ch.layer1Practical.bottomLineVi)}</strong>
                     </p>
-                  ))}
-                  {(ch.layer1Practical.doListVi.length > 0 ||
-                    ch.layer1Practical.dontListVi.length > 0) && (
-                    <div className="vm-print-advice">
-                      {ch.layer1Practical.doListVi.length > 0 && (
-                        <div>
-                          <strong>Nên làm:</strong> {ch.layer1Practical.doListVi.join(' · ')}
-                        </div>
-                      )}
-                      {ch.layer1Practical.dontListVi.length > 0 && (
-                        <div>
-                          <strong>Nên tránh:</strong> {ch.layer1Practical.dontListVi.join(' · ')}
-                        </div>
-                      )}
-                    </div>
-                  )}
-                  {ch.layer2Evidence.classicalCitations.length > 0 && (
-                    <div className="vm-print-citations">
-                      <strong>Căn cứ cổ thư:</strong>{' '}
-                      {ch.layer2Evidence.classicalCitations
-                        .map((c) => `${c.sourceVi} (${c.quoteVi})`)
-                        .join(' · ')}
-                    </div>
-                  )}
-                </article>
-              ))
-            : bundle.domainSections.map((sec, idx) => (
-                <article key={sec.id} id={`chapter-print-${sec.id}`} className="vm-print-chapter">
-                  <h3 className="vm-print-h3">
-                    Chuyên đề {idx + 1} · {sec.titleVi}
-                  </h3>
-                  <p className="vm-print-prose">{sec.leadSummaryVi}</p>
-                  {sec.items.slice(0, 4).map((item) => (
-                    <p key={item.nodeId} className="vm-print-prose">
-                      {item.claimVi}
-                    </p>
-                  ))}
-                </article>
-              ))}
+                    {ch.layer1Practical.paragraphsVi.map((para, idx) => (
+                      <p key={`${ch.id}-p-${idx}`} className="vm-print-prose">
+                        {sanitizeLegacyTuViScoreText(para)}
+                      </p>
+                    ))}
+                    {safeCitations.length > 0 && (
+                      <div className="vm-print-citations">
+                        <strong>Căn cứ cổ thư:</strong>{' '}
+                        {safeCitations.map((c) => `${c.sourceVi} (${c.quoteVi})`).join(' · ')}
+                      </div>
+                    )}
+                  </article>
+                );
+              })
+            : bundle.domainSections.map((sec, idx) => {
+                const safeItems = sec.items.filter(
+                  (item) =>
+                    !isRestrictedMedicalChip(item) && !isRestrictedMedicalText(item.claimVi),
+                );
+                const hasSafeLeadSummary = Boolean(
+                  sec.leadSummaryVi && !isRestrictedMedicalText(sec.leadSummaryVi),
+                );
+                if (safeItems.length === 0 && !hasSafeLeadSummary) {
+                  return null;
+                }
+                return (
+                  <article
+                    key={sec.id}
+                    id={`chapter-print-${sec.id}`}
+                    className="vm-print-chapter"
+                    style={AUTO_BREAK_INSIDE_STYLE}
+                  >
+                    <h3 className="vm-print-h3" style={AVOID_BREAK_AFTER_STYLE}>
+                      Chuyên đề {idx + 1} · {sec.titleVi}
+                    </h3>
+                    {hasSafeLeadSummary && <p className="vm-print-prose">{sec.leadSummaryVi}</p>}
+                    {safeItems.slice(0, 4).map((item) => (
+                      <p key={item.nodeId} className="vm-print-prose">
+                        {item.claimVi}
+                      </p>
+                    ))}
+                  </article>
+                );
+              })}
         </section>
       )}
     </aside>

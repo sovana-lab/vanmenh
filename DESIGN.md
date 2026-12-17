@@ -18,9 +18,9 @@ Lấy cảm hứng từ **Đình Bát Phong – Khâm Thiên Giám Huế**, **Am
   - **Top Bar siêu gọn (1 hàng duy nhất):** Logo Vận Mệnh · Chọn/Đổi hồ sơ · Công tắc 2 trạng thái **`[ Dễ hiểu | Toàn bàn 12 cung ]`** · Nút Tùy chỉnh/Tiện ích gom gọn trong 1 menu/drawer.
 - **Thứ tự đọc tuyến tính, mỗi màn hình chỉ 1 điểm tập trung:**
   1. **Hero Kết Luận (1 câu chốt bản chất):** Tóm tắt con người & thế vận hiện tại bằng tiếng Việt tự nhiên, không thuật ngữ Hán-Việt.
-  2. **3 Điểm Cốt Lõi + 1 Việc Cần Tập Trung Nhất:** Tối đa 3 gạch đầu dòng ngắn + 1 thẻ hành động nổi bật cho giai đoạn hiện tại.
+  2. **Điểm cốt lõi:** Tối đa 3 gạch đầu dòng ngắn. Không chèn ô hành động mẫu vào đầu bài; chỉ đưa gợi ý khi có tình huống cụ thể.
   3. **4 Thẻ Đời Sống (Grid 2×2 trên PC, 1 cột trên Mobile):** **Sự nghiệp · Tiền bạc · Tình cảm · Sức khỏe**. Mỗi thẻ chỉ hiện tiêu đề + 1 câu tóm tắt; **bấm vào mới mở Sheet/Drawer đọc sâu**.
-  4. **Các công cụ mở rộng (Bát Tự, Lục Hào, Hợp Bàn, Trạch Nhật, Khảo Giờ Sinh, Hỏi Chuyên Gia):** Đưa vào thanh điều hướng gọn (tabs hoặc bottom bar trên Mobile) — không tranh giành diện tích với bài đọc chính.
+  4. **Bát Tự:** Một lối đọc tiếp trong thân bài. Các công cụ cũ không xuất hiện thành dãy nút dưới bài; phần điều hướng xử lý riêng. Chưa biết giờ vẫn đọc theo ngày, khảo giờ tự chọn.
 
 ### Tầng 2 (1 CHẠM): Chế độ "Toàn bàn 12 cung / Học thuật" (Scholarly Mode)
 - **Mặc định tối giản trên bàn 12 cung:** Chỉ hiển thị **Chính Tinh + Tứ Hóa + Tuần/Triệt** và tên cung rõ ràng để mắt không bị rối bởi 15–20 sao nhỏ li ti trong mỗi ô.
@@ -69,7 +69,7 @@ Lấy cảm hứng từ **Đình Bát Phong – Khâm Thiên Giám Huế**, **Am
 - **12-Palace Astrolabe (Tầng 2):** `PalaceEditorialSheet.tsx` + `components/palace-editorial/{palaceGeometry,PalaceCell,PalaceSightlineOverlay,CenterThienBan,ChartCustomizeSheet,DualLayerPalaceSheet}` (mặc định `showAllStars = false` chỉ hiện Chính Tinh + Tứ Hóa + Tuần/Triệt, bật công tắc `Hiện đủ 105 sao` khi cần soi học thuật; bấm cung mở `DualLayerPalaceSheet` song tầng Ý nghĩa đời thường trên / Cơ sở học thuật & Cổ thư thu gọn dưới).
 - **East Application Shell (Single-Row Top Bar):** `EastApp.tsx` + `east/{eastInitialState,useEastRectification,useEastBundleAndSync,EastStudioWorkspace,EastLandingShell,EastModalsLayer}` + `components/studio/StudioShell.tsx` (Top Bar 1 hàng `Logo · Hồ sơ · [ Dễ hiểu | Toàn bàn 12 cung ] · Công cụ ▾ · Tiện ích`, bỏ sidebar trái dày đặc; Mobile Bottom Bar 4 mục `Dễ hiểu · 12 Cung · Công cụ · Hồ sơ` chuẩn `>= 44×44px` & `safe-area-inset-bottom`, bề mặt solid tối ưu Helio P35).
 - **Bát Tự & Lục Hào:** `BaziLiuyaoPanel.tsx` + `components/bazi-liuyao/{baziLiuyaoLabels,BaziStrengthSection,BaziFourPillarsSection,LiuyaoZhouyiClassicCard,LiuyaoScholarlyLinesTable,LiuyaoDivinationSection}`.
-- **Tầng 1 (Studio v2 — Mặc định Đọc Dễ Hiểu):** `apps/web/src/components/plain-reading/{plainVietnameseTranslator,PlainReadingView,LifeCardSheet,index}.ts(x)` (lazy-loaded để giữ main JS chunk `< 280 KB`; Hero Kết Luận 1 câu, 3 Điểm Cốt Lõi + 1 Việc Cần Tập Trung Nhất, 4 Thẻ Đời Sống 2×2 PC / 1 cột Mobile mở Sheet đọc sâu, và nút thu gọn `"Xem cơ sở Tử Vi"`).
+- **Tầng 1 (Studio v2 — Mặc định Đọc Dễ Hiểu):** `apps/web/src/components/plain-reading/{plainVietnameseTranslator,PlainReadingView,LifeCardSheet,index}.ts(x)` (lazy-loaded để giữ main JS chunk `< 280 KB`; Hero Kết Luận 1 câu, Điểm cốt lõi, 4 Thẻ Đời Sống 2×2 PC / 1 cột Mobile mở Sheet đọc sâu, và nút thu gọn `"Xem cơ sở Tử Vi"`).
 
 ---
 

@@ -1,8 +1,16 @@
+import { palaceContext } from '../../shared/engine/rules/palaceContext.js';
+import {
+  computeDungThanDynamics,
+  computeTamHopCuc,
+  synthesizeUngKy,
+} from '../../shared/engine/rules/liuyaoDiagnostics.js';
+import { evaluateChartRules } from './chartRules.js';
 import { resolveReadingHour } from './readingHour.js';
 import {
   BRANCHES_VI,
   STEMS_VI,
   floorMod,
+  normalizeBirthTemporal,
   sha256Canonical,
   type NormalizedBirthTemporal,
 } from 'sovana-geo-time';
@@ -19,20 +27,21 @@ import {
   type GengSihuaVariant,
   type LiuyaoChartIR,
   type ZiweiChartIR,
+  type ZiweiDinhTapHitIR,
+  type ZiweiDinhTapReportIR,
   type ZiweiLuuNienSihuaIR,
   type ZiweiNguyetHanEntryIR,
   type ZiweiThaiTueTuLinhIR,
 } from 'sovana-kernel';
 import {
   computeInvariantIntersection,
-  evaluateRulesDAG,
+  type ConditionAST,
   type ParaconsistentConflict,
   type ProvenanceNode,
   type SolverReportIR,
 } from 'sovana-solver';
 import type { VanmenhRuleIR } from '@vanmenh/kb';
 import {
-  getInvariantNonZiweiKbRules,
   getKbRuleMap,
   getKbRules,
   getRectificationQuestions,
@@ -50,14 +59,18 @@ import {
 } from './rectification.js';
 import { BRANCH_ELEMENTS, STEM_ELEMENTS, getStarElement, type FiveElementVi } from './starMetadata.js';
 import {
+  buildBaziThreePillarBoundaryNoteVi,
   buildExpertReport,
   buildInvariantExpertReport,
   cleanClassicalSource,
 } from './expertSynthesis.js';
+import { resolveEffectiveBaziDungThan } from '../../shared/engine/helpers/baziPolicyGuard.js';
 import { computeAnnualTransitSummary } from './expertScoring.js';
 import { computeNumerologyAndConvergence } from './numerology.js';
 import type { ValidatedBirthInput, ValidatedChartBundleRequest } from './validation.js';
 import { vanmenhWasm } from './wasmDispatch.js';
+import type { SiloMatchedRuleInput } from '../../shared/engine/composer/readingDocumentBuilder.js';
+import { attachServerSiloMatchedRules } from './readingEvidenceBuilder.js';
 
 function sanitizeRuleId(rawId: string): string {
   return rawId.replace(/\bVM-/g, 'KBR-');
@@ -79,15 +92,46 @@ function computeMenhCucRelationVi(napAmVi: string, cucNumber: number): string {
   return vanmenhWasm<string>('helpers.menhCucRelation', { napAmVi, cucNumber });
 }
 
+const BUNDLE_ORGAN_DISEASE_CLAIM_RE =
+  /tim mạch|thị lực|sức khỏe mắt|huyết áp|phẫu thuật|tiểu phẫu|khám mắt|khám sức khỏe định kỳ|sức khỏe di truyền|di truyền|đột quỵ|tai biến|ung thư|tiểu đường|viêm loét|xương khớp|hô hấp|tiêu hóa|thần kinh|trầm cảm|mất ngủ mãn tính|suy nhược cơ thể|chẩn đoán|điều trị|đường huyết|dạ dày|thận thủy|gan thận|gan mật|phòng bệnh sớm|phổi/i;
+
+const BUNDLE_II11_CITATION_RE = /(?:II\.11|\b11\.[12](?:\.\d+)?\b)/i;
+
+export function isFilteredDinhTapMedicalHit(hit: ZiweiDinhTapHitIR): boolean {
+  const fields = [
+    hit.nameVi,
+    hit.classicalNote,
+    hit.detailVi,
+    hit.adviceVi,
+    hit.palaceName,
+    hit.hanziOriginal,
+  ];
+  return fields.some(
+    (field) =>
+      typeof field === 'string' &&
+      (BUNDLE_ORGAN_DISEASE_CLAIM_RE.test(field) || BUNDLE_II11_CITATION_RE.test(field)),
+  );
+}
+
+export function sanitizeDinhTapReport(report: ZiweiDinhTapReportIR): ZiweiDinhTapReportIR {
+  return {
+    ...report,
+    activeHits: report.activeHits.filter((h) => !isFilteredDinhTapMedicalHit(h)),
+    allHits: report.allHits.filter((h) => !isFilteredDinhTapMedicalHit(h)),
+  };
+}
+
 function mapZiweiSheet(
   primary: ZiweiChartIR,
   alt: ZiweiChartIR,
   temporal: NormalizedBirthTemporal,
   gengVariant: GengSihuaVariant = 'default',
+  includeIncomingPhiTinh = true,
+  includePhiCungMatrix = true,
 ) {
   const multiSihua = analyzeZiweiMultiLayerSihua(primary, temporal, { gengVariant });
   const structuredPatterns = detectStructuredPatterns(primary);
-  const dinhTapReport = detectDinhTapCuc(primary, temporal.lunarActive.lunarYear);
+  const dinhTapReport = sanitizeDinhTapReport(detectDinhTapCuc(primary, temporal.lunarActive.lunarYear));
   const isYangYear = temporal.pillars.lunarYearPillar.stemIndex % 2 === 0;
   const isYangMenh = primary.menhBranch % 2 === 0;
   const amDuongLyVi = isYangYear === isYangMenh ? 'Âm Dương Thuận Lý' : 'Âm Dương Nghịch Lý';
@@ -192,7 +236,7 @@ function mapZiweiSheet(
       tuHoaClass: tuHoaInfo?.tuHoaClass ?? 'NONE',
       hasSongTuHoa: tuHoaInfo?.hasSongTuHoa ?? false,
       songTuHoaKind: tuHoaInfo?.songTuHoaKind ?? 'NONE',
-      incomingPhiTinh: multiSihua.incomingPhiTinhByBranch[bIdx] ?? [],
+      incomingPhiTinh: includeIncomingPhiTinh ? (multiSihua.incomingPhiTinhByBranch[bIdx] ?? []) : [],
     };
   });
 
@@ -241,7 +285,7 @@ function mapZiweiSheet(
     daiHanSihua: multiSihua.daiHanSihua,
     daiHanCycles,
     luuNguyetSihua: multiSihua.luuNguyetSihua,
-    ...(primary.silo === 'bac-phai-phi-tinh'
+    ...(primary.silo === 'bac-phai-phi-tinh' && includePhiCungMatrix
       ? {
           phiCungMatrix: multiSihua.phiCungMatrix,
           outboundPhiTinhByBranch: multiSihua.outboundPhiTinhByBranch,
@@ -292,26 +336,85 @@ function mapBaziViewModel(b: BaziChartIR) {
         ? 'Thân Nhược'
         : 'Trung Hòa Cân Bằng';
 
+  const pillars = [
+    mapBaziPillar('Năm', b.yearPillar),
+    mapBaziPillar('Tháng', b.monthPillar),
+    mapBaziPillar('Ngày', b.dayPillar),
+    mapBaziPillar('Giờ', b.hourPillar),
+  ];
+  const dayMasterElement = (STEM_ELEMENTS[b.dayMasterStemIndex] ?? 'Thổ') as FiveElementVi;
+  const effective = resolveEffectiveBaziDungThan({
+    dayMasterStemVi: b.dayMasterStemVi,
+    dayMasterElement,
+    strengthClass: b.strengthClass,
+    pillars,
+    phuUcDungThan: b.phuUcDungThan,
+    dungThanSynthesis: b.dungThanSynthesis,
+    strengthBreakdown: b.strengthBreakdown as unknown as Record<string, unknown>,
+  });
+
+  const normalizedDungThanSynthesis = b.dungThanSynthesis
+    ? {
+        ...b.dungThanSynthesis,
+        priorityMode: (effective.priorityMode ??
+          b.dungThanSynthesis.priorityMode) as BaziChartIR['dungThanSynthesis']['priorityMode'],
+        dungThanElementVi: effective.dungThanElementVi ?? b.dungThanSynthesis.dungThanElementVi,
+        hyThanElementVi: effective.hyThanElementVi ?? b.dungThanSynthesis.hyThanElementVi,
+        kyThanElementsVi:
+          effective.kyThanElementsVi.length > 0
+            ? [...effective.kyThanElementsVi]
+            : b.dungThanSynthesis.kyThanElementsVi,
+        specialPattern:
+          effective.specialPattern as BaziChartIR['dungThanSynthesis']['specialPattern'],
+        benhDuocSummaryVi: effective.benhDuocSummaryVi || b.dungThanSynthesis.benhDuocSummaryVi,
+      }
+    : b.dungThanSynthesis;
+
+  const normalizedPhuUcDungThan = b.phuUcDungThan
+    ? {
+        ...b.phuUcDungThan,
+        method: (effective.method ??
+          b.phuUcDungThan.method) as BaziChartIR['phuUcDungThan']['method'],
+        dungThanElementVi: effective.dungThanElementVi ?? b.phuUcDungThan.dungThanElementVi,
+        hyThanElementVi: effective.hyThanElementVi ?? b.phuUcDungThan.hyThanElementVi,
+        kyThanElementsVi:
+          effective.kyThanElementsVi.length > 0
+            ? [...effective.kyThanElementsVi]
+            : b.phuUcDungThan.kyThanElementsVi,
+        summaryVi:
+          effective.wasDowngradedFromFalseTong ||
+          effective.isTrueTongCach ||
+          (effective.wasHyThanReconciled &&
+            b.phuUcDungThan.hyThanElementVi !== effective.hyThanElementVi)
+            ? effective.benhDuocSummaryVi || b.phuUcDungThan.summaryVi
+            : b.phuUcDungThan.summaryVi,
+      }
+    : b.phuUcDungThan;
+
+  const normalizedStrengthBreakdown =
+    b.strengthBreakdown && effective.wasDowngradedFromFalseTong
+      ? {
+          ...b.strengthBreakdown,
+          specialPattern: 'NONE' as BaziChartIR['strengthBreakdown']['specialPattern'],
+          specialPatternLabelVi: 'Bình thường (Chính Cách)',
+        }
+      : b.strengthBreakdown;
+
   return {
     dayMasterStemVi: b.dayMasterStemVi,
-    dayMasterElement: (STEM_ELEMENTS[b.dayMasterStemIndex] ?? 'Thổ') as FiveElementVi,
+    dayMasterElement,
     dayMasterScoreBps: b.dayMasterScoreBps,
     strengthClass: b.strengthClass,
     strengthLabelVi,
-    pillars: [
-      mapBaziPillar('Năm', b.yearPillar),
-      mapBaziPillar('Tháng', b.monthPillar),
-      mapBaziPillar('Ngày', b.dayPillar),
-      mapBaziPillar('Giờ', b.hourPillar),
-    ],
+    pillars,
     dieuHauSummaryVi: b.dieuHau.summaryVi,
     dieuHauGodsVi: b.dieuHau.primaryGodStemsVi,
     climateAuditNoteVi: b.climateAuditNote,
     daiVanStartAge: b.daiVanStartAgeYears,
     daiVanStartDetail: b.daiVanStartDetail,
-    phuUcDungThan: b.phuUcDungThan,
-    dungThanSynthesis: b.dungThanSynthesis,
-    strengthBreakdown: b.strengthBreakdown,
+    phuUcDungThan: normalizedPhuUcDungThan,
+    dungThanSynthesis: normalizedDungThanSynthesis,
+    strengthBreakdown: normalizedStrengthBreakdown,
     interactions: b.interactions,
     luuNien: b.luuNien,
     luuNguyet: b.luuNguyet,
@@ -319,6 +422,7 @@ function mapBaziViewModel(b: BaziChartIR) {
     mingGong: b.mingGong,
     thanSat: b.thanSat,
     daiVanList: b.daiVan.map((dv) => ({
+      index: dv.index,
       startAge: dv.startAge,
       endAge: dv.endAge,
       startYear: dv.startYear,
@@ -329,6 +433,7 @@ function mapBaziViewModel(b: BaziChartIR) {
       elementVi: dv.elementVi,
       truongSinhVi: dv.truongSinhVi,
       tuanKhongVi: dv.tuanKhongVi.join('·'),
+      isCurrent: b.luuNien?.activeDaiVanIndex === dv.index,
     })),
   };
 }
@@ -383,8 +488,30 @@ function mapLiuyaoViewModel(liuyao: LiuyaoChartIR, inquiryTimeLabelVi: string) {
       `${pt.missingRelativeVi} (${STEMS_VI[pt.stemIndex] ?? ''} ${pt.branchVi})`,
     ]),
   );
+  const phucDetailsByLine = new Map(
+    liuyao.phucThan.map((pt) => [
+      pt.lineNumber,
+      {
+        missingRelativeVi: pt.missingRelativeVi,
+        stemVi: STEMS_VI[pt.stemIndex] ?? '',
+        branchVi: pt.branchVi,
+        elementVi: pt.elementVi,
+        status: pt.status,
+        phiSinhPhuc: pt.phiSinhPhuc,
+        phiKhacPhuc: pt.phiKhacPhuc,
+        phucKhacPhi: pt.phucKhacPhi,
+        phiBlocksPhuc: pt.phiBlocksPhuc,
+        reasonsVi: pt.reasonsVi,
+        phiThanBranchVi: pt.phiThanBranchVi,
+        phiThanRelativeVi: pt.phiThanRelativeVi,
+      },
+    ]),
+  );
   const dta = liuyao.dungThanAnalysis;
   const zhouyiClassic = buildZhouyiClassicReading(liuyao);
+  const tamHopCuc = computeTamHopCuc(liuyao.lines);
+  const dungThanDynamics = computeDungThanDynamics(liuyao, tamHopCuc);
+  const ungKy = synthesizeUngKy(liuyao, tamHopCuc);
 
   return {
     primaryNameVi: liuyao.primaryHexagram.nameVi,
@@ -419,6 +546,9 @@ function mapLiuyaoViewModel(liuyao: LiuyaoChartIR, inquiryTimeLabelVi: string) {
     },
     dungThanAnalysis: dta,
     hexagramDiagnostics: liuyao.hexagramDiagnostics,
+    tamHopCuc,
+    dungThanDynamics,
+    ungKy,
     zhouyiClassic,
     linesBottomToTop: liuyao.lines.map((ln) => ({
       lineNumber: ln.lineNumber,
@@ -433,18 +563,21 @@ function mapLiuyaoViewModel(liuyao: LiuyaoChartIR, inquiryTimeLabelVi: string) {
       relativeVi: ln.relativeVi,
       sixBeastVi: ln.beastVi,
       seasonStrength: ln.seasonStrength,
-      monthStage4Vi: ln.monthStage4Vi,
-      dayStage4Vi: ln.dayStage4Vi,
-      tuanKhongKind: ln.tuanKhongKind,
-      nguyetPhaStatus: ln.nguyetPhaStatus,
-      isNhatXung: ln.isNhatXung,
-      isAmDong: ln.isAmDong,
-      isNhatPha: ln.isNhatPha,
-      isDongTan: ln.isDongTan,
-      transformationTags: ln.transformationTags,
+      ...(ln.monthStage4Vi ? { monthStage4Vi: ln.monthStage4Vi } : {}),
+      ...(ln.dayStage4Vi ? { dayStage4Vi: ln.dayStage4Vi } : {}),
+      ...(ln.tuanKhongKind && ln.tuanKhongKind !== 'NONE' ? { tuanKhongKind: ln.tuanKhongKind } : {}),
+      ...(ln.nguyetPhaStatus && ln.nguyetPhaStatus !== 'NONE' ? { nguyetPhaStatus: ln.nguyetPhaStatus } : {}),
+      ...(ln.isNhatXung ? { isNhatXung: true } : {}),
+      ...(ln.isAmDong ? { isAmDong: true } : {}),
+      ...(ln.isNhatPha ? { isNhatPha: true } : {}),
+      ...(ln.isDongTan ? { isDongTan: true } : {}),
+      ...(ln.transformationTags.length > 0 ? { transformationTags: ln.transformationTags } : {}),
       ...(ln.transformedRelativeVi ? { transformedRelativeVi: ln.transformedRelativeVi } : {}),
       ...(ln.transformedBranchVi ? { transformedBranchVi: ln.transformedBranchVi } : {}),
       phucThanVi: phucByLine.get(ln.lineNumber) ?? null,
+      ...(phucDetailsByLine.has(ln.lineNumber)
+        ? { phucThanDetails: phucDetailsByLine.get(ln.lineNumber)! }
+        : {}),
     })),
   };
 }
@@ -493,7 +626,10 @@ function nodeToProvenanceChip(
   const safeFacts = node.matchedFacts.map(sanitizeText);
   const shortFact = safeFacts[0] ?? `Mã ${safeNodeId}`;
 
-  const cleanedSource = cleanClassicalSource(sanitizeText(node.classicalSource));
+  const baseSource = cleanClassicalSource(sanitizeText(node.classicalSource));
+  const cleanedSource = node.silo === 'cross' && kbRule?.classicalStatus === 'editorial_synthesis'
+    ? 'Tổng hợp Tử Vi và Bát Tự · ' + baseSource
+    : baseSource;
 
   return {
     nodeId: safeNodeId,
@@ -531,8 +667,34 @@ function sanitizeConflicts(conflicts: readonly ParaconsistentConflict[]): Paraco
 }
 
 type MappedZiweiSheet = ReturnType<typeof mapZiweiSheet> | ReturnType<typeof buildMaskedZiweiSheet>;
-type MappedBaziView = Omit<ReturnType<typeof mapBaziViewModel>, 'pillars' | 'mingGong'> & {
+const UNKNOWN_HOUR_STRENGTH_LABEL_VI = 'Chưa xác định (thiếu giờ sinh)';
+type BaziBoundaryGuard = {
+  isSolarTermDayAmbiguity: boolean;
+  termGapMin: number | null;
+  isLapXuanDivergent: boolean;
+  lunarYearPillarVi: string;
+  baziYearPillarVi: string;
+  termNameVi: string | undefined;
+  nextTermNameVi: string | undefined;
+};
+
+type MappedBaziView = Omit<
+  ReturnType<typeof mapBaziViewModel>,
+  | 'pillars'
+  | 'mingGong'
+  | 'dayMasterScoreBps'
+  | 'strengthClass'
+  | 'phuUcDungThan'
+  | 'dungThanSynthesis'
+  | 'strengthBreakdown'
+> & {
+  dayMasterScoreBps: number | null;
+  strengthClass: ReturnType<typeof mapBaziViewModel>['strengthClass'] | null;
+  phuUcDungThan?: ReturnType<typeof mapBaziViewModel>['phuUcDungThan'] | undefined;
+  dungThanSynthesis?: ReturnType<typeof mapBaziViewModel>['dungThanSynthesis'] | undefined;
+  strengthBreakdown?: ReturnType<typeof mapBaziViewModel>['strengthBreakdown'] | undefined;
   mingGong?: ReturnType<typeof mapBaziViewModel>['mingGong'] | undefined;
+  boundaryGuard?: BaziBoundaryGuard | undefined;
   pillars: Array<
     Omit<ReturnType<typeof mapBaziPillar>, 'stemElement' | 'branchElement' | 'trangSinhVi'> & {
       stemElement: FiveElementVi | '—';
@@ -541,6 +703,30 @@ type MappedBaziView = Omit<ReturnType<typeof mapBaziViewModel>, 'pillars' | 'min
     }
   >;
 };
+
+function isFilteredBundleMedicalOrTatAchNode(
+  node: {
+    domain?: string | null | undefined;
+    silo?: string | null | undefined;
+    claimVi?: string | null | undefined;
+    actionableAdviceVi?: string | null | undefined;
+    classicalSource?: string | null | undefined;
+  },
+  kbRule?: VanmenhRuleIR,
+): boolean {
+  const dom = String(node.domain || kbRule?.domain || '');
+  const silo = String(node.silo || kbRule?.silo || '');
+  if (dom === 'tat_ach' && silo !== 'bazi') return true;
+  const claim = node.claimVi || kbRule?.claimVi || '';
+  const advice = node.actionableAdviceVi || kbRule?.actionableAdviceVi || '';
+  const source = node.classicalSource || kbRule?.classicalSource || '';
+  return (
+    BUNDLE_ORGAN_DISEASE_CLAIM_RE.test(claim) ||
+    BUNDLE_ORGAN_DISEASE_CLAIM_RE.test(advice) ||
+    BUNDLE_II11_CITATION_RE.test(source) ||
+    BUNDLE_II11_CITATION_RE.test(claim)
+  );
+}
 
 function buildDomainSections(
   input: ValidatedBirthInput,
@@ -552,27 +738,83 @@ function buildDomainSections(
   kbRuleMap: Map<string, VanmenhRuleIR>,
   isInvariantIntersection = false,
 ) {
+  // Security Judge #2 P1-1: strip all Ziwei/non-Bazi tat_ach nodes, clinical/organ claims,
+  // and II.11 / 11.1.* / 11.2.* citations before emitting chips, domainSections, or conflicts.
+  const allowedNodes = report.nodes.filter(
+    (n) => !isFilteredBundleMedicalOrTatAchNode(n, kbRuleMap.get(n.nodeId)),
+  );
+  const allowedRawNodeIds = new Set(allowedNodes.map((n) => n.nodeId));
+  const filteredConflicts = report.conflicts.flatMap((cf) => {
+    const pos = cf.positiveNodeIds.filter((id) => allowedRawNodeIds.has(id));
+    const neg = cf.negativeNodeIds.filter((id) => allowedRawNodeIds.has(id));
+    if (pos.length === 0 || neg.length === 0) return [];
+    if (
+      BUNDLE_ORGAN_DISEASE_CLAIM_RE.test(cf.resolutionHintVi) ||
+      BUNDLE_II11_CITATION_RE.test(cf.resolutionHintVi)
+    ) {
+      return [];
+    }
+    return [{ ...cf, positiveNodeIds: pos, negativeNodeIds: neg }];
+  });
+
   const conflictNodeSet = new Set<string>();
-  for (const cf of report.conflicts) {
+  for (const cf of filteredConflicts) {
     for (const id of cf.positiveNodeIds) conflictNodeSet.add(id);
     for (const id of cf.negativeNodeIds) conflictNodeSet.add(id);
   }
 
   // Keep mappedChips dual-silo so ScholarlyXRayDrawer & CROSS_SILO conflicts remain intact
-  const mappedChips = report.nodes.map((n) => nodeToProvenanceChip(n, conflictNodeSet, kbRuleMap));
-  const sanitizedConflicts = sanitizeConflicts(report.conflicts);
+  const palaces = activeSheet.palacesByBranch as ReturnType<typeof mapZiweiSheet>['palacesByBranch'];
+  const hasPalaces = !isInvariantIntersection && palaces.length === 12;
+  const contexts = new Map<string, ReturnType<typeof palaceContext>>();
+  const mappedChips = allowedNodes.map(n => {
+    const chip = nodeToProvenanceChip(n, conflictNodeSet, kbRuleMap);
+    if (n.silo === 'cross' && n.domain === 'tai') {
+      const descriptions = n.matchedFacts.flatMap(fact => {
+        const parts = fact.split(':');
+        if (parts[0] === 'ziwei' && parts[2] === 'star_in_palace' && parts.length === 5)
+          return [parts[4] + ' tọa ' + parts[3]];
+        if (parts[0] === 'ziwei' && parts[2] === 'star_brightness_in' && parts.length === 6)
+          return [parts[4] + ' tại ' + parts[3] + ' ở mức ' + parts[5]];
+        if (parts[0] === 'bazi' && parts[1] === 'strength') {
+          const labels: Record<string, string> = { THAN_VUONG: 'thân vượng', THAN_NHUOC: 'thân nhược', CAN_BANG: 'cân bằng' };
+          return labels[parts[2] ?? ''] ? ['Bát Tự được phân loại ' + labels[parts[2]!]] : [];
+        }
+        return [];
+      });
+      const unique = [...new Set(descriptions)];
+      return unique.length ? { ...chip, claimVi: chip.claimVi + ' Dấu hiệu ghi nhận gồm ' + unique.join(', ') + '.' } : chip;
+    }
+    if (!hasPalaces || !/^VM-(CT|ST)-/.test(n.nodeId)) return chip;
+    const when = kbRuleMap.get(n.nodeId)?.when;
+    const fact = when?.op === 'and' ? when.args[0] : when;
+    if (!fact || !('palace' in fact)) return chip;
+    const palace = palaces.find(p => p.palaceName === fact.palace ||
+      (fact.palace === 'Nô Bộc' && p.palaceName === 'Giao Hữu'));
+    if (!palace) return chip;
+    const reading = contexts.get(fact.palace) ?? palaceContext(palace,palaces);
+    contexts.set(fact.palace,reading);
+    const detail = reading.overview ?? 'Điều cần đối chiếu là ' + reading.focus + '.';
+    return { ...chip, claimVi: chip.claimVi + ' ' + detail };
+  }).filter((chip) => !isFilteredBundleMedicalOrTatAchNode(chip));
+  const sanitizedConflicts = sanitizeConflicts(filteredConflicts);
 
   const excludedZiweiSilo = input.activeSilo === 'nam-phai' ? 'toan-thu' : 'nam-phai';
-  const byDomain = (domains: string[]) =>
-    report.nodes
-      .filter((n) => domains.includes(n.domain) && n.silo !== excludedZiweiSilo)
-      .map((n) => nodeToProvenanceChip(n, conflictNodeSet, kbRuleMap));
+  const byDomain = (domains: string[]) => {
+    const seen = new Set<string>();
+    return mappedChips.filter(chip => {
+      if (chip.domain === undefined || !domains.includes(chip.domain) || chip.silo === excludedZiweiSilo) return false;
+      if (chip.isConflictMember || chip.classicalStatus !== 'editorial_synthesis') return true;
+      const key = JSON.stringify([chip.domain, chip.silo, chip.polarity, chip.classicalSource, chip.claimVi]);
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+  };
 
   const conflictsByDomain = (domains: string[]) =>
     sanitizedConflicts.filter((c) => domains.includes(c.domain));
 
-  const palaces = activeSheet.palacesByBranch as ReturnType<typeof mapZiweiSheet>['palacesByBranch'];
-  const hasPalaces = !isInvariantIntersection && palaces.length === 12;
   const menhPalace = hasPalaces ? palaces[activeSheet.menhBranch] : undefined;
   const quanPalace = hasPalaces ? palaces[(activeSheet.menhBranch + 4) % 12] : undefined;
   const taiPalace = hasPalaces ? palaces[(activeSheet.menhBranch + 8) % 12] : undefined;
@@ -787,16 +1029,28 @@ function buildDomainSections(
   }
 
   const sec5Items = [
-    makeBaselineChip(
-      'CORE-BAZI-DIEUHAU',
-      `Bát Tự · Nhật Chủ ${bazi.dayMasterStemVi} (${bazi.strengthLabelVi}) · Cùng Thông Bảo Giám`,
-      'bazi',
-      `Nhật Chủ ${bazi.dayMasterStemVi} (${bazi.dayMasterElement}) đạt tỷ trọng nâng đỡ ${(bazi.dayMasterScoreBps / 100).toFixed(1)}% (${bazi.strengthLabelVi}). Theo phép Điều Hậu: ${bazi.dieuHauSummaryVi}`,
-      `${bazi.climateAuditNoteVi || 'Điều tiết nhịp sinh hoạt, giấc ngủ và môi trường làm việc hài hòa với khí hậu thực địa.'}`,
-      'Cùng Thông Bảo Giám & Uyên Hải Tử Bình',
-      `dayMaster=${bazi.dayMasterStemVi} ∧ scoreBps=${bazi.dayMasterScoreBps} ∧ month=${bazi.pillars[1]!.branchVi}`,
-    ),
-    ...byDomain(['tat_ach']),
+    isInvariantIntersection
+      ? makeBaselineChip(
+          'CORE-BAZI-DIEUHAU',
+          `Bát Tự · Nhật Chủ ${bazi.dayMasterStemVi} (${bazi.strengthLabelVi}) · Cùng Thông Bảo Giám`,
+          'bazi',
+          `Nhật Chủ ${bazi.dayMasterStemVi} (${bazi.dayMasterElement}) đang ở chế độ bảo toàn 3 trụ (chưa đủ dữ kiện trụ Giờ để xác định cường độ Nhật Chủ hay Dụng Thần Phù Ức). Theo phép Điều Hậu: ${bazi.dieuHauSummaryVi}`,
+          `${bazi.climateAuditNoteVi || 'Điều tiết nhịp sinh hoạt, giấc ngủ và môi trường làm việc hài hòa với khí hậu thực địa.'}`,
+          'Cùng Thông Bảo Giám',
+          `dayMaster=${bazi.dayMasterStemVi} ∧ hourKnown=false ∧ month=${bazi.pillars[1]!.branchVi}`,
+        )
+      : makeBaselineChip(
+          'CORE-BAZI-DIEUHAU',
+          `Bát Tự · Nhật Chủ ${bazi.dayMasterStemVi} (${bazi.strengthLabelVi}) · Cùng Thông Bảo Giám`,
+          'bazi',
+          `Nhật Chủ ${bazi.dayMasterStemVi} (${bazi.dayMasterElement}) đạt tỷ trọng nâng đỡ ${((bazi.dayMasterScoreBps ?? 0) / 100).toFixed(1)}% (${bazi.strengthLabelVi}). Theo phép Điều Hậu: ${bazi.dieuHauSummaryVi}`,
+          `${bazi.climateAuditNoteVi || 'Điều tiết nhịp sinh hoạt, giấc ngủ và môi trường làm việc hài hòa với khí hậu thực địa.'}`,
+          'Cùng Thông Bảo Giám & Uyên Hải Tử Bình',
+          `dayMaster=${bazi.dayMasterStemVi} ∧ scoreBps=${bazi.dayMasterScoreBps ?? 0} ∧ month=${bazi.pillars[1]!.branchVi}`,
+        ),
+    // Security H1 cultural-only boundary: filter out Ziwei/non-Bazi tat_ach organ/pathology rules,
+    // keeping only Bazi dieuHau / lifestyle wellness balance chips (matches palaceEvidence.ts & expertSynthesis.ts).
+    ...byDomain(['tat_ach']).filter((chip) => chip.silo === 'bazi'),
   ];
 
   const mig = chart.temporal.migration;
@@ -816,7 +1070,7 @@ function buildDomainSections(
             'CORE-GEO-VINCENTY',
             `Đi xa lập nghiệp · ${(mig.distanceMeters / 1000).toFixed(0)} km · Hướng Cung ${mig.palaceBranchVi}`,
             'cross',
-            `Việc chuyển từ ${chart.temporal.location.canonicalName} đến ${input.currentLocation} (khoảng ${(mig.distanceMeters / 1000).toFixed(0)} km) giúp kích hoạt thêm năng lượng của Cung ${activeSheet.palacesByBranch[mig.palaceBranch]?.palaceName} (${mig.palaceBranchVi}).`,
+            `Việc chuyển từ ${chart.temporal.location.canonicalName} đến ${input.currentLocation} (khoảng ${(mig.distanceMeters / 1000).toFixed(0)} km) được đối chiếu với cung ${activeSheet.palacesByBranch[mig.palaceBranch]?.palaceName} (${mig.palaceBranchVi}).`,
             'Tận dụng mạng lưới giao thương và môi trường mở tại nơi ở mới để mở rộng cơ hội phát triển.',
             'Tử Vi Đẩu Số · Cung Thiên Di & Hướng Di Chuyển',
             `distance=${Math.round(mig.distanceMeters)}m ∧ azimuth=${mig.forwardAzimuthDeg.toFixed(2)}° -> branch=${mig.palaceBranchVi}`,
@@ -954,9 +1208,281 @@ function buildDomainSections(
   return { sections, allChips, sanitizedConflicts };
 }
 
+const SILO_DOMAIN_TO_PALACE_VI: Readonly<Record<string, string>> = {
+  menh: 'Mệnh',
+  phuc: 'Phúc Đức',
+  quan: 'Quan Lộc',
+  tai: 'Tài Bạch',
+  dien: 'Điền Trạch',
+  phu_the: 'Phu Thê',
+  thien_di: 'Thiên Di',
+  phu_mau: 'Phụ Mẫu',
+  huynh_de: 'Huynh Đệ',
+  tu_tuc: 'Tử Tức',
+  no_boc: 'Nô Bộc',
+};
+
+const BARE_PALACE_LABELS = new Set(Object.values(SILO_DOMAIN_TO_PALACE_VI));
+
+function sanitizeSiloRuleText(raw: string, silo: 'toan-thu' | 'bac-phai-phi-tinh'): string {
+  let out = sanitizeText(raw)
+    .replace(/^\s*\[[^\]]+\]\s*/g, '')
+    .replace(/\b[a-z0-9_-]+\.md:\d+\b/gi, '')
+    .replace(/\s*\(\s*zh_[^)]*\)/gi, '')
+    .replace(/\s*·\s*zh_[^\s)]+/gi, '')
+    .replace(/\bL\d{3,6}\b/g, '')
+    .replace(/\bdòng\s+\d+\b/gi, '')
+    .replace(/phẫu thuật/gi, 'vận hành thực chiến')
+    .replace(/\(\s*\)/g, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+  if (silo === 'bac-phai-phi-tinh') {
+    out = out.replace(/Toàn Thư/gi, 'Bắc Phái');
+  }
+  return out;
+}
+
+function cleanSiloClassicalSourceVi(rawSource: string, silo: 'toan-thu' | 'bac-phai-phi-tinh'): string {
+  if (silo === 'bac-phai-phi-tinh') {
+    return 'Bắc Phái Phi Tinh Tứ Hóa';
+  }
+  const cleaned = cleanClassicalSource(sanitizeText(rawSource));
+  if (/卷一/.test(cleaned)) return 'Tử Vi Đẩu Số Toàn Thư · Quyển 1';
+  if (/卷二/.test(cleaned)) return 'Tử Vi Đẩu Số Toàn Thư · Quyển 2';
+  if (/卷三/.test(cleaned)) return 'Tử Vi Đẩu Số Toàn Thư · Quyển 3';
+  if (/卷四/.test(cleaned)) return 'Tử Vi Đẩu Số Toàn Thư · Quyển 4';
+  return 'Tử Vi Đẩu Số Toàn Thư';
+}
+
+function extractSiloTerm(
+  rawClaimVi: string,
+  matchedFacts: readonly string[],
+  palace: string,
+  silo: 'toan-thu' | 'bac-phai-phi-tinh',
+): string {
+  const bracketMatch = /^\s*\[([^\]]+)\]/.exec(rawClaimVi);
+  const bracket = bracketMatch?.[1] ?? '';
+  const parts = bracket.split('·').map((s) => s.trim()).filter(Boolean);
+  const tail = parts.length > 1 ? parts[parts.length - 1]! : '';
+
+  if (silo === 'bac-phai-phi-tinh' && tail) {
+    return tail;
+  }
+  if (tail && !BARE_PALACE_LABELS.has(tail)) {
+    return tail;
+  }
+
+  const stars: string[] = [];
+  for (const fact of matchedFacts) {
+    const segs = fact.split(':');
+    if (segs[0] === 'ziwei' && (segs[2] === 'star_in_palace' || segs[2] === 'star_brightness_in') && segs[4]) {
+      if (!stars.includes(segs[4])) stars.push(segs[4]);
+    } else if (segs[0] === 'ziwei' && segs[2] === 'sihua_in_palace' && segs[4]) {
+      if (!stars.includes(segs[4])) stars.push(segs[4]);
+    }
+  }
+  if (stars.length > 0) {
+    return stars.slice(0, 2).join(' – ');
+  }
+  return palace;
+}
+
+function extractServerSiloMatchedRules(
+  silo: 'toan-thu' | 'bac-phai-phi-tinh',
+  solverReport: SolverReportIR,
+  kbRuleMap: Map<string, VanmenhRuleIR>,
+  activeSheet: MappedZiweiSheet,
+): readonly SiloMatchedRuleInput[] {
+  const branchByPalace = new Map<string, string>();
+  for (const p of activeSheet.palacesByBranch) {
+    branchByPalace.set(p.palaceName, p.branchVi);
+  }
+
+  const out: SiloMatchedRuleInput[] = [];
+  const seen = new Set<string>();
+
+  for (const node of solverReport.nodes) {
+    if (node.silo !== silo) continue;
+    const kbRule = kbRuleMap.get(node.nodeId);
+    if (isFilteredBundleMedicalOrTatAchNode(node, kbRule)) continue;
+    if (silo === 'toan-thu' && kbRule?.classicalStatus !== 'verified') continue;
+
+    const ruleId = sanitizeRuleId(node.nodeId);
+    if (seen.has(ruleId)) continue;
+    if (silo === 'toan-thu' && !/^KBR-(?:TT|TH)-/.test(ruleId)) continue;
+    if (silo === 'bac-phai-phi-tinh' && !/^KBR-BP-/.test(ruleId)) continue;
+    seen.add(ruleId);
+
+    const palace = SILO_DOMAIN_TO_PALACE_VI[node.domain] ?? 'Mệnh';
+    const branchVi = branchByPalace.get(palace);
+    const term = extractSiloTerm(node.claimVi, node.matchedFacts, palace, silo);
+    const claimVi = sanitizeSiloRuleText(node.claimVi, silo);
+    if (!claimVi) continue;
+
+    const actionableAdviceVi = node.actionableAdviceVi
+      ? sanitizeSiloRuleText(node.actionableAdviceVi, silo)
+      : undefined;
+    const classicalSourceVi = cleanSiloClassicalSourceVi(node.classicalSource, silo);
+    const section =
+      silo === 'toan-thu'
+        ? ruleId.startsWith('KBR-TH-')
+          ? 'Toàn Thư · Tứ Hóa'
+          : `Toàn Thư · ${palace}`
+        : `Phi Tinh · ${palace}`;
+    const placementVi =
+      silo === 'toan-thu'
+        ? `Cung ${palace}${branchVi ? ` (${branchVi})` : ''}: ${term} theo hệ Toàn Thư.`
+        : `Trục ${palace}${branchVi ? ` (${branchVi})` : ''}: ${term}.`;
+    const flipConditionVi =
+      silo === 'toan-thu'
+        ? `Đổi sắc thái khi độ sáng miếu–hãm đổi vị trí, gặp Tuần–Triệt hoặc sát tinh hội chiếu tại ${palace}.`
+        : `Đổi chiều khi gặp Tự Hóa hoặc đại vận xung trục ${palace}.`;
+
+    out.push({
+      ruleId,
+      silo,
+      domain: node.domain,
+      polarity: node.polarity,
+      stratum: node.stratum,
+      palace,
+      section,
+      term,
+      claimVi,
+      ...(actionableAdviceVi ? { actionableAdviceVi } : {}),
+      classicalSourceVi,
+      placementVi,
+      flipConditionVi,
+    });
+  }
+
+  return out;
+}
+
+export function buildSolverSafeInvariantBazi(invariantBazi: BaziChartIR): BaziChartIR {
+  // Rust WASM sovana-solver@0.7.0 requires unsigned indices (>= 0) and valid serde shapes;
+  // strip hour-dependent strength & Phù Ức Dụng Thần fields so known-hour values never leak
+  // into downstream solver or invariant rule evaluation.
+  return {
+    ...invariantBazi,
+    dayMasterScoreBps: 0,
+    strengthClass: 'CAN_BANG',
+    phuUcDungThan: {
+      method: 'CAN_BANG_DIEU_TIET',
+      dungThanElementVi: '',
+      hyThanElementVi: '',
+      kyThanElementsVi: [],
+      thieuHanhElementsVi: [],
+      summaryVi: '',
+    },
+    dungThanSynthesis: {
+      priorityMode: 'DIEU_HAU_PRIMARY',
+      dungThanElementVi: '',
+      hyThanElementVi: '',
+      nhanThanElementVi: '',
+      kyThanElementsVi: [],
+      dieuHauPrimaryStemsVi: [...invariantBazi.dieuHau.primaryGodStemsVi],
+      thongQuanElementVi: null,
+      specialPattern: 'NONE',
+      benhDuocSummaryVi: '',
+    },
+    strengthBreakdown: {
+      dacLenh: false,
+      monthPhaseVi: '',
+      dacDia: false,
+      rootedPositions: [],
+      dacTro: false,
+      supportScoreBps: 0,
+      tietHaoKhacScoreBps: 0,
+      interactionAdjustmentBps: 0,
+      effectiveDayMasterScoreBps: 0,
+      effectiveStrengthClass: 'CAN_BANG',
+      specialPattern: 'NONE',
+      specialPatternLabelVi: '',
+    },
+    hourPillar: {
+      ...invariantBazi.hourPillar,
+      pillar: {
+        ...invariantBazi.hourPillar.pillar,
+        stemIndex: Math.max(0, invariantBazi.hourPillar.pillar.stemIndex),
+        branchIndex: Math.max(0, invariantBazi.hourPillar.pillar.branchIndex),
+      },
+      tuanKhongBranches: [
+        Math.max(0, invariantBazi.hourPillar.tuanKhongBranches[0]),
+        Math.max(0, invariantBazi.hourPillar.tuanKhongBranches[1]),
+      ],
+    },
+  };
+}
+
+function conditionUsesHourDependentBaziStrength(cond: ConditionAST | undefined): boolean {
+  if (!cond) return false;
+  if (
+    cond.op === 'bazi_strength_is' ||
+    cond.op === 'bazi_dung_than_is' ||
+    cond.op === 'bazi_special_pattern_is'
+  ) {
+    return true;
+  }
+  if (cond.op === 'and' || cond.op === 'or') {
+    return cond.args.some((arg) => conditionUsesHourDependentBaziStrength(arg));
+  }
+  if (cond.op === 'not') {
+    return conditionUsesHourDependentBaziStrength(cond.arg);
+  }
+  return false;
+}
+
+function stripHourDependentBaziStrengthFromReport(
+  report: SolverReportIR,
+  kbRuleMap: Map<string, VanmenhRuleIR>,
+): SolverReportIR {
+  const blockedIds = new Set<string>();
+  for (const node of report.nodes) {
+    const rule = kbRuleMap.get(node.nodeId);
+    const hasStrengthFact = node.matchedFacts.some(
+      (f) =>
+        f.startsWith('bazi:strength:') ||
+        f.startsWith('bazi:dung_than:') ||
+        f.startsWith('bazi:special_pattern:'),
+    );
+    if (hasStrengthFact || conditionUsesHourDependentBaziStrength(rule?.when)) {
+      blockedIds.add(node.nodeId);
+    }
+  }
+  // Propagate removal to any derived nodes whose parent was stripped.
+  let changed = true;
+  while (changed) {
+    changed = false;
+    for (const node of report.nodes) {
+      if (blockedIds.has(node.nodeId)) continue;
+      if (node.parentNodeIds.some((pid) => blockedIds.has(pid))) {
+        blockedIds.add(node.nodeId);
+        changed = true;
+      }
+    }
+  }
+  if (blockedIds.size === 0) return report;
+  const nodes = report.nodes.filter((n) => !blockedIds.has(n.nodeId));
+  const keptIdSet = new Set(nodes.map((n) => n.nodeId));
+  const conflicts = report.conflicts
+    .map((cf) => ({
+      ...cf,
+      positiveNodeIds: cf.positiveNodeIds.filter((id) => keptIdSet.has(id)),
+      negativeNodeIds: cf.negativeNodeIds.filter((id) => keptIdSet.has(id)),
+    }))
+    .filter((cf) => cf.positiveNodeIds.length > 0 && cf.negativeNodeIds.length > 0);
+  return {
+    ...report,
+    nodes,
+    conflicts,
+  };
+}
+
 export function computeServerChartBundle(
   req: ValidatedChartBundleRequest,
-): { ok: true; bundle: Record<string, unknown> } | { ok: false; message: string } {
+):
+  | { ok: true; bundle: Record<string, unknown>; siloMatchedRules?: readonly SiloMatchedRuleInput[] }
+  | { ok: false; message: string } {
   const input = req.birthInput;
   const resolved = resolveReadingHour(req);
   if (!resolved.ok) return resolved;
@@ -982,32 +1508,26 @@ export function computeServerChartBundle(
       ...(req.focusRelative ? { focusRelative: req.focusRelative } : {}),
     });
   } catch {
-    inquiry = castDivinationAtInstant({
-      nowMs: req.inquiryNowMs,
-      location: effectiveTemporal.location.canonicalName || 'Hà Nội',
-      ...(req.customCoinLines ? { lines: req.customCoinLines } : {}),
-      ...(req.focusRelative ? { focusRelative: req.focusRelative } : {}),
-    });
+    try {
+      inquiry = castDivinationAtInstant({
+        nowMs: req.inquiryNowMs,
+        location: baseInput.location,
+        ...(req.customCoinLines ? { lines: req.customCoinLines } : {}),
+        ...(req.focusRelative ? { focusRelative: req.focusRelative } : {}),
+      });
+    } catch {
+      inquiry = castDivinationAtInstant({
+        nowMs: req.inquiryNowMs,
+        location: 'Hà Nội',
+        ...(req.customCoinLines ? { lines: req.customCoinLines } : {}),
+        ...(req.focusRelative ? { focusRelative: req.focusRelative } : {}),
+      });
+    }
   }
   const liuyaoIr: LiuyaoChartIR = inquiry.liuyao;
   const invariantBazi = isInvariantIntersection ? projectInvariantThreePillarBazi(chart.bazi) : null;
-  // Rust WASM sovana-solver@0.7.0 requires unsigned indices (>= 0); sanitize masked -1 sentinels for solver calls only
   const solverSafeInvariantBazi: BaziChartIR | null = invariantBazi
-    ? {
-        ...invariantBazi,
-        hourPillar: {
-          ...invariantBazi.hourPillar,
-          pillar: {
-            ...invariantBazi.hourPillar.pillar,
-            stemIndex: Math.max(0, invariantBazi.hourPillar.pillar.stemIndex),
-            branchIndex: Math.max(0, invariantBazi.hourPillar.pillar.branchIndex),
-          },
-          tuanKhongBranches: [
-            Math.max(0, invariantBazi.hourPillar.tuanKhongBranches[0]),
-            Math.max(0, invariantBazi.hourPillar.tuanKhongBranches[1]),
-          ],
-        },
-      }
+    ? buildSolverSafeInvariantBazi(invariantBazi)
     : null;
   const evalChart: ChartIR = {
     ...chart,
@@ -1042,9 +1562,8 @@ export function computeServerChartBundle(
           return {
             shichenBranch: cand.shichenBranch,
             probMicro: cand.probMicro,
-            report: evaluateRulesDAG(
+            report: evaluateChartRules(
               { ...candChart, bazi: solverSafeInvariantBazi!, liuyao: liuyaoIr },
-              rules,
               { careerCategory: input.careerCategory },
             ),
           };
@@ -1066,13 +1585,14 @@ export function computeServerChartBundle(
         };
       }
     }
-    solverReport =
+    const rawInvariantReport =
       intersectedReport ??
-      evaluateRulesDAG(evalChart, getInvariantNonZiweiKbRules(), {
+      evaluateChartRules(evalChart, {
         careerCategory: input.careerCategory,
-      });
+      }, true);
+    solverReport = stripHourDependentBaziStrengthFromReport(rawInvariantReport, kbRuleMap);
   } else {
-    solverReport = evaluateRulesDAG(evalChart, rules, {
+    solverReport = evaluateChartRules(evalChart, {
       careerCategory: input.careerCategory,
     });
   }
@@ -1084,7 +1604,56 @@ export function computeServerChartBundle(
     shichenBranchVi: BRANCHES_VI[civilBranch]!,
     isDivergentFromSolar: civilBranch !== baseTemporal.trueSolarTime.shichenBranch,
   };
-  const wireTemporal = isInvariantIntersection
+  const termGapSec = effectiveTemporal.solarTerm?.minSecondsToTermBoundary ?? Infinity;
+  const isLapXuanDivergent =
+    effectiveTemporal.pillars.lunarYearPillar.labelVi !==
+    effectiveTemporal.pillars.baziYearPillar.labelVi;
+  let crossesSolarTermOnBirthDay = false;
+  if (termGapSec <= 172_800) {
+    const boundaryDayLocation = baseInput.location;
+    const boundaryTz = baseInput.ianaTimeZone ? { ianaTimeZone: baseInput.ianaTimeZone } : {};
+    const dayStartTemporal = normalizeBirthTemporal({
+      year: canonicalInput.year,
+      month: canonicalInput.month,
+      day: canonicalInput.day,
+      hour: 0,
+      minute: 0,
+      location: boundaryDayLocation,
+      ...boundaryTz,
+      calendarMode: input.calendarMode,
+      leapMonthPolicy: input.leapMonthPolicy,
+      lateZiPolicy: input.lateZiPolicy,
+    });
+    const dayEndTemporal = normalizeBirthTemporal({
+      year: canonicalInput.year,
+      month: canonicalInput.month,
+      day: canonicalInput.day,
+      hour: 23,
+      minute: 59,
+      location: boundaryDayLocation,
+      ...boundaryTz,
+      calendarMode: input.calendarMode,
+      leapMonthPolicy: input.leapMonthPolicy,
+      lateZiPolicy: input.lateZiPolicy,
+    });
+    crossesSolarTermOnBirthDay =
+      dayStartTemporal.pillars.baziYearPillar.labelVi !==
+        dayEndTemporal.pillars.baziYearPillar.labelVi ||
+      dayStartTemporal.pillars.baziMonthPillar.labelVi !==
+        dayEndTemporal.pillars.baziMonthPillar.labelVi;
+  }
+  const isSolarTermDayAmbiguity =
+    termGapSec <= 86_400 || isLapXuanDivergent || crossesSolarTermOnBirthDay;
+  const boundaryGuard: BaziBoundaryGuard = {
+    isSolarTermDayAmbiguity,
+    termGapMin: Number.isFinite(termGapSec) ? Math.round(termGapSec / 60) : null,
+    isLapXuanDivergent,
+    lunarYearPillarVi: effectiveTemporal.pillars.lunarYearPillar.labelVi,
+    baziYearPillarVi: effectiveTemporal.pillars.baziYearPillar.labelVi,
+    termNameVi: effectiveTemporal.solarTerm?.termNameVi,
+    nextTermNameVi: effectiveTemporal.solarTerm?.nextTermNameVi,
+  };
+  const rawWireTemporal = isInvariantIntersection
     ? maskTemporalForInvariant(effectiveTemporal, input)
     : {
         ...effectiveTemporal,
@@ -1096,6 +1665,16 @@ export function computeServerChartBundle(
         timeMode: input.timeMode,
         ...(canonicalInput.hourCertaintyMode === 'EXACT_TIME' ? { civilTime: civilTimeMeta } : {}),
       };
+  const wireTemporal = {
+    ...rawWireTemporal,
+    uncertainty: {
+      ...rawWireTemporal.uncertainty,
+      isSolarTermDayAmbiguity,
+    },
+  };
+
+  const includeAltSilos = req.includeAltSilos ?? true;
+  const includeXray = req.includeXray ?? true;
 
   let wireNamPhaiSheet: MappedZiweiSheet;
   let wireToanThuSheet: MappedZiweiSheet;
@@ -1140,41 +1719,62 @@ export function computeServerChartBundle(
           ? wireToanThuSheet
           : wireNamPhaiSheet;
   } else {
-    const namPhaiSheet = mapZiweiSheet(
-      chart.ziweiNamPhai,
-      chart.ziweiToanThu,
-      effectiveTemporal,
-      gengVariant,
-    );
-    const toanThuSheet = mapZiweiSheet(
-      chart.ziweiToanThu,
-      chart.ziweiNamPhai,
-      effectiveTemporal,
-      gengVariant,
-    );
-    const bacPhaiSheet = chart.ziweiBacPhaiPhiTinh
-      ? mapZiweiSheet(
-          chart.ziweiBacPhaiPhiTinh,
-          chart.ziweiToanThu,
-          effectiveTemporal,
-          gengVariant,
-        )
-      : undefined;
-    wireNamPhaiSheet = namPhaiSheet;
-    wireToanThuSheet = toanThuSheet;
+    const includePhiOnNonBacPhai = includeXray;
+    const needNamPhaiFallback =
+      input.activeSilo === 'bac-phai-phi-tinh' && !chart.ziweiBacPhaiPhiTinh;
+    const namPhaiSheet =
+      includeAltSilos || input.activeSilo === 'nam-phai' || needNamPhaiFallback
+        ? mapZiweiSheet(
+            chart.ziweiNamPhai,
+            chart.ziweiToanThu,
+            effectiveTemporal,
+            gengVariant,
+            includePhiOnNonBacPhai,
+          )
+        : undefined;
+    const toanThuSheet =
+      includeAltSilos || input.activeSilo === 'toan-thu'
+        ? mapZiweiSheet(
+            chart.ziweiToanThu,
+            chart.ziweiNamPhai,
+            effectiveTemporal,
+            gengVariant,
+            includePhiOnNonBacPhai,
+          )
+        : undefined;
+    const bacPhaiSheet =
+      chart.ziweiBacPhaiPhiTinh && (includeAltSilos || input.activeSilo === 'bac-phai-phi-tinh')
+        ? mapZiweiSheet(
+            chart.ziweiBacPhaiPhiTinh,
+            chart.ziweiToanThu,
+            effectiveTemporal,
+            gengVariant,
+            true,
+            includeXray,
+          )
+        : undefined;
+    wireNamPhaiSheet = namPhaiSheet!;
+    wireToanThuSheet = toanThuSheet!;
     wireBacPhaiSheet = bacPhaiSheet;
     wireActiveSheet =
       input.activeSilo === 'bac-phai-phi-tinh' && bacPhaiSheet
         ? bacPhaiSheet
         : input.activeSilo === 'toan-thu'
-          ? toanThuSheet
-          : namPhaiSheet;
+          ? toanThuSheet!
+          : namPhaiSheet!;
   }
 
   const baziVm = mapBaziViewModel(invariantBazi ?? chart.bazi);
   const wireBazi: MappedBaziView = isInvariantIntersection
     ? {
         ...baziVm,
+        boundaryGuard,
+        dayMasterScoreBps: null,
+        strengthClass: null,
+        strengthLabelVi: UNKNOWN_HOUR_STRENGTH_LABEL_VI,
+        phuUcDungThan: undefined,
+        dungThanSynthesis: undefined,
+        strengthBreakdown: undefined,
         mingGong: undefined,
         pillars: baziVm.pillars.map((p) =>
           p.roleVi === 'Giờ'
@@ -1193,20 +1793,29 @@ export function computeServerChartBundle(
             : p,
         ),
       }
-    : baziVm;
+    : {
+        ...baziVm,
+        boundaryGuard,
+      };
 
   const liuyaoVm = mapLiuyaoViewModel(liuyaoIr, inquiry.inquiryTimeLabelVi);
 
-  const { sections, allChips, sanitizedConflicts } = buildDomainSections(
-    input,
-    chart,
-    wireActiveSheet,
-    wireBazi,
-    liuyaoVm,
-    solverReport,
-    kbRuleMap,
-    isInvariantIntersection,
-  );
+  const { sections, allChips, sanitizedConflicts } = includeXray
+    ? buildDomainSections(
+        input,
+        chart,
+        wireActiveSheet,
+        wireBazi,
+        liuyaoVm,
+        solverReport,
+        kbRuleMap,
+        isInvariantIntersection,
+      )
+    : {
+        sections: [],
+        allChips: [],
+        sanitizedConflicts: [],
+      };
 
   const activeSheetIr =
     input.activeSilo === 'bac-phai-phi-tinh' && chart.ziweiBacPhaiPhiTinh
@@ -1214,11 +1823,15 @@ export function computeServerChartBundle(
       : input.activeSilo === 'toan-thu'
         ? chart.ziweiToanThu
         : chart.ziweiNamPhai;
-  const baseExpertReport = isInvariantIntersection
+  const rawBaseExpertReport = isInvariantIntersection
     ? buildInvariantExpertReport({
         targetYear: input.targetYear,
         birthYear: effectiveTemporal.lunarActive.lunarYear || input.year,
         bazi: invariantBazi!,
+        isSolarTermDayAmbiguity,
+        ...(effectiveTemporal.solarTerm?.termNameVi
+          ? { solarTermNameVi: effectiveTemporal.solarTerm.termNameVi }
+          : {}),
       })
     : buildExpertReport({
         input,
@@ -1226,9 +1839,44 @@ export function computeServerChartBundle(
         chart,
         activeSheetIr,
         menhCucRelationVi: wireActiveSheet.menhCucRelationVi,
+        ...('structuredPatterns' in wireActiveSheet && wireActiveSheet.structuredPatterns
+          ? { patterns: wireActiveSheet.structuredPatterns } : {}),
+        ...('dinhTapReport' in wireActiveSheet && wireActiveSheet.dinhTapReport && effectiveTemporal.lunarActive.lunarYear
+          ? { dinhTap: wireActiveSheet.dinhTapReport } : {}),
         solverReport,
         kbRuleMap,
       });
+  const baseExpertReport = isInvariantIntersection
+    ? {
+        ...rawBaseExpertReport,
+        headline: {
+          ...rawBaseExpertReport.headline,
+          cucMenhPlainVi:
+            'Chưa xác định cường độ Nhật Chủ và Dụng Thần Phù Ức (thiếu giờ sinh); cần xác nhận giờ sinh để luận đủ Tứ Trụ.',
+        },
+        ...(rawBaseExpertReport.invariantFallback
+          ? {
+              invariantFallback: {
+                ...rawBaseExpertReport.invariantFallback,
+                baziHighlightsVi: [
+                  `Nhật Chủ (trụ Ngày): ${wireBazi.dayMasterStemVi} thuộc hành ${wireBazi.dayMasterElement} — chưa xác định cường độ Nhật Chủ và Dụng Thần Phù Ức vì thiếu trụ Giờ.`,
+                  wireBazi.dieuHauSummaryVi ||
+                    'Cân bằng nếp sinh hoạt theo mùa giúp duy trì sức bền ổn định.',
+                  buildBaziThreePillarBoundaryNoteVi({
+                    yearPillarLabel: `${wireBazi.pillars[0]!.stemVi} ${wireBazi.pillars[0]!.branchVi}`,
+                    monthPillarLabel: `${wireBazi.pillars[1]!.stemVi} ${wireBazi.pillars[1]!.branchVi}`,
+                    dayPillarLabel: `${wireBazi.pillars[2]!.stemVi} ${wireBazi.pillars[2]!.branchVi}`,
+                    isSolarTermDayAmbiguity,
+                    ...(effectiveTemporal.solarTerm?.termNameVi
+                      ? { solarTermNameVi: effectiveTemporal.solarTerm.termNameVi }
+                      : {}),
+                  }),
+                ],
+              },
+            }
+          : {}),
+      }
+    : rawBaseExpertReport;
   const expertReport = isInvariantIntersection
     ? baseExpertReport
     : {
@@ -1293,40 +1941,91 @@ export function computeServerChartBundle(
       dayMasterStemVi: wireBazi.dayMasterStemVi,
       dayMasterElement: wireBazi.dayMasterElement,
       strengthLabelVi: wireBazi.strengthLabelVi,
-      dungThanElementVi: (wireBazi.phuUcDungThan?.dungThanElementVi as FiveElementVi | undefined) ?? null,
-      hyThanElementVi: (wireBazi.phuUcDungThan?.hyThanElementVi as FiveElementVi | undefined) ?? null,
+      dungThanElementVi: isInvariantIntersection
+        ? null
+        : ((wireBazi.dungThanSynthesis?.dungThanElementVi ??
+            wireBazi.phuUcDungThan?.dungThanElementVi) as FiveElementVi | undefined) ?? null,
+      hyThanElementVi: isInvariantIntersection
+        ? null
+        : ((wireBazi.dungThanSynthesis?.hyThanElementVi ??
+            wireBazi.phuUcDungThan?.hyThanElementVi) as FiveElementVi | undefined) ?? null,
     },
   });
 
+  // Always include classical Lục Hào diagnostics (hexagramDiagnostics, dungThanAnalysis,
+  // tamHopCuc, dungThanDynamics, ungKy, and per-line phucThanDetails) regardless of includeXray.
+  const wireLiuyao = liuyaoVm;
+
+  const wireExpertReport =
+    includeXray || isInvariantIntersection
+      ? expertReport
+      : {
+          ...expertReport,
+          chapters: [],
+          daiHanRoadmap: [],
+          qaPresets: { topics: [], suggestedQuestions: [] },
+          sixAspects: expertReport.sixAspects.map((aspect) => ({
+            ...aspect,
+            citations: [],
+          })),
+          palaceScores: expertReport.palaceScores.map(
+            ({ breakdown: _breakdown, ...rest }) => rest,
+          ),
+        };
+
+  const siloMatchedRules: readonly SiloMatchedRuleInput[] =
+    !isInvariantIntersection && (input.activeSilo === 'toan-thu' || input.activeSilo === 'bac-phai-phi-tinh')
+      ? extractServerSiloMatchedRules(input.activeSilo, solverReport, kbRuleMap, wireActiveSheet)
+      : [];
+
+  const wireBaziOut =
+    includeXray || isInvariantIntersection
+      ? wireBazi
+      : {
+          ...wireBazi,
+          luuNguyet: [],
+        };
+
+  const bundlePayload: Record<string, unknown> = {
+    temporal: wireTemporal,
+    effectiveShichenBranch: isInvariantIntersection ? null : effectiveBranch,
+    activeSheet: wireActiveSheet,
+    ...(includeAltSilos
+      ? {
+          namPhaiSheet: wireNamPhaiSheet,
+          toanThuSheet: wireToanThuSheet,
+          ...(wireBacPhaiSheet ? { bacPhaiSheet: wireBacPhaiSheet } : {}),
+        }
+      : {}),
+    consensusMode: isInvariantIntersection
+      ? !chart.empiricalForks.hasSihuaFork
+      : chart.empiricalForks.consensusMode,
+    hasSihuaFork: chart.empiricalForks.hasSihuaFork,
+    forkedStars: chart.empiricalForks.forkedStars.map(
+      (f) => `${f.starName} (NP: ${f.namPhaiSihua ?? '—'} / TT: ${f.toanThuSihua ?? '—'})`,
+    ),
+    bazi: wireBaziOut,
+    liuyao: wireLiuyao,
+    domainSections: sections,
+    allProvenanceChips: allChips,
+    conflicts: sanitizedConflicts,
+    chartSha256,
+    solverSha256,
+    rawCanonicalChartJson: '',
+    totalKbRulesLoaded: rules.length,
+    totalQuestionsLoaded: questionBank.length,
+    expertReport: wireExpertReport,
+    numerology,
+    convergence,
+  };
+
+  if (siloMatchedRules.length > 0) {
+    attachServerSiloMatchedRules(bundlePayload, siloMatchedRules);
+  }
+
   return {
     ok: true,
-    bundle: {
-      temporal: wireTemporal,
-      effectiveShichenBranch: isInvariantIntersection ? null : effectiveBranch,
-      activeSheet: wireActiveSheet,
-      namPhaiSheet: wireNamPhaiSheet,
-      toanThuSheet: wireToanThuSheet,
-      ...(wireBacPhaiSheet ? { bacPhaiSheet: wireBacPhaiSheet } : {}),
-      consensusMode: isInvariantIntersection
-        ? !chart.empiricalForks.hasSihuaFork
-        : chart.empiricalForks.consensusMode,
-      hasSihuaFork: chart.empiricalForks.hasSihuaFork,
-      forkedStars: chart.empiricalForks.forkedStars.map(
-        (f) => `${f.starName} (NP: ${f.namPhaiSihua ?? '—'} / TT: ${f.toanThuSihua ?? '—'})`,
-      ),
-      bazi: wireBazi,
-      liuyao: liuyaoVm,
-      domainSections: sections,
-      allProvenanceChips: allChips,
-      conflicts: sanitizedConflicts,
-      chartSha256,
-      solverSha256,
-      rawCanonicalChartJson: '',
-      totalKbRulesLoaded: rules.length,
-      totalQuestionsLoaded: questionBank.length,
-      expertReport,
-      numerology,
-      convergence,
-    },
+    bundle: bundlePayload,
+    ...(siloMatchedRules.length > 0 ? { siloMatchedRules } : {}),
   };
 }

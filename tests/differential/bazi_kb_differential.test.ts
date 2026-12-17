@@ -89,7 +89,7 @@ interface DemoFixture {
 describe('Bát Tự & Knowledge Base Differential Suite', () => {
   const demoFixture = JSON.parse(readFileSync(DEMO_FIXTURE_PATH, 'utf8')) as DemoFixture;
 
-  it('matches demo-profile.json Bát Tự fixture (Đại Vận 4–13, Phù Ức Mộc/Hỏa, 12 Trường Sinh, Thai Nguyên, Mệnh Cung, Thần Sát)', () => {
+  it('matches synthetic demo-profile.json Bát Tự fixture (Đại Vận 8–17, Phù Ức Mộc/Hỏa, 12 Trường Sinh, Thai Nguyên, Mệnh Cung, Thần Sát)', () => {
     const temporal = normalizeBirthTemporal({
       year: demoFixture.input.year,
       month: demoFixture.input.month,
@@ -137,8 +137,9 @@ describe('Bát Tự & Knowledge Base Differential Suite', () => {
     expect(bazi.phuUcDungThan.hyThanElementVi).toBe(demoFixture.bazi.phuUcHyThanElementVi);
 
     const tsNames = bazi.thanSat.map((x) => x.nameVi);
-    expect(tsNames).toContain('Khôi Cương');
-    expect(tsNames).toContain('Học Đường');
+    expect(tsNames).toContain('Văn Xương');
+    expect(tsNames).toContain('Lộc Thần');
+    expect(tsNames).toContain('Hoa Cái');
   });
 
   it.runIf(HAS_LUNAR_JS)(
@@ -183,7 +184,7 @@ describe('Bát Tự & Knowledge Base Differential Suite', () => {
       };
 
       const cases = [
-        { year: 2006, month: 8, day: 31, hour: 1, minute: 45, location: 'Thái Bình', gender: 'male' as const },
+        { year: 2006, month: 12, day: 30, hour: 10, minute: 30, location: 'Đà Nẵng', gender: 'male' as const },
         { year: 1989, month: 11, day: 5, hour: 12, minute: 0, location: 'Hà Nội', gender: 'male' as const },
         { year: 1990, month: 12, day: 25, hour: 12, minute: 0, location: 'Hà Nội', gender: 'male' as const },
         { year: 1985, month: 4, day: 16, hour: 10, minute: 0, location: 'Thừa Thiên Huế', gender: 'female' as const },
@@ -287,24 +288,23 @@ describe('Bát Tự & Knowledge Base Differential Suite', () => {
     const report = evaluateRulesDAG(chart, kbRules);
 
     const matchedCt = report.nodes.filter((n) => n.nodeId.startsWith('VM-CT-'));
-    // Mệnh has Liêm Trinh (Đắc) + Thất Sát (Đắc), Phu Thê has Thiên Tướng (Đắc)
-    expect(matchedCt.some((n) => n.domain === 'menh' && n.matchedFacts.some((f) => f.includes('Liêm Trinh')))).toBe(true);
-    expect(matchedCt.some((n) => n.domain === 'menh' && n.matchedFacts.some((f) => f.includes('Thất Sát')))).toBe(true);
-    expect(matchedCt.some((n) => n.domain === 'phu_the' && n.matchedFacts.some((f) => f.includes('Thiên Tướng')))).toBe(true);
+    // Synthetic reference profile: Mệnh has Thiên Lương (Đắc), Thiên Di has Thiên Cơ (Đắc)
+    expect(matchedCt.some((n) => n.domain === 'menh' && n.matchedFacts.some((f) => f.includes('Thiên Lương')))).toBe(true);
+    expect(matchedCt.some((n) => n.domain === 'thien_di' && n.matchedFacts.some((f) => f.includes('Thiên Cơ')))).toBe(true);
 
     // Check activeSilo filtering via computeServerChartBundle
     await ensureServerDataReady();
 
     const demoProfile: ValidatedBirthInput = {
       id: 'demo-diff',
-      fullName: 'Nguyễn Thanh Thế',
+      fullName: 'Lê Quang Minh',
       gender: 'male',
       year: 2006,
-      month: 8,
-      day: 31,
-      hour: 1,
-      minute: 45,
-      birthLocation: 'Thái Bình',
+      month: 12,
+      day: 30,
+      hour: 10,
+      minute: 30,
+      birthLocation: 'Đà Nẵng',
       currentLocation: 'Hà Nội',
       calendarMode: 'VN_HISTORICAL',
       leapMonthPolicy: 'keep',

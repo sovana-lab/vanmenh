@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../src/App';
 import { BRANCHES_VI } from '../src/lib/constants';
@@ -54,64 +54,36 @@ describe('V5-06 PrintFullDossier A4, ShareChartDialog, RetinaPosterModal & Schol
     vi.restoreAllMocks();
   });
 
-  it('opens ShareChartDialog from Studio toolbar, toggles privacy mask in #hash URL, and copies URL & TXT dossier', async () => {
+  it('hides Share/Poster/public X-Ray in Studio toolbar for Web v1 and exposes Print A4', async () => {
     mockViewport(true);
     stubStudioFetch();
-
-    const writeText = vi.fn().mockResolvedValue(undefined);
-    Object.defineProperty(navigator, 'clipboard', {
-      value: { writeText },
-      configurable: true,
-    });
 
     render(<App />);
 
     await screen.findByTestId('plain-reading-view', {}, { timeout: 5000 });
     fireEvent.click(screen.getByTestId('studio-tier-board-btn'));
+    await screen.findByTestId('astrolabe-grid', {}, { timeout: 5000 });
 
-    const shareBtn = await screen.findByTestId('toolbar-share-btn', {}, { timeout: 5000 });
-    fireEvent.click(shareBtn);
+    // Web v1 prunes Share Link, Poster PNG, and public Scholarly X-Ray from default toolbar
+    expect(screen.queryByTestId('toolbar-share-btn')).toBeNull();
+    expect(screen.queryByTestId('toolbar-poster-btn')).toBeNull();
 
-    const dialog = await screen.findByTestId('share-chart-dialog', {}, { timeout: 5000 });
-    const urlPreview = screen.getByTestId('share-url-preview');
-    expect(urlPreview.textContent).toContain('#name=');
-
-    const maskCheckbox = screen.getByTestId('share-mask-name-checkbox') as HTMLInputElement;
-    fireEvent.click(maskCheckbox);
-    expect(maskCheckbox.checked).toBe(true);
-    expect(screen.getByTestId('share-url-preview').textContent).not.toContain('Nguy%E1%BB%85n');
-
-    fireEvent.click(screen.getByTestId('share-copy-url-btn'));
-    await waitFor(() => {
-      expect(writeText).toHaveBeenCalledTimes(1);
-    });
-
-    fireEvent.click(screen.getByTestId('share-copy-txt-btn'));
-    await waitFor(() => {
-      expect(writeText).toHaveBeenCalledTimes(2);
-    });
-    expect(dialog).toBeTruthy();
+    fireEvent.click(screen.getByTestId('chart-customize-trigger'));
+    expect(await screen.findByTestId('toolbar-print-btn', {}, { timeout: 5000 })).toBeTruthy();
+    expect(screen.queryByTestId('toolbar-xray-btn')).toBeNull();
   });
 
-  it('opens RetinaPosterModal and ScholarlyXRayDrawer cleanly from Studio ChartToolbar', async () => {
+  it('unlocks ScholarlyXRayDrawer cleanly from Studio ChartToolbar when ?xray=1 dev query is present', async () => {
     mockViewport(true);
     stubStudioFetch();
+    const castUrl = serializeProfileToUrl(DEMO_PRESETS[0]!.profile, 3, { realm: 'tu-vi' });
+    window.history.replaceState(null, '', `/app?xray=1${new URL(castUrl).hash}`);
 
     render(<App />);
 
     await screen.findByTestId('plain-reading-view', {}, { timeout: 5000 });
     fireEvent.click(screen.getByTestId('studio-tier-board-btn'));
-
-    const posterBtn = await screen.findByTestId('toolbar-poster-btn', {}, { timeout: 5000 });
-    fireEvent.click(posterBtn);
-
-    const posterTitle = await screen.findByText(/Lưu Ảnh Lá Số Rõ Nét/i, {}, { timeout: 5000 });
-    expect(posterTitle).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: /Đóng cửa sổ lưu ảnh/i }));
-
-    await waitFor(() => {
-      expect(screen.queryByText(/Lưu Ảnh Lá Số Rõ Nét/i)).toBeNull();
-    });
+    await screen.findByTestId('astrolabe-grid', {}, { timeout: 5000 });
 
     const customizeBtn = screen.getByTestId('chart-customize-trigger');
     fireEvent.click(customizeBtn);

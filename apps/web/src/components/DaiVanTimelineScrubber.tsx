@@ -1,4 +1,5 @@
-import { Eye, EyeOff, RotateCcw, Sparkles } from 'lucide-react';
+import { useMemo } from 'react';
+import { Eye, EyeOff, Layers, RotateCcw } from 'lucide-react';
 import { handleRovingTabKeyDown } from '../lib/useDialogA11y';
 import type {
   WebDaiHanCycleViewModel,
@@ -11,6 +12,7 @@ export interface DaiVanTimelineScrubberProps {
   palacesByBranch?: readonly WebPalaceViewModel[];
   selectedBranch: number | null;
   currentBranch: number | null;
+  targetYear?: number;
   showDvMenhOverlay: boolean;
   showDvSihuaOverlay: boolean;
   activeTransforms: readonly WebSihuaPlacementViewModel[];
@@ -77,6 +79,7 @@ export function DaiVanTimelineScrubber({
   palacesByBranch,
   selectedBranch,
   currentBranch,
+  targetYear,
   showDvMenhOverlay,
   showDvSihuaOverlay,
   activeTransforms,
@@ -85,7 +88,56 @@ export function DaiVanTimelineScrubber({
   onToggleDvMenh,
   onToggleDvSihua,
 }: DaiVanTimelineScrubberProps) {
-  if (cycles.length === 0) return null;
+  // Deterministic 10-decade life-rhythm curve (Jade Almanac candlestick visual)
+  const curvePoints = useMemo(
+    () =>
+      cycles.map((cycle, idx) => {
+        const palace = palacesByBranch?.[cycle.branchIndex];
+        const imp = computeCycleImpulse(cycle, palace);
+        return { cycle, idx, ...imp };
+      }),
+    [cycles, palacesByBranch],
+  );
+
+  const candles = useMemo(() => {
+    let runningLevel = 0;
+    return curvePoints.map((pt) => {
+      const open = runningLevel;
+      // Amplified deterministic step so each decade's tailwind/headwind bar has crisp visual height
+      const step = pt.delta === 0 ? (pt.idx % 2 === 0 ? 0.65 : -0.65) : pt.delta * 1.45;
+      const close = Math.max(-9, Math.min(9, open * 0.32 + step));
+      runningLevel = close;
+      return { ...pt, open, close };
+    });
+  }, [curvePoints]);
+
+  const maxAbsVal = useMemo(
+    () => Math.max(2.5, ...candles.flatMap((c) => [Math.abs(c.open), Math.abs(c.close)])),
+    [candles],
+  );
+
+  const peakCandle = useMemo(
+    () =>
+      candles.length > 0
+        ? candles.reduce((best, c) => (c.delta > best.delta ? c : best), candles[0]!)
+        : null,
+    [candles],
+  );
+
+  const testCandle = useMemo(
+    () =>
+      candles.length > 0
+        ? candles.reduce((hard, c) => (c.delta < hard.delta ? c : hard), candles[0]!)
+        : null,
+    [candles],
+  );
+
+  const currentCandle = useMemo(
+    () => (candles.length > 0 ? (candles.find((c) => c.cycle.isCurrent) ?? candles[0]!) : null),
+    [candles],
+  );
+
+  if (cycles.length === 0 || !peakCandle || !testCandle || !currentCandle) return null;
 
   const activeIdx = cycles.findIndex((c) => c.branchIndex === selectedBranch);
   const activeCycle = activeIdx >= 0 ? cycles[activeIdx]! : null;
@@ -93,35 +145,6 @@ export function DaiVanTimelineScrubber({
   const isCustomSelected =
     currentBranch !== null && selectedBranch !== null && selectedBranch !== currentBranch;
 
-  // Deterministic 10-decade life-rhythm curve (Jade Almanac candlestick visual)
-  const curvePoints = cycles.map((cycle, idx) => {
-    const palace = palacesByBranch?.[cycle.branchIndex];
-    const imp = computeCycleImpulse(cycle, palace);
-    return { cycle, idx, ...imp };
-  });
-  let runningLevel = 0;
-  const rawCandles = curvePoints.map((pt) => {
-    const open = runningLevel;
-    // Amplified deterministic step so each decade's tailwind/headwind bar has crisp visual height
-    const step = pt.delta === 0 ? (pt.idx % 2 === 0 ? 0.65 : -0.65) : pt.delta * 1.45;
-    const close = Math.max(-9, Math.min(9, open * 0.32 + step));
-    runningLevel = close;
-    return { ...pt, open, close };
-  });
-  const maxAbsVal = Math.max(
-    2.5,
-    ...rawCandles.flatMap((c) => [Math.abs(c.open), Math.abs(c.close)]),
-  );
-  const candles = rawCandles;
-  const peakCandle = candles.reduce(
-    (best, c) => (c.delta > best.delta ? c : best),
-    candles[0]!,
-  );
-  const testCandle = candles.reduce(
-    (hard, c) => (c.delta < hard.delta ? c : hard),
-    candles[0]!,
-  );
-  const currentCandle = candles.find((c) => c.cycle.isCurrent) ?? candles[0]!;
   const svgW = 640;
   const svgH = 160;
   const padX = 28;
@@ -133,7 +156,12 @@ export function DaiVanTimelineScrubber({
     <section className="vm-daivan-scrubber" aria-label="Thanh chọn giai đoạn 100 năm">
       <div className="vm-daivan-head">
         <div className="vm-daivan-title-wrap">
-          <span className="vm-daivan-kicker">LỘ TRÌNH 100 NĂM · 10 ĐẠI VẬN</span>
+          <span className="vm-daivan-kicker">HÀNH TRÌNH {cycles.length} ĐẠI VẬN</span>
+          <p aria-live="polite" className="my-2 text-base leading-relaxed">
+              {isCustomSelected && activeCycle && <>Xem trước {activeCycle.startYear}–{activeCycle.endYear}. </>}
+              {targetYear && <>Năm đang luận là {targetYear}. </>}
+              Mỗi đại vận kéo dài 10 năm. Mốc tuổi không dự báo tuổi thọ.
+          </p>
           <h3 className="vm-daivan-title">
             {activeCycle ? (
               <>
@@ -169,7 +197,7 @@ export function DaiVanTimelineScrubber({
             aria-pressed={showDvSihuaOverlay}
             onClick={onToggleDvSihua}
           >
-            <Sparkles size={14} strokeWidth={1.5} aria-hidden="true" />
+            <Layers size={14} strokeWidth={1.5} aria-hidden="true" />
             <span>{showDvSihuaOverlay ? 'Ẩn ĐV.Tứ Hóa' : 'Hiện ĐV.Tứ Hóa'}</span>
           </button>
 
@@ -474,7 +502,7 @@ export function DaiVanTimelineScrubber({
                   {cycle.startAge}–{cycle.endAge}t
                 </span>
                 {cycle.isCurrent ? (
-                  <span className="vm-daivan-tag is-now">Đang đi qua</span>
+                  <span className="vm-daivan-tag is-now">Vận của năm xem</span>
                 ) : (
                   <span className="vm-daivan-tag">
                     {idx === 0 ? 'Khởi vận' : 'Giao vận'}

@@ -53,12 +53,12 @@ describe('Annual & Monthly Transit Depth (Workstream 3a)', () => {
 
   it('computes annualTransitSummary with Lưu Niên, Tiểu Hạn, 4 Lưu Niên Tứ Hóa, 2 brightest and 2 defensive months', () => {
     const temporal = normalizeBirthTemporal({
-      year: 2006,
-      month: 8,
-      day: 31,
-      hour: 1,
-      minute: 45,
-      location: 'Thái Bình',
+      year: 1994,
+      month: 4,
+      day: 18,
+      hour: 9,
+      minute: 30,
+      location: 'Hải Phòng',
       calendarMode: 'VN_HISTORICAL',
       leapMonthPolicy: 'keep',
       lateZiPolicy: 'next-day',

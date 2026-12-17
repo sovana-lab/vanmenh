@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { AlertTriangle, Award, CheckCircle2, ChevronDown, ChevronUp, Compass, ShieldAlert, Sparkles } from 'lucide-react';
+import { AlertTriangle, Award, CheckCircle2, ChevronDown, ChevronUp, Compass, ShieldAlert, Star } from 'lucide-react';
 import { AnimatePresence, m, useReducedMotion } from 'motion/react';
+import { isRestrictedMedicalText } from '../lib/textDossier';
 import type {
   WebDinhTapHitViewModel,
   WebDinhTapReportViewModel,
@@ -30,6 +31,31 @@ function levelBadgeMeta(level: WebPatternLevel): { label: string; className: str
   }
 }
 
+function isRestrictedMedicalPattern(pat: WebStructuredPatternViewModel): boolean {
+  return (
+    isRestrictedMedicalText(pat.nameVi) ||
+    isRestrictedMedicalText(pat.descriptionVi) ||
+    isRestrictedMedicalText(pat.adviceVi) ||
+    isRestrictedMedicalText(pat.classicalSource) ||
+    isRestrictedMedicalText(pat.hanziOriginal) ||
+    (Array.isArray(pat.palaces) && pat.palaces.some(isRestrictedMedicalText)) ||
+    pat.conditions.required.some(isRestrictedMedicalText) ||
+    pat.conditions.bonus.some(isRestrictedMedicalText) ||
+    pat.conditions.breaking.some(isRestrictedMedicalText)
+  );
+}
+
+function isRestrictedMedicalDinhTapHit(hit: WebDinhTapHitViewModel): boolean {
+  return (
+    isRestrictedMedicalText(hit.nameVi) ||
+    isRestrictedMedicalText(hit.classicalNote) ||
+    isRestrictedMedicalText(hit.detailVi) ||
+    isRestrictedMedicalText(hit.adviceVi) ||
+    isRestrictedMedicalText(hit.palaceName) ||
+    isRestrictedMedicalText(hit.hanziOriginal)
+  );
+}
+
 export function StructuredPatternsPanel({
   patterns = [],
   dinhTapReport,
@@ -39,10 +65,15 @@ export function StructuredPatternsPanel({
   const shouldReduceMotion = useReducedMotion();
   const [showAllDinhTap, setShowAllDinhTap] = useState(false);
 
-  const activeHits = dinhTapReport?.activeHits ?? [];
-  const allHits = dinhTapReport?.allHits ?? [];
+  const safePatterns = patterns.filter((pat) => !isRestrictedMedicalPattern(pat));
+  const activeHits = (dinhTapReport?.activeHits ?? []).filter(
+    (hit) => !isRestrictedMedicalDinhTapHit(hit),
+  );
+  const allHits = (dinhTapReport?.allHits ?? []).filter(
+    (hit) => !isRestrictedMedicalDinhTapHit(hit),
+  );
 
-  if (patterns.length === 0 && allHits.length === 0) {
+  if (safePatterns.length === 0 && allHits.length === 0) {
     return null;
   }
 
@@ -66,14 +97,14 @@ export function StructuredPatternsPanel({
         </div>
         <span className="vm-badge vm-badge-gold">
           <Award size={14} strokeWidth={1.5} aria-hidden="true" />
-          <span>{patterns.length} cách cục bản mệnh</span>
+          <span>{safePatterns.length} cách cục bản mệnh</span>
         </span>
       </div>
 
       {/* Part 1: 3-Tier Natal Structured Patterns */}
-      {patterns.length > 0 && (
+      {safePatterns.length > 0 && (
         <div style={{ display: 'flex', flexDirection: 'column' }}>
-          {patterns.map((pat, idx) => {
+          {safePatterns.map((pat, idx) => {
             const badge = levelBadgeMeta(pat.effectiveLevel);
             return (
               <div
@@ -153,7 +184,7 @@ export function StructuredPatternsPanel({
                           marginBottom: '0.25rem',
                         }}
                       >
-                        <Sparkles size={14} strokeWidth={1.5} aria-hidden="true" />
+                        <Star size={14} strokeWidth={1.5} aria-hidden="true" />
                         <span>Cát hóa nâng cấp (+{pat.conditions.bonus.length})</span>
                       </div>
                       <ul style={{ margin: 0, paddingLeft: '1.1rem', color: 'var(--ink-secondary)', lineHeight: 1.5 }}>
@@ -204,9 +235,9 @@ export function StructuredPatternsPanel({
       {allHits.length > 0 && (
         <div
           style={{
-            marginTop: patterns.length > 0 ? '1.25rem' : 0,
-            paddingTop: patterns.length > 0 ? '1.15rem' : 0,
-            borderTop: patterns.length > 0 ? '1px solid var(--border-strong)' : 'none',
+            marginTop: safePatterns.length > 0 ? '1.25rem' : 0,
+            paddingTop: safePatterns.length > 0 ? '1.15rem' : 0,
+            borderTop: safePatterns.length > 0 ? '1px solid var(--border-strong)' : 'none',
           }}
         >
           <div

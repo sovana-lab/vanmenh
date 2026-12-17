@@ -12,6 +12,7 @@ import type {
   BirthTimeCertaintyMode,
   BirthTimeWindow,
   CalendarMode,
+  LeapMonthPolicy,
   LunarYearLeapInfo,
   WebTemporalViewModel,
 } from '../types/viewModels';
@@ -75,6 +76,30 @@ export function formatLunarShortVi(lunar: {
   return `${lunar.lunarDay}/${lunar.lunarMonth}${lunar.isLeapMonth ? ' Nhuận' : ''}/${lunar.lunarYear}`;
 }
 
+function normalizeBirthLocation(loc: string): string {
+  return loc.trim() || 'Hà Nội';
+}
+
+function buildLunarCommitKey(
+  day: number,
+  month: number,
+  year: number,
+  effectiveWantLeap: boolean,
+  calendarMode: CalendarMode,
+  leapMonthPolicy: LeapMonthPolicy,
+  location: string,
+): string {
+  return `${year}-${month}-${day}-${effectiveWantLeap ? '1' : '0'}-${calendarMode}-${leapMonthPolicy}-${normalizeBirthLocation(location)}`;
+}
+
+function buildLeapCacheKey(
+  lunarYear: number,
+  calendarMode: CalendarMode,
+  location: string,
+): string {
+  return `${lunarYear}:${calendarMode}:${normalizeBirthLocation(location)}`;
+}
+
 export interface UseBirthProfileFormOptions {
   profile: BirthProfileState;
   temporal: WebTemporalViewModel | null;
@@ -97,6 +122,7 @@ export function useBirthProfileForm({
   const isLunar = profile.inputCalendarType === 'lunar';
   const hasBirthDate = profile.hasBirthDate !== false;
   const hasBirthTime = profile.hasBirthTime !== false;
+  const normalizedLocation = normalizeBirthLocation(profile.birthLocation);
 
   const [timeError, setTimeError] = useState<string | null>(null);
   const [showAdvanced, setShowAdvanced] = useState(false);
@@ -119,6 +145,27 @@ export function useBirthProfileForm({
   latestSubmitHandlersRef.current = { onProceedStep2, onSkipToStep3 };
   const leapAbortRef = useRef<AbortController | null>(null);
   const leapSeqRef = useRef(0);
+  const isEditingDateRef = useRef(false);
+  const leapInfoCacheRef = useRef<Map<string, LunarYearLeapInfo>>(new Map());
+  const lastKnownLeapYearRef = useRef<number | null>(
+    hasBirthDate && isLunar ? profile.lunarYear : null,
+  );
+  const inFlightLeapKeyRef = useRef<string | null>(null);
+  const inFlightLeapOwnerRef = useRef<'probe' | 'convert' | null>(null);
+  const inFlightLunarKeyRef = useRef<string | null>(null);
+  const lastCommittedLunarKeyRef = useRef<string | null>(
+    hasBirthDate && isLunar
+      ? buildLunarCommitKey(
+          profile.lunarDay,
+          profile.lunarMonth,
+          profile.lunarYear,
+          Boolean(profile.lunarIsLeapMonth),
+          profile.calendarMode,
+          profile.leapMonthPolicy,
+          normalizedLocation,
+        )
+      : null,
+  );
 
   useEffect(() => {
     return () => {
@@ -145,9 +192,31 @@ export function useBirthProfileForm({
   const [leapDraft, setLeapDraft] = useState(() =>
     hasBirthDate ? Boolean(profile.lunarIsLeapMonth) : false,
   );
+  const leapDraftRef = useRef(leapDraft);
+  leapDraftRef.current = leapDraft;
   const [dateError, setDateError] = useState<string | null>(null);
   const [activeLeapInfo, setActiveLeapInfo] = useState<LunarYearLeapInfo | null>(null);
   const [isConvertingCalendar, setIsConvertingCalendar] = useState(false);
+  const isDateDraftComplete =
+    dayDraft.trim() !== '' && monthDraft.trim() !== '' && yearDraft.trim().length === 4;
+  const latestDraftsRef = useRef({
+    dayDraft,
+    monthDraft,
+    yearDraft,
+    leapDraft,
+    isDateDraftComplete,
+    dateError,
+  });
+  latestDraftsRef.current = {
+    dayDraft,
+    monthDraft,
+    yearDraft,
+    leapDraft,
+    isDateDraftComplete,
+    dateError,
+  };
+  const latestLeapPolicyRef = useRef(profile.leapMonthPolicy);
+  latestLeapPolicyRef.current = profile.leapMonthPolicy;
 
   const calendarNoteResetKey = temporal
     ? [
@@ -196,6 +265,13 @@ export function useBirthProfileForm({
   const prevSyncedLeapRef = useRef(Boolean(profile.lunarIsLeapMonth));
   const prevProfileIdRef = useRef(profile.id);
   const prevHasBirthDateRef = useRef(hasBirthDate);
+  const prevInputCalTypeRef = useRef(profile.inputCalendarType);
+  const prevSyncedSolarRef = useRef({ day: profile.day, month: profile.month, year: profile.year });
+  const prevSyncedLunarRef = useRef({
+    lunarDay: profile.lunarDay,
+    lunarMonth: profile.lunarMonth,
+    lunarYear: profile.lunarYear,
+  });
 
   useEffect(() => {
     const nextLeap = Boolean(profile.lunarIsLeapMonth);
@@ -203,45 +279,128 @@ export function useBirthProfileForm({
     const idChangedToExternal =
       prevProfileIdRef.current !== profile.id && profile.id !== 'custom';
     const birthDateChanged = prevHasBirthDateRef.current !== hasBirthDate;
+    const calendarTypeChanged = prevInputCalTypeRef.current !== profile.inputCalendarType;
+    const solarDateChanged =
+      prevSyncedSolarRef.current.day !== profile.day ||
+      prevSyncedSolarRef.current.month !== profile.month ||
+      prevSyncedSolarRef.current.year !== profile.year;
+    const lunarDateChanged =
+      prevSyncedLunarRef.current.lunarDay !== profile.lunarDay ||
+      prevSyncedLunarRef.current.lunarMonth !== profile.lunarMonth ||
+      prevSyncedLunarRef.current.lunarYear !== profile.lunarYear;
+
     prevSyncedLeapRef.current = nextLeap;
     prevProfileIdRef.current = profile.id;
     prevHasBirthDateRef.current = hasBirthDate;
+    prevInputCalTypeRef.current = profile.inputCalendarType;
+    prevSyncedSolarRef.current = { day: profile.day, month: profile.month, year: profile.year };
+    prevSyncedLunarRef.current = {
+      lunarDay: profile.lunarDay,
+      lunarMonth: profile.lunarMonth,
+      lunarYear: profile.lunarYear,
+    };
 
     if (!hasBirthDate) {
       if (birthDateChanged || idChangedToExternal) {
+        isEditingDateRef.current = false;
+        setDayDraft('');
+        setMonthDraft('');
+        setYearDraft('');
+        leapDraftRef.current = false;
         setLeapDraft(false);
+        setDateError(null);
+        lastCommittedLunarKeyRef.current = null;
+        lastKnownLeapYearRef.current = null;
       }
       return;
     }
+
     if (leapChanged || idChangedToExternal || birthDateChanged) {
+      leapDraftRef.current = nextLeap;
       setLeapDraft(nextLeap);
     }
-  }, [hasBirthDate, profile.lunarIsLeapMonth, profile.id]);
 
-  useEffect(() => {
-    if (!hasBirthDate) {
-      setDayDraft('');
-      setMonthDraft('');
-      setYearDraft('');
-      setDateError(null);
+    const forceExternalSync = idChangedToExternal || calendarTypeChanged;
+
+    if (profile.inputCalendarType !== 'lunar') {
+      if (forceExternalSync) {
+        isEditingDateRef.current = false;
+        setDayDraft(String(profile.day));
+        setMonthDraft(String(profile.month));
+        setYearDraft(String(profile.year));
+        setDateError(null);
+        lastCommittedLunarKeyRef.current = null;
+      } else if ((birthDateChanged || solarDateChanged) && !isEditingDateRef.current) {
+        const cur = latestDraftsRef.current;
+        const alreadySame =
+          cur.dayDraft !== '' &&
+          cur.monthDraft !== '' &&
+          cur.yearDraft.length === 4 &&
+          Number(cur.dayDraft) === profile.day &&
+          Number(cur.monthDraft) === profile.month &&
+          Number(cur.yearDraft) === profile.year;
+        if (!alreadySame) {
+          setDayDraft(String(profile.day));
+          setMonthDraft(String(profile.month));
+          setYearDraft(String(profile.year));
+          setDateError(null);
+        }
+      }
       return;
     }
-    if (profile.inputCalendarType !== 'lunar') {
-      setDayDraft(String(profile.day));
-      setMonthDraft(String(profile.month));
-      setYearDraft(String(profile.year));
-      setDateError(null);
-    }
-  }, [hasBirthDate, profile.inputCalendarType, profile.day, profile.month, profile.year]);
 
-  useEffect(() => {
-    if (hasBirthDate && profile.inputCalendarType === 'lunar') {
+    if (inFlightLunarKeyRef.current === 'SOLAR_TO_LUNAR') {
+      return;
+    }
+
+    if (forceExternalSync) {
+      isEditingDateRef.current = false;
       setDayDraft(String(profile.lunarDay));
       setMonthDraft(String(profile.lunarMonth));
       setYearDraft(String(profile.lunarYear));
       setDateError(null);
+      lastKnownLeapYearRef.current = profile.lunarYear;
+      lastCommittedLunarKeyRef.current = buildLunarCommitKey(
+        profile.lunarDay,
+        profile.lunarMonth,
+        profile.lunarYear,
+        nextLeap,
+        profile.calendarMode,
+        profile.leapMonthPolicy,
+        normalizedLocation,
+      );
+    } else if ((birthDateChanged || lunarDateChanged) && !isEditingDateRef.current) {
+      // Preserve leading-zero formatting (e.g. "08"/"05") when numeric values already match committed profile.
+      const cur = latestDraftsRef.current;
+      const alreadySame =
+        cur.dayDraft !== '' &&
+        cur.monthDraft !== '' &&
+        cur.yearDraft.length === 4 &&
+        Number(cur.dayDraft) === profile.lunarDay &&
+        Number(cur.monthDraft) === profile.lunarMonth &&
+        Number(cur.yearDraft) === profile.lunarYear;
+      if (!alreadySame) {
+        setDayDraft(String(profile.lunarDay));
+        setMonthDraft(String(profile.lunarMonth));
+        setYearDraft(String(profile.lunarYear));
+        setDateError(null);
+      }
     }
-  }, [hasBirthDate, profile.inputCalendarType, profile.lunarDay, profile.lunarMonth, profile.lunarYear]);
+  }, [
+    hasBirthDate,
+    profile.id,
+    profile.inputCalendarType,
+    profile.day,
+    profile.month,
+    profile.year,
+    profile.lunarDay,
+    profile.lunarMonth,
+    profile.lunarYear,
+    profile.lunarIsLeapMonth,
+    profile.calendarMode,
+    profile.leapMonthPolicy,
+    normalizedLocation,
+  ]);
 
   // Keep partially typed values until both parts form a real clock.
   const editingTime = useRef(false);
@@ -259,66 +418,182 @@ export function useBirthProfileForm({
 
   const parsedLunarYear = Number(yearDraft);
   const parsedLunarMonth = Number(monthDraft);
+  const leapTargetYear =
+    isLunar &&
+    yearDraft.length === 4 &&
+    Number.isInteger(parsedLunarYear) &&
+    parsedLunarYear >= 1900 &&
+    parsedLunarYear <= 2100
+      ? parsedLunarYear
+      : null;
+
+  function resolveEffectiveWantLeap(
+    ly: number,
+    lm: number,
+    wantLeap: boolean,
+    calMode: CalendarMode,
+    loc: string,
+  ): { effectiveWantLeap: boolean; shouldClearLeapDraft: boolean; needsUpgradeCheck: boolean } {
+    if (!Number.isInteger(ly) || ly < 1900 || ly > 2100 || !Number.isInteger(lm) || lm < 1 || lm > 12) {
+      return { effectiveWantLeap: false, shouldClearLeapDraft: false, needsUpgradeCheck: false };
+    }
+    const cached = leapInfoCacheRef.current.get(buildLeapCacheKey(ly, calMode, loc));
+    if (cached) {
+      if (cached.leapMonth === lm) {
+        return { effectiveWantLeap: wantLeap, shouldClearLeapDraft: false, needsUpgradeCheck: false };
+      }
+      return { effectiveWantLeap: false, shouldClearLeapDraft: wantLeap, needsUpgradeCheck: false };
+    }
+    if (!wantLeap) {
+      return { effectiveWantLeap: false, shouldClearLeapDraft: false, needsUpgradeCheck: false };
+    }
+    // Switching to a different uncached 4-digit year probes isLeapMonth=false first to avoid spurious 400s.
+    if (lastKnownLeapYearRef.current !== ly) {
+      return { effectiveWantLeap: false, shouldClearLeapDraft: false, needsUpgradeCheck: true };
+    }
+    return { effectiveWantLeap: true, shouldClearLeapDraft: false, needsUpgradeCheck: false };
+  }
+
+  function syncLeapDraftWithInfo(info: LunarYearLeapInfo) {
+    const mStr = latestDraftsRef.current.monthDraft;
+    const lm = Number(mStr);
+    if (
+      mStr !== '' &&
+      Number.isInteger(lm) &&
+      lm >= 1 &&
+      lm <= 12 &&
+      info.leapMonth !== lm &&
+      leapDraftRef.current
+    ) {
+      leapDraftRef.current = false;
+      setLeapDraft(false);
+    }
+  }
+
+  function resolveNextLeapForDraft(yStr: string, mStr: string): boolean {
+    const ly = Number(yStr);
+    const lm = Number(mStr);
+    if (
+      yStr.length !== 4 ||
+      !Number.isInteger(ly) ||
+      ly < 1900 ||
+      ly > 2100 ||
+      mStr === '' ||
+      !Number.isInteger(lm) ||
+      lm < 1 ||
+      lm > 12
+    ) {
+      return leapDraftRef.current;
+    }
+    const { shouldClearLeapDraft } = resolveEffectiveWantLeap(
+      ly,
+      lm,
+      leapDraftRef.current,
+      profile.calendarMode,
+      normalizedLocation,
+    );
+    if (shouldClearLeapDraft) {
+      leapDraftRef.current = false;
+      setLeapDraft(false);
+      return false;
+    }
+    return leapDraftRef.current;
+  }
 
   useEffect(() => {
-    if (!isLunar || yearDraft.length !== 4 || !Number.isInteger(parsedLunarYear)) {
+    if (!isLunar || leapTargetYear === null) {
       leapAbortRef.current?.abort();
       leapSeqRef.current += 1;
+      if (inFlightLeapOwnerRef.current === 'probe') {
+        inFlightLeapKeyRef.current = null;
+        inFlightLeapOwnerRef.current = null;
+      }
       setActiveLeapInfo(null);
       return;
     }
-    if (parsedLunarYear < 1900 || parsedLunarYear > 2100) {
-      leapAbortRef.current?.abort();
-      leapSeqRef.current += 1;
-      setActiveLeapInfo(null);
+
+    if (inFlightLunarKeyRef.current === 'SOLAR_TO_LUNAR') {
       return;
     }
-    setActiveLeapInfo((prev) => (prev && prev.lunarYear === parsedLunarYear ? prev : null));
+
+    const cacheKey = buildLeapCacheKey(leapTargetYear, profile.calendarMode, normalizedLocation);
+    const cached = leapInfoCacheRef.current.get(cacheKey);
+    if (cached) {
+      lastKnownLeapYearRef.current = cached.lunarYear;
+      setActiveLeapInfo(cached);
+      syncLeapDraftWithInfo(cached);
+      return;
+    }
+
+    // Skip redundant day=1 probe if a probe or full convert for the same year/mode/location is already in flight.
+    if (inFlightLeapKeyRef.current === cacheKey) {
+      return;
+    }
+
+    setActiveLeapInfo((prev) => (prev && prev.lunarYear === leapTargetYear ? prev : null));
+    const curMonth = Number(latestDraftsRef.current.monthDraft);
     const probeMonth =
-      Number.isInteger(parsedLunarMonth) && parsedLunarMonth >= 1 && parsedLunarMonth <= 12
-        ? parsedLunarMonth
-        : 1;
+      Number.isInteger(curMonth) && curMonth >= 1 && curMonth <= 12 ? curMonth : 1;
 
     leapAbortRef.current?.abort();
     const controller = new AbortController();
     leapAbortRef.current = controller;
     const seq = ++leapSeqRef.current;
+    inFlightLeapKeyRef.current = cacheKey;
+    inFlightLeapOwnerRef.current = 'probe';
 
     void convertCalendar(
       {
         mode: 'lunar-to-solar',
-        year: parsedLunarYear,
+        year: leapTargetYear,
         month: probeMonth,
         day: 1,
         isLeapMonth: false,
         calendarMode: profile.calendarMode,
-        leapMonthPolicy: profile.leapMonthPolicy,
-        location: profile.birthLocation.trim() || 'Hà Nội',
+        leapMonthPolicy: latestLeapPolicyRef.current,
+        location: normalizedLocation,
       },
       controller.signal,
     )
       .then((res) => {
         if (seq !== leapSeqRef.current || controller.signal.aborted) return;
-        setActiveLeapInfo(res.leapInfo);
+        if (res.leapInfo) {
+          leapInfoCacheRef.current.set(cacheKey, res.leapInfo);
+          lastKnownLeapYearRef.current = res.leapInfo.lunarYear;
+          setActiveLeapInfo(res.leapInfo);
+          syncLeapDraftWithInfo(res.leapInfo);
+        } else {
+          setActiveLeapInfo(null);
+        }
       })
       .catch((err: unknown) => {
         if (err instanceof DOMException && err.name === 'AbortError') return;
         if (seq !== leapSeqRef.current) return;
         setActiveLeapInfo(null);
+      })
+      .finally(() => {
+        if (
+          seq === leapSeqRef.current &&
+          inFlightLeapOwnerRef.current === 'probe' &&
+          inFlightLeapKeyRef.current === cacheKey
+        ) {
+          inFlightLeapKeyRef.current = null;
+          inFlightLeapOwnerRef.current = null;
+        }
       });
-  }, [
-    isLunar,
-    yearDraft.length,
-    parsedLunarYear,
-    parsedLunarMonth,
-    profile.calendarMode,
-    profile.leapMonthPolicy,
-    profile.birthLocation,
-  ]);
+  }, [isLunar, leapTargetYear, profile.calendarMode, normalizedLocation]);
+
+  const cachedLeapForYear =
+    leapTargetYear !== null
+      ? leapInfoCacheRef.current.get(
+          buildLeapCacheKey(leapTargetYear, profile.calendarMode, normalizedLocation),
+        ) ?? null
+      : null;
 
   const matchedLeapInfo =
-    isLunar && activeLeapInfo && activeLeapInfo.lunarYear === parsedLunarYear
-      ? activeLeapInfo
+    leapTargetYear !== null
+      ? cachedLeapForYear ??
+        (activeLeapInfo && activeLeapInfo.lunarYear === leapTargetYear ? activeLeapInfo : null)
       : null;
 
   const isLeapCheckboxEnabled = Boolean(
@@ -331,6 +606,11 @@ export function useBirthProfileForm({
     calendarAbortRef.current?.abort();
     calendarSeqRef.current += 1;
     pendingSubmitTargetRef.current = null;
+    inFlightLunarKeyRef.current = null;
+    if (inFlightLeapOwnerRef.current === 'convert') {
+      inFlightLeapKeyRef.current = null;
+      inFlightLeapOwnerRef.current = null;
+    }
     setIsConvertingCalendar(false);
   }
 
@@ -386,6 +666,9 @@ export function useBirthProfileForm({
     const controller = new AbortController();
     calendarAbortRef.current = controller;
     const seq = ++calendarSeqRef.current;
+    const reqLoc = normalizedLocation;
+    const reqCalMode = profile.calendarMode;
+    inFlightLunarKeyRef.current = null;
     setIsConvertingCalendar(true);
 
     void convertCalendar(
@@ -394,15 +677,22 @@ export function useBirthProfileForm({
         year: y,
         month: m,
         day: d,
-        calendarMode: profile.calendarMode,
+        calendarMode: reqCalMode,
         leapMonthPolicy: profile.leapMonthPolicy,
-        location: profile.birthLocation.trim() || 'Hà Nội',
+        location: reqLoc,
       },
       controller.signal,
     )
       .then((res) => {
         if (seq !== calendarSeqRef.current || controller.signal.aborted) return;
-        setActiveLeapInfo(res.leapInfo);
+        if (res.leapInfo) {
+          leapInfoCacheRef.current.set(
+            buildLeapCacheKey(res.lunar.lunarYear, reqCalMode, reqLoc),
+            res.leapInfo,
+          );
+          lastKnownLeapYearRef.current = res.leapInfo.lunarYear;
+          setActiveLeapInfo(res.leapInfo);
+        }
         onUpdateProfile({
           lunarYear: res.lunar.lunarYear,
           lunarMonth: res.lunar.lunarMonth,
@@ -429,9 +719,11 @@ export function useBirthProfileForm({
     wantLeap: boolean,
     calMode: CalendarMode = profile.calendarMode,
     loc: string = profile.birthLocation,
+    leapPolicy: LeapMonthPolicy = profile.leapMonthPolicy,
   ): boolean {
     if (dStr === '' || mStr === '' || yStr.length < 4) {
       cancelPendingCalendarConvert();
+      lastCommittedLunarKeyRef.current = null;
       if (dStr !== '' && Number(dStr) > 30) {
         setDateError('Một tháng Âm lịch có tối đa 30 ngày.');
       } else if (mStr !== '' && (Number(mStr) < 1 || Number(mStr) > 12)) {
@@ -448,32 +740,72 @@ export function useBirthProfileForm({
 
     if (!Number.isInteger(ly) || ly < 1900 || ly > 2100) {
       cancelPendingCalendarConvert();
+      lastCommittedLunarKeyRef.current = null;
       setDateError('Năm Âm lịch hỗ trợ tra cứu trong khoảng 1900–2100.');
       return false;
     }
     if (!Number.isInteger(lm) || lm < 1 || lm > 12) {
       cancelPendingCalendarConvert();
+      lastCommittedLunarKeyRef.current = null;
       setDateError('Tháng Âm lịch hợp lệ phải từ 1 đến 12.');
       return false;
     }
     if (!Number.isInteger(ld) || ld < 1 || ld > 30) {
       cancelPendingCalendarConvert();
+      lastCommittedLunarKeyRef.current = null;
       setDateError('Ngày Âm lịch hợp lệ phải từ 1 đến 30.');
       return false;
     }
 
-    const effectiveWantLeap =
-      activeLeapInfo && activeLeapInfo.lunarYear === ly
-        ? activeLeapInfo.leapMonth === lm
-          ? wantLeap
-          : false
-        : wantLeap;
+    const reqLoc = normalizeBirthLocation(loc);
+    const { effectiveWantLeap, shouldClearLeapDraft, needsUpgradeCheck } =
+      resolveEffectiveWantLeap(ly, lm, wantLeap, calMode, reqLoc);
+    if (shouldClearLeapDraft && leapDraftRef.current) {
+      leapDraftRef.current = false;
+      setLeapDraft(false);
+    }
 
+    const requestKey = buildLunarCommitKey(
+      ld,
+      lm,
+      ly,
+      effectiveWantLeap,
+      calMode,
+      leapPolicy,
+      reqLoc,
+    );
+    if (inFlightLunarKeyRef.current === requestKey) {
+      return true;
+    }
+    if (
+      !needsUpgradeCheck &&
+      inFlightLunarKeyRef.current === null &&
+      hasBirthDate &&
+      !dateError &&
+      lastCommittedLunarKeyRef.current === requestKey
+    ) {
+      return true;
+    }
+
+    // Abort any pending day=1 leap probe because this full conversion yields leapInfo directly.
+    leapAbortRef.current?.abort();
+    leapSeqRef.current += 1;
     calendarAbortRef.current?.abort();
     pendingSubmitTargetRef.current = null;
+    lastCommittedLunarKeyRef.current = null;
+
     const controller = new AbortController();
     calendarAbortRef.current = controller;
     const seq = ++calendarSeqRef.current;
+    const leapCacheKey = buildLeapCacheKey(ly, calMode, reqLoc);
+    inFlightLunarKeyRef.current = requestKey;
+    if (!leapInfoCacheRef.current.has(leapCacheKey)) {
+      inFlightLeapKeyRef.current = leapCacheKey;
+      inFlightLeapOwnerRef.current = 'convert';
+    } else if (inFlightLeapOwnerRef.current === 'probe') {
+      inFlightLeapKeyRef.current = null;
+      inFlightLeapOwnerRef.current = null;
+    }
     setIsConvertingCalendar(true);
 
     void convertCalendar(
@@ -484,14 +816,45 @@ export function useBirthProfileForm({
         day: ld,
         isLeapMonth: effectiveWantLeap,
         calendarMode: calMode,
-        leapMonthPolicy: profile.leapMonthPolicy,
-        location: loc.trim() || 'Hà Nội',
+        leapMonthPolicy: leapPolicy,
+        location: reqLoc,
       },
       controller.signal,
     )
       .then((res) => {
         if (seq !== calendarSeqRef.current || controller.signal.aborted) return;
-        setActiveLeapInfo(res.leapInfo);
+        if (inFlightLunarKeyRef.current === requestKey) {
+          inFlightLunarKeyRef.current = null;
+        }
+        if (inFlightLeapOwnerRef.current === 'convert' && inFlightLeapKeyRef.current === leapCacheKey) {
+          inFlightLeapKeyRef.current = null;
+          inFlightLeapOwnerRef.current = null;
+        }
+        if (res.leapInfo) {
+          leapInfoCacheRef.current.set(leapCacheKey, res.leapInfo);
+          lastKnownLeapYearRef.current = res.leapInfo.lunarYear;
+          setActiveLeapInfo(res.leapInfo);
+          if (res.leapInfo.leapMonth !== lm) {
+            if (leapDraftRef.current) {
+              leapDraftRef.current = false;
+              setLeapDraft(false);
+            }
+          } else if (needsUpgradeCheck && leapDraftRef.current) {
+            const queuedTarget = pendingSubmitTargetRef.current;
+            validateAndCommitLunar(dStr, mStr, yStr, true, calMode, loc, leapPolicy);
+            pendingSubmitTargetRef.current = queuedTarget;
+            return;
+          }
+        }
+        lastCommittedLunarKeyRef.current = buildLunarCommitKey(
+          res.lunar.lunarDay,
+          res.lunar.lunarMonth,
+          res.lunar.lunarYear,
+          Boolean(res.lunar.isLeapMonth),
+          calMode,
+          leapPolicy,
+          reqLoc,
+        );
         setDateError(null);
         onUpdateProfile({
           inputCalendarType: 'lunar',
@@ -517,7 +880,28 @@ export function useBirthProfileForm({
       .catch((err: unknown) => {
         if (err instanceof DOMException && err.name === 'AbortError') return;
         if (seq !== calendarSeqRef.current) return;
+        if (inFlightLunarKeyRef.current === requestKey) {
+          inFlightLunarKeyRef.current = null;
+        }
+        if (inFlightLeapOwnerRef.current === 'convert' && inFlightLeapKeyRef.current === leapCacheKey) {
+          inFlightLeapKeyRef.current = null;
+          inFlightLeapOwnerRef.current = null;
+        }
+        if (
+          err instanceof ApiClientError &&
+          err.status === 400 &&
+          err.code === 'INVALID_LEAP_MONTH' &&
+          effectiveWantLeap
+        ) {
+          leapDraftRef.current = false;
+          setLeapDraft(false);
+          const queuedTarget = pendingSubmitTargetRef.current;
+          validateAndCommitLunar(dStr, mStr, yStr, false, calMode, loc, leapPolicy);
+          pendingSubmitTargetRef.current = queuedTarget;
+          return;
+        }
         pendingSubmitTargetRef.current = null;
+        lastCommittedLunarKeyRef.current = null;
         if (err instanceof ApiClientError && err.status === 400) {
           setDateError(err.message);
         } else {
@@ -535,8 +919,55 @@ export function useBirthProfileForm({
     return true;
   }
 
+  useEffect(() => {
+    if (!isLunar || !isDateDraftComplete || dateError) return;
+    if (inFlightLunarKeyRef.current === 'SOLAR_TO_LUNAR') return;
+    const ld = Number(dayDraft);
+    const lm = Number(monthDraft);
+    const ly = Number(yearDraft);
+    if (!Number.isInteger(ly) || ly < 1900 || ly > 2100) return;
+    if (!Number.isInteger(lm) || lm < 1 || lm > 12) return;
+    if (!Number.isInteger(ld) || ld < 1 || ld > 30) return;
+
+    const { effectiveWantLeap } = resolveEffectiveWantLeap(
+      ly,
+      lm,
+      leapDraftRef.current,
+      profile.calendarMode,
+      normalizedLocation,
+    );
+    const targetKey = buildLunarCommitKey(
+      ld,
+      lm,
+      ly,
+      effectiveWantLeap,
+      profile.calendarMode,
+      profile.leapMonthPolicy,
+      normalizedLocation,
+    );
+    if (
+      inFlightLunarKeyRef.current === targetKey ||
+      (hasBirthDate && lastCommittedLunarKeyRef.current === targetKey)
+    ) {
+      return;
+    }
+
+    validateAndCommitLunar(
+      dayDraft,
+      monthDraft,
+      yearDraft,
+      leapDraftRef.current,
+      profile.calendarMode,
+      profile.birthLocation,
+      profile.leapMonthPolicy,
+    );
+    // Re-run only when Lunar conversion parameters change externally or via selects/location.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isLunar, profile.calendarMode, profile.leapMonthPolicy, normalizedLocation]);
+
   function handleCalendarSwitch(target: InputCalendarType) {
     if (target === profile.inputCalendarType) return;
+    isEditingDateRef.current = false;
     if (!hasBirthDate && dayDraft === '' && monthDraft === '' && yearDraft === '') {
       setDateError(null);
       onUpdateProfile({ inputCalendarType: target });
@@ -549,10 +980,17 @@ export function useBirthProfileForm({
         return;
       }
       calendarAbortRef.current?.abort();
+      leapAbortRef.current?.abort();
+      leapSeqRef.current += 1;
       pendingSubmitTargetRef.current = null;
+      lastCommittedLunarKeyRef.current = null;
       const controller = new AbortController();
       calendarAbortRef.current = controller;
       const seq = ++calendarSeqRef.current;
+      const reqLoc = normalizedLocation;
+      const reqCalMode = profile.calendarMode;
+      const reqLeapPolicy = profile.leapMonthPolicy;
+      inFlightLunarKeyRef.current = 'SOLAR_TO_LUNAR';
       setIsConvertingCalendar(true);
       setDateError(null);
       onUpdateProfile({ inputCalendarType: 'lunar' });
@@ -563,18 +1001,40 @@ export function useBirthProfileForm({
           year: profile.year,
           month: profile.month,
           day: profile.day,
-          calendarMode: profile.calendarMode,
-          leapMonthPolicy: profile.leapMonthPolicy,
-          location: profile.birthLocation.trim() || 'Hà Nội',
+          calendarMode: reqCalMode,
+          leapMonthPolicy: reqLeapPolicy,
+          location: reqLoc,
         },
         controller.signal,
       )
         .then((res) => {
           if (seq !== calendarSeqRef.current || controller.signal.aborted) return;
-          setActiveLeapInfo(res.leapInfo);
+          if (inFlightLunarKeyRef.current === 'SOLAR_TO_LUNAR') {
+            inFlightLunarKeyRef.current = null;
+          }
+          if (res.leapInfo) {
+            leapInfoCacheRef.current.set(
+              buildLeapCacheKey(res.lunar.lunarYear, reqCalMode, reqLoc),
+              res.leapInfo,
+            );
+            lastKnownLeapYearRef.current = res.leapInfo.lunarYear;
+            setActiveLeapInfo(res.leapInfo);
+          }
+          const nextLeap = Boolean(res.lunar.isLeapMonth);
+          leapDraftRef.current = nextLeap;
+          setLeapDraft(nextLeap);
           setDayDraft(String(res.lunar.lunarDay));
           setMonthDraft(String(res.lunar.lunarMonth));
           setYearDraft(String(res.lunar.lunarYear));
+          lastCommittedLunarKeyRef.current = buildLunarCommitKey(
+            res.lunar.lunarDay,
+            res.lunar.lunarMonth,
+            res.lunar.lunarYear,
+            nextLeap,
+            reqCalMode,
+            reqLeapPolicy,
+            reqLoc,
+          );
           onUpdateProfile({
             inputCalendarType: 'lunar',
             lunarYear: res.lunar.lunarYear,
@@ -592,7 +1052,17 @@ export function useBirthProfileForm({
         })
         .catch((err: unknown) => {
           if (err instanceof DOMException && err.name === 'AbortError') return;
+          if (seq !== calendarSeqRef.current) return;
+          if (inFlightLunarKeyRef.current === 'SOLAR_TO_LUNAR') {
+            inFlightLunarKeyRef.current = null;
+          }
           pendingSubmitTargetRef.current = null;
+          setDateError(
+            err instanceof ApiClientError && err.message
+              ? err.message
+              : 'Không thể quy đổi sang Âm lịch lúc này. Vui lòng thử lại.',
+          );
+          onUpdateProfile({ inputCalendarType: 'solar' });
         })
         .finally(() => {
           if (seq === calendarSeqRef.current) {
@@ -603,6 +1073,9 @@ export function useBirthProfileForm({
       cancelPendingCalendarConvert();
       leapAbortRef.current?.abort();
       leapSeqRef.current += 1;
+      inFlightLeapKeyRef.current = null;
+      inFlightLeapOwnerRef.current = null;
+      lastCommittedLunarKeyRef.current = null;
       setActiveLeapInfo(null);
       if (hasBirthDate) {
         setDayDraft(String(profile.day));
@@ -614,11 +1087,22 @@ export function useBirthProfileForm({
     }
   }
 
+  function handleDateFocus() {
+    isEditingDateRef.current = true;
+  }
+
+  function handleLeapToggle(checked: boolean) {
+    leapDraftRef.current = checked;
+    setLeapDraft(checked);
+    validateAndCommitLunar(dayDraft, monthDraft, yearDraft, checked);
+  }
+
   function handleDayChange(raw: string) {
+    isEditingDateRef.current = true;
     const next = digitsOnly(raw, 2);
     setDayDraft(next);
     if (isLunar) {
-      validateAndCommitLunar(next, monthDraft, yearDraft, leapDraft);
+      validateAndCommitLunar(next, monthDraft, yearDraft, leapDraftRef.current);
     } else {
       validateAndCommitSolar(next, monthDraft, yearDraft);
     }
@@ -630,6 +1114,7 @@ export function useBirthProfileForm({
     const dmy = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/.exec(trimmed);
     if (!ymd && !dmy) return false;
 
+    isEditingDateRef.current = false;
     const d = ymd ? String(Number(ymd[3])) : String(Number(dmy![1]));
     const m = ymd ? String(Number(ymd[2])) : String(Number(dmy![2]));
     const y = ymd ? ymd[1]! : dmy![3]!;
@@ -637,18 +1122,7 @@ export function useBirthProfileForm({
     setMonthDraft(m);
     setYearDraft(y);
     if (isLunar) {
-      const ly = Number(y);
-      const lm = Number(m);
-      const nextLeap =
-        activeLeapInfo &&
-        activeLeapInfo.lunarYear === ly &&
-        Number.isInteger(lm) &&
-        activeLeapInfo.leapMonth === lm
-          ? leapDraft
-          : false;
-      if (nextLeap !== leapDraft) {
-        setLeapDraft(nextLeap);
-      }
+      const nextLeap = resolveNextLeapForDraft(y, m);
       validateAndCommitLunar(d, m, y, nextLeap);
     } else {
       validateAndCommitSolar(d, m, y);
@@ -657,22 +1131,11 @@ export function useBirthProfileForm({
   }
 
   function handleMonthChange(raw: string) {
+    isEditingDateRef.current = true;
     const next = digitsOnly(raw, 2);
     setMonthDraft(next);
     if (isLunar) {
-      const ly = Number(yearDraft);
-      const lm = Number(next);
-      const nextLeap =
-        activeLeapInfo &&
-        yearDraft.length === 4 &&
-        activeLeapInfo.lunarYear === ly &&
-        Number.isInteger(lm) &&
-        activeLeapInfo.leapMonth === lm
-          ? leapDraft
-          : false;
-      if (nextLeap !== leapDraft) {
-        setLeapDraft(nextLeap);
-      }
+      const nextLeap = resolveNextLeapForDraft(yearDraft, next);
       validateAndCommitLunar(dayDraft, next, yearDraft, nextLeap);
     } else {
       validateAndCommitSolar(dayDraft, next, yearDraft);
@@ -680,20 +1143,11 @@ export function useBirthProfileForm({
   }
 
   function handleYearChange(raw: string) {
+    isEditingDateRef.current = true;
     const next = digitsOnly(raw, 4);
     setYearDraft(next);
     if (isLunar) {
-      const lm = Number(monthDraft);
-      const nextLeap =
-        activeLeapInfo &&
-        String(activeLeapInfo.lunarYear) === next &&
-        Number.isInteger(lm) &&
-        activeLeapInfo.leapMonth === lm
-          ? leapDraft
-          : false;
-      if (nextLeap !== leapDraft) {
-        setLeapDraft(nextLeap);
-      }
+      const nextLeap = resolveNextLeapForDraft(next, monthDraft);
       validateAndCommitLunar(dayDraft, monthDraft, next, nextLeap);
     } else {
       validateAndCommitSolar(dayDraft, monthDraft, next);
@@ -719,64 +1173,92 @@ export function useBirthProfileForm({
   }
 
   function handleDateBlur(field: 'day' | 'month' | 'year') {
+    isEditingDateRef.current = false;
     let dStr = dayDraft;
     let mStr = monthDraft;
     let yStr = yearDraft;
 
-    if (field === 'year') {
-      if (yStr === '') {
-        if (hasBirthDate) {
-          yStr = String(isLunar ? profile.lunarYear : profile.year);
-          setYearDraft(yStr);
-        }
-      } else if (yStr.length === 4) {
-        const yNum = Number(yStr);
-        if (yNum < 1900 || yNum > 2100) {
-          const minY = isLunar ? 1899 : 1900;
-          const clamped = Math.min(2100, Math.max(minY, yNum));
-          yStr = String(clamped);
-          setYearDraft(yStr);
-        }
+    if (field === 'year' && yStr !== '' && yStr.length === 4) {
+      const yNum = Number(yStr);
+      if (yNum < 1900 || yNum > 2100) {
+        const clamped = Math.min(2100, Math.max(1900, yNum));
+        yStr = String(clamped);
+        setYearDraft(yStr);
       }
     }
 
-    if (field === 'month') {
-      if (mStr === '') {
-        if (hasBirthDate) {
-          mStr = String(isLunar ? profile.lunarMonth : profile.month);
-          setMonthDraft(mStr);
-        }
-      } else {
-        const mNum = Number(mStr);
-        if (mNum < 1 || mNum > 12) {
-          mStr = String(Math.min(12, Math.max(1, mNum)));
-          setMonthDraft(mStr);
-        }
+    if (field === 'month' && mStr !== '') {
+      const mNum = Number(mStr);
+      if (mNum < 1 || mNum > 12) {
+        mStr = String(Math.min(12, Math.max(1, mNum)));
+        setMonthDraft(mStr);
       }
     }
 
-    if (field === 'day') {
-      if (dStr === '') {
-        if (hasBirthDate) {
-          dStr = String(isLunar ? profile.lunarDay : profile.day);
-          setDayDraft(dStr);
-        }
-      } else {
-        const dNum = Number(dStr);
-        const maxPossible = isLunar ? 30 : 31;
-        if (dNum < 1) {
-          dStr = '1';
-          setDayDraft(dStr);
-        } else if (dNum > maxPossible) {
-          dStr = String(maxPossible);
-          setDayDraft(dStr);
-        }
+    if (field === 'day' && dStr !== '') {
+      const dNum = Number(dStr);
+      const maxPossible = isLunar ? 30 : 31;
+      if (dNum < 1) {
+        dStr = '1';
+        setDayDraft(dStr);
+      } else if (dNum > maxPossible) {
+        dStr = String(maxPossible);
+        setDayDraft(dStr);
       }
+    }
+
+    if (dStr.trim() === '' || mStr.trim() === '' || yStr.trim().length < 4) {
+      const wasClamped = dStr !== dayDraft || mStr !== monthDraft || yStr !== yearDraft;
+      if (
+        wasClamped &&
+        (dStr === '' || Number(dStr) <= (isLunar ? 30 : 31)) &&
+        (mStr === '' || (Number(mStr) >= 1 && Number(mStr) <= 12))
+      ) {
+        setDateError(null);
+      }
+      return;
     }
 
     if (isLunar) {
-      validateAndCommitLunar(dStr, mStr, yStr, leapDraft);
+      if (inFlightLunarKeyRef.current === 'SOLAR_TO_LUNAR') {
+        return;
+      }
+      const ld = Number(dStr);
+      const lm = Number(mStr);
+      const ly = Number(yStr);
+      const { effectiveWantLeap } = resolveEffectiveWantLeap(
+        ly,
+        lm,
+        leapDraftRef.current,
+        profile.calendarMode,
+        normalizedLocation,
+      );
+      const blurKey = buildLunarCommitKey(
+        ld,
+        lm,
+        ly,
+        effectiveWantLeap,
+        profile.calendarMode,
+        profile.leapMonthPolicy,
+        normalizedLocation,
+      );
+      if (
+        (hasBirthDate && !dateError && lastCommittedLunarKeyRef.current === blurKey) ||
+        inFlightLunarKeyRef.current === blurKey
+      ) {
+        return;
+      }
+      validateAndCommitLunar(dStr, mStr, yStr, leapDraftRef.current);
     } else {
+      if (
+        hasBirthDate &&
+        !dateError &&
+        Number(dStr) === profile.day &&
+        Number(mStr) === profile.month &&
+        Number(yStr) === profile.year
+      ) {
+        return;
+      }
       validateAndCommitSolar(dStr, mStr, yStr);
     }
   }
@@ -862,31 +1344,87 @@ export function useBirthProfileForm({
   }
 
   function handleSubmitStep(target: 2 | 3) {
+    if (!isDateDraftComplete) {
+      if (!dateError) {
+        setDateError('Vui lòng nhập đầy đủ ngày, tháng và năm sinh của bạn.');
+      }
+      const targetId =
+        dayDraft.trim() === '' ? 'vm-day' : monthDraft.trim() === '' ? 'vm-month' : 'vm-year';
+      document.getElementById(targetId)?.focus();
+      return;
+    }
     if (dateError) return;
-    if (profile.hourCertaintyMode === 'EXACT_TIME' && (!hasBirthTime || !hourDraft || !minuteDraft ||
-      Number(hourDraft) > 23 || Number(minuteDraft) > 59)) {
+    if (
+      profile.hourCertaintyMode === 'EXACT_TIME' &&
+      (!hasBirthTime ||
+        !hourDraft ||
+        !minuteDraft ||
+        Number(hourDraft) > 23 ||
+        Number(minuteDraft) > 59)
+    ) {
       setTimeError('Hãy nhập đủ giờ và phút, hoặc chọn Khoảng buổi hay Chưa rõ giờ.');
       document.getElementById(!hourDraft || Number(hourDraft) > 23 ? 'vm-hour' : 'vm-minute')?.focus();
       return;
     }
-    if (isLunar && isConvertingCalendar) {
-      pendingSubmitTargetRef.current = target;
-      return;
-    }
-    if (!hasBirthDate) {
-      const ok = isLunar
-        ? validateAndCommitLunar(dayDraft, monthDraft, yearDraft, leapDraft)
-        : validateAndCommitSolar(dayDraft, monthDraft, yearDraft);
-      if (!ok) {
-        setDateError('Vui lòng nhập đầy đủ ngày, tháng và năm sinh của bạn.');
-        const targetId =
-          dayDraft === '' ? 'vm-day' : monthDraft === '' ? 'vm-month' : 'vm-year';
-        document.getElementById(targetId)?.focus();
-        return;
-      }
-      if (isLunar) {
+    if (isLunar) {
+      const ld = Number(dayDraft);
+      const lm = Number(monthDraft);
+      const ly = Number(yearDraft);
+      const { effectiveWantLeap } = resolveEffectiveWantLeap(
+        ly,
+        lm,
+        leapDraftRef.current,
+        profile.calendarMode,
+        normalizedLocation,
+      );
+      const currentLunarKey = buildLunarCommitKey(
+        ld,
+        lm,
+        ly,
+        effectiveWantLeap,
+        profile.calendarMode,
+        profile.leapMonthPolicy,
+        normalizedLocation,
+      );
+      if (
+        isConvertingCalendar &&
+        (inFlightLunarKeyRef.current === currentLunarKey ||
+          inFlightLunarKeyRef.current === 'SOLAR_TO_LUNAR')
+      ) {
         pendingSubmitTargetRef.current = target;
         return;
+      }
+      if (!hasBirthDate || lastCommittedLunarKeyRef.current !== currentLunarKey) {
+        const ok = validateAndCommitLunar(dayDraft, monthDraft, yearDraft, leapDraftRef.current);
+        if (!ok) {
+          const targetId =
+            !Number.isInteger(ly) || ly < 1900 || ly > 2100
+              ? 'vm-year'
+              : !Number.isInteger(lm) || lm < 1 || lm > 12
+                ? 'vm-month'
+                : 'vm-day';
+          document.getElementById(targetId)?.focus();
+          return;
+        }
+        pendingSubmitTargetRef.current = target;
+        return;
+      }
+    } else {
+      const dNum = Number(dayDraft);
+      const mNum = Number(monthDraft);
+      const yNum = Number(yearDraft);
+      if (!hasBirthDate || dNum !== profile.day || mNum !== profile.month || yNum !== profile.year) {
+        const ok = validateAndCommitSolar(dayDraft, monthDraft, yearDraft);
+        if (!ok) {
+          const targetId =
+            !Number.isInteger(yNum) || yNum < 1900 || yNum > 2100
+              ? 'vm-year'
+              : !Number.isInteger(mNum) || mNum < 1 || mNum > 12
+                ? 'vm-month'
+                : 'vm-day';
+          document.getElementById(targetId)?.focus();
+          return;
+        }
       }
     }
     if (target === 3) {
@@ -908,7 +1446,7 @@ export function useBirthProfileForm({
   }
 
   function startSealHold(target: 2 | 3) {
-    if (dateError) return;
+    if (dateError || !isDateDraftComplete) return;
     holdTriggeredRef.current = false;
     holdStartMsRef.current = performance.now();
     sacredAudio.startSealCharge();
@@ -967,6 +1505,8 @@ export function useBirthProfileForm({
     isLunar,
     hasBirthDate,
     hasBirthTime,
+    isDateDraftComplete,
+    isConvertingCalendar,
     showAdvanced,
     setShowAdvanced,
     openCalendarNote,
@@ -999,6 +1539,8 @@ export function useBirthProfileForm({
     hasVnCnDivergence,
     validateAndCommitLunar,
     handleCalendarSwitch,
+    handleDateFocus,
+    handleLeapToggle,
     handleDayChange,
     handleMonthChange,
     handleYearChange,

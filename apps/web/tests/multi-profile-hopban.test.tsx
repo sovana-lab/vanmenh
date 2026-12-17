@@ -88,6 +88,7 @@ describe('Multi-Profile 1-Tap Hợp Bàn & Palace-Context AI Q&A Shortcut', () =
       day: 18,
       hour: 9,
       minute: 30,
+      hourOrigin: 'entered',
       birthLocation: 'Hà Nội',
     });
     const partner1 = makeProfile({
@@ -99,6 +100,7 @@ describe('Multi-Profile 1-Tap Hợp Bàn & Palace-Context AI Q&A Shortcut', () =
       day: 12,
       hour: 14,
       minute: 15,
+      hourOrigin: 'entered',
       birthLocation: 'Đà Nẵng',
     });
     const partner2 = makeProfile({
@@ -110,6 +112,7 @@ describe('Multi-Profile 1-Tap Hợp Bàn & Palace-Context AI Q&A Shortcut', () =
       day: 25,
       hour: 7,
       minute: 45,
+      hourOrigin: 'entered',
       birthLocation: 'TP. Hồ Chí Minh',
     });
 

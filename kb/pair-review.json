@@ -1,0 +1,741 @@
+{
+  "VM-ST-001": {
+    "section": "4.2.1",
+    "lines": [
+      2940
+    ],
+    "decision": "Có điều kiện",
+    "reason": "Tử Phủ cần thêm Tả Phụ và Hữu Bật hội hợp cho luận điểm này. Không suy năng lực quản kho.",
+    "sha256": "1e376ead376a13da8b46041bf37ce18514f6db1a1f9fa1771d31c28619e1a413"
+  },
+  "VM-ST-004": {
+    "section": "13.2.1",
+    "lines": [
+      12573
+    ],
+    "decision": "Loại",
+    "reason": "Nói số con, không chứng minh tính cách hay cách giáo dục.",
+    "sha256": "c08bd02c43fc6730ccafa4050c6679a258eb76b25e29e03133fa16d40b1c81a7"
+  },
+  "VM-ST-006": {
+    "section": "11.1.1",
+    "lines": [
+      11348,
+      11350
+    ],
+    "decision": "Loại",
+    "reason": "Mục cứu giải có nhắc Phủ, không chuyển thành bảo đảm sức khỏe.",
+    "sha256": "a6873300b7d54133628b30642f527c74156b17194aa0f53068872a03e4318f7f"
+  },
+  "VM-ST-008": {
+    "section": "9.1/9.2.11",
+    "lines": [
+      10600,
+      10602,
+      10636,
+      10668,
+      10693,
+      10710,
+      10714,
+      10718,
+      10804
+    ],
+    "decision": "Có điều kiện",
+    "reason": "Xét nhóm và độ sáng Mệnh cùng Nô Bộc, tách trường hợp vô chính diệu và Tuần Triệt.",
+    "sha256": "b5e705b86ac66dd07aab572a73803fb2672b05b7fe9182d0e7251dcdbff8eaf0"
+  },
+  "VM-ST-013": {
+    "section": "4.2.1",
+    "lines": [
+      3038,
+      3048
+    ],
+    "decision": "Có điều kiện",
+    "reason": "Sửu có lưu ý riêng về Tả Hữu và các sao sáng. Không áp lời riêng của Sửu sang Mùi.",
+    "sha256": "16f75236dfb488aecd7bcbc1ef322799397b8f3314fed086f558efc70c040710"
+  },
+  "VM-ST-014": {
+    "section": "15.2.1",
+    "lines": [
+      13884
+    ],
+    "decision": "Loại",
+    "reason": "Số lượng và cấu trúc gia đình không xác nhận sự tương trợ.",
+    "sha256": "15575c8102b013be8a22b2848804baab210c9df74fefa94876f1abbb899685e0"
+  },
+  "VM-ST-018": {
+    "section": "11.2.12",
+    "lines": [
+      11587
+    ],
+    "decision": "Chưa đủ",
+    "reason": "Mục Phá Quân không chứng minh tác dụng riêng của Tử Phá.",
+    "sha256": "c16e8a3a3c46dbe01edecbbe0d92371f98ab281b346c0bb562dd9104005b1977"
+  },
+  "VM-ST-020": {
+    "section": "9.1/9.2.11",
+    "lines": [
+      10505,
+      10513,
+      10600,
+      10710,
+      10714,
+      10718,
+      10804
+    ],
+    "decision": "Chưa đủ",
+    "reason": "Hai chính tinh khác nhóm. Không tự ưu tiên một nhóm để kết luận về bạn bè.",
+    "sha256": "0c5ffe387dd21f13e8e3b7e408f008097164dd04cad486a254ca5b46c622404c"
+  },
+  "VM-ST-025": {
+    "section": "4.2.1",
+    "lines": [
+      3000,
+      3007
+    ],
+    "decision": "Có điều kiện",
+    "reason": "Tách Hóa Quyền khỏi Tuần Triệt, giữ cả hai tín hiệu nếu cùng gặp.",
+    "sha256": "a345c1097eed3e5087020dc9c128743f353b2517e50c41c4c4e3fb9c51388093"
+  },
+  "VM-ST-027": {
+    "section": "14.13",
+    "lines": [
+      13536
+    ],
+    "decision": "Có điều kiện",
+    "reason": "Trở ngại ban đầu khác với kết quả lâu dài. Không khẳng định hòa hợp.",
+    "sha256": "4063a0f8c55a68a6b1ffd2ed86075e022fc24dfa499e3a77c1ff93aea6784a51"
+  },
+  "VM-ST-030": {
+    "section": "11.1.1",
+    "lines": [
+      11350
+    ],
+    "decision": "Loại",
+    "reason": "Có nhắc Sát đồng cung ở mục cứu giải. Không dùng làm chẩn đoán.",
+    "sha256": "19933a1a7e0d0c58c02a64e8e6b6bd3bbaf4275abe1cfdb0ef3ea89d250ae388"
+  },
+  "VM-ST-032": {
+    "section": "9.1/9.2.11",
+    "lines": [
+      10505,
+      10513,
+      10600,
+      10710,
+      10714,
+      10718,
+      10804
+    ],
+    "decision": "Chưa đủ",
+    "reason": "Hai chính tinh khác nhóm. Không tự ưu tiên một nhóm để kết luận về bạn bè.",
+    "sha256": "b6cfe3e8a3a7e7557bca33248060ad77f75f658251e5fea448ad642a957666ce"
+  },
+  "VM-ST-037": {
+    "section": "4.2.1",
+    "lines": [
+      2988
+    ],
+    "decision": "Chưa đủ",
+    "reason": "Cần xét cả Thân có Phá và các sao hội. Không quy kết phẩm chất từ Tử Tướng.",
+    "sha256": "1d363dd6f8c4f934c5e3f9a018e7b1810ded4957f20c454856a47724cdba29ec"
+  },
+  "VM-ST-040": {
+    "section": "13.2.1",
+    "lines": [
+      12575
+    ],
+    "decision": "Loại",
+    "reason": "Số con không chứng minh quan hệ cha mẹ và con.",
+    "sha256": "7977836e68a4ed1355e57fa5df979779a322320db5cc21a02428be2816ad628e"
+  },
+  "VM-ST-042": {
+    "section": "11.2.9",
+    "lines": [
+      11547
+    ],
+    "decision": "Chưa đủ",
+    "reason": "Không suy bệnh hoặc tác dụng riêng của Tử Tướng từ mục Thiên Tướng.",
+    "sha256": "30d109ddaddf377742926c1563ed376a648b0e1f6c3d6f671177ba4d35be87a8"
+  },
+  "VM-ST-044": {
+    "section": "9.1/9.2.11",
+    "lines": [
+      10505,
+      10513,
+      10600,
+      10710,
+      10714,
+      10718,
+      10804
+    ],
+    "decision": "Chưa đủ",
+    "reason": "Hai chính tinh khác nhóm. Không tự ưu tiên một nhóm để kết luận về bạn bè.",
+    "sha256": "727ad8081d36b11e03c8d0147715316fc6c171d336dda3fb3a8366a80194db81"
+  },
+  "VM-ST-049": {
+    "section": "4.2.6",
+    "lines": [
+      4203
+    ],
+    "decision": "Có điều kiện",
+    "reason": "Xương và Riêu hội hợp mới liên quan văn chương. Không gán nghề tài chính.",
+    "sha256": "d2b8fb5906a8c6c4fead4a7e4492415e8aef5d684cfa7e2611c52375d8e2fc65"
+  },
+  "VM-ST-050": {
+    "section": "15.2.6",
+    "lines": [
+      13989,
+      13991
+    ],
+    "decision": "Loại",
+    "reason": "Dần và Thân khác số lượng, không có căn cứ suy hòa khí.",
+    "sha256": "6c50c18d66424841e71292beca02d7470b4fd601af3a151726a9e5cdfad68bec"
+  },
+  "VM-ST-051": {
+    "section": "14.6",
+    "lines": [
+      13336,
+      13340
+    ],
+    "decision": "Theo chi",
+    "reason": "Dần dễ gặp trở ngại khi cưới hỏi, Thân nhấn mạnh năng lực hai người.",
+    "sha256": "f002b6069af3ab03df852521e93d4c76cef1f18154b4cb1a8a6435d950aedec1"
+  },
+  "VM-ST-052": {
+    "section": "13.3.6",
+    "lines": [
+      12692,
+      12702
+    ],
+    "decision": "Loại",
+    "reason": "Không suy giới tính, con riêng hay số lượng từ hai nhánh Dần và Thân.",
+    "sha256": "c165a70da73f79a8843a0700ea927eeaea9c610f5daab0a5b851a896cf9cce51"
+  },
+  "VM-ST-053": {
+    "section": "12.6",
+    "lines": [
+      12046,
+      12048
+    ],
+    "decision": "Theo chi",
+    "reason": "Dần chậm và thất thường, Thân có thể tự lập.",
+    "sha256": "637d60365c64d775d06b496eb446f04c55c662ebb35015cc3467a191cd553ca6"
+  },
+  "VM-ST-054": {
+    "section": "11.2.5",
+    "lines": [
+      11487
+    ],
+    "decision": "Loại",
+    "reason": "Có Cơ Nguyệt nhưng không dùng biểu hiện bệnh trong sách để dự báo.",
+    "sha256": "7a26e7e0023d79e19a2a3f04f275563e3428cb34ecdb89e9cba758efb6a4acff"
+  },
+  "VM-ST-055": {
+    "section": "10.6",
+    "lines": [
+      10994,
+      10996,
+      11001
+    ],
+    "decision": "Theo chi",
+    "reason": "Thân có sự quý mến, Dần có cơ hội đi cùng cạnh tranh và giới hạn đi xa.",
+    "sha256": "998cb5dca9eb97f058f67a98d63021b6dcc4cd739428104246ab9ebe0372fbba"
+  },
+  "VM-ST-056": {
+    "section": "9.1/9.2.11",
+    "lines": [
+      10600,
+      10602,
+      10636,
+      10668,
+      10693,
+      10710,
+      10714,
+      10718,
+      10804
+    ],
+    "decision": "Có điều kiện",
+    "reason": "Xét nhóm và độ sáng Mệnh cùng Nô Bộc, tách trường hợp vô chính diệu và Tuần Triệt.",
+    "sha256": "480c83052c2cf1f57014b3bfd6152be59d815f7d128db341e280c4324966454a"
+  },
+  "VM-ST-057": {
+    "section": "8.6/8.8",
+    "lines": [
+      9976,
+      9980,
+      10036,
+      10040
+    ],
+    "decision": "Dị bản",
+    "reason": "Hai mục ghi Thìn và Dần. Không tự đổi Thìn thành Thân. Chỉ dùng nhánh Dần về trở ngại.",
+    "sha256": "b46c077d1a737fe176a4f333b6692c0e2d53ef17ad2c5454efc5940188ebe67e"
+  },
+  "VM-ST-058": {
+    "section": "7.8",
+    "lines": [
+      9347,
+      9349
+    ],
+    "decision": "Theo chi",
+    "reason": "Thân thuận hơn Dần về nhà đất, không cam kết sở hữu.",
+    "sha256": "c4320428ad59b46591ed8184cd124d07d208fbf7b2e0fec94723791b0607a9e0"
+  },
+  "VM-ST-059": {
+    "section": "6.1.8",
+    "lines": [
+      8209,
+      8213
+    ],
+    "decision": "Theo chi",
+    "reason": "Thân có nền tảng họ hàng, Dần ít thuận hơn. Không suy tuổi thọ.",
+    "sha256": "122fc80efd9b3c50e06bc34205678b338ef2a104ea0597d3db018e9fcaa36d75"
+  },
+  "VM-ST-060": {
+    "section": "5.2.6",
+    "lines": [
+      7608,
+      7616
+    ],
+    "decision": "Theo chi",
+    "reason": "Cả hai có điều kiện vật chất, Dần còn lưu ý xa cách.",
+    "sha256": "8e779fb0e8d7660e631386a9860f880ec85b6907a14b4fccbe817f34cbcb4931"
+  },
+  "VM-ST-061": {
+    "section": "4.2.10",
+    "lines": [
+      5075,
+      5078
+    ],
+    "decision": "Có điều kiện",
+    "reason": "Mão Dậu còn phân can năm sinh. Không suy nghề nghiên cứu.",
+    "sha256": "547ee6a7dc294bac16e81dcc39f452b9a537cd1e0e8f91fe21b50b853034e1ab"
+  },
+  "VM-ST-064": {
+    "section": "13.3.6",
+    "lines": [
+      12704
+    ],
+    "decision": "Loại",
+    "reason": "Không khuyên thời điểm sinh con từ Cơ Cự.",
+    "sha256": "227863a5d18a934e219c00039d0f41f7399cd5d53ed51e913ae24e1912e1d6cf"
+  },
+  "VM-ST-066": {
+    "section": "11.2.5",
+    "lines": [
+      11483
+    ],
+    "decision": "Loại",
+    "reason": "Có Cự đồng cung nhưng không dùng suy bệnh.",
+    "sha256": "b59c356154c940e40a65e3a5eeeab8dedb317bc51dab8928fc0598c4b783a810"
+  },
+  "VM-ST-068": {
+    "section": "9.1/9.2.11",
+    "lines": [
+      10600,
+      10602,
+      10636,
+      10668,
+      10693,
+      10710,
+      10714,
+      10718,
+      10804
+    ],
+    "decision": "Có điều kiện",
+    "reason": "Xét nhóm và độ sáng Mệnh cùng Nô Bộc, tách trường hợp vô chính diệu và Tuần Triệt.",
+    "sha256": "98bade80fc6623cde1503a2d154f929afe3940b0be2846bc6c982454c90446df"
+  },
+  "VM-ST-070": {
+    "section": "7.9",
+    "lines": [
+      9401,
+      9403
+    ],
+    "decision": "Theo chi",
+    "reason": "Mão có thể tiếp nhận phần để lại, Dậu thường cần tự gây dựng.",
+    "sha256": "15a4afc7d89cdfb8084087f2646a864d3508f05e51993c28c5a0e5d568152263"
+  },
+  "VM-ST-073": {
+    "section": "4.2.6",
+    "lines": [
+      4178,
+      4184,
+      4190
+    ],
+    "decision": "Có điều kiện",
+    "reason": "Giữ thiên hướng phân tích. Không gán địa vị khi chưa xét cát tinh, tứ sát và xung chiếu.",
+    "sha256": "3afaac3eb21ee453f2d0fa1e21ff97fbb6c73d64f155aeac3cc6b2cad0e67196"
+  },
+  "VM-ST-076": {
+    "section": "13.3.6",
+    "lines": [
+      12690
+    ],
+    "decision": "Loại",
+    "reason": "Không gán thành đạt hoặc số lượng con.",
+    "sha256": "a4837c02c2ebd63ce8df66580ca69a3bfcecd16d259d9bf98b94dec93c2c9953"
+  },
+  "VM-ST-078": {
+    "section": "11.2.5",
+    "lines": [
+      11485
+    ],
+    "decision": "Loại",
+    "reason": "Không suy bệnh từ Cơ Lương.",
+    "sha256": "52b47066e5de87378ac7d2aa7e35f887f6ac171176cffa35cb4204c585bd4765"
+  },
+  "VM-ST-080": {
+    "section": "9.1/9.2.11",
+    "lines": [
+      10600,
+      10602,
+      10636,
+      10668,
+      10693,
+      10710,
+      10714,
+      10718,
+      10804
+    ],
+    "decision": "Có điều kiện",
+    "reason": "Xét nhóm và độ sáng Mệnh cùng Nô Bộc, tách trường hợp vô chính diệu và Tuần Triệt.",
+    "sha256": "ba1c4591fded9019930f7f18bd5786b4c22bb9bbbe5fd128b2d6ad0d5d3636ca"
+  },
+  "VM-ST-085": {
+    "section": "4.2.5",
+    "lines": [
+      3920,
+      3949,
+      3951
+    ],
+    "decision": "Có điều kiện",
+    "reason": "Xét Tuần Triệt cùng Quý Ân Xương Khúc hội chiếu, không coi hai sao tự sáng.",
+    "sha256": "37d2a578f47a23bd71805c5dc4f27dd21e5cf95bebe3eb6e8e30e4ff44861ca1"
+  },
+  "VM-ST-088": {
+    "section": "13.2.5",
+    "lines": [
+      12682
+    ],
+    "decision": "Loại",
+    "reason": "Không dự báo số con và thành tựu của con.",
+    "sha256": "bafd0d5186d2385ee596cc46f6b4291151c58065317dcaa35fa50b4eb7aedd34"
+  },
+  "VM-ST-089": {
+    "section": "12.5",
+    "lines": [
+      12030
+    ],
+    "decision": "Có điều kiện",
+    "reason": "Nhật Nguyệt tại Tài gặp Kỵ đồng cung hoặc Tuần Triệt có cách đọc riêng.",
+    "sha256": "d22aa993ab3199fff8b5f38869947daed24ed682435aba58dad3e52136496a98"
+  },
+  "VM-ST-090": {
+    "section": "11.2.4",
+    "lines": [
+      11465,
+      11467
+    ],
+    "decision": "Loại",
+    "reason": "Đoạn về bệnh không dùng dự báo sức khỏe. Không mượn ngoại lệ của Tài Bạch.",
+    "sha256": "24aaabc146fcb387c799b6aa592ffb60165bb54f20659f3d8076cc77398b0329"
+  },
+  "VM-ST-092": {
+    "section": "9.1/9.2.11",
+    "lines": [
+      10600,
+      10602,
+      10636,
+      10668,
+      10693,
+      10710,
+      10714,
+      10718,
+      10804
+    ],
+    "decision": "Có điều kiện",
+    "reason": "Xét nhóm và độ sáng Mệnh cùng Nô Bộc, tách trường hợp vô chính diệu và Tuần Triệt.",
+    "sha256": "673187154aaf93d2e0b0dbb37add65105f41974975735dd727e553e7c53bfdee"
+  },
+  "VM-ST-093": {
+    "section": "8.5",
+    "lines": [
+      9961,
+      9963
+    ],
+    "decision": "Có điều kiện",
+    "reason": "Tuần hoặc Triệt có thể giảm trở ngại về sau, không bảo đảm công danh.",
+    "sha256": "c76bcb50eb114b0564688befa63f74e008a25c3fc306e06301683b6bd128a660"
+  },
+  "VM-ST-097": {
+    "section": "4.2.10",
+    "lines": [
+      5015,
+      5021,
+      5044,
+      5046
+    ],
+    "decision": "Có điều kiện",
+    "reason": "Phân biệt Dần và Thân, Lộc Tồn và Quyền Phượng. Không gán nghề ngoại giao.",
+    "sha256": "28627433d8213db8cf612ccdb5d3b809e4b34844c033592dd5096a6ad2c5614e"
+  },
+  "VM-ST-098": {
+    "section": "15.2.5",
+    "lines": [
+      13973,
+      13975
+    ],
+    "decision": "Theo chi",
+    "reason": "Dần nhấn mạnh điều kiện sống, Thân lưu ý bất hòa và khoảng cách.",
+    "sha256": "dc6da5c63952064e8c0d830fdfb887a8afbf5c8b948b778ddf9a3450c2bac334"
+  },
+  "VM-ST-099": {
+    "section": "14.5",
+    "lines": [
+      13305,
+      13309
+    ],
+    "decision": "Theo chi",
+    "reason": "Dần có thể khá giả nhưng bất hòa, Thân cần thời gian trước cam kết.",
+    "sha256": "8dfc01b3df87ddf2df614d48a5b44947fdc66bb2db0a559ce758c7708c10e97b"
+  },
+  "VM-ST-100": {
+    "section": "13.2.5",
+    "lines": [
+      12670,
+      12672
+    ],
+    "decision": "Loại",
+    "reason": "Không khuyên sinh muộn hoặc dự báo số con.",
+    "sha256": "e11fb402876889f051135d087d54e490d9612e6b9c624c4a0f94ae9e7456eb5a"
+  },
+  "VM-ST-101": {
+    "section": "12.10",
+    "lines": [
+      12123,
+      12125
+    ],
+    "decision": "Theo chi",
+    "reason": "Dần thuận kiếm tiền hơn, Thân cần nhiều công sức ban đầu.",
+    "sha256": "d0cd4acd1df1d1de3edccbf805eee03e816db6dc4ac05846502d8b35558ac149"
+  },
+  "VM-ST-102": {
+    "section": "11.2.8",
+    "lines": [
+      11541
+    ],
+    "decision": "Loại",
+    "reason": "Không suy diện mạo hay bệnh từ Cự Nhật.",
+    "sha256": "5574a4b335e0536abf52552322f9f75716cabab30e30056ff39f247fbf622597"
+  },
+  "VM-ST-103": {
+    "section": "10.5",
+    "lines": [
+      10963,
+      10967
+    ],
+    "decision": "Chưa đủ",
+    "reason": "Hai nhánh Thái Dương riêng không chứng minh toàn bộ lời về Cự Nhật.",
+    "sha256": "a921144b62372993e9449ce4a557879475296722a00a841d0c8c835ef7d95943"
+  },
+  "VM-ST-104": {
+    "section": "9.1/9.2.11",
+    "lines": [
+      10600,
+      10602,
+      10636,
+      10668,
+      10693,
+      10710,
+      10714,
+      10718,
+      10804
+    ],
+    "decision": "Có điều kiện",
+    "reason": "Xét nhóm và độ sáng Mệnh cùng Nô Bộc, tách trường hợp vô chính diệu và Tuần Triệt.",
+    "sha256": "419b664cfab0373addfcaaf227e5304bd05bc800f0f7e299dd2fa1463e1df1df"
+  },
+  "VM-ST-105": {
+    "section": "8.5",
+    "lines": [
+      9939,
+      9943
+    ],
+    "decision": "Theo chi",
+    "reason": "Dần thiên về lập luận, Thân lưu ý biến động và tranh cãi.",
+    "sha256": "244bae890af8700a2d55ed35435b67b7e2e2798e50201700c7d9ad02f716eb8a"
+  },
+  "VM-ST-106": {
+    "section": "7.5",
+    "lines": [
+      9273,
+      9277
+    ],
+    "decision": "Theo chi",
+    "reason": "Dần thiên về giữ nền tảng có sẵn, Thân dễ rời chỗ ở gia đình.",
+    "sha256": "f8e131514b65f7dd1875c6289eac4e49e85a67fa9dfa2584b5df4dfd9cae581c"
+  },
+  "VM-ST-107": {
+    "section": "6.1.5",
+    "lines": [
+      8106,
+      8110
+    ],
+    "decision": "Chưa đủ",
+    "reason": "Không gán luận riêng của Thái Dương cho cả cặp Cự Nhật.",
+    "sha256": "9c05849318ae0b0c2758ebeff43249f94544a13e1fea5f96d471f49a44bad7be"
+  },
+  "VM-ST-108": {
+    "section": "5.2.10",
+    "lines": [
+      7724,
+      7728
+    ],
+    "decision": "Theo chi",
+    "reason": "Dần có điều kiện hỗ trợ hơn, Thân lưu ý vất vả của cha mẹ.",
+    "sha256": "c3bc53d827903129efd993537e52640f68a684e913cba9084430c771f77a725e"
+  },
+  "VM-ST-109": {
+    "section": "4.2.7",
+    "lines": [
+      4314,
+      4317,
+      4318
+    ],
+    "decision": "Có điều kiện",
+    "reason": "Đoạn tại Tý chia theo can năm và Tuần Triệt. Không áp sang Ngọ.",
+    "sha256": "76e7453a355e4c6be813fc17c233cf2633f88efbb6e12ba9280167352ce0be48"
+  },
+  "VM-ST-112": {
+    "section": "13.2.4",
+    "lines": [
+      12645
+    ],
+    "decision": "Loại",
+    "reason": "Không khẳng định số hoặc địa vị con.",
+    "sha256": "dde28b85bb95cdc400558f081bd343365ee510cb29effbe31c2dd8d21b7bcad9"
+  },
+  "VM-ST-114": {
+    "section": "11.2.3/11.1.1",
+    "lines": [
+      11437,
+      11350
+    ],
+    "decision": "Chưa đủ",
+    "reason": "Mục Vũ Khúc và Thiên Phủ riêng không chứng minh cặp sao bảo vệ sức khỏe.",
+    "sha256": "308f0130be3f0dddfc916b7f7bd4a386b2d274d0653ffa5394e7e2c22b713fff"
+  },
+  "VM-ST-115": {
+    "section": "10.7",
+    "lines": [
+      11021
+    ],
+    "decision": "Có điều kiện",
+    "reason": "Có thể được hỗ trợ khi ra ngoài, không bảo đảm lợi tài.",
+    "sha256": "f0980f8d3b43930196d25f0e9a1b978f33fe79c45898e7dd65f29f6ffcd0d5eb"
+  },
+  "VM-ST-116": {
+    "section": "9.1/9.2.11",
+    "lines": [
+      10505,
+      10513,
+      10600,
+      10710,
+      10714,
+      10718,
+      10804
+    ],
+    "decision": "Chưa đủ",
+    "reason": "Hai chính tinh khác nhóm. Không tự ưu tiên một nhóm để kết luận về bạn bè.",
+    "sha256": "fcbe2a0bec3fa606cf83030fbd8941948bf6c4b5a05124ffd9e9c65bafd61e13"
+  },
+  "VM-ST-121": {
+    "section": "4.2.4",
+    "lines": [
+      3635,
+      3639
+    ],
+    "decision": "Có điều kiện",
+    "reason": "Kiếp đồng cung cùng nhiều sát tinh hội là ngoại lệ với xu hướng tích lũy về sau.",
+    "sha256": "775115d4b821f68b6a2be8b16fb16c3f1d706b0b201bdca6b4b287ec5536c677"
+  },
+  "VM-ST-124": {
+    "section": "13.2.4",
+    "lines": [
+      12651
+    ],
+    "decision": "Loại",
+    "reason": "Không khuyên sinh muộn hay suy số con từ Vũ Tham.",
+    "sha256": "e44d7e29c18e94ebd34fd0700858235ce23384de00decbd32b6637f77996ea71"
+  },
+  "VM-ST-126": {
+    "section": "11.2.3",
+    "lines": [
+      11443
+    ],
+    "decision": "Chưa đủ",
+    "reason": "Đoạn còn yêu cầu Xương Khúc đồng cung. Không dự đoán bệnh.",
+    "sha256": "39e2521a1628ec4041b32efa6d72817c0752e1627d8a56dba36050e45810b253"
+  },
+  "VM-ST-128": {
+    "section": "9.1/9.2.11",
+    "lines": [
+      10505,
+      10513,
+      10600,
+      10710,
+      10714,
+      10718,
+      10804
+    ],
+    "decision": "Chưa đủ",
+    "reason": "Hai chính tinh khác nhóm. Không tự ưu tiên một nhóm để kết luận về bạn bè.",
+    "sha256": "cb5d3d97aa2dec7780d41ceee4d51adea3604af57cb8b82dc4352e58ce806f25"
+  },
+  "VM-ST-133": {
+    "section": "4.2.13",
+    "lines": [
+      5616,
+      5622,
+      5625
+    ],
+    "decision": "Có điều kiện",
+    "reason": "Giữ nét can đảm, không gán đặc cách Âm Nam Ất Kỷ cho mọi người.",
+    "sha256": "9847a1923e3aea9d040485c4086a39c830e8758bfde8834804bc31ac9e1c7322"
+  },
+  "VM-ST-136": {
+    "section": "13.2.2",
+    "lines": [
+      12597
+    ],
+    "decision": "Loại",
+    "reason": "Không suy khả năng sinh sản từ Liêm Sát.",
+    "sha256": "2c76368ff5605a5258f78ef61e5024776ae2a8537a4b091b7380f4e449dfdaec"
+  },
+  "VM-ST-138": {
+    "section": "11.2.1",
+    "lines": [
+      11419
+    ],
+    "decision": "Loại",
+    "reason": "Không dự báo tai nạn hoặc bệnh mắt từ Liêm Sát.",
+    "sha256": "6167195408199b305c3188a1e304c2ae11f410b09389794e71925d123f06f53c"
+  },
+  "VM-ST-140": {
+    "section": "9.1/9.2.11",
+    "lines": [
+      10505,
+      10507,
+      10562,
+      10675,
+      10700,
+      10710,
+      10714,
+      10718,
+      10804
+    ],
+    "decision": "Có điều kiện",
+    "reason": "Xét nhóm và độ sáng Mệnh cùng Nô Bộc, tách trường hợp vô chính diệu và Tuần Triệt.",
+    "sha256": "f17624f6aa4a6791b49f7466d486d4e9ead473e8d14546d54ee6b3e781d4dd89"
+  }
+}

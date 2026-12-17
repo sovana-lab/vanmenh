@@ -73,12 +73,29 @@ export const ELEMENT_VISUAL_META: Readonly<
 
 const PENTAGON_ORDER: readonly FiveElementVi[] = ['Mộc', 'Hỏa', 'Thổ', 'Kim', 'Thủy'];
 
-const PENTAGON_COORDS: ReadonlyArray<{ el: FiveElementVi; x: number; y: number; lx: number; ly: number; anchor: 'middle' | 'start' | 'end' }> = [
-  { el: 'Mộc', x: 210, y: 66, lx: 210, ly: -6, anchor: 'middle' },
-  { el: 'Hỏa', x: 344, y: 158, lx: 384, ly: 152, anchor: 'start' },
-  { el: 'Thổ', x: 292, y: 304, lx: 334, ly: 318, anchor: 'start' },
-  { el: 'Kim', x: 128, y: 304, lx: 86, ly: 318, anchor: 'end' },
-  { el: 'Thủy', x: 76, y: 158, lx: 36, ly: 152, anchor: 'end' },
+const SHORT_ELEMENT_HINT: Readonly<Record<FiveElementVi, string>> = {
+  Mộc: 'Sinh trưởng',
+  Hỏa: 'Nhiệt huyết',
+  Thổ: 'Ổn định',
+  Kim: 'Kỷ luật',
+  Thủy: 'Trí tuệ',
+};
+
+const PENTAGON_COORDS: ReadonlyArray<{
+  el: FiveElementVi;
+  x: number;
+  y: number;
+  lx: number;
+  ly: number;
+  anchor: 'middle' | 'start' | 'end';
+  badgeDx: number;
+  badgeDy: number;
+}> = [
+  { el: 'Mộc', x: 170, y: 88, lx: 170, ly: 18, anchor: 'middle', badgeDx: 0.78, badgeDy: 0.62 },
+  { el: 'Hỏa', x: 252, y: 152, lx: 278, ly: 84, anchor: 'middle', badgeDx: 0.82, badgeDy: 0.58 },
+  { el: 'Thổ', x: 221, y: 244, lx: 244, ly: 300, anchor: 'middle', badgeDx: 0.82, badgeDy: 0.52 },
+  { el: 'Kim', x: 119, y: 244, lx: 96, ly: 300, anchor: 'middle', badgeDx: -0.82, badgeDy: 0.52 },
+  { el: 'Thủy', x: 88, y: 152, lx: 62, ly: 84, anchor: 'middle', badgeDx: -0.82, badgeDy: 0.58 },
 ];
 
 // Generating cycle (Sinh): 0->1->2->3->4->0
@@ -155,6 +172,15 @@ function shortenSegment(
   };
 }
 
+function polarOnGauge(cx: number, cy: number, r: number, pct: number) {
+  const angleRad = Math.PI * (1 - pct / 100);
+  return {
+    angleRad,
+    x: cx + r * Math.cos(angleRad),
+    y: cy - r * Math.sin(angleRad),
+  };
+}
+
 export function DayMasterStrengthGaugeSvg({
   scoreBps,
   strengthClass,
@@ -169,24 +195,28 @@ export function DayMasterStrengthGaugeSvg({
   dayMasterElement: FiveElementVi;
 }) {
   const pct = Math.min(100, Math.max(0, scoreBps / 100));
-  const angleRad = Math.PI * (1 - pct / 100);
   const cx = 130;
-  const cy = 112;
-  const r = 84;
-  const px = cx + r * Math.cos(angleRad);
-  const py = cy - r * Math.sin(angleRad);
-  const innerTickX = cx + (r - 12) * Math.cos(angleRad);
-  const innerTickY = cy - (r - 12) * Math.sin(angleRad);
-  const outerTickX = cx + (r + 8) * Math.cos(angleRad);
-  const outerTickY = cy - (r + 8) * Math.sin(angleRad);
+  const cy = 118;
+  const r = 82;
+  const startX = cx - r;
+  const endX = cx + r;
+  const p44 = polarOnGauge(cx, cy, r, 44);
+  const p52 = polarOnGauge(cx, cy, r, 52);
+  const current = polarOnGauge(cx, cy, r, pct);
+  const innerTickX = cx + (r - 12) * Math.cos(current.angleRad);
+  const innerTickY = cy - (r - 12) * Math.sin(current.angleRad);
+  const outerTickX = cx + (r + 8) * Math.cos(current.angleRad);
+  const outerTickY = cy - (r + 8) * Math.sin(current.angleRad);
   const accent =
     strengthClass === 'THAN_VUONG'
       ? 'var(--vermilion-ink)'
       : strengthClass === 'THAN_NHUOC'
         ? 'var(--astral-gold-ink)'
         : 'var(--jade-ink)';
-  const largeArc = 0;
-  const fillPath = `M 46 112 A 84 84 0 ${largeArc} 1 ${px.toFixed(1)} ${py.toFixed(1)}`;
+  const fillPath = `M ${startX} ${cy} A ${r} ${r} 0 0 1 ${current.x.toFixed(1)} ${current.y.toFixed(1)}`;
+  const weakArcPath = `M ${startX} ${cy} A ${r} ${r} 0 0 1 ${p44.x.toFixed(1)} ${p44.y.toFixed(1)}`;
+  const balancedArcPath = `M ${p44.x.toFixed(1)} ${p44.y.toFixed(1)} A ${r} ${r} 0 0 1 ${p52.x.toFixed(1)} ${p52.y.toFixed(1)}`;
+  const strongArcPath = `M ${p52.x.toFixed(1)} ${p52.y.toFixed(1)} A ${r} ${r} 0 0 1 ${endX} ${cy}`;
 
   return (
     <div
@@ -196,60 +226,69 @@ export function DayMasterStrengthGaugeSvg({
         flexDirection: 'column',
         alignItems: 'center',
         justifyContent: 'center',
-        padding: '0.85rem 1rem',
+        padding: '0.85rem 0.9rem',
         borderRadius: 'var(--radius-sm)',
-        border: '1px solid var(--border-fine)',
+        border: '1px solid var(--hairline-subtle)',
         background: 'var(--bg-canvas)',
       }}
     >
       <div
-        className="mono"
+        className="mono text-[13px]"
         style={{
-          fontSize: '0.6875rem',
+          fontSize: '0.8125rem',
           fontWeight: 700,
-          letterSpacing: '0.1em',
+          letterSpacing: '0.06em',
           textTransform: 'uppercase',
-          color: 'var(--ink-muted)',
-          marginBottom: '0.2rem',
+          color: 'var(--ink-secondary)',
+          marginBottom: '0.25rem',
+          textAlign: 'center',
         }}
       >
         Vượng Suy Nhật Chủ · {dayMasterStemVi} ({dayMasterElement})
       </div>
       <svg
-        viewBox="0 0 260 132"
+        viewBox="0 0 260 148"
         width="100%"
-        style={{ maxWidth: '250px', display: 'block' }}
+        style={{ maxWidth: '260px', height: 'auto', display: 'block' }}
         role="img"
         aria-label={`Biểu đồ vượng suy Nhật Chủ ${dayMasterStemVi} đạt ${pct.toFixed(1)}%, phân loại ${strengthLabelVi}`}
       >
-        {/* Background track zones: Weak (0-44%), Balanced (44-52%), Strong (52-100%) */}
+        {/* Recessed base track + hairline rim (semantic dual-theme) */}
         <path
-          d="M 46 112 A 84 84 0 0 1 214 112"
+          d={`M ${startX} ${cy} A ${r} ${r} 0 0 1 ${endX} ${cy}`}
           fill="none"
-          stroke="var(--border-fine)"
+          stroke="var(--bg-recessed)"
           strokeWidth="12"
           strokeLinecap="round"
         />
-        {/* Weak zone highlight */}
         <path
-          d="M 46 112 A 84 84 0 0 1 114.3 29.5"
+          d={`M ${startX} ${cy} A ${r} ${r} 0 0 1 ${endX} ${cy}`}
           fill="none"
-          stroke="rgba(154, 107, 32, 0.34)"
+          stroke="var(--hairline-rule)"
+          strokeWidth="1"
+          strokeLinecap="round"
+        />
+        {/* Semantic zone washes: Weak (0-44%), Balanced (44-52%), Strong (52-100%) */}
+        <path
+          data-gauge-zone="weak"
+          d={weakArcPath}
+          fill="none"
+          stroke="var(--astral-gold-soft)"
           strokeWidth="12"
           strokeLinecap="round"
         />
-        {/* Balanced zone */}
         <path
-          d="M 114.3 29.5 A 84 84 0 0 1 135.3 28.2"
+          data-gauge-zone="balanced"
+          d={balancedArcPath}
           fill="none"
-          stroke="rgba(46, 111, 64, 0.5)"
+          stroke="var(--jade-soft)"
           strokeWidth="12"
         />
-        {/* Strong zone */}
         <path
-          d="M 135.3 28.2 A 84 84 0 0 1 214 112"
+          data-gauge-zone="strong"
+          d={strongArcPath}
           fill="none"
-          stroke="rgba(181, 43, 30, 0.32)"
+          stroke="var(--vermilion-soft)"
           strokeWidth="12"
           strokeLinecap="round"
         />
@@ -260,7 +299,7 @@ export function DayMasterStrengthGaugeSvg({
           stroke={accent}
           strokeWidth="12"
           strokeLinecap="round"
-          opacity="0.88"
+          opacity="0.9"
         />
         <line
           x1={innerTickX}
@@ -268,15 +307,15 @@ export function DayMasterStrengthGaugeSvg({
           x2={outerTickX}
           y2={outerTickY}
           stroke="var(--ink-deep)"
-          strokeWidth="3"
+          strokeWidth="2.8"
           strokeLinecap="round"
         />
-        <circle cx={px} cy={py} r="5.5" fill="var(--bg-surface)" stroke={accent} strokeWidth="2.8" />
+        <circle cx={current.x} cy={current.y} r="5.5" fill="var(--bg-surface)" stroke={accent} strokeWidth="2.6" />
 
         {/* Unobstructed center readout */}
         <text
           x={cx}
-          y={84}
+          y={88}
           textAnchor="middle"
           fontSize="24"
           fontWeight="700"
@@ -287,21 +326,21 @@ export function DayMasterStrengthGaugeSvg({
         </text>
         <text
           x={cx}
-          y={104}
+          y={110}
           textAnchor="middle"
-          fontSize="11.5"
+          fontSize="14.5"
           fontWeight="700"
           fill={accent}
         >
           {strengthLabelVi}
         </text>
-        <text x="36" y="126" textAnchor="start" fontSize="9.5" fill="var(--ink-muted)">
+        <text x="24" y="139" textAnchor="start" fontSize="14.5" fill="var(--ink-secondary)">
           Nhược
         </text>
-        <text x={cx} y="16" textAnchor="middle" fontSize="9.5" fill="var(--ink-muted)">
+        <text x={cx} y="18" textAnchor="middle" fontSize="14.5" fill="var(--ink-secondary)">
           Trung Hòa
         </text>
-        <text x="224" y="126" textAnchor="end" fontSize="9.5" fill="var(--ink-muted)">
+        <text x="236" y="139" textAnchor="end" fontSize="14.5" fill="var(--ink-secondary)">
           Vượng
         </text>
       </svg>
@@ -333,9 +372,9 @@ export function FiveElementsPentagonSvg({
     <div
       data-testid="bazi-five-elements-pentagon"
       style={{
-        padding: '0.85rem 1rem',
+        padding: '0.85rem 0.75rem',
         borderRadius: 'var(--radius-sm)',
-        border: '1px solid var(--border-fine)',
+        border: '1px solid var(--hairline-subtle)',
         background: 'var(--bg-canvas)',
         display: 'flex',
         flexDirection: 'column',
@@ -352,26 +391,26 @@ export function FiveElementsPentagonSvg({
         }}
       >
         <span
-          className="mono"
+          className="mono text-[13px]"
           style={{
-            fontSize: '0.6875rem',
+            fontSize: '0.8125rem',
             fontWeight: 700,
-            letterSpacing: '0.1em',
+            letterSpacing: '0.06em',
             textTransform: 'uppercase',
-            color: 'var(--ink-muted)',
+            color: 'var(--ink-secondary)',
           }}
         >
-          Ngũ Hành Sinh Khắc {isInvariantOnly ? '(3 trụ bất biến)' : '· 8 Chữ & Dụng Thần'}
+          Ngũ Hành Sinh Khắc {isInvariantOnly ? '(3 trụ theo ngày)' : '· 8 Chữ & Dụng Thần'}
         </span>
-        <span style={{ fontSize: '0.72rem', color: 'var(--ink-muted)' }}>
+        <span style={{ fontSize: '0.8125rem', color: 'var(--ink-muted)' }}>
           Nét liền: Tương Sinh · Nét đứt: Tương Khắc
         </span>
       </div>
 
       <svg
-        viewBox="-64 -26 548 378"
+        viewBox="0 0 340 328"
         width="100%"
-        style={{ maxHeight: '320px', display: 'block', margin: '0 auto' }}
+        style={{ maxWidth: '360px', height: 'auto', display: 'block', margin: '0 auto' }}
         role="img"
         aria-label="Đồ thị ngũ giác Ngũ Hành Tương Sinh và Tương Khắc kèm Dụng Thần"
       >
@@ -396,7 +435,7 @@ export function FiveElementsPentagonSvg({
             markerHeight="4.5"
             orient="auto-start-reverse"
           >
-            <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="var(--border-strong)" />
+            <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="var(--ink-muted)" />
           </marker>
         </defs>
 
@@ -404,7 +443,7 @@ export function FiveElementsPentagonSvg({
         {KHAC_EDGES.map(([i, j]) => {
           const a = PENTAGON_COORDS[i]!;
           const b = PENTAGON_COORDS[j]!;
-          const seg = shortenSegment(a.x, a.y, b.x, b.y, 34, 34);
+          const seg = shortenSegment(a.x, a.y, b.x, b.y, 33, 33);
           return (
             <line
               key={`khac-${i}-${j}`}
@@ -412,10 +451,10 @@ export function FiveElementsPentagonSvg({
               y1={seg.y1}
               x2={seg.x2}
               y2={seg.y2}
-              stroke="var(--border-strong)"
-              strokeWidth="1.2"
+              stroke="var(--hairline-rule)"
+              strokeWidth="1.25"
               strokeDasharray="4 4"
-              opacity="0.58"
+              opacity="0.78"
               markerEnd="url(#vm-khac-arrow)"
             />
           );
@@ -425,7 +464,7 @@ export function FiveElementsPentagonSvg({
         {SINH_EDGES.map(([i, j]) => {
           const a = PENTAGON_COORDS[i]!;
           const b = PENTAGON_COORDS[j]!;
-          const seg = shortenSegment(a.x, a.y, b.x, b.y, 35, 37);
+          const seg = shortenSegment(a.x, a.y, b.x, b.y, 34, 36);
           return (
             <line
               key={`sinh-${i}-${j}`}
@@ -435,7 +474,7 @@ export function FiveElementsPentagonSvg({
               y2={seg.y2}
               stroke="var(--ink-secondary)"
               strokeWidth="1.6"
-              opacity="0.72"
+              opacity="0.78"
               markerEnd="url(#vm-sinh-arrow)"
             />
           );
@@ -449,7 +488,9 @@ export function FiveElementsPentagonSvg({
           const isDungThan = dungThan === node.el;
           const isHyThan = hyThan === node.el;
           const isKyThan = kyThanSet.has(node.el);
-          const radius = 25 + Math.min(9, Math.round(st.pct * 0.22));
+          const radius = 25 + Math.min(5, Math.round(st.pct * 0.12));
+          const badgeCx = node.x + radius * node.badgeDx;
+          const badgeCy = node.y + radius * node.badgeDy;
 
           return (
             <g key={node.el}>
@@ -457,10 +498,10 @@ export function FiveElementsPentagonSvg({
                 <circle
                   cx={node.x}
                   cy={node.y}
-                  r={radius + 7}
+                  r={radius + 6}
                   fill="none"
                   stroke="var(--jade-ink)"
-                  strokeWidth="2.4"
+                  strokeWidth="2.2"
                   strokeDasharray="3 2"
                 />
               )}
@@ -468,7 +509,7 @@ export function FiveElementsPentagonSvg({
                 <circle
                   cx={node.x}
                   cy={node.y}
-                  r={radius + 4}
+                  r={radius + 3.5}
                   fill="none"
                   stroke="var(--astral-gold)"
                   strokeWidth="2"
@@ -478,17 +519,17 @@ export function FiveElementsPentagonSvg({
                 cx={node.x}
                 cy={node.y}
                 r={radius}
-                fill={st.count === 0 ? 'var(--bg-surface)' : meta.softBg}
+                fill={st.count === 0 ? 'var(--bg-recessed)' : meta.softBg}
                 stroke={isKyThan ? 'var(--vermilion-ink)' : meta.color}
-                strokeWidth={isDungThan || isDayMaster ? '2.5' : '1.8'}
+                strokeWidth={isDungThan || isDayMaster ? '2.4' : '1.8'}
                 strokeDasharray={st.count === 0 ? '4 3' : undefined}
               />
               <text
                 x={node.x}
-                y={node.y - 6}
+                y={node.y - 7}
                 textAnchor="middle"
                 dominantBaseline="central"
-                fontSize="16"
+                fontSize="19"
                 fontWeight="700"
                 fill={meta.color}
                 fontFamily="var(--font-display)"
@@ -497,9 +538,9 @@ export function FiveElementsPentagonSvg({
               </text>
               <text
                 x={node.x}
-                y={node.y + 12}
+                y={node.y + 13}
                 textAnchor="middle"
-                fontSize="9.5"
+                fontSize="15.5"
                 fontWeight="700"
                 fill="var(--ink-deep)"
               >
@@ -508,31 +549,31 @@ export function FiveElementsPentagonSvg({
 
               {/* Count pill */}
               <circle
-                cx={node.x + radius * 0.72}
-                cy={node.y + radius * 0.65}
-                r="9.5"
+                cx={badgeCx}
+                cy={badgeCy}
+                r="11.5"
                 fill={st.count === 0 ? 'var(--bg-recessed)' : meta.color}
-                stroke="var(--bg-surface)"
+                stroke="var(--bg-canvas)"
                 strokeWidth="1.5"
               />
               <text
-                x={node.x + radius * 0.72}
-                y={node.y + radius * 0.65 + 0.5}
+                x={badgeCx}
+                y={badgeCy + 0.5}
                 textAnchor="middle"
                 dominantBaseline="central"
-                fontSize="9.5"
+                fontSize="15.5"
                 fontWeight="700"
-                fill={st.count === 0 ? 'var(--ink-muted)' : 'var(--bg-surface)'}
+                fill={st.count === 0 ? 'var(--ink-muted)' : 'var(--bg-canvas)'}
               >
                 {st.count}
               </text>
 
-              {/* External label & role tag */}
+              {/* External label & role tag (>= 13px effective rendered legibility at mobile 288px & desktop) */}
               <text
                 x={node.lx}
                 y={node.ly}
                 textAnchor={node.anchor}
-                fontSize="12.5"
+                fontSize="15.5"
                 fontWeight="700"
                 fill={meta.color}
               >
@@ -541,9 +582,9 @@ export function FiveElementsPentagonSvg({
               </text>
               <text
                 x={node.lx}
-                y={node.ly + 14}
+                y={node.ly + 18}
                 textAnchor={node.anchor}
-                fontSize="9.5"
+                fontSize="15.5"
                 fontWeight={isDungThan || isHyThan || isKyThan ? '700' : '500'}
                 fill={
                   isDungThan
@@ -552,16 +593,16 @@ export function FiveElementsPentagonSvg({
                       ? 'var(--vermilion-ink)'
                       : isHyThan
                         ? 'var(--astral-gold-ink)'
-                        : 'var(--ink-muted)'
+                        : 'var(--ink-secondary)'
                 }
               >
                 {isDungThan
-                  ? '✦ DỤNG THẦN (TRỢ MỆNH)'
+                  ? '✦ Dụng Thần'
                   : isHyThan
-                    ? 'HỶ THẦN (HỖ TRỢ)'
+                    ? 'Hỷ Thần'
                     : isKyThan
-                      ? 'KỴ THẦN (TIẾT CHẾ)'
-                      : meta.roleHint}
+                      ? 'Kỵ Thần'
+                      : SHORT_ELEMENT_HINT[node.el]}
               </text>
             </g>
           );

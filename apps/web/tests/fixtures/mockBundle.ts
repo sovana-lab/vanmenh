@@ -1,3 +1,8 @@
+import {
+  READING_DOCUMENT_SCHEMA_VERSION,
+  type PalaceReadingDetailV2,
+  type ReadingDocumentV2,
+} from '../../../../shared/contracts/index.js';
 import { BRANCHES_VI, STEMS_VI } from '../../src/lib/constants';
 import { SHICHEN_TIME_RANGES } from '../../src/lib/starMetadata';
 import type {
@@ -236,6 +241,428 @@ function buildMockBazi(): WebBaziViewModel {
   };
 }
 
+const FIVE_PALACE_NAMES = new Set(['Phụ Mẫu', 'Huynh Đệ', 'Tử Tức', 'Nô Bộc', 'Giao Hữu', 'Thiên Di']);
+
+export function createMockReadingDocument(
+  sheet: WebZiweiSheetViewModel,
+  bazi: WebBaziViewModel,
+  isInvariant = false,
+): ReadingDocumentV2 {
+  const targetYear = sheet.luuNienSummary?.targetYear ?? 2026;
+  const tanBienBirthContext = {
+    seasonVi: 'Sinh mùa Hạ (tháng 4 Âm lịch)',
+    napAmVi: sheet.napAmVi,
+    items: [
+      {
+        section: 'II.16.1',
+        labelVi: 'Mùa sinh (Hạ)',
+        detailVi: 'Sinh mùa Hạ khí Hỏa vượng, hợp cách giữ nhịp sinh hoạt điều hòa và tránh nóng vội.',
+        sourceVi: 'Tử Vi Đẩu Số Tân Biên, phần II mục 16.1.',
+      },
+      {
+        section: 'II.22',
+        labelVi: `Bản Mệnh ${sheet.napAmVi}`,
+        detailVi: `Bản Mệnh ${sheet.napAmVi} ưu tiên nền tảng chắc chắn và tích lũy bền bỉ theo từng bước.`,
+        sourceVi: 'Tử Vi Đẩu Số Tân Biên, phần II mục 22.',
+      },
+    ],
+  };
+
+  if (isInvariant) {
+    return {
+      schemaVersion: READING_DOCUMENT_SCHEMA_VERSION,
+      ruleVersion: 'v2.0.0-mock',
+      mode: 'date_only',
+      silo: sheet.silo,
+      targetYear,
+      hero: {
+        headlineVi: 'Đọc theo ngày sinh (chưa rõ giờ sinh)',
+        subtitleVi: 'Chỉ trình bày 3 trụ Năm – Tháng – Ngày và bối cảnh ngày sinh; chưa suy diễn 12 cung Tử Vi.',
+        keyTakeawaysVi: [
+          `Nhật Chủ ${bazi.dayMasterStemVi} (${bazi.dayMasterElement}) cùng 3 trụ Năm – Tháng – Ngày đã xác định.`,
+          'Cần xác nhận hoặc đối chiếu giờ sinh trước khi mở toàn bàn 12 cung.',
+        ],
+        chartBasisMetaVi: `3 trụ ngày sinh · ${sheet.napAmVi}`,
+      },
+      chapters: [],
+      dateReading: {
+        headlineVi: 'Bạn có thể đọc gì từ ngày sinh?',
+        explanationVi:
+          'Khi chưa rõ giờ sinh, hệ thống chỉ đọc từ 3 trụ Năm – Tháng – Ngày đã biết và không tự chốt giờ sinh hay suy diễn 12 cung Tử Vi.',
+        pillars: bazi.pillars.slice(0, 3).map((p) => ({
+          roleVi: p.roleVi,
+          stemVi: p.stemVi,
+          branchVi: p.branchVi,
+          labelVi: `${p.stemVi} ${p.branchVi}`,
+          napAmVi: p.napAmVi,
+        })),
+        dayMasterVi: `${bazi.dayMasterStemVi} (${bazi.dayMasterElement})`,
+        dayOnlyBaziNotesVi: [
+          `Nhật Chủ ${bazi.dayMasterStemVi} (${bazi.dayMasterElement}) sinh tháng ${bazi.pillars[1]?.branchVi ?? 'Tỵ'}, lực Hỏa vượng cần tiết chế và giữ nhịp cân bằng.`,
+          'Ba trụ Năm – Tháng – Ngày cho thấy nền tảng thực tế rõ ràng; độ vượng nhược đầy đủ và đại vận cần bổ sung trụ Giờ.',
+        ],
+        dieuHauNoteVi: bazi.dieuHauSummaryVi,
+        tanBienBirthContext,
+        hourRectificationHintVi:
+          'Gần ranh giới tiết khí hoặc khung 23:00–23:59, mốc trụ có thể thay đổi. Bạn có thể mở mục Kiểm tra giờ sinh để đối chiếu.',
+      },
+      palaceDetailsByBranch: {},
+      tanBienBirthContext,
+      methodologyFooterVi:
+        'Bài đọc đối chiếu quy tắc cổ điển Tử Vi Đẩu Số Tân Biên (Nam Phái) và Bát Tự Tử Bình Chân Thuyên theo đúng dữ kiện ngày sinh đã nhập; mang tính tham khảo học thuật và tự chiêm nghiệm.',
+    };
+  }
+
+  const palaceDetailsByBranch: Record<number, PalaceReadingDetailV2> = {};
+  for (const p of sheet.palacesByBranch) {
+    const isFive = FIVE_PALACE_NAMES.has(p.palaceName);
+    const starsLabel = (p.majorStars.length > 0 ? p.majorStars : p.borrowedMajorStars)
+      .map((s) => `${s.name}${s.brightness ? ` (${s.brightness})` : ''}`)
+      .join(', ');
+    palaceDetailsByBranch[p.branchIndex] = {
+      branchIndex: p.branchIndex,
+      branchVi: p.branchVi,
+      palaceName: p.palaceName,
+      isFivePalaceSource: isFive,
+      supported: sheet.silo === 'nam-phai',
+      summaryVi: p.voChinhDieu
+        ? `Cung ${p.palaceName} tại ${p.branchVi} Vô Chính Diệu, mượn chính tinh đối cung (${starsLabel || 'chưa có chính tinh'}).`
+        : `Cung ${p.palaceName} tại ${p.branchVi} có ${starsLabel || 'phụ tinh'} tọa thủ${p.tuanTrung ? ', gặp Tuần Trung' : ''}${p.trietLo ? ', gặp Triệt Lộ' : ''}.`,
+      notes:
+        sheet.silo === 'nam-phai'
+          ? [
+              {
+                id: `mock-${p.branchIndex}-1`,
+                palace: p.palaceName,
+                section: isFive ? 'II.10.1' : 'II.3.1',
+                term: p.majorStars[0]?.name ?? p.borrowedMajorStars[0]?.name ?? p.palaceName,
+                placementVi: `${p.palaceName} tại ${p.branchVi}`,
+                meaningVi: `Dữ kiện tại cung ${p.palaceName} (${p.branchVi}) cho thấy xu hướng ổn định khi giữ nhịp chủ động và minh bạch trong phối hợp.`,
+                practicalCueVi: `Ưu tiên rà soát các yếu tố liên quan trực tiếp đến cung ${p.palaceName} trước khi quyết định lớn.`,
+                flipConditionVi: 'Lời luận đổi chiều khi gặp Tuần/Triệt, sát tinh nặng hoặc chuyển sang đại hạn có Hóa Kỵ xung chiếu.',
+                sourceVi: 'Tử Vi Đẩu Số Tân Biên (Nam Phái · 1956).',
+                direction: 'steady',
+              },
+            ]
+          : [],
+      abstentionVi:
+        sheet.silo === 'nam-phai'
+          ? null
+          : 'Hệ phái hiện tại không trộn quy tắc Tử Vi Đẩu Số Tân Biên (Nam Phái).',
+      vcdNoticeVi: p.voChinhDieu
+        ? `Cung ${p.palaceName} Vô Chính Diệu nên tham khảo chính tinh đối cung và các sao hội hợp.`
+        : null,
+      culturalScopeNoteVi:
+        p.palaceName === 'Tật Ách'
+          ? 'Ghi chú phạm vi văn hóa: Phần Tật Ách chỉ phản ánh thói quen sinh hoạt theo cổ thư, không dùng để chẩn đoán hay thay thế tư vấn y khoa.'
+          : undefined,
+    };
+  }
+
+  return {
+    schemaVersion: READING_DOCUMENT_SCHEMA_VERSION,
+    ruleVersion: 'v2.0.0-mock',
+    mode: 'full_6_chapters',
+    silo: sheet.silo,
+    siloBoundaryNoteVi:
+      sheet.silo !== 'nam-phai'
+        ? `Đang xem hệ phái ${sheet.siloLabelVi}. Bài luận 6 chương sâu đối chiếu theo Nam Phái và không trộn quy tắc chéo sang hệ phái khác.`
+        : undefined,
+    targetYear,
+    hero: {
+      headlineVi: 'Trục Mệnh Tử Vi (Miếu · Hóa Khoa) tại Dần — chủ động điều phối, Thân cư Thiên Di mở rộng bên ngoài',
+      subtitleVi:
+        'Lá số Thổ Ngũ Cục đặt trọng tâm vào khả năng tổ chức có chuẩn mực, kết hợp nhịp dịch chuyển ở cung Thân cư Thiên Di có Triệt Lộ cần thận trọng khi mở hướng mới.',
+      keyTakeawaysVi: [
+        'Bản thân vững trục tự chủ nhờ Tử Vi Miếu Hóa Khoa tại Mệnh gặp Tả Phụ, tạo uy tín và khả năng điều phối.',
+        'Công việc và tài chính thuận theo hướng chuyên môn sâu kết hợp quản trị kỷ luật, cần dự phòng trước áp lực Kình Dương.',
+        'Đối chiếu Bát Tự Nhật Chủ Bính Hỏa (Thân Vượng) ưu tiên Thủy điều hậu, giúp tiết chế nóng vội trong cả công việc lẫn tình cảm.',
+      ],
+      chartBasisMetaVi: `Mệnh tại Dần (Tử Vi Miếu · Hóa Khoa) · Thân cư Thiên Di tại Thân (Triệt) · ${sheet.cucNameVi} · ${sheet.napAmVi}`,
+      menhSummaryVi: 'Tử Vi (Miếu · Hóa Khoa), Tả Phụ tại Dần',
+      thanSummaryVi: 'Thân cư Thiên Di tại Thân (Thái Dương Miếu · Triệt)',
+      menhCucRelationVi: sheet.cucNameVi,
+      seasonMetaVi: 'Mùa Hạ',
+    },
+    chapters: [
+      {
+        id: 'ban-than',
+        titleVi: 'Bản thân & Khí chất',
+        topic: 'ban-than',
+        hasTuViRules: true,
+        hasBaziCrossCheck: true,
+        leadParagraphVi:
+          'Cung Mệnh tại Dần có Tử Vi Miếu địa kèm Hóa Khoa và Tả Phụ tọa thủ, tạo nên phong thái chững chạc, thích tự cầm trịch và có khả năng giữ chuẩn mực khi xử lý việc phức tạp. Tuy vậy, Kình Dương đồng cung cùng cung Thân cư Thiên Di gặp Triệt Lộ cho thấy bạn dễ căng sức khi muốn chốt nhanh hoặc mở rộng quá sớm ra môi trường mới.',
+        practicalImplicationVi:
+          'Giữ lợi thế điều phối bằng cách chuẩn bị rõ tiêu chí trước khi quyết định, đồng thời tạo khoảng lặng lắng nghe phản hồi để giảm ma sát trực diện.',
+        baziBlock: {
+          verdict: 'cung_huong',
+          verdictLabelVi: 'Cùng hướng',
+          tuviDirection: 'steady',
+          baziDirection: 'steady',
+          summaryVi: 'Nhật Chủ Bính Hỏa Thân Vượng có Thực Thần tiết tú, hỗ trợ năng lực diễn đạt và tự chủ.',
+          comparisonSummaryVi: 'Cả Tử Vi và Bát Tự đều ghi nhận thế chủ động mạnh nhưng cần tiết chế nhịp độ.',
+          practicalShiftVi: 'Ưu tiên kỷ luật tiến độ đều đặn thay vì dồn sức ngắn hạn.',
+          baziSourceId: 'ZBZQ-SELF-01',
+          baziSourceVi: 'Tử Bình Chân Thuyên — Luận Nhật Chủ & Thực Thần.',
+          flipConditionVi: 'Đổi hướng khi đại vận gặp thêm Hỏa/Mộc vượng làm mất cân bằng điều hậu.',
+          dieuHauNoteVi: bazi.dieuHauSummaryVi,
+          dieuHauSourceVi: 'Cùng Thông Bảo Giám — Bính Hỏa tháng Tỵ.',
+        },
+        provenance: {
+          ruleCount: 1,
+          rules: [
+            {
+              ruleId: 'mock-self-1',
+              section: 'II.1.1',
+              sourceId: 'TB-II.1.1',
+              sourceLabelVi: 'Tân Biên II.1.1',
+              palace: 'Mệnh',
+              term: 'Tử Vi Hóa Khoa',
+              placementVi: 'Mệnh tại Dần: Tử Vi (Miếu · Hóa Khoa) đồng cung Tả Phụ',
+              meaningVi: 'Chủ về phong thái tự trọng, có khả năng điều phối và giữ uy tín chuyên môn.',
+              practicalCueVi: 'Duy trì nguyên tắc minh bạch khi làm việc nhóm.',
+              flipConditionVi: 'Giảm thuận lợi nếu gặp thêm sát tinh nặng hoặc Hóa Kỵ xung phá.',
+              direction: 'steady',
+            },
+          ],
+          baziBasis: {
+            sourceId: 'ZBZQ-SELF-01',
+            sourceVi: 'Tử Bình Chân Thuyên — Luận Nhật Chủ Bính Hỏa.',
+            summaryVi: 'Thân Vượng dùng Thực Thần và Thủy điều hậu để giữ cân bằng.',
+            flipConditionVi: 'Nếu trụ Giờ khác khiến Nhật Chủ suy nhược thì Dụng Thần đổi chiều.',
+            dieuHauSourceVi: 'Cùng Thông Bảo Giám — Bính Hỏa tháng Tỵ.',
+          },
+          supportingExcerpts: [],
+        },
+        wordCount: 165,
+      },
+      {
+        id: 'nghe',
+        titleVi: 'Công việc & Đường nghề',
+        topic: 'nghe-nghiep',
+        hasTuViRules: true,
+        hasBaziCrossCheck: true,
+        leadParagraphVi:
+          'Cung Quan Lộc tại Ngọ có Thiên Cơ Miếu địa đồng cung Văn Xương, thiên về công việc phân tích, lập kế hoạch và tối ưu hệ thống. Điểm cần tính trước là Văn Xương gặp Hóa Kỵ cùng Kình Dương đồng cung, dễ tạo áp lực tiến độ hoặc tranh luận về tiểu tiết nếu quy trình chưa rõ ràng.',
+        practicalImplicationVi:
+          'Phát huy sở trường hoạch định bằng văn bản rõ ràng và phân chia mốc nghiệm thu sớm để tránh vướng mắc vào phút chót.',
+        baziBlock: {
+          verdict: 'khac_huong',
+          verdictLabelVi: 'Khác hướng',
+          tuviDirection: 'steady',
+          baziDirection: 'friction',
+          summaryVi: 'Tháng Tỵ có Kiếp Tài vượng, cạnh tranh ngang hàng khá rõ trong môi trường làm việc.',
+          comparisonSummaryVi: 'Tử Vi cho thấy năng lực chuyên môn sáng nhưng Bát Tự nhắc sức ép cạnh tranh.',
+          practicalShiftVi: 'Chủ động ghi nhận phạm vi trách nhiệm và kết quả đo lường được.',
+          baziSourceId: 'ZBZQ-CAREER-01',
+          baziSourceVi: 'Tử Bình Chân Thuyên — Luận Quan Sát & Kiếp Tài.',
+          flipConditionVi: 'Thuận lợi hơn khi đại vận hoặc lưu niên bổ sung Chính Quan hành Thủy.',
+        },
+        provenance: {
+          ruleCount: 1,
+          rules: [
+            {
+              ruleId: 'mock-career-1',
+              section: 'II.8.4',
+              sourceId: 'TB-II.8.4',
+              sourceLabelVi: 'Tân Biên II.8.4',
+              palace: 'Quan Lộc',
+              term: 'Thiên Cơ',
+              placementVi: 'Quan Lộc tại Ngọ: Thiên Cơ (Miếu) gặp Văn Xương (Hóa Kỵ)',
+              meaningVi: 'Hợp công việc chuyên môn, hoạch định nhưng cần quản trị rủi ro giao tiếp do Hóa Kỵ.',
+              practicalCueVi: 'Chốt rõ yêu cầu bằng văn bản trước khi triển khai.',
+              flipConditionVi: 'Bớt ma sát khi không có Hóa Kỵ hoặc Kình Dương đồng cung.',
+              direction: 'steady',
+            },
+          ],
+          baziBasis: {
+            sourceId: 'ZBZQ-CAREER-01',
+            sourceVi: 'Tử Bình Chân Thuyên — Luận Quan Lộc Bát Tự.',
+            summaryVi: 'Tỷ Kiếp vượng cần Quan Sát thanh thuần để dẫn dòng sự nghiệp.',
+            flipConditionVi: 'Đổi đánh giá nếu trụ Giờ không có Quý Thủy tàng chi.',
+          },
+          supportingExcerpts: [],
+        },
+        wordCount: 162,
+      },
+      {
+        id: 'tai-dien',
+        titleVi: 'Tài chính & Nhà cửa',
+        topic: 'tai-dien',
+        hasTuViRules: true,
+        hasBaziCrossCheck: true,
+        leadParagraphVi:
+          'Trục Tài Bạch tại Tuất có Thiên Cơ Miếu địa hỗ trợ cách tạo thu nhập qua tri thức và kỹ năng xoay xở, trong khi Điền Trạch tại Thìn Vô Chính Diệu gặp Tuần Trung nên nền tảng tài sản cố định thường hình thành theo từng giai đoạn thay vì ổn định ngay từ đầu.',
+        practicalImplicationVi:
+          'Tách rõ quỹ vận hành và quỹ tích lũy dài hạn, tránh dồn toàn bộ vốn vào một quyết định bất động sản chưa đủ biên độ an toàn.',
+        baziBlock: {
+          verdict: 'cung_huong',
+          verdictLabelVi: 'Cùng hướng',
+          tuviDirection: 'steady',
+          baziDirection: 'steady',
+          summaryVi: 'Thực Thần sinh Tài ở trụ Năm cho thấy dòng tiền bền khi đi từ chuyên môn thực tế.',
+          practicalShiftVi: 'Ưu tiên tích sản định kỳ và kiểm soát khoản chi bốc đồng.',
+          baziSourceId: 'ZBZQ-WEALTH-01',
+          baziSourceVi: 'Tử Bình Chân Thuyên — Luận Thực Thần Sinh Tài.',
+          flipConditionVi: 'Áp lực chi tiêu tăng khi gặp lưu niên Tỷ Kiếp vượng đoạt Tài.',
+        },
+        provenance: {
+          ruleCount: 1,
+          rules: [
+            {
+              ruleId: 'mock-wealth-1',
+              section: 'II.12.2',
+              sourceId: 'TB-II.12.2',
+              sourceLabelVi: 'Tân Biên II.12.2',
+              palace: 'Tài Bạch',
+              term: 'Thiên Cơ',
+              placementVi: 'Tài Bạch tại Tuất: Thiên Cơ (Miếu)',
+              meaningVi: 'Thu nhập gắn với tư duy hoạch định và khả năng thích ứng linh hoạt.',
+              practicalCueVi: 'Duy trì kế hoạch dòng tiền định kỳ.',
+              flipConditionVi: 'Chuyển sang biến động nếu gặp Địa Không hoặc Đại Hao.',
+              direction: 'steady',
+            },
+          ],
+          baziBasis: {
+            sourceId: 'ZBZQ-WEALTH-01',
+            sourceVi: 'Tử Bình Chân Thuyên — Luận Tài Tinh.',
+            summaryVi: 'Thực Thần dẫn khí sang Thiên Tài giúp tạo nguồn thu ổn định.',
+            flipConditionVi: 'Đổi chiều nếu gặp Kiêu Ấn đoạt Thực.',
+          },
+          supportingExcerpts: [],
+        },
+        wordCount: 158,
+      },
+      {
+        id: 'tinh-cam',
+        titleVi: 'Tình cảm & Bạn đời',
+        topic: 'phu-the',
+        hasTuViRules: false,
+        hasBaziCrossCheck: true,
+        leadParagraphVi:
+          'Cung Phu Thê tại Tý có Thiên Cơ Miếu địa cùng Văn Xương, thiên về nhu cầu đồng điệu trong đối thoại và tư duy, nhưng Kình Dương đồng cung nhắc cần hạ nhịp tranh luận khi cả hai đều muốn chốt ý ngay.',
+        practicalImplicationVi:
+          'Trao đổi thẳng thắn về kỳ vọng chung vào lúc bình tĩnh thay vì phản ứng ngay khi căng thẳng.',
+        baziBlock: {
+          verdict: 'thieu_can_cu',
+          verdictLabelVi: 'Thiếu căn cứ đối chiếu hai hệ (Bát Tự độc lập)',
+          tuviDirection: 'undetermined',
+          baziDirection: 'steady',
+          summaryVi:
+            'Cung Phu Thê Bát Tự tại chi Ngày Thìn tàng Thực Thần ôn hòa, hỗ trợ sự nhẫn nại và chia sẻ thực tế trong đời sống chung.',
+          practicalShiftVi:
+            'Nuôi dưỡng thói quen chia sẻ việc nhà và kế hoạch dài hạn để giữ nhịp hòa khí bền vững.',
+          baziSourceId: 'ZBZQ-REL-01',
+          baziSourceVi: 'Tử Bình Chân Thuyên — Luận Cung Phu Thê (Chi Ngày).',
+          flipConditionVi: 'Biến động hơn vào các năm Tuất xung Thìn kích hoạt chi Ngày.',
+        },
+        provenance: {
+          ruleCount: 0,
+          rules: [],
+          baziBasis: {
+            sourceId: 'ZBZQ-REL-01',
+            sourceVi: 'Tử Bình Chân Thuyên — Luận Cung Phu Thê (Chi Ngày Thìn).',
+            summaryVi: 'Chi Ngày Thìn bình hòa, không gặp hình xung trực tiếp trên nguyên cục.',
+            flipConditionVi: 'Đổi hướng khi lưu niên hoặc đại vận xung phá chi Ngày.',
+          },
+          supportingExcerpts: [],
+        },
+        wordCount: 155,
+      },
+      {
+        id: 'tat-ach',
+        titleVi: 'Sức khỏe & Nhịp sinh hoạt',
+        hasTuViRules: false,
+        hasBaziCrossCheck: true,
+        leadParagraphVi:
+          'Cung Tật Ách tại Dậu gặp Triệt Lộ cùng Kình Dương, gợi ý lưu tâm đến nhịp nghỉ ngơi khi lịch làm việc kéo dài và tránh dồn áp lực tinh thần quá lâu.',
+        practicalImplicationVi:
+          'Duy trì giờ ngủ cố định, phân bổ thời gian vận động nhẹ và khám sức khỏe định kỳ theo khuyến nghị chuyên môn.',
+        culturalScopeNoteVi:
+          'Ghi chú phạm vi văn hóa: Mục Tật Ách chỉ ghi nhận hình tượng sinh hoạt theo cổ thư để tự chăm sóc điều độ, tuyệt đối không dùng để chẩn đoán bệnh hay thay thế bác sĩ.',
+        baziBlock: {
+          verdict: 'thieu_can_cu',
+          verdictLabelVi: 'Thiếu căn cứ đối chiếu hai hệ (Bát Tự độc lập)',
+          tuviDirection: 'undetermined',
+          baziDirection: 'steady',
+          summaryVi: 'Bính Hỏa sinh tháng Hạ cần bổ sung nhịp nghỉ mát mẻ và điều độ theo nguyên lý Điều Hậu.',
+          practicalShiftVi: 'Tránh thức khuya kéo dài và giữ thói quen uống đủ nước.',
+          baziSourceId: 'CTBG-HEALTH-01',
+          baziSourceVi: 'Cùng Thông Bảo Giám — Điều Hậu Bính Hỏa mùa Hạ.',
+          flipConditionVi: 'Cần chú ý hơn vào các giai đoạn Hỏa khí vượng giữa năm.',
+          dieuHauNoteVi: bazi.dieuHauSummaryVi,
+          dieuHauSourceVi: 'Cùng Thông Bảo Giám — Bính Hỏa tháng Tỵ.',
+        },
+        provenance: {
+          ruleCount: 0,
+          rules: [],
+          baziBasis: {
+            sourceId: 'CTBG-HEALTH-01',
+            sourceVi: 'Cùng Thông Bảo Giám — Điều Hậu Bính Hỏa mùa Hạ.',
+            summaryVi: 'Hỏa vượng cần Thủy điều hòa nhịp sinh hoạt.',
+            flipConditionVi: 'Thay đổi theo chu kỳ tiết khí từng mùa trong năm.',
+            dieuHauSourceVi: 'Cùng Thông Bảo Giám — Bính Hỏa tháng Tỵ.',
+          },
+          supportingExcerpts: [],
+        },
+        wordCount: 152,
+      },
+      {
+        id: 'theo-nam',
+        titleVi: `Vận trình năm ${targetYear}`,
+        topic: 'theo-nam',
+        hasTuViRules: true,
+        hasBaziCrossCheck: true,
+        leadParagraphVi: `Năm ${targetYear} (Bính Ngọ), Lưu Niên nhập cung Quan Lộc tại Ngọ kèm Lưu Thái Tuế và Lưu Niên Hóa Lộc vào Liêm Trinh, mở ra nhịp tập trung rõ nét vào công việc và vị thế. Đồng thời, Hóa Kỵ Lưu Niên chiếu trục Thiên Di nhắc cần kiểm tra kỹ cam kết đối ngoại trước khi mở rộng nhanh.`,
+        practicalImplicationVi:
+          'Tập trung hoàn thiện các đầu việc cốt lõi trong nửa đầu năm và rà soát kỹ điều khoản hợp tác bên ngoài.',
+        baziBlock: {
+          verdict: 'cung_huong',
+          verdictLabelVi: 'Cùng hướng',
+          tuviDirection: 'steady',
+          baziDirection: 'steady',
+          summaryVi: `Lưu niên ${targetYear} Bính Ngọ tăng nhiệt độ hành động, đòi hỏi giữ kỷ luật để chuyển động lực thành kết quả thực tế.`,
+          practicalShiftVi: 'Ưu tiên hoàn tất mục tiêu trọng tâm trước khi nhận thêm dự án mới.',
+          baziSourceId: 'ZBZQ-ANNUAL-01',
+          baziSourceVi: 'Tử Bình Chân Thuyên — Luận Lưu Niên.',
+          flipConditionVi: 'Thay đổi khi chuyển sang năm mới hoặc đại vận kế tiếp.',
+        },
+        provenance: {
+          ruleCount: 1,
+          rules: [
+            {
+              ruleId: 'mock-annual-1',
+              section: 'III.1.1',
+              sourceId: 'TB-III.1.1',
+              sourceLabelVi: 'Tân Biên III.1.1',
+              palace: 'Quan Lộc',
+              term: 'Lưu Niên Quan Lộc',
+              placementVi: `Lưu Niên ${targetYear} tại Ngọ (cung Quan Lộc)`,
+              meaningVi: 'Trọng tâm trong năm hướng về công việc, dự án và cách sắp xếp trách nhiệm.',
+              practicalCueVi: 'Đặt cột mốc kiểm tra theo từng quý.',
+              flipConditionVi: 'Đổi trọng tâm khi thay đổi năm xem hạn.',
+              direction: 'steady',
+            },
+          ],
+          baziBasis: {
+            sourceId: 'ZBZQ-ANNUAL-01',
+            sourceVi: 'Tử Bình Chân Thuyên — Luận Lưu Niên Bính Ngọ.',
+            summaryVi: 'Hỏa vượng năm Bính Ngọ kích thích hành động nhưng cần giữ nhịp điều độ.',
+            flipConditionVi: 'Đổi chiều khi sang năm hành Thủy/Kim.',
+          },
+          supportingExcerpts: [],
+        },
+        wordCount: 154,
+      },
+    ],
+    palaceDetailsByBranch,
+    tanBienBirthContext,
+    methodologyFooterVi:
+      'Bài đọc đối chiếu quy tắc cổ điển Tử Vi Đẩu Số Tân Biên (Nam Phái · 1956) và Bát Tự Tử Bình Chân Thuyên / Cùng Thông Bảo Giám theo đúng dữ kiện lá số; mang tính tham khảo học thuật và tự chiêm nghiệm, không thay thế quyết định cá nhân hay tư vấn y khoa – pháp lý.',
+  };
+}
+
 function buildMockLiuyao(): WebLiuyaoViewModel {
   return {
     primaryNameVi: 'Địa Thiên Thái',
@@ -405,6 +832,7 @@ export function createMockBundle(
   const temporal = createMockTemporal(preset);
   const namPhaiSheet = buildMockSheet('nam-phai');
   const toanThuSheet = buildMockSheet('toan-thu');
+  const bazi = buildMockBazi();
 
   const enrichedChip: WebProvenanceChip = {
     nodeId: 'KBR-CT-001',
@@ -515,7 +943,7 @@ export function createMockBundle(
     consensusMode: true,
     hasSihuaFork: false,
     forkedStars: [],
-    bazi: buildMockBazi(),
+    bazi,
     liuyao: buildMockLiuyao(),
     domainSections: sections,
     allProvenanceChips,
@@ -525,6 +953,7 @@ export function createMockBundle(
     rawCanonicalChartJson: '',
     totalKbRulesLoaded: 1683,
     totalQuestionsLoaded: 96,
+    readingDocument: createMockReadingDocument(namPhaiSheet, bazi, isInv),
   };
 }
 

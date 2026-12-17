@@ -1,35 +1,28 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Check, MessageSquareHeart, Send, Star, X } from 'lucide-react';
 import { cn } from '../lib/cn';
+import { useDialogA11y } from '../lib/useDialogA11y';
+import {
+  consumePendingFeedbackDetail,
+  FEEDBACK_EVENT,
+  FEEDBACK_STAR_LABELS,
+  hasFooterFeedbackTrigger,
+  registerFeedbackListener,
+  subscribeFooterFeedbackTrigger,
+  type FeedbackCategory,
+  type FeedbackChartContext,
+  type OpenFeedbackDetail,
+} from './feedbackBus';
 
-export type FeedbackCategory = 'chart_mismatch' | 'bug' | 'ux' | 'feature' | 'praise' | 'other';
-
-export interface FeedbackChartContext {
-  timeMode?: string;
-  activeSilo?: string;
-  calendarMode?: string;
-  leapMonthPolicy?: string;
-}
-
-export interface OpenFeedbackDetail {
-  rating?: number;
-  category?: FeedbackCategory;
-}
-
-const FEEDBACK_EVENT = 'vm:open-feedback';
-
-export function openFeedbackModal(detail?: OpenFeedbackDetail): void {
-  if (typeof window === 'undefined') return;
-  window.dispatchEvent(new CustomEvent<OpenFeedbackDetail>(FEEDBACK_EVENT, { detail: detail ?? {} }));
-}
-
-const STAR_LABELS: Record<number, string> = {
-  1: 'Chưa đúng lắm',
-  2: 'Cần cải thiện',
-  3: 'Ổn, có thể tốt hơn',
-  4: 'Khá chuẩn & hữu ích',
-  5: 'Rất chuẩn & hữu ích!',
-};
+export {
+  FEEDBACK_EVENT,
+  InlineStarRatingBar,
+  openFeedbackModal,
+  type FeedbackCategory,
+  type FeedbackChartContext,
+  type InlineStarRatingBarProps,
+  type OpenFeedbackDetail,
+} from './feedbackBus';
 
 const CATEGORIES: readonly { id: FeedbackCategory; label: string }[] = [
   { id: 'chart_mismatch', label: 'Sai lá số / giờ sinh' },
@@ -39,97 +32,22 @@ const CATEGORIES: readonly { id: FeedbackCategory; label: string }[] = [
   { id: 'praise', label: 'Khen ngợi / Khác' },
 ];
 
-export interface InlineStarRatingBarProps {
-  chartContext?: FeedbackChartContext | null;
-  className?: string;
-}
-
-export function InlineStarRatingBar({ chartContext, className }: InlineStarRatingBarProps) {
-  const [hovered, setHovered] = useState(0);
-  const [quickSent, setQuickSent] = useState<number | null>(null);
-
-  const handleStarClick = (star: number) => {
-    setQuickSent(star);
-    openFeedbackModal({
-      rating: star,
-      category: star <= 2 ? 'chart_mismatch' : star >= 4 ? 'praise' : 'ux',
-    });
-  };
-
-  return (
-    <section
-      aria-label="Đánh giá độ khớp lá số và góp ý nhanh"
-      data-testid="inline-star-rating-bar"
-      className={cn(
-        'vm-print-hide print:hidden flex flex-wrap items-center justify-between gap-2 rounded-md border border-[var(--border-fine)] bg-[var(--bg-recessed)]/50 px-3 py-2 text-[13px] text-[var(--ink-secondary)]',
-        className,
-      )}
-    >
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="font-medium text-[var(--ink-deep)]">
-          Lá số có khớp với thực tế của bạn không?
-        </span>
-        <div
-          role="group"
-          aria-label="Chọn số sao từ 1 đến 5"
-          className="inline-flex items-center gap-0.5"
-          onMouseLeave={() => setHovered(0)}
-        >
-          {[1, 2, 3, 4, 5].map((star) => {
-            const filled = star <= (hovered || quickSent || 0);
-            return (
-              <button
-                key={star}
-                type="button"
-                data-testid={`inline-star-${star}`}
-                aria-label={`Đánh giá ${star} sao — ${STAR_LABELS[star]}`}
-                onMouseEnter={() => setHovered(star)}
-                onClick={() => handleStarClick(star)}
-                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xs transition-transform hover:scale-110 cursor-pointer"
-              >
-                <Star
-                  size={18}
-                  className={cn(
-                    'transition-colors',
-                    filled
-                      ? 'fill-amber-500 text-amber-500'
-                      : 'text-[var(--ink-muted)] hover:text-amber-500',
-                  )}
-                />
-              </button>
-            );
-          })}
-        </div>
-        {(hovered > 0 || quickSent !== null) && (
-          <span className="text-sm font-medium text-[var(--ink-muted)]">
-            {STAR_LABELS[hovered || quickSent || 5]}
-          </span>
-        )}
-      </div>
-
-      <button
-        type="button"
-        data-testid="inline-report-bug-btn"
-        onClick={() =>
-          openFeedbackModal({
-            category: chartContext ? 'chart_mismatch' : 'bug',
-          })
-        }
-        className="inline-flex min-h-[44px] items-center gap-1.5 rounded-sm border border-transparent bg-transparent px-2 text-[13px] font-medium text-[var(--ink-secondary)] hover:bg-[var(--bg-surface)] hover:text-[var(--ink-deep)] cursor-pointer"
-      >
-        <MessageSquareHeart size={14} aria-hidden="true" />
-        <span>Báo lỗi / Góp ý trực tiếp</span>
-      </button>
-    </section>
-  );
-}
+const FEEDBACK_TIMEOUT_MS = 15_000;
 
 export interface FeedbackWidgetProps {
   chartContext?: FeedbackChartContext | null;
+  /** Override automatic floating trigger suppression when an in-page footer trigger exists. */
+  showFloatingButton?: boolean;
 }
 
-export function FeedbackWidget({ chartContext }: FeedbackWidgetProps) {
+export function FeedbackWidget({ chartContext, showFloatingButton }: FeedbackWidgetProps) {
   const [open, setOpen] = useState(false);
+  const [hasInPageTrigger, setHasInPageTrigger] = useState<boolean>(() => {
+    if (showFloatingButton !== undefined) return !showFloatingButton;
+    if (hasFooterFeedbackTrigger()) return true;
+    if (typeof document === 'undefined') return false;
+    return Boolean(document.querySelector('[data-testid="footer-feedback-link"]'));
+  });
   const [rating, setRating] = useState<number>(0);
   const [hoverRating, setHoverRating] = useState<number>(0);
   const [category, setCategory] = useState<FeedbackCategory>('chart_mismatch');
@@ -140,10 +58,46 @@ export function FeedbackWidget({ chartContext }: FeedbackWidgetProps) {
   const [submitting, setSubmitting] = useState(false);
   const [errorText, setErrorText] = useState<string | null>(null);
   const [submittedRef, setSubmittedRef] = useState<string | null>(null);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  const submitAbortRef = useRef<AbortController | null>(null);
+  const isMountedRef = useRef(true);
 
   useEffect(() => {
-    const onOpen = (ev: Event) => {
-      const detail = (ev as CustomEvent<OpenFeedbackDetail>).detail ?? {};
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+      submitAbortRef.current?.abort();
+      submitAbortRef.current = null;
+    };
+  }, []);
+
+  const handleClose = useCallback(() => {
+    submitAbortRef.current?.abort();
+    submitAbortRef.current = null;
+    setSubmitting(false);
+    setOpen(false);
+  }, []);
+
+  useDialogA11y(open, handleClose, dialogRef);
+
+  useEffect(() => {
+    if (showFloatingButton !== undefined) {
+      setHasInPageTrigger(!showFloatingButton);
+      return;
+    }
+    const syncInPageTrigger = () => {
+      const found =
+        hasFooterFeedbackTrigger() ||
+        (typeof document !== 'undefined' &&
+          Boolean(document.querySelector('[data-testid="footer-feedback-link"]')));
+      setHasInPageTrigger((prev) => (prev === found ? prev : found));
+    };
+    syncInPageTrigger();
+    return subscribeFooterFeedbackTrigger(syncInPageTrigger);
+  }, [showFloatingButton]);
+
+  useEffect(() => {
+    const applyOpenDetail = (detail: OpenFeedbackDetail) => {
       if (detail.rating) setRating(detail.rating);
       if (detail.category) setCategory(detail.category);
       setSubmittedRef(null);
@@ -151,21 +105,25 @@ export function FeedbackWidget({ chartContext }: FeedbackWidgetProps) {
       setIncludeChartContext(false);
       setOpen(true);
     };
-    window.addEventListener(FEEDBACK_EVENT, onOpen);
-    return () => window.removeEventListener(FEEDBACK_EVENT, onOpen);
-  }, []);
-
-  useEffect(() => {
-    if (!open) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false);
+    const onOpen = (ev: Event) => {
+      const detail = (ev as CustomEvent<OpenFeedbackDetail>).detail ?? {};
+      applyOpenDetail(detail);
     };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [open]);
+    const unregister = registerFeedbackListener();
+    window.addEventListener(FEEDBACK_EVENT, onOpen);
+    const pending = consumePendingFeedbackDetail();
+    if (pending) {
+      applyOpenDetail(pending);
+    }
+    return () => {
+      window.removeEventListener(FEEDBACK_EVENT, onOpen);
+      unregister();
+    };
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submitAbortRef.current) return;
     setErrorText(null);
 
     if (rating === 0 && message.trim().length < 3) {
@@ -173,12 +131,23 @@ export function FeedbackWidget({ chartContext }: FeedbackWidgetProps) {
       return;
     }
 
+    const controller = new AbortController();
+    submitAbortRef.current = controller;
+    let timedOut = false;
+    const timeoutId = globalThis.setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, FEEDBACK_TIMEOUT_MS);
+    const clearSubmitTimer = () => globalThis.clearTimeout(timeoutId);
+    controller.signal.addEventListener('abort', clearSubmitTimer, { once: true });
+
     setSubmitting(true);
     try {
       const res = await fetch('/api/feedback', {
         method: 'POST',
         credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        signal: controller.signal,
         body: JSON.stringify({
           rating: rating > 0 ? rating : null,
           category,
@@ -196,12 +165,37 @@ export function FeedbackWidget({ chartContext }: FeedbackWidgetProps) {
           viewport: typeof window !== 'undefined' ? `${window.innerWidth}x${window.innerHeight}` : undefined,
         }),
       });
-      const json = (await res.json().catch(() => ({}))) as {
+      if (!isMountedRef.current || controller.signal.aborted) return;
+      let parsedJson = false;
+      const json = await new Promise<{
         ok?: boolean;
         referenceId?: string;
         message?: string;
-      };
-      if (!res.ok || json.ok === false) {
+      }>((resolve, reject) => {
+        if (controller.signal.aborted) {
+          reject(new DOMException('Aborted', 'AbortError'));
+          return;
+        }
+        const onAbort = () => reject(new DOMException('Aborted', 'AbortError'));
+        controller.signal.addEventListener('abort', onAbort, { once: true });
+        res
+          .json()
+          .then((data) => {
+            controller.signal.removeEventListener('abort', onAbort);
+            if (data && typeof data === 'object' && !Array.isArray(data)) {
+              parsedJson = true;
+              resolve(data as { ok?: boolean; referenceId?: string; message?: string });
+            } else {
+              resolve({});
+            }
+          })
+          .catch(() => {
+            controller.signal.removeEventListener('abort', onAbort);
+            resolve({});
+          });
+      });
+      if (!isMountedRef.current || controller.signal.aborted) return;
+      if (!res.ok || !parsedJson || json.ok === false) {
         setErrorText(json.message || 'Không gửi được phản hồi lúc này, vui lòng thử lại.');
         return;
       }
@@ -209,41 +203,64 @@ export function FeedbackWidget({ chartContext }: FeedbackWidgetProps) {
       setMessage('');
       setContact('');
       setIncludeChartContext(false);
-    } catch {
+    } catch (err) {
+      if (timedOut) {
+        if (isMountedRef.current && submitAbortRef.current === controller) {
+          setErrorText('Kết nối gửi góp ý quá thời gian chờ (15 giây). Vui lòng thử lại.');
+        }
+        return;
+      }
+      if (!isMountedRef.current || controller.signal.aborted || (err instanceof DOMException && err.name === 'AbortError')) {
+        return;
+      }
       setErrorText('Mất kết nối mạng, vui lòng thử lại sau giây lát.');
     } finally {
-      setSubmitting(false);
+      clearSubmitTimer();
+      controller.signal.removeEventListener('abort', clearSubmitTimer);
+      const isLatest = submitAbortRef.current === controller;
+      if (isLatest) {
+        submitAbortRef.current = null;
+      }
+      if (isMountedRef.current && (isLatest || !controller.signal.aborted)) {
+        setSubmitting(false);
+      }
     }
   };
 
+  const shouldRenderFloatingFab = showFloatingButton ?? !hasInPageTrigger;
+
   return (
     <>
-      {/* Always-accessible Floating Action Button (compact icon-only circle on <640px mobile, pill on sm: desktop) */}
-      <button
-        type="button"
-        data-testid="floating-feedback-btn"
-        onClick={() => {
-          setSubmittedRef(null);
-          setErrorText(null);
-          setIncludeChartContext(false);
-          setOpen(true);
-        }}
-        className="vm-print-hide print:hidden fixed right-3 bottom-3 mb-[env(safe-area-inset-bottom)] sm:right-4 sm:bottom-4 sm:mb-0 z-40 inline-flex h-11 w-11 sm:h-auto sm:w-auto sm:min-h-[44px] items-center justify-center sm:gap-1.5 rounded-full border border-[var(--border-strong)] bg-[var(--bg-surface)]/95 p-0 sm:px-2.5 sm:py-1.5 text-sm font-medium text-[var(--ink-secondary)] shadow-sm opacity-80 transition-opacity hover:opacity-100 hover:text-[var(--ink-deep)] cursor-pointer"
-        aria-label="Góp ý"
-      >
-        <MessageSquareHeart size={16} className="text-[var(--ink-muted)] sm:h-3.5 sm:w-3.5" aria-hidden="true" />
-        <span className="sr-only sm:not-sr-only">Góp ý</span>
-      </button>
+      {/* Fallback Desktop Floating Trigger — suppressed whenever an in-page footer trigger exists, and always hidden on mobile (<640px) */}
+      {shouldRenderFloatingFab && (
+        <button
+          type="button"
+          data-testid="floating-feedback-btn"
+          onClick={() => {
+            setSubmittedRef(null);
+            setErrorText(null);
+            setIncludeChartContext(false);
+            setOpen(true);
+          }}
+          className="vm-print-hide print:hidden hidden sm:inline-flex fixed right-4 bottom-5 z-40 min-h-[44px] items-center justify-center gap-1.5 rounded-full border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-1.5 text-[13px] font-medium text-[var(--ink-secondary)] shadow-sm transition-colors hover:border-[var(--astral-gold-border)] hover:text-[var(--ink-deep)] cursor-pointer"
+          aria-label="Góp ý"
+        >
+          <MessageSquareHeart size={15} className="text-[var(--ink-muted)] shrink-0" aria-hidden="true" />
+          <span>Góp ý</span>
+        </button>
+      )}
 
       {open && (
         <div
+          ref={dialogRef}
+          tabIndex={-1}
           role="dialog"
           aria-modal="true"
           aria-labelledby="vm-feedback-title"
           data-testid="feedback-modal"
-          className="vm-print-hide print:hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/45 p-0 sm:p-4"
+          className="vm-print-hide print:hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/45 p-0 sm:p-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring-ink)]"
           onClick={(e) => {
-            if (e.target === e.currentTarget) setOpen(false);
+            if (e.target === e.currentTarget) handleClose();
           }}
         >
           <div className="w-full max-w-[460px] rounded-t-2xl sm:rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] p-5 text-[var(--ink-deep)] shadow-2xl max-h-[90vh] overflow-y-auto">
@@ -259,7 +276,7 @@ export function FeedbackWidget({ chartContext }: FeedbackWidgetProps) {
               <button
                 type="button"
                 aria-label="Đóng hộp thoại góp ý"
-                onClick={() => setOpen(false)}
+                onClick={handleClose}
                 className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)] text-[var(--ink-deep)] cursor-pointer"
               >
                 <X size={16} aria-hidden="true" />
@@ -279,7 +296,7 @@ export function FeedbackWidget({ chartContext }: FeedbackWidgetProps) {
                 </p>
                 <button
                   type="button"
-                  onClick={() => setOpen(false)}
+                  onClick={handleClose}
                   className="mt-2 inline-flex min-h-[44px] items-center justify-center rounded-lg bg-[var(--vermilion-anchor)] px-5 text-[13px] font-semibold text-[var(--vermilion-cta-text)] cursor-pointer"
                 >
                   Đóng
@@ -306,7 +323,7 @@ export function FeedbackWidget({ chartContext }: FeedbackWidgetProps) {
                           type="button"
                           data-testid={`modal-star-${star}`}
                           aria-pressed={rating === star}
-                          aria-label={`${star} sao — ${STAR_LABELS[star]}`}
+                          aria-label={`${star} sao — ${FEEDBACK_STAR_LABELS[star]}`}
                           onMouseEnter={() => setHoverRating(star)}
                           onClick={() => setRating(star)}
                           className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)]/60 transition-transform hover:scale-105 cursor-pointer"
@@ -322,7 +339,7 @@ export function FeedbackWidget({ chartContext }: FeedbackWidgetProps) {
                     })}
                     {(hoverRating > 0 || rating > 0) && (
                       <span className="ml-1 text-[13px] font-medium text-[var(--ink-secondary)]">
-                        {STAR_LABELS[hoverRating || rating]}
+                        {FEEDBACK_STAR_LABELS[hoverRating || rating]}
                       </span>
                     )}
                   </div>
@@ -367,7 +384,7 @@ export function FeedbackWidget({ chartContext }: FeedbackWidgetProps) {
                     value={message}
                     onChange={(e) => setMessage(e.target.value)}
                     placeholder="Bạn gặp khó khăn ở bước nào?"
-                    className="w-full rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)]/60 px-3 py-2 text-[13px] text-[var(--ink-deep)] placeholder:text-[var(--ink-muted)] focus:border-[var(--vermilion-anchor)] focus:bg-[var(--bg-elevated)] focus:outline-none"
+                    className="w-full rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)]/60 px-3 py-2 text-[13px] text-[var(--ink-deep)] placeholder:text-[var(--ink-muted)] focus:border-[var(--vermilion-ink)] focus:bg-[var(--bg-elevated)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring-ink)]"
                   />
                 </div>
 
@@ -383,7 +400,7 @@ export function FeedbackWidget({ chartContext }: FeedbackWidgetProps) {
                     value={contact}
                     onChange={(e) => setContact(e.target.value)}
                     placeholder="@threads hoặc email..."
-                    className="min-h-[44px] w-full rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)]/60 px-3 text-[13px] text-[var(--ink-deep)] placeholder:text-[var(--ink-muted)] focus:border-[var(--vermilion-anchor)] focus:bg-[var(--bg-elevated)] focus:outline-none"
+                    className="min-h-[44px] w-full rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)]/60 px-3 text-[13px] text-[var(--ink-deep)] placeholder:text-[var(--ink-muted)] focus:border-[var(--vermilion-ink)] focus:bg-[var(--bg-elevated)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring-ink)]"
                   />
                 </div>
 
@@ -437,3 +454,5 @@ export function FeedbackWidget({ chartContext }: FeedbackWidgetProps) {
     </>
   );
 }
+
+export default FeedbackWidget;

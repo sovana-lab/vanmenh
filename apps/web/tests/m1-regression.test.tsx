@@ -93,6 +93,8 @@ describe('Milestone M1 Regression Suite (R1 Audio, Blockers 1–3, R4 Social & E
 
     render(<App />);
 
+    fireEvent.click(screen.getByTestId('landing-start-chart-btn'));
+
     const nameInput = await waitFor(() => {
       const el = document.getElementById('vm-fullname') as HTMLInputElement | null;
       expect(el).not.toBeNull();
@@ -125,7 +127,7 @@ describe('Milestone M1 Regression Suite (R1 Audio, Blockers 1–3, R4 Social & E
     );
   });
 
-  it('Blocker 1: switching to Gieo Quẻ from Landing still fetches /api/chart/bundle when !hasBirthProfile', async () => {
+  it('Blocker 1: /vi/east?tab=gieo-que opens standalone Gieo Quẻ Lục Hào and fetches /api/chart/bundle when !hasBirthProfile', async () => {
     const mockBundle = createMockBundle('saigon-1968');
     const apiCalls: string[] = [];
 
@@ -144,13 +146,16 @@ describe('Milestone M1 Regression Suite (R1 Audio, Blockers 1–3, R4 Social & E
       }),
     );
 
+    window.history.replaceState(null, '', '/vi/east?tab=gieo-que');
     render(<App />);
-    const gieoQueBtn = screen.getByRole('button', { name: 'Gieo Quẻ Ngay' });
-    fireEvent.click(gieoQueBtn);
 
-    await waitFor(() => {
-      expect(apiCalls.filter((u) => u === '/api/chart/bundle').length).toBeGreaterThanOrEqual(1);
-    });
+    await waitFor(
+      () => {
+        expect(apiCalls.filter((u) => u === '/api/chart/bundle').length).toBeGreaterThanOrEqual(1);
+      },
+      { timeout: 5000 },
+    );
+    expect(await screen.findByLabelText(/Câu hỏi muốn gieo quẻ/i, {}, { timeout: 5000 })).toBeTruthy();
   });
 
   it('Blocker 2: HopBanModal sends hour: 0 for 00:30, keeps cleared numeric drafts empty, and aborts superseded/closed requests', async () => {
@@ -443,7 +448,7 @@ describe('Milestone M1 Regression Suite (R1 Audio, Blockers 1–3, R4 Social & E
     expect(execCommandMock).toHaveBeenCalledWith('copy');
 
     let optimisticFired = false;
-    await copyTextWithFallback('0834310806', {
+    await copyTextWithFallback('https://vanmenh-tuvi.vercel.app/#sample', {
       onOptimisticStart: () => {
         optimisticFired = true;
       },

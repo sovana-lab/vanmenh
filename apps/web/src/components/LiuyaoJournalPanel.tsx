@@ -1,4 +1,4 @@
-import { useRef, useState, type ChangeEvent } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import {
   BookmarkPlus,
   Check,
@@ -17,6 +17,7 @@ import {
   loadLiuyaoJournal,
   mergeJournalEntries,
   parseAndValidateJournalImport,
+  resolveJournalEntryCreatedAtMs,
   sanitizeLocalTextInput,
   saveLiuyaoJournal,
   serializeJournalExport,
@@ -29,7 +30,12 @@ export interface LiuyaoJournalPanelProps {
   liuyao: WebLiuyaoViewModel;
   castMode: 'mai-hoa' | 'coin-cast';
   inquiryTopic: string;
-  onReplayEntry?: (lines: readonly LiuyaoLineValue[], question: string) => void;
+  focusRelative?: string | null;
+  onReplayEntry?: (
+    lines: readonly LiuyaoLineValue[],
+    question: string,
+    meta?: { createdAtMs?: number; focusRelative?: string },
+  ) => void;
 }
 
 const STATUS_OPTIONS: readonly { value: LiuyaoOutcomeStatus; labelVi: string }[] = [
@@ -39,9 +45,9 @@ const STATUS_OPTIONS: readonly { value: LiuyaoOutcomeStatus; labelVi: string }[]
   { value: 'DIVERGED', labelVi: 'Chưa ứng' },
 ];
 
-function formatEntryDateVi(iso: string): string {
-  const ms = Date.parse(iso);
-  if (!Number.isFinite(ms)) return iso;
+function formatEntryDateVi(iso: string, createdAtMs?: number): string {
+  const ms = resolveJournalEntryCreatedAtMs({ createdAt: iso, createdAtMs });
+  if (ms === null) return iso;
   try {
     return new Date(ms).toLocaleString('vi-VN', {
       year: 'numeric',
@@ -77,6 +83,7 @@ export function LiuyaoJournalPanel({
   liuyao,
   castMode,
   inquiryTopic,
+  focusRelative,
   onReplayEntry,
 }: LiuyaoJournalPanelProps) {
   const [entries, setEntries] = useState<LiuyaoJournalEntry[]>(() => loadLiuyaoJournal());
@@ -88,6 +95,18 @@ export function LiuyaoJournalPanel({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const pendingRevokeTimersRef = useRef<Map<ReturnType<typeof setTimeout>, string>>(new Map());
+
+  useEffect(() => {
+    const pendingTimers = pendingRevokeTimersRef.current;
+    return () => {
+      for (const [timerId, url] of pendingTimers) {
+        clearTimeout(timerId);
+        URL.revokeObjectURL(url);
+      }
+      pendingTimers.clear();
+    };
+  }, []);
 
   function persistEntries(
     next: LiuyaoJournalEntry[],
@@ -120,7 +139,12 @@ export function LiuyaoJournalPanel({
       setStatusMsg(null);
       return;
     }
-    const entry = createJournalEntryFromCast(liuyao, castMode, cleanedQuestion);
+    const entry = createJournalEntryFromCast(
+      liuyao,
+      castMode,
+      cleanedQuestion,
+      focusRelative ? { focusRelative } : undefined,
+    );
     const next = [entry, ...entries].slice(0, MAX_JOURNAL_ENTRIES);
     const nextDrafts = new Map(noteDrafts);
     nextDrafts.set(entry.id, '');
@@ -167,24 +191,39 @@ export function LiuyaoJournalPanel({
       setErrorMsg(null);
       return;
     }
+    let url: string | null = null;
+    let scheduledRevoke = false;
     try {
       const serialized = serializeJournalExport(entries);
       const blob = new Blob([serialized], {
         type: 'application/json;charset=utf-8',
       });
-      const url = URL.createObjectURL(blob);
+      url = URL.createObjectURL(blob);
       const dateStr = new Date().toISOString().slice(0, 10);
       const a = document.createElement('a');
       a.href = url;
       a.download = `vanmenh-luc-hao-journal-${dateStr}.json`;
       document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      try {
+        a.click();
+      } finally {
+        document.body.removeChild(a);
+      }
+      const revokeUrl = url;
+      const timerId = setTimeout(() => {
+        pendingRevokeTimersRef.current.delete(timerId);
+        URL.revokeObjectURL(revokeUrl);
+      }, 1000);
+      pendingRevokeTimersRef.current.set(timerId, revokeUrl);
+      scheduledRevoke = true;
       setErrorMsg(null);
       setStatusMsg(`Đã xuất ${entries.length} bản ghi nhật ký ra tệp JSON.`);
     } catch {
       setErrorMsg('Không thể tạo tệp tải xuống JSON trên trình duyệt này.');
+    } finally {
+      if (url && !scheduledRevoke) {
+        URL.revokeObjectURL(url);
+      }
     }
   }
 
@@ -305,13 +344,27 @@ export function LiuyaoJournalPanel({
                 <div className="vm-journal-card-top">
                   <div className="vm-journal-card-meta">
                     <h5 className="vm-journal-card-q">{entry.question}</h5>
-                    <div className="mono vm-journal-card-sub">
+                    <div className="mono vm-journal-card-sub" style={{ alignItems: 'center' }}>
                       <span>
                         Quẻ <strong>{entry.primaryNameVi}</strong>
                         {entry.transformedNameVi ? ` → ${entry.transformedNameVi}` : ' (Tĩnh)'}
                       </span>
                       <span>·</span>
-                      <span>{formatEntryDateVi(entry.createdAt)}</span>
+                      <span data-testid={`journal-cast-time-${entry.id}`}>
+                        Gieo lúc {formatEntryDateVi(entry.createdAt, entry.createdAtMs)}
+                        {entry.inquiryTimeLabelVi ? ` — ${entry.inquiryTimeLabelVi}` : ''}
+                      </span>
+                      {entry.focusRelative && (
+                        <>
+                          <span>·</span>
+                          <span
+                            data-testid={`journal-focus-relative-${entry.id}`}
+                            className="vm-badge vm-badge-gold"
+                          >
+                            Dụng Thần: {entry.focusRelative}
+                          </span>
+                        </>
+                      )}
                       {entry.movingLines.length > 0 && (
                         <>
                           <span>·</span>
@@ -393,7 +446,15 @@ export function LiuyaoJournalPanel({
                     <button
                       type="button"
                       className="vm-btn vm-btn-sm vm-journal-btn"
-                      onClick={() => onReplayEntry(entry.lines, entry.question)}
+                      onClick={() => {
+                        const resolvedCreatedAtMs = resolveJournalEntryCreatedAtMs(entry);
+                        onReplayEntry(entry.lines, entry.question, {
+                          ...(resolvedCreatedAtMs !== null
+                            ? { createdAtMs: resolvedCreatedAtMs }
+                            : {}),
+                          ...(entry.focusRelative ? { focusRelative: entry.focusRelative } : {}),
+                        });
+                      }}
                     >
                       <RotateCcw size={14} strokeWidth={1.5} aria-hidden="true" />
                       <span>Xem lại quẻ</span>

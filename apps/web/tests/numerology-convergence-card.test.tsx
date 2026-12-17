@@ -4,49 +4,49 @@ import { NumerologyConvergenceCard } from '../src/components/NumerologyConvergen
 import type { WebConvergenceViewModel, WebNumerologyViewModel } from '../src/types/viewModels';
 
 const MOCK_NUMEROLOGY: WebNumerologyViewModel = {
-  normalizedName: 'NGUYENTHANHTHE',
-  lifePath: 2,
-  lifePathBase: 2,
-  expression: 8,
-  soulUrge: 5,
-  personality: 3,
-  birthday: 4,
-  personalYear: 4,
-  chaldeanExpression: 5,
-  chaldeanCompound: 59,
-  solarSignVi: 'Xử Nữ',
-  solarElementVi: 'Đất',
+  normalizedName: 'TRANMINHQUAN',
+  lifePath: 5,
+  lifePathBase: 5,
+  expression: 7,
+  soulUrge: 6,
+  personality: 1,
+  birthday: 3,
+  personalYear: 6,
+  chaldeanExpression: 4,
+  chaldeanCompound: 40,
+  solarSignVi: 'Bạch Dương',
+  solarElementVi: 'Lửa',
   pinnacles: [
-    { index: 1, number: 3, startAge: 0, endAge: 34, isActive: true, themeVi: 'Mở rộng giao tiếp và học hỏi.' },
-    { index: 2, number: 3, startAge: 35, endAge: 43, isActive: false, themeVi: 'Sáng tạo bền vững.' },
-    { index: 3, number: 6, startAge: 44, endAge: 52, isActive: false, themeVi: 'Gắn kết gia đình.' },
-    { index: 4, number: 7, startAge: 53, endAge: null, isActive: false, themeVi: 'Đào sâu chiêm nghiệm.' },
+    { index: 1, number: 6, startAge: 0, endAge: 31, isActive: true, themeVi: 'Mở rộng giao tiếp và học hỏi.' },
+    { index: 2, number: 8, startAge: 32, endAge: 40, isActive: false, themeVi: 'Sáng tạo bền vững.' },
+    { index: 3, number: 5, startAge: 41, endAge: 49, isActive: false, themeVi: 'Gắn kết gia đình.' },
+    { index: 4, number: 9, startAge: 50, endAge: null, isActive: false, themeVi: 'Đào sâu chiêm nghiệm.' },
   ],
   challenges: [
-    { index: 1, number: 4, themeVi: 'Rèn kỷ luật.' },
-    { index: 2, number: 4, themeVi: 'Tránh cứng nhắc.' },
-    { index: 3, number: 0, themeVi: 'Cân bằng đa chiều.' },
-    { index: 4, number: 0, themeVi: 'Giữ tâm thế vững.' },
+    { index: 1, number: 2, themeVi: 'Rèn kỷ luật.' },
+    { index: 2, number: 3, themeVi: 'Tránh cứng nhắc.' },
+    { index: 3, number: 1, themeVi: 'Cân bằng đa chiều.' },
+    { index: 4, number: 1, themeVi: 'Giữ tâm thế vững.' },
   ],
   karmicDebts: ['14/5'],
-  lifePathThemeVi: 'Kết nối & Tinh tế — Nhạy bén cảm xúc.',
-  personalYearThemeVi: 'Năm 4 · Siết kỷ luật, củng cố nền tảng.',
+  lifePathThemeVi: 'Linh hoạt & Khám phá — Nhạy bén biến đổi.',
+  personalYearThemeVi: 'Năm 6 · Củng cố trách nhiệm và nền tảng gia đình.',
 };
 
 const MOCK_CONVERGENCE: WebConvergenceViewModel = {
   alignmentScore: 84,
-  headlineVi: 'Độ hội tụ 84/100 · Chủ đạo 2 × Nhâm Thủy × Tử Vi',
+  headlineVi: 'Độ hội tụ 84/100 · Chủ đạo 5 × Giáp Mộc × Thái Dương',
   pillars: {
-    tuViVi: 'Mệnh Tử Vi · Thủy Nhị Cục · ĐH Phụ Mẫu (15–24t)',
-    batTuVi: 'Nhật Chủ Nhâm (Thủy) · Thân Vượng · Dụng Thần Mộc',
-    thanSoHocVi: 'Chủ đạo 2 · Sứ mệnh 8 · Năm cá nhân 4 · Xử Nữ (Đất)',
+    tuViVi: 'Mệnh Thái Dương · Hỏa Lục Cục · ĐH Quan Lộc (26–35t)',
+    batTuVi: 'Nhật Chủ Giáp (Mộc) · Thân Vượng · Dụng Thần Hỏa',
+    thanSoHocVi: 'Chủ đạo 5 · Sứ mệnh 7 · Năm cá nhân 6 · Bạch Dương (Lửa)',
   },
   sharedThemesVi: [
-    'Trục bản chất kết nối cùng hành Thủy.',
-    'Sứ mệnh 8 bổ trợ thực thi dài hạn.',
+    'Trục bản chất chủ động cùng hành Hỏa.',
+    'Sứ mệnh 7 bổ trợ nghiên cứu chiều sâu.',
   ],
-  timingPulseVi: 'Giao điểm 2026: Đại Hạn gặp Năm Cá Nhân 4 và Đỉnh Cao 1.',
-  actionableFocusVi: 'Kích hoạt Dụng Thần Mộc kết hợp kỷ luật Năm 4.',
+  timingPulseVi: 'Giao điểm 2026: Đại Hạn gặp Năm Cá Nhân 6 và Đỉnh Cao 1.',
+  actionableFocusVi: 'Kích hoạt Dụng Thần Hỏa kết hợp kỷ luật Năm 6.',
   disclaimerVi: 'Tổng hợp tham chiếu từ 3 hệ độc lập.',
 };
 
@@ -67,7 +67,7 @@ describe('NumerologyConvergenceCard', () => {
     expect(screen.getByTestId('convergence-pillars-grid').textContent).toContain('Tử Vi Đẩu Số');
     expect(screen.getByTestId('convergence-pillars-grid').textContent).toContain('Tứ Trụ Bát Tự');
     expect(screen.getByTestId('convergence-pillars-grid').textContent).toContain('Thần Số Học');
-    expect(screen.getByTestId('numerology-convergence-card').textContent).toContain('5 (59)');
+    expect(screen.getByTestId('numerology-convergence-card').textContent).toContain('4 (40)');
     expect(screen.getByTestId('numerology-convergence-card').textContent).toContain('14/5');
 
     const pinnaclesBar = screen.getByTestId('numerology-pinnacles-bar');

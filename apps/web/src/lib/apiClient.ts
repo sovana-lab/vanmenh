@@ -3,8 +3,11 @@ import type {
   BirthTimeMode,
   BirthTimeWindow,
   CalendarMode,
+  ChapterAiEnhancementApiResponse,
+  ChapterAiEnhancementRequestPayload,
   LateZiPolicy,
   LeapMonthPolicy,
+  LiuyaoFocusRelative,
   LiuyaoLineValue,
   LocationCandidate,
   LunarDateViewModel,
@@ -21,6 +24,10 @@ import type {
   WebTrachNhatActivity,
   WebTrachNhatReport,
 } from '../types/viewModels';
+import type {
+  WebQimenChartRequest,
+  WebThienThoiWithQimenResponse,
+} from '../types/qimen';
 import type { LiveThienThoiSnapshot } from './qualityGovernor';
 import { getTurnstileToken } from './turnstile';
 import type { ActiveSiloMode, BirthProfileState } from './urlState';
@@ -102,9 +109,24 @@ export interface CalendarConvertResponse {
 export interface ChartBundleRequest {
   birthInput: BirthInputPayload;
   customCoinLines?: readonly LiuyaoLineValue[] | null;
+  focusRelative?: LiuyaoFocusRelative | null;
   inquiryNowMs?: number;
   rectAnswers?: readonly RectificationAnswerInput[];
   rectStatus?: WebRectificationViewModel['status'] | null;
+  includeXray?: boolean;
+  includeAltSilos?: boolean;
+  includeDebugFacts?: boolean;
+}
+
+export function isXrayQueryEnabled(search?: string): boolean {
+  const raw =
+    typeof search === 'string'
+      ? search
+      : typeof window !== 'undefined'
+        ? window.location.search
+        : '';
+  if (!raw) return false;
+  return new URLSearchParams(raw.startsWith('?') ? raw.slice(1) : raw).get('xray') === '1';
 }
 
 export function toBirthInputPayload(profile: BirthProfileState): BirthInputPayload {
@@ -121,8 +143,8 @@ export function toBirthInputPayload(profile: BirthProfileState): BirthInputPaylo
     leapMonthPolicy: profile.leapMonthPolicy,
     lateZiPolicy: profile.lateZiPolicy,
     timeMode: profile.timeMode ?? 'civil',
-    birthLocation: profile.birthLocation.trim() || 'Hà Nội',
-    currentLocation: profile.currentLocation.trim(),
+    birthLocation: (typeof profile.birthLocation === 'string' ? profile.birthLocation.trim() : '') || 'Hà Nội',
+    currentLocation: typeof profile.currentLocation === 'string' ? profile.currentLocation.trim() : '',
     activeSilo: profile.activeSilo,
     targetYear: profile.targetYear,
     birthTimeMode: profile.hourCertaintyMode,
@@ -167,7 +189,24 @@ async function requestJson<T>(url: string, init: RequestInit): Promise<T> {
         ...(init.headers ?? {}),
       },
     });
-    text = await response.text();
+    text = await new Promise<string>((resolve, reject) => {
+      if (timeoutCtrl.signal.aborted) {
+        reject(new DOMException('Aborted', 'AbortError'));
+        return;
+      }
+      const onAbort = () => reject(new DOMException('Aborted', 'AbortError'));
+      timeoutCtrl.signal.addEventListener('abort', onAbort, { once: true });
+      response.text().then(
+        (value) => {
+          timeoutCtrl.signal.removeEventListener('abort', onAbort);
+          resolve(value);
+        },
+        (readErr) => {
+          timeoutCtrl.signal.removeEventListener('abort', onAbort);
+          reject(readErr);
+        },
+      );
+    });
   } catch (err: unknown) {
     if (timedOut && !callerSignal?.aborted) {
       throw new ApiClientError(
@@ -211,6 +250,14 @@ async function requestJson<T>(url: string, init: RequestInit): Promise<T> {
     );
   }
 
+  if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    throw new ApiClientError(
+      502,
+      'INVALID_JSON',
+      'Phản hồi máy chủ không hợp lệ hoặc bị gián đoạn. Vui lòng thử lại.',
+    );
+  }
+
   return parsed as T;
 }
 
@@ -222,6 +269,47 @@ export function fetchHealth(
 
 export function fetchLiveThienThoi(signal?: AbortSignal): Promise<LiveThienThoiSnapshot> {
   return requestJson('/api/thien-thoi', { method: 'GET', signal });
+}
+
+const VALID_QIMEN_ELEMENTS_CLIENT = new Set(['Kim', 'Mộc', 'Thủy', 'Hỏa', 'Thổ']);
+
+export function fetchQimenChart(
+  payload: WebQimenChartRequest,
+  signal?: AbortSignal,
+): Promise<WebThienThoiWithQimenResponse> {
+  const normalizedBody: Record<string, unknown> = {
+    ...(payload.date !== undefined ? { date: payload.date } : {}),
+    ...(payload.time !== undefined ? { time: payload.time } : {}),
+    ...(payload.location !== undefined ? { location: payload.location } : {}),
+    ...(payload.calendarMode !== undefined ? { calendarMode: payload.calendarMode } : {}),
+    ...(payload.intent !== undefined ? { intent: payload.intent } : {}),
+    ...(payload.timestampMs !== undefined ? { timestampMs: payload.timestampMs } : {}),
+    ...(typeof payload.natalYearStemIndex === 'number' &&
+    Number.isInteger(payload.natalYearStemIndex) &&
+    payload.natalYearStemIndex >= 0 &&
+    payload.natalYearStemIndex <= 9
+      ? { natalYearStemIndex: payload.natalYearStemIndex }
+      : {}),
+    ...(typeof payload.natalDayStemIndex === 'number' &&
+    Number.isInteger(payload.natalDayStemIndex) &&
+    payload.natalDayStemIndex >= 0 &&
+    payload.natalDayStemIndex <= 9
+      ? { natalDayStemIndex: payload.natalDayStemIndex }
+      : {}),
+    ...(typeof payload.baziDungThanElement === 'string' &&
+    VALID_QIMEN_ELEMENTS_CLIENT.has(payload.baziDungThanElement.trim())
+      ? { baziDungThanElement: payload.baziDungThanElement.trim() }
+      : {}),
+    ...(payload.includeDaySchedule !== undefined
+      ? { includeDaySchedule: Boolean(payload.includeDaySchedule) }
+      : {}),
+  };
+  return requestJson('/api/thien-thoi', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(normalizedBody),
+    signal,
+  });
 }
 
 export function fetchLocations(
@@ -252,14 +340,21 @@ export async function fetchChartBundle(
   req: ChartBundleRequest,
   signal?: AbortSignal,
 ): Promise<WebFullBundle> {
-  const turnstileToken = await getTurnstileToken('chart_bundle');
+  const turnstileToken = await getTurnstileToken('chart_bundle', signal);
+  const includeXray = req.includeXray ?? isXrayQueryEnabled();
+  const { focusRelative, ...restReq } = req;
+  const basePayload: ChartBundleRequest = {
+    ...restReq,
+    ...(focusRelative ? { focusRelative } : {}),
+  };
+  const payload: ChartBundleRequest = includeXray ? { ...basePayload, includeXray: true } : basePayload;
   return requestJson('/api/chart/bundle', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
       ...(turnstileToken ? { 'X-Turnstile-Token': turnstileToken } : {}),
     },
-    body: JSON.stringify(req),
+    body: JSON.stringify(payload),
     signal,
   });
 }
@@ -284,6 +379,24 @@ export function askExpertQuestion(
   });
 }
 
+export function requestChapterAiEnhancement(
+  req: ChapterAiEnhancementRequestPayload,
+  signal?: AbortSignal,
+): Promise<ChapterAiEnhancementApiResponse> {
+  // Zero-PII: only send allowlisted topic, HMAC enhanceToken, and deterministic packet.
+  // Supporting excerpts are derived strictly server-side; no Turnstile re-challenge needed.
+  return requestJson<ChapterAiEnhancementApiResponse>('/api/expert/reading-agent', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      topic: req.topic,
+      enhanceToken: req.enhanceToken,
+      packet: req.packet,
+    }),
+    signal,
+  });
+}
+
 export function initRectification(
   birthInput: BirthInputPayload,
   signal?: AbortSignal,
@@ -301,6 +414,7 @@ export function initRectification(
 }
 
 export interface StepRectificationOptions {
+  skippedQuestionIds?: readonly string[];
   lifeEvents?: readonly RectificationLifeEventAnchor[];
   headToHeadChoice?: RectificationHeadToHeadChoice;
 }
@@ -317,6 +431,7 @@ export function stepRectification(
     body: JSON.stringify({
       birthInput,
       answers,
+      ...(options?.skippedQuestionIds?.length ? { skippedQuestionIds: options.skippedQuestionIds } : {}),
       ...(options?.lifeEvents && options.lifeEvents.length > 0
         ? { lifeEvents: options.lifeEvents }
         : {}),

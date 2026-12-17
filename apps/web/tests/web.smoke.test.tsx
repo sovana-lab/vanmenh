@@ -109,7 +109,7 @@ describe('VẬN MỆNH Web Client Smoke, API Client & Decoupled UI Suite', () =>
 
     await fetchLiveThienThoi();
     await fetchLocations('Hà Nội', 5);
-    await convertCalendar({ mode: 'solar-to-lunar', year: 2006, month: 8, day: 31 });
+    await convertCalendar({ mode: 'solar-to-lunar', year: 1994, month: 5, day: 18 });
 
     const birthInput = toBirthInputPayload(DEMO_PRESETS[0]!.profile);
     const bundle = await fetchChartBundle({ birthInput });
@@ -176,7 +176,7 @@ describe('VẬN MỆNH Web Client Smoke, API Client & Decoupled UI Suite', () =>
   it('renders full <App /> cleanly in 3D-free mobile-first paper layout without runtime errors', () => {
     const html = renderToStaticMarkup(<App />);
     expect(html).toContain('VẬN MỆNH');
-    expect(html).toContain('Lập Lá Số Tử Vi &amp; Bát Tự');
+    expect(html).toContain('Soi lá số sâu từ cổ thư — minh bạch từng căn cứ');
     expect(html).not.toContain('DE440s');
     expect(html).not.toContain('Tĩnh Thất 3D');
     expect(html).not.toContain('Sài Gòn 1968');

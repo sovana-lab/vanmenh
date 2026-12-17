@@ -83,32 +83,36 @@ describe('Mobile 360dp Polish (Topbar truncation, compact Feedback FAB, and V5 E
     // Opening consolidated utility menu surfaces mobile New Profile & West EN cleanly
     fireEvent.click(utilityBtn);
     expect(screen.getByTestId('studio-mobile-new-btn')).toBeTruthy();
-    expect(screen.getByTestId('studio-mobile-west-link')).toBeTruthy();
+    expect(screen.queryByTestId('studio-mobile-west-link')).toBeNull();
   });
 
-  it('renders FeedbackWidget floating trigger as a compact 44x44 icon-only circle on mobile with sr-only sm:not-sr-only label', () => {
+  it('keeps FeedbackWidget fallback floating trigger hidden on mobile (<640px) and auto-suppressed when footer trigger exists', () => {
     render(<FeedbackWidget />);
 
     const fab = screen.getByTestId('floating-feedback-btn');
     expect(fab.getAttribute('aria-label')).toBe('Góp ý');
-    expect(fab.className).toContain('h-11');
-    expect(fab.className).toContain('w-11');
-    expect(fab.className).toContain('sm:h-auto');
-    expect(fab.className).toContain('sm:w-auto');
-    expect(fab.className).toContain('bottom-3');
-    expect(fab.className).toContain('right-3');
-    expect(fab.className).toContain('opacity-80');
-    expect(fab.className).toContain('hover:opacity-100');
-
-    // Label remains queryable via getByText & screen readers while visually hidden on < sm:
-    const label = screen.getByText('Góp ý');
-    expect(label.className).toContain('sr-only');
-    expect(label.className).toContain('sm:not-sr-only');
+    expect(fab.className).toContain('hidden');
+    expect(fab.className).toContain('sm:inline-flex');
+    expect(fab.className).toContain('min-h-[44px]');
     expect(screen.getByRole('button', { name: 'Góp ý' })).toBe(fab);
 
     // Clicking opens feedback modal cleanly
     fireEvent.click(fab);
     expect(screen.getByTestId('feedback-modal')).toBeTruthy();
+
+    // When an in-page footer feedback link exists, floating FAB is suppressed to avoid footer collision/duplication
+    cleanup();
+    render(
+      <>
+        <footer>
+          <button type="button" data-testid="footer-feedback-link">
+            Góp ý / Báo lỗi
+          </button>
+        </footer>
+        <FeedbackWidget />
+      </>,
+    );
+    expect(screen.queryByTestId('floating-feedback-btn')).toBeNull();
   });
 
   it('removes stale pre-V5 section.vm-hero-banner selector from vanmenh.e2e.mjs while preserving security gates', () => {

@@ -207,6 +207,7 @@ describe('Bidirectional Lunar-Solar UI, Date Validation, Hour Certainty & Step 2
 
     let latestProfile: BirthProfileState = { ...DEMO_PRESETS[0]!.profile };
     let proceedCount = 0;
+    let readingCount = 0;
 
     function Step1Harness() {
       const [prof, setProf] = useState<BirthProfileState>(latestProfile);
@@ -230,7 +231,7 @@ describe('Bidirectional Lunar-Solar UI, Date Validation, Hour Certainty & Step 2
           onProceedStep2={() => {
             proceedCount++;
           }}
-          onSkipToStep3={() => {}}
+          onSkipToStep3={() => { readingCount++; }}
         />
       );
     }
@@ -354,6 +355,13 @@ describe('Bidirectional Lunar-Solar UI, Date Validation, Hour Certainty & Step 2
     });
     expect(latestProfile.birthTimeWindow).toBe('CHIEU');
     expect(latestProfile.hour).toBe(15);
+    const timeWindowButton = Array.from(container.querySelectorAll('button')).find((b) =>
+      b.textContent?.trim() === 'Xem kết quả theo ngày sinh',
+    );
+    expect(timeWindowButton).toBeDefined();
+    act(() => timeWindowButton!.click());
+    expect(readingCount).toBe(1);
+    expect(proceedCount).toBe(0);
 
     const unknownBtn = Array.from(container.querySelectorAll('button')).find((b) =>
       b.textContent?.includes('Hoàn toàn không nhớ giờ sinh'),
@@ -363,14 +371,14 @@ describe('Bidirectional Lunar-Solar UI, Date Validation, Hour Certainty & Step 2
     });
     expect(latestProfile.hourCertaintyMode).toBe('UNKNOWN');
     expect(container.querySelector('#vm-hour')).toBeNull();
-    const step2Btn = Array.from(container.querySelectorAll('button')).find((b) =>
-      b.textContent?.includes('Tìm giờ sinh phù hợp'),
-    )!;
-    expect(step2Btn).toBeDefined();
-    act(() => {
-      step2Btn.click();
-    });
-    expect(proceedCount).toBe(1);
+    expect(container.textContent).not.toContain('Tìm giờ sinh phù hợp');
+    const readButton = Array.from(container.querySelectorAll('button')).find((b) =>
+      b.textContent?.trim() === 'Xem kết quả theo ngày sinh',
+    );
+    expect(readButton).toBeDefined();
+    act(() => readButton!.click());
+    expect(readingCount).toBe(2);
+    expect(proceedCount).toBe(0);
   });
 
   it('hides hospital skip and technical jargon in UNKNOWN mode on Step2Rectification', () => {

@@ -13,17 +13,17 @@ import {
 import type { ExpertReportViewModel } from '../../api/_lib/expertTypes.js';
 
 const USER_BIRTH_INPUT = {
-  name: 'Nguyễn Thanh Thế',
+  name: 'Lê Quang Minh',
   gender: 'male' as const,
-  year: 2006,
-  month: 8,
-  day: 31,
-  hour: 1,
-  minute: 45,
+  year: 1994,
+  month: 4,
+  day: 18,
+  hour: 9,
+  minute: 30,
   calendarMode: 'VN_HISTORICAL' as const,
   leapMonthPolicy: 'keep' as const,
   lateZiPolicy: 'next-day' as const,
-  birthLocation: 'Thái Bình',
+  birthLocation: 'Hải Phòng',
   currentLocation: 'Hà Nội',
   activeSilo: 'nam-phai' as const,
   targetYear: 2026,
@@ -39,6 +39,7 @@ function makeBundleRequest(overrides: Record<string, unknown> = {}, extraBody: R
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       birthInput: { ...USER_BIRTH_INPUT, ...overrides },
+      includeXray: true,
       ...extraBody,
     }),
   });
@@ -51,12 +52,12 @@ describe('Deterministic Expert Scoring & Synthesis Engine', () => {
 
   it('computes 12 deterministic palace scores [25..98] with Tam Hợp/Xung Chiếu breakdown and detects Tử Huyệt', () => {
     const temporal = normalizeBirthTemporal({
-      year: 2006,
-      month: 8,
-      day: 31,
-      hour: 1,
-      minute: 45,
-      location: 'Thái Bình',
+      year: 1994,
+      month: 4,
+      day: 18,
+      hour: 9,
+      minute: 30,
+      location: 'Hải Phòng',
       calendarMode: 'VN_HISTORICAL',
       leapMonthPolicy: 'keep',
       lateZiPolicy: 'next-day',
@@ -140,12 +141,12 @@ describe('Deterministic Expert Scoring & Synthesis Engine', () => {
 
   it('computes full 12-month fortune wave with peak, trough, and concrete Nên/Tránh for all 12 months', () => {
     const temporal = normalizeBirthTemporal({
-      year: 2006,
-      month: 8,
-      day: 31,
-      hour: 1,
-      minute: 45,
-      location: 'Thái Bình',
+      year: 1994,
+      month: 4,
+      day: 18,
+      hour: 9,
+      minute: 30,
+      location: 'Hải Phòng',
       calendarMode: 'VN_HISTORICAL',
       leapMonthPolicy: 'keep',
       lateZiPolicy: 'next-day',

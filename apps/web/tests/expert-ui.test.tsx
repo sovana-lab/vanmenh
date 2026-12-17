@@ -306,10 +306,11 @@ describe('Mobile-First Expert Reading UI Suite', () => {
     expect(screen.getByText(/Cơ Nguyệt Đồng Lương/)).toBeTruthy();
     expect(screen.getByText(/Mức rủi ro 56%/)).toBeTruthy();
     expect(screen.getByText(/Đối Chiếu 3 Năm Gần Nhất/)).toBeTruthy();
-    expect(screen.getByText(/Mở miễn phí đủ 12\/12 tháng/)).toBeTruthy();
+    expect(screen.getByText(/12 Lưu Nguyệt năm 2026/)).toBeTruthy();
+    expect(screen.queryByText(/Mở miễn phí đủ 12\/12 tháng/)).toBeNull();
 
-    // Progressive disclosure for remaining 7 scores
-    fireEvent.click(screen.getByRole('button', { name: /Xem tiếp chỉ số 7 cung còn lại/i }));
+    // Progressive disclosure for remaining 7 palaces
+    fireEvent.click(screen.getByRole('button', { name: /Xem tiếp 7 cung còn lại/i }));
     expect(screen.getByText(/Thu gọn còn các cung trọng tâm/i)).toBeTruthy();
 
     // Full 12-month list toggle
@@ -419,6 +420,9 @@ describe('Mobile-First Expert Reading UI Suite', () => {
       />,
     );
 
+    // Gen-8 strict topic scoping: Công danh tab never leaks Hôn nhân prompt; switch to Tình duyên first
+    expect(screen.queryByRole('button', { name: /Tuổi 21 · Hôn nhân/i })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /Tình duyên/i }));
     fireEvent.click(screen.getByRole('button', { name: /Tuổi 21 · Hôn nhân/i }));
 
     await waitFor(() => {
@@ -502,11 +506,11 @@ describe('Mobile-First Expert Reading UI Suite', () => {
     expect(screen.getByText(/Thu gọn 8 cung phụ/i)).toBeTruthy();
   });
 
-  it('T6a: prepares the guided questionnaire without advertising a fixed number of questions', () => {
+  it('T6a: keeps ExtendedToolsTab and EastStudioWorkspace khao-gio free of fixed question counts (48/96 câu)', () => {
     const bundle = createMockBundle();
     const { container } = render(
       <ExtendedToolsTab
-        initialSubTab="khao-gio"
+        initialSubTab="hop-ban"
         profile={DEMO_PRESETS[0]!.profile}
         bundle={bundle}
         rectification={null}
@@ -529,9 +533,16 @@ describe('Mobile-First Expert Reading UI Suite', () => {
       />,
     );
 
-    expect(container.textContent).toContain('Đang chuẩn bị câu hỏi');
     expect(container.textContent).not.toMatch(/96\s*câu/i);
     expect(container.textContent).not.toMatch(/48\s*câu/i);
+    const testDir = path.dirname(fileURLToPath(import.meta.url));
+    const workspaceSrc = fs.readFileSync(
+      path.resolve(testDir, '../src/east/EastStudioWorkspace.tsx'),
+      'utf8',
+    );
+    expect(workspaceSrc).toContain('Đang chuẩn bị câu hỏi');
+    expect(workspaceSrc).not.toMatch(/96\s*câu/i);
+    expect(workspaceSrc).not.toMatch(/48\s*câu/i);
   });
 
   it('T6b: uses WCAG-safe CSS theme tokens (zero unwrapped light-only hex colors) in expert components and palace drawer', () => {
@@ -633,8 +644,8 @@ describe('Mobile-First Expert Reading UI Suite', () => {
     expect(annualEl.compareDocumentPosition(honestEl) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 
 
-    // Expandable 12-palace score table in Plain mode
-    fireEvent.click(screen.getByRole('button', { name: /Xem bảng điểm 12 cung/i }));
+    // Expandable 12-palace overview in Plain mode
+    fireEvent.click(screen.getByRole('button', { name: /Xem bức tranh 12 cung/i }));
     expect(screen.getByTestId('palace-scores-section')).toBeTruthy();
 
     // Switch to Expert mode: full Cục–Mệnh–Thân–Lai Nhân, 3-layer aspects, 12-palace scores, expert HonestCheckCard
@@ -667,7 +678,7 @@ describe('Mobile-First Expert Reading UI Suite', () => {
     );
     render(<ExpertQaTab profile={DEMO_PRESETS[0]!.profile} report={report} bundle={bundle} onInspectPalace={vi.fn()} />);
     expect(screen.queryByTestId('ai-thay-so-card')).toBeNull();
-    fireEvent.click(screen.getByText('Hỏi AI (tùy chọn)'));
+    fireEvent.click(screen.getByText('Mở rộng cùng AI Thầy Số'));
     const topic = await screen.findByRole('button', { name: 'Hạn năm & Hạn tháng' });
     fireEvent.click(topic);
     expect(topic.getAttribute('aria-pressed')).toBe('true');
@@ -725,9 +736,9 @@ describe('Mobile-First Expert Reading UI Suite', () => {
     await waitFor(() => {
       expect(screen.getByTestId('calibration-confirmation')).toBeTruthy();
     });
-    expect(fetchSpy).toHaveBeenCalledTimes(1);
-    const [url, init] = fetchSpy.mock.calls[0]!;
-    expect(String(url)).toBe('/api/feedback');
+    const feedbackCalls = fetchSpy.mock.calls.filter(([url]) => String(url) === '/api/feedback');
+    expect(feedbackCalls).toHaveLength(1);
+    const [, init] = feedbackCalls[0]!;
     const body = JSON.parse(String((init as RequestInit).body));
     expect(body.category).toBe('reading_calibration');
     expect(body.includeChartContext).toBe(false);

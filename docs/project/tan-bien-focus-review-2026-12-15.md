@@ -1,0 +1,17 @@
+# Tân Biên · lô ba sao
+
+Trạng thái: **còn mở**. Đã xem trực tiếp **34/34 mục có tiêu đề chứa Thiên Tướng, Thất Sát hoặc Đẩu Quân** trong bản nguồn có SHA-256 `5125326af22f6fb9660f41ef3ba53a47dd5eb5ef1d553942acfef2e117fedcb8`: 14 mục Thiên Tướng, 14 Thất Sát, 6 Đẩu Quân; gồm 1 mục an sao, 31 mục lá số gốc và 2 mục vận hạn. Số này đếm việc xem vị trí và ngữ cảnh nguồn, **không** chứng minh mọi mệnh đề đã được rà nghĩa độc lập hay chạy trong sản phẩm. [Ma trận chi tiết](tan-bien-focus-review-2026-12-15.csv) không chứa văn xuôi sách; [ma trận chung](tan-bien-locator-status-2026-12-15.csv) lưu riêng trạng thái lần rà này và trạng thái tham chiếu tĩnh của kiểm kê cũ.
+
+**Nhánh mới trong từ điển:**
+
+- Đẩu Quân tọa thủ Tài Bạch: mục II `12.29`, cách đọc về gìn giữ tiền của; không đưa thành bảo đảm tài chính. Mục II `3.51`, `7.31`, `13.3.26`, `14.32` cần xét nhóm sao hội hợp và tính chất/số lượng chưa được xác định đủ bằng bằng chứng hiện có; không thay bằng kết luận chỉ dựa vào một sao. Mục I `8.35` thuộc an sao, không đổi engine.
+- Thiên Tướng đơn thủ Đắc tại Quan Lộc: đối chiếu Sửu/Mùi với Tỵ/Hợi theo II `3.11`, `8.11`; từ điển dùng lại nhánh đọc đã rà, có kiểm tra sao cư và các yếu tố chặn.
+- Thất Sát đơn thủ Miếu tại Quan Lộc: phân biệt Dần/Thân và Tý/Ngọ theo II `3.13`, `8.13`. Thiếu độ sáng đúng, có sao đồng cung khác, Kình Dương, Hóa Kỵ, Tuần/Triệt, sao mượn hoặc thiếu giờ thì bỏ qua nhánh tương ứng. Không chuyển điều kiện Quan Lộc sang Phu Thê.
+
+Năm locator mới được gắn với runtime trong ma trận là `II 12.29`, `II 3.11`, `II 8.11`, `II 3.13`, `II 8.13`; hai mục đặc tính được dùng để đối chiếu độ sáng, không phải năm mục đã triển khai mọi trường hợp. Các mệnh đề còn lại vẫn `remaining_conditions_not_implemented`, hoặc ghi rõ điều kiện hội hợp chưa định lượng; trường hợp II `19.2.8` còn cần rà quan hệ đồng cung/xung chiếu. Hai mục vận hạn được giữ riêng, không áp sang lá số gốc. Ba mục nguồn thiếu III `3.2.16–18` vẫn bị chặn như [lô trước](tan-bien-coverage-2026-12-15.md).
+
+**Runtime và kiểm thử:** commit mã `c5a7532`, test browser bổ sung `87c6978`; 59/59 test đơn vị liên quan. Chromium qua đường vào thực: 16/16 lượt, gồm 4 lượt với payload endpoint nguyên vẹn: nam tổng hợp, Hà Nội, 04/01/1995 10:00 (Đẩu Quân trực tiếp tại Tài Bạch Thìn) và 15/05/1995 20:00 (Thiên Tướng Đắc tại Quan Lộc Hợi), mỗi hồ sơ ở hai viewport. 12 lượt còn lại sửa payload có kiểm soát để kiểm điều kiện Sát/Tướng, sao mượn và chưa rõ giờ; không coi là lá số tính thật. L1/L2 UI, build và kiểm tra bảo mật bundle đạt; audit bốn viewport 0 lỗi Axe critical/serious và 0 tràn ngang. Không chạy `test:guardrails`.
+
+**Giới hạn và điểm chặn:** chưa xác minh được một quy tắc ánh xạ chính xác điều kiện “nhiều sao” của Đẩu Quân thành tập sao/độ sáng/số lượng trên payload; đây là thiếu căn cứ diễn giải, không phải khẳng định lỗi engine. Chưa kiểm thử case Thất Sát bằng payload thực nguyên vẹn. Không xác nhận chất lượng dự báo, không khẳng định ba sao đã được triển khai toàn bộ. [Candidate 4188](http://127.0.0.1:4188/vi/east) dựng từ worktree riêng ở `c5a7532`; các candidate trước giữ nguyên.
+
+**Sửa nguồn hiển thị:** `b8f8576` hiển thị `quoteVi` trong disclosure là diễn giải của ứng dụng kèm locator, không dùng nhãn hay dấu trích dẫn nguyên văn. Kiểm tra lại nhánh Đẩu Quân Tài Bạch đối chiếu mục II `12.29`: chỉ dùng sao tọa thủ, diễn ý về giữ tiền và không bảo đảm kết quả. Hai tệp test liên quan đạt 35/35; web typecheck đạt. Không sửa API hoặc chạy candidate mới cho sửa đổi này.

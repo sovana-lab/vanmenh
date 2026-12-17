@@ -1,12 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { domAnimation, LazyMotion } from 'motion/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../src/App';
 import { SelectedPalaceDrawer } from '../src/components/SelectedPalaceDrawer';
 import LiveReadingInspector from '../src/components/studio/LiveReadingInspector';
-import { sacredAudio } from '../src/lib/sacredAudio';
 import { DEMO_PRESETS, mapExpertTabToRealm, serializeProfileToUrl } from '../src/lib/urlState';
 import { createMockBundle } from './fixtures/mockBundle';
 
@@ -172,7 +171,7 @@ describe('Mobile Critical Bug Regression Suite (LazyMotion freeze, VietQR modal,
     expect(container.textContent).not.toContain('0834310806');
   });
 
-  it('syncs reading-inspector immediately to the inspected palace when clicking Soi cung in Xem theo năm deep view', async () => {
+  it('renders live ExpertOverviewTab for ?tab=tong-quan without mounting hidden LiveReadingInspector', async () => {
     const bundle = createMockBundleWithExpert();
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
       const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
@@ -186,48 +185,29 @@ describe('Mobile Critical Bug Regression Suite (LazyMotion freeze, VietQR modal,
     });
 
     const hashUrl = serializeProfileToUrl(DEMO_PRESETS[0]!.profile, 3, { realm: mapExpertTabToRealm('bat-mach') });
-    window.history.replaceState(null, '', new URL(hashUrl).hash);
-
+    window.history.replaceState(null, '', '/vi/east?tab=tong-quan' + new URL(hashUrl).hash);
     render(<App />);
+    await screen.findByTestId('studio-overview-workspace', {}, { timeout: 10_000 });
+    expect(await screen.findByTestId('annual-focus-section', {}, { timeout: 10_000 })).toBeTruthy();
 
-    await screen.findByTestId('plain-reading-view', {}, { timeout: 10_000 });
-    fireEvent.click(screen.getByRole('button', { name: /Đọc 6 Chương Sâu/i }));
-    const batMachTab = await screen.findByRole('tab', { name: /Xem theo năm/i }, { timeout: 5000 });
-    fireEvent.mouseDown(batMachTab, { button: 0, ctrlKey: false });
-    fireEvent.click(batMachTab);
-
-    const expectedPalaceName = bundle.activeSheet.palacesByBranch[5]!.palaceName;
-    const tuHuyetBtns = await screen.findAllByRole(
-      'button',
-      {
-        name: new RegExp(`Soi cung ${expectedPalaceName}`, 'i'),
-      },
-      { timeout: 10_000 },
-    );
-    fireEvent.click(tuHuyetBtns[0]!);
-
-    const inspector = await screen.findByTestId('reading-inspector');
-    expect(inspector.textContent).toContain(`Cung ${expectedPalaceName}`);
+    // Live overview renders without mounting legacy LiveReadingInspector or modal dialogs
+    expect(screen.queryByTestId('reading-inspector')).toBeNull();
     expect(screen.queryByRole('dialog')).toBeNull();
   }, 15_000);
 
-  it('renders the header audio toggle ([data-sacred-audio-toggle="true"]) and wires sacredAudio.toggle()', () => {
-    const toggleSpy = vi.spyOn(sacredAudio, 'toggle').mockImplementation(() => true);
+  it('restores SacredAudioPopover audio controls in the landing header', () => {
     render(<App />);
-
-    const audioBtn = screen.getByTestId('global-audio-toggle');
-    expect(audioBtn.getAttribute('data-sacred-audio-toggle')).toBe('true');
-    expect(audioBtn.getAttribute('aria-label')).toContain('Âm thanh');
-
-    fireEvent.click(audioBtn);
-    expect(toggleSpy).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId('global-audio-toggle')).toBeTruthy();
   });
 
-  it('uses wide .vm-workspace-column for 2-column Step 1 landing and widens desktop shell containers in app.css', () => {
+  it('uses .vm-sanctuary-page on landing, reveals #vm-fullname on demand, and widens desktop shell containers in app.css', () => {
     const { container } = render(<App />);
-    const workspaceWrap = container.querySelector('.vm-workspace-column');
-    expect(workspaceWrap).toBeTruthy();
-    expect(workspaceWrap!.querySelector('#vm-fullname')).toBeTruthy();
+    const sanctuaryWrap = container.querySelector('.vm-sanctuary-page');
+    expect(sanctuaryWrap).toBeTruthy();
+    expect(sanctuaryWrap!.querySelector('#vm-fullname')).toBeNull();
+
+    fireEvent.click(screen.getByTestId('landing-start-chart-btn'));
+    expect(sanctuaryWrap!.querySelector('#vm-fullname')).toBeTruthy();
 
     const css = readFileSync(resolve(process.cwd(), 'src/styles/app.css'), 'utf8');
     expect(css).toContain('.vm-workspace-column');
@@ -238,7 +218,7 @@ describe('Mobile Critical Bug Regression Suite (LazyMotion freeze, VietQR modal,
   it('exposes /skill.md link and author attribution in App footer without Ko-fi links', () => {
     const { container } = render(<App />);
 
-    const skillLink = screen.getByRole('link', { name: /API cho AI Agents/i });
+    const skillLink = container.querySelector('.vm-sanctuary-dev-strip a[href="/skill.md"]')!;
     expect(skillLink.getAttribute('href')).toBe('/skill.md');
     expect(skillLink.getAttribute('target')).toBe('_blank');
     expect(container.querySelector('a[href*="ko-fi.com"]')).toBeNull();
@@ -264,6 +244,7 @@ describe('Mobile Critical Bug Regression Suite (LazyMotion freeze, VietQR modal,
     expect(ghLink.getAttribute('href')).toBe('https://github.com/sovana-lab');
     const agentsLink = screen.getByTestId('header-agents-link');
     expect(agentsLink.getAttribute('href')).toBe('/agents');
+    expect(screen.getByTestId('landing-copy-mcp-btn').textContent).toContain('npx -y sovana-mcp');
   });
 
   it('defaults mobile Lưới 4×4 button to .is-mobile-overview without .vm-force-grid-mobile overflow at 100% zoom', async () => {
@@ -310,7 +291,9 @@ describe('Mobile Critical Bug Regression Suite (LazyMotion freeze, VietQR modal,
   it('prevents BirthProfileForm action footer from wrapping Lập lá số and enforces explicit h-[44px] on all selects', () => {
     const { container } = render(<App />);
 
-    const castBtn = screen.getByRole('button', { name: /Lập lá số/i });
+    fireEvent.click(screen.getByTestId('landing-start-chart-btn'));
+    const formPanel = screen.getByTestId('landing-inline-form-panel');
+    const castBtn = within(formPanel).getByRole('button', { name: /Lập lá số/i });
     expect(castBtn.className).toContain('whitespace-nowrap');
     const castLabel = castBtn.querySelector('span.relative');
     expect(castLabel?.className).toContain('whitespace-nowrap');
@@ -383,25 +366,25 @@ describe('Mobile Critical Bug Regression Suite (LazyMotion freeze, VietQR modal,
     }));
 
     const { container } = render(<App />);
+    fireEvent.click(screen.getByTestId('landing-start-chart-btn'));
     const certGroup = container.querySelector('.vm-certainty-tabs');
     expect(certGroup?.className).toContain('grid-cols-3');
     expect(certGroup?.className).not.toContain('grid-cols-1');
 
-    // Open Gieo Quẻ Ngay without entering any birth date
-    fireEvent.click(screen.getByRole('button', { name: 'Gieo Quẻ Ngay' }));
+    // Standalone /vi/east?realm=gieo-que opens Gieo Quẻ Lục Hào without disclosing an invented 1995 birth date.
+    cleanup();
+    window.history.replaceState(null, '', '/vi/east?realm=gieo-que');
+    render(<App />);
     await screen.findByLabelText(/Câu hỏi muốn gieo quẻ/i, {}, { timeout: 5000 });
     expect(document.body.textContent).not.toContain('01/01/1995');
     expect(document.body.textContent).not.toContain('Lá Số Cá Nhân');
-
-    // Clicking 12 Cung without birth date MUST show onboarding BirthProfileForm instead of casting 1995 phantom chart
-    fireEvent.click(screen.getByRole('tab', { name: '12 Cung' }));
-    await screen.findByLabelText(/Họ và tên/i, {}, { timeout: 3000 });
     expect(screen.queryByTestId('astrolabe-grid')).toBeNull();
     expect(screen.queryByRole('button', { name: /Quay lại lá số/i })).toBeNull();
 
-    // Navigating home MUST render fresh Lập Lá Số Mới form without "Chỉnh sửa ngày giờ sinh"
+    // Navigating home MUST render fresh sanctuary without "Chỉnh sửa ngày giờ sinh", and open fresh "Lập Lá Số Mới" on demand
     fireEvent.click(screen.getByRole('link', { name: /Về trang chủ VẬN MỆNH/i }));
     expect(screen.queryByText(/Chỉnh sửa ngày giờ sinh/i)).toBeNull();
-    expect(screen.getByText(/Lập Lá Số Mới/i)).toBeTruthy();
+    fireEvent.click(screen.getByTestId('landing-start-chart-btn'));
+    expect(within(screen.getByTestId('landing-inline-form-panel')).getByText('Lập Lá Số Mới')).toBeTruthy();
   }, 15_000);
 });

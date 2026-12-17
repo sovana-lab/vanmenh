@@ -1,31 +1,26 @@
-import { useMemo, useState } from 'react';
-import {
-  ArrowRight,
-  BookOpen,
-  Briefcase,
-  CalendarCheck,
-  ChevronDown,
-  Compass,
-  Grid2X2,
-  Heart,
-  HeartHandshake,
-  HeartPulse,
-  Layers,
-  MessageSquareText,
-  Share2,
-  Wallet,
-} from 'lucide-react';
-import './plainReading.css';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { BookOpen, Clock, Compass, Grid2X2, Layers } from 'lucide-react';
+import type {
+  ChapterBaziBlockV2,
+  DateReadingV2,
+  GroundedTopicReading,
+  ReadingChapterId,
+  ReadingDocumentV2,
+  TanBienBirthContextV2,
+} from '../../../../../shared/contracts/index.js';
+import { describeBirthHour } from '../../lib/textDossier';
 import type { BirthProfileState } from '../../lib/urlState';
 import type { WebFullBundle } from '../../types/viewModels';
 import { InlineStarRatingBar, type FeedbackChartContext } from '../FeedbackWidget';
-import { LifeCardSheet } from './LifeCardSheet';
+import { ChapterAiEnhancementPanel } from './ChapterAiEnhancementPanel';
 import {
-  buildPlainReadingModel,
-  dateOnlySymbols,
-  needsDateOnlyReading,
-  type PlainLifeCardId,
-} from './plainVietnameseTranslator';
+  ReadingAudioPlayer,
+  buildChapterSpeechText,
+  buildDateReadingSpeechText,
+  buildFullReadingSpeechText,
+  type DeepChapterDocumentV2,
+} from './ReadingAudioPlayer';
+import './plainReading.css';
 
 export interface PlainReadingViewProps {
   profile: BirthProfileState;
@@ -33,189 +28,1399 @@ export interface PlainReadingViewProps {
   isInvariantBundle: boolean;
   feedbackChartContext: FeedbackChartContext | null;
   onOpenBoard: (branchIndex?: number) => void;
-  onOpenQa: () => void;
-  onOpenHandbook: () => void;
   onOpenBaziLiuyao: () => void;
-  onOpenHopBan: () => void;
-  onOpenTrachNhat: () => void;
   onOpenRectification: () => void;
-  onOpenAnnual?: () => void;
-  onOpenShare: () => void;
 }
 
-const CARD_ICONS: Record<PlainLifeCardId, typeof Briefcase> = {
-  'su-nghiep': Briefcase,
-  'tien-bac': Wallet,
-  'tinh-cam': Heart,
-  'suc-khoe': HeartPulse,
+const COLUMN_CLASS =
+  'mx-auto w-full max-w-[760px] space-y-5 px-4 pt-4 pb-10 sm:px-6 sm:pt-6 sm:pb-12 text-[var(--ink-deep)] [overflow-wrap:anywhere]';
+const EYEBROW_CLASS =
+  'text-[13px] font-semibold uppercase tracking-[0.1em] text-[var(--astral-gold-ink)]';
+
+const CHAPTER_NAV_SHORT_LABELS: Readonly<Record<ReadingChapterId, string>> = {
+  'ban-than': 'Bản thân',
+  nghe: 'Nghề',
+  'tai-dien': 'Tài – Điền',
+  'tinh-cam': 'Tình cảm',
+  'tat-ach': 'Tật Ách',
+  'theo-nam': 'Theo năm',
 };
 
-function DateReading({
-  bundle, onOpenRectification, onOpenBaziLiuyao,
-}: Pick<PlainReadingViewProps, 'bundle' | 'onOpenRectification' | 'onOpenBaziLiuyao'>) {
-  const symbols = dateOnlySymbols(bundle);
+const FNV1A_OFFSET_BASIS = 0x811c9dc5;
+const FNV1A_PRIME = 0x01000193;
+
+function fnv1aUpdate(hash: number, value: string | number | undefined | null): number {
+  let h = hash;
+  const text = value == null ? '' : String(value);
+  for (let i = 0; i < text.length; i += 1) {
+    const code = text.charCodeAt(i);
+    h ^= code & 0xff;
+    h = Math.imul(h, FNV1A_PRIME);
+    if (code > 0xff) {
+      h ^= (code >>> 8) & 0xff;
+      h = Math.imul(h, FNV1A_PRIME);
+    }
+  }
+  // Field delimiter prevents boundary collisions (e.g. ["ab","c"] vs ["a","bc"]).
+  h ^= 0x1f;
+  return Math.imul(h, FNV1A_PRIME);
+}
+
+function fnv1aUpdateList(hash: number, items: readonly string[] | undefined): number {
+  let h = fnv1aUpdate(hash, items ? items.length : 0);
+  if (!items) return h;
+  for (let i = 0; i < items.length; i += 1) {
+    h = fnv1aUpdate(h, items[i]);
+  }
+  return h;
+}
+
+export function computeReadingContentFingerprint(
+  doc: ReadingDocumentV2 | undefined,
+  bundle: WebFullBundle,
+  isDateOnly: boolean,
+): string {
+  let h = FNV1A_OFFSET_BASIS;
+
+  if (isDateOnly) {
+    const dateReading = doc?.dateReading ?? buildFallbackDateReading(bundle);
+    h = fnv1aUpdate(h, 'date_only');
+    h = fnv1aUpdate(h, doc?.silo ?? bundle.activeSheet.silo);
+    h = fnv1aUpdate(h, doc?.targetYear);
+    h = fnv1aUpdate(h, dateReading.headlineVi);
+    h = fnv1aUpdate(h, dateReading.explanationVi);
+    h = fnv1aUpdate(h, dateReading.dayMasterVi);
+    h = fnv1aUpdateList(h, dateReading.dayOnlyBaziNotesVi);
+    h = fnv1aUpdate(h, dateReading.dieuHauNoteVi);
+    h = fnv1aUpdate(h, dateReading.hourRectificationHintVi);
+    h = fnv1aUpdate(h, dateReading.pillars.length);
+    for (let i = 0; i < dateReading.pillars.length; i += 1) {
+      const pillar = dateReading.pillars[i]!;
+      h = fnv1aUpdate(h, pillar.roleVi);
+      h = fnv1aUpdate(h, pillar.labelVi);
+      h = fnv1aUpdate(h, pillar.napAmVi);
+    }
+    if (dateReading.tanBienBirthContext) {
+      h = fnv1aUpdate(h, dateReading.tanBienBirthContext.seasonVi);
+      h = fnv1aUpdate(h, dateReading.tanBienBirthContext.napAmVi);
+      h = fnv1aUpdate(h, dateReading.tanBienBirthContext.items.length);
+      for (let i = 0; i < dateReading.tanBienBirthContext.items.length; i += 1) {
+        const item = dateReading.tanBienBirthContext.items[i]!;
+        h = fnv1aUpdate(h, item.section);
+        h = fnv1aUpdate(h, item.labelVi);
+        h = fnv1aUpdate(h, item.detailVi);
+      }
+    }
+    return (h >>> 0).toString(16).padStart(8, '0');
+  }
+
+  if (!doc) {
+    h = fnv1aUpdate(h, 'pending');
+    h = fnv1aUpdate(h, bundle.activeSheet.silo);
+    h = fnv1aUpdate(h, bundle.activeSheet.cucNameVi);
+    return (h >>> 0).toString(16).padStart(8, '0');
+  }
+
+  h = fnv1aUpdate(h, doc.mode);
+  h = fnv1aUpdate(h, doc.silo);
+  h = fnv1aUpdate(h, doc.targetYear);
+  h = fnv1aUpdate(h, doc.ruleVersion);
+  h = fnv1aUpdate(h, doc.hero.headlineVi);
+  h = fnv1aUpdate(h, doc.hero.subtitleVi);
+  h = fnv1aUpdate(h, doc.hero.chartBasisMetaVi);
+  h = fnv1aUpdateList(h, doc.hero.keyTakeawaysVi);
+  h = fnv1aUpdate(h, doc.chapters.length);
+
+  for (let i = 0; i < doc.chapters.length; i += 1) {
+    const chapter = doc.chapters[i] as DeepChapterDocumentV2;
+    h = fnv1aUpdate(h, chapter.id);
+    h = fnv1aUpdate(h, chapter.titleVi);
+    h = fnv1aUpdate(h, chapter.wordCount);
+    h = fnv1aUpdate(h, chapter.packetHash);
+    h = fnv1aUpdate(h, chapter.leadParagraphVi);
+    h = fnv1aUpdate(h, chapter.abstentionVi);
+    h = fnv1aUpdate(h, chapter.practicalImplicationVi);
+    h = fnv1aUpdateList(h, chapter.guidanceBulletsVi);
+    h = fnv1aUpdate(h, chapter.culturalScopeNoteVi);
+
+    const sections = chapter.sections;
+    h = fnv1aUpdate(h, sections ? sections.length : 0);
+    if (sections) {
+      for (let j = 0; j < sections.length; j += 1) {
+        const sec = sections[j]!;
+        h = fnv1aUpdate(h, sec.id);
+        h = fnv1aUpdate(h, sec.kind);
+        h = fnv1aUpdate(h, sec.headingVi);
+        h = fnv1aUpdate(h, sec.bodyVi);
+        h = fnv1aUpdateList(h, sec.highlightsVi);
+      }
+    }
+
+    if (chapter.baziBlock) {
+      h = fnv1aUpdate(h, chapter.baziBlock.verdict);
+      h = fnv1aUpdate(h, chapter.baziBlock.verdictLabelVi);
+      h = fnv1aUpdate(h, chapter.baziBlock.summaryVi);
+      h = fnv1aUpdate(h, chapter.baziBlock.comparisonSummaryVi);
+      h = fnv1aUpdate(h, chapter.baziBlock.practicalShiftVi);
+      h = fnv1aUpdate(h, chapter.baziBlock.dieuHauNoteVi);
+    } else {
+      h = fnv1aUpdate(h, '');
+    }
+  }
+
+  return (h >>> 0).toString(16).padStart(8, '0');
+}
+
+function normalizeComparableText(value: string | undefined): string {
+  return (value ?? '').trim().replace(/\s+/g, ' ').toLowerCase();
+}
+
+export function formatHeroCalendarBasis(
+  temporal: WebFullBundle['temporal'] | undefined,
+  showClock: boolean,
+): string | null {
+  const iso = temporal?.inputEcho?.isoWallClock;
+  const lunar = temporal?.lunarActive;
+  if (!iso || !lunar) return null;
+
+  const [datePart = '', timePart = ''] = iso.split('T');
+  const [yearPart, monthPart, dayPart] = datePart.split('-');
+  if (!yearPart || !monthPart || !dayPart) return null;
+
+  const solarDate = `DL ${dayPart.padStart(2, '0')}/${monthPart.padStart(2, '0')}/${yearPart}`;
+  const [hourPart = '', minutePart = ''] = timePart.split(':');
+  const hasWallClock = /^\d{1,2}$/.test(hourPart) && /^\d{1,2}$/.test(minutePart);
+  const clockLabel =
+    showClock && hasWallClock
+      ? `${hourPart.padStart(2, '0')}:${minutePart.padStart(2, '0')}`
+      : null;
+
+  const lunarDay = String(lunar.lunarDay).padStart(2, '0');
+  const lunarMonth = String(lunar.lunarMonth).padStart(2, '0');
+  const lunarLeap = lunar.isLeapMonth ? ' Nhuận' : '';
+  const lunarDate = `ÂL ${lunarDay}/${lunarMonth}${lunarLeap}/${lunar.lunarYear}`;
+
+  const timeMode = temporal.timeMode ?? temporal.inputEcho.timeMode ?? 'civil';
+  const civilFormatted = temporal.civilTime?.formattedTime ?? '';
+  const isWallLateZi =
+    timePart.startsWith('23:') ||
+    (hasWallClock && Number(hourPart) === 23) ||
+    civilFormatted.startsWith('23:');
+  const isLateZiNextDayShift =
+    showClock &&
+    temporal.inputEcho.lateZiPolicy === 'next-day' &&
+    (timeMode === 'true-solar' ? Boolean(temporal.trueSolarTime?.isLateZi) : isWallLateZi);
+
+  const metaParts: string[] = [];
+  if (isLateZiNextDayShift) {
+    metaParts.push('Tý muộn');
+  }
+  const utcOffsetLabel = temporal.timezone?.utcOffsetLabel?.trim();
+  if (utcOffsetLabel) {
+    metaParts.push(utcOffsetLabel);
+  }
+  const metaSuffix = metaParts.length > 0 ? ` (${metaParts.join(' · ')})` : '';
+
+  return `${solarDate}${clockLabel ? ` · ${clockLabel}` : ''} · ${lunarDate}${metaSuffix}`;
+}
+
+export function formatCulturalScopeNote(raw: string): string {
+  const trimmed = raw.trim();
+  if (!trimmed) return '';
+  const deduped = trimmed.replace(/^(?:phạm\s+vi\s+văn\s+hóa\s*:\s*){2,}/i, 'Phạm vi văn hóa: ');
+  if (/^(?:ghi\s+chú\s+)?phạm\s+vi\s+văn\s+hóa\b/i.test(deduped)) {
+    return deduped;
+  }
+  return `Phạm vi văn hóa: ${deduped}`;
+}
+
+function verdictBadgeClass(verdict: ChapterBaziBlockV2['verdict']): string {
+  if (verdict === 'cung_huong') {
+    return 'border-[var(--jade-border)] bg-[var(--jade-soft)] text-[var(--jade-ink)]';
+  }
+  if (verdict === 'khac_huong') {
+    return 'border-[var(--astral-gold-border)] bg-[var(--astral-gold-soft)] text-[var(--astral-gold-ink)]';
+  }
+  return 'border-[var(--border-fine)] bg-[var(--bg-recessed)] text-[var(--ink-secondary)]';
+}
+
+function estimateChapterMinutes(chapter: DeepChapterDocumentV2): number {
+  if (
+    typeof chapter.readingMinutes === 'number' &&
+    Number.isFinite(chapter.readingMinutes) &&
+    chapter.readingMinutes > 0
+  ) {
+    return Math.max(1, Math.round(chapter.readingMinutes));
+  }
+  return Math.max(1, Math.round((chapter.wordCount || 220) / 220));
+}
+
+function splitParagraphs(text: string | undefined): string[] {
+  if (!text) return [];
+  return text
+    .split(/\n+/)
+    .map((part) => part.trim())
+    .filter(Boolean);
+}
+
+function buildFallbackDateReading(bundle: WebFullBundle): DateReadingV2 {
+  const pillars = (bundle.bazi?.pillars ?? [])
+    .slice(0, 3)
+    .filter((p) => p.stemVi && p.branchVi)
+    .map((p) => ({
+      roleVi: p.roleVi,
+      stemVi: p.stemVi,
+      branchVi: p.branchVi,
+      labelVi: `${p.stemVi} ${p.branchVi}`,
+      napAmVi: p.napAmVi || undefined,
+    }));
+
+  return {
+    headlineVi: 'Bạn có thể đọc gì từ ngày sinh?',
+    explanationVi:
+      'Giờ sinh chưa được xác nhận nên hệ thống dùng 12 giờ làm mốc tính tham khảo, không coi đó là giờ sinh của bạn; chỉ hiển thị 3 trụ Năm – Tháng – Ngày và quan sát từ ngày sinh, không suy diễn 12 cung Tử Vi hay tự chọn giờ sinh. Nếu sinh gần thời điểm chuyển tiết khí hoặc gần 23 giờ, trụ tháng hoặc trụ ngày có thể thay đổi.',
+    pillars,
+    dayMasterVi: bundle.bazi?.dayMasterStemVi
+      ? `${bundle.bazi.dayMasterStemVi} (${bundle.bazi.dayMasterElement})`
+      : undefined,
+    dayOnlyBaziNotesVi: [],
+    dieuHauNoteVi: bundle.bazi?.dieuHauSummaryVi || undefined,
+    hourRectificationHintVi:
+      'Nếu bạn có giấy khai sinh, sổ khám hoặc khoảng giờ người nhà nhớ, bạn có thể mở mục Kiểm tra giờ sinh để đối chiếu.',
+  };
+}
+
+function buildFallbackDateSpeechText(dateReading: DateReadingV2): string {
+  const parts: string[] = [
+    dateReading.headlineVi,
+    dateReading.explanationVi,
+    ...dateReading.dayOnlyBaziNotesVi,
+  ];
+  if (dateReading.dieuHauNoteVi) {
+    parts.push(dateReading.dieuHauNoteVi);
+  }
+  if (dateReading.hourRectificationHintVi) {
+    parts.push(dateReading.hourRectificationHintVi);
+  }
+  return parts
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .join('. ');
+}
+
+function TanBienBirthContextBlock({
+  context,
+  testId,
+}: {
+  context: TanBienBirthContextV2;
+  testId: string;
+}) {
+  if (!context.items.length && !context.seasonVi && !context.napAmVi) return null;
   return (
-    <article data-testid="plain-reading-view" className={column}>
-      <header className="space-y-3">
-        <span className={eyebrow}>Khi chưa rõ giờ sinh</span>
-        <h1 className="vm-plain-heading">Bạn có thể đọc gì từ ngày sinh?</h1>
-        <p className="vm-plain-prose text-[var(--ink-secondary)]">
-          Mỗi mốc năm, tháng và ngày sinh có hai hình ảnh tượng trưng theo lịch cổ.
-          Đây là phần có thể xem mà chưa cần giờ sinh.
+    <section data-testid={testId} className="vm-tan-bien-context">
+      <h3 className="m-0 font-display text-base font-bold leading-[1.38] text-[var(--ink-deep)]">
+        Bối cảnh Bản Mệnh và Mùa sinh (Tử Vi Đẩu Số Tân Biên)
+      </h3>
+      {(context.seasonVi || context.napAmVi) && (
+        <p className="m-0 text-sm text-[var(--ink-secondary)]">
+          {[context.seasonVi, context.napAmVi].filter(Boolean).join(' · ')}
         </p>
+      )}
+      {context.items.length > 0 && (
+        <ul className="m-0 list-disc space-y-2 pl-5">
+          {context.items.map((item) => (
+            <li
+              key={`${item.section}-${item.labelVi}`}
+              className="vm-plain-prose text-[var(--ink-secondary)]"
+            >
+              <span className="font-semibold text-[var(--ink-deep)]">{item.labelVi}: </span>
+              {item.detailVi}{' '}
+              <span className="text-[13px] text-[var(--ink-muted)]">({item.sourceVi})</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+function DateReading({
+  bundle,
+  doc,
+  activeAudioId,
+  onActiveAudioChange,
+  audioResetKey,
+  onOpenRectification,
+  onOpenBaziLiuyao,
+}: {
+  bundle: WebFullBundle;
+  doc?: ReadingDocumentV2;
+  activeAudioId: string | null;
+  onActiveAudioChange: (id: string | null) => void;
+  audioResetKey: string;
+  onOpenRectification: () => void;
+  onOpenBaziLiuyao: () => void;
+}) {
+  const dateReading = doc?.dateReading ?? buildFallbackDateReading(bundle);
+  const calendarBasis = useMemo(
+    () => formatHeroCalendarBasis(bundle.temporal, false),
+    [bundle.temporal],
+  );
+  const dateSpeechText = useMemo(() => {
+    if (doc?.dateReading) {
+      return buildDateReadingSpeechText(doc);
+    }
+    return buildFallbackDateSpeechText(dateReading);
+  }, [doc, dateReading]);
+
+  return (
+    <article data-testid="plain-reading-view" aria-label="Đọc theo ngày sinh" className={COLUMN_CLASS}>
+      <header data-testid="date-reading-hero" className="space-y-3">
+        <span className={EYEBROW_CLASS}>Khi chưa rõ giờ sinh</span>
+        {calendarBasis && (
+          <p
+            data-testid="plain-hero-calendar-basis"
+            className="mono m-0 text-[13px] font-medium leading-snug text-[var(--ink-secondary)]"
+          >
+            {calendarBasis}
+          </p>
+        )}
+        <h1 className="vm-plain-heading">{dateReading.headlineVi}</h1>
+        <p className="vm-plain-prose text-[var(--ink-secondary)]">{dateReading.explanationVi}</p>
       </header>
-      <section data-testid="plain-three-pillars" className="vm-plain-action">
-        {symbols.length > 0 && (
-          <dl className="vm-plain-prose">
-            {symbols.map(({ role, image }) => (
-              <div key={role} className="flex gap-4 py-1">
-                <dt className="w-16 shrink-0 font-semibold">{role}</dt>
-                <dd className="text-[var(--ink-secondary)]">{image}</dd>
+
+      <ReadingAudioPlayer
+        id="date-reading"
+        label="Nghe bài đọc theo ngày sinh"
+        text={dateSpeechText}
+        variant="bar"
+        activeAudioId={activeAudioId}
+        onActiveAudioChange={onActiveAudioChange}
+        resetKey={audioResetKey}
+        testId="reading-audio-date"
+      />
+
+      <section data-testid="plain-three-pillars" className="vm-plain-action space-y-2">
+        {dateReading.pillars.length > 0 ? (
+          <dl className="vm-plain-prose m-0">
+            {dateReading.pillars.map((pillar) => (
+              <div key={pillar.roleVi} className="flex flex-wrap gap-x-4 gap-y-1 py-1">
+                <dt className="w-16 shrink-0 font-semibold text-[var(--ink-deep)]">
+                  {pillar.roleVi}
+                </dt>
+                <dd className="m-0 text-[var(--ink-secondary)]">
+                  <span className="font-semibold text-[var(--ink-deep)]">{pillar.labelVi}</span>
+                  {pillar.napAmVi ? ` · ${pillar.napAmVi}` : ''}
+                </dd>
               </div>
             ))}
           </dl>
+        ) : (
+          <p className="vm-plain-prose m-0">
+            Chưa đủ dữ liệu để đọc cả ba mốc. Bạn có thể kiểm tra lại ngày sinh trong hồ sơ.
+          </p>
         )}
-        {symbols.length < 3 && (
-          <p className="vm-plain-prose">Chưa đủ dữ liệu để đọc cả ba mốc. Bạn có thể kiểm tra lại ngày sinh trong hồ sơ.</p>
+        {!dateReading.explanationVi.includes('12 giờ làm mốc tính tham khảo') && (
+          <p className="m-0 text-[13px] leading-relaxed text-[var(--ink-muted)]">
+            Giờ sinh chưa được xác nhận nên 3 trụ trên dùng 12 giờ làm mốc tính tham khảo; nếu sinh
+            sát thời điểm chuyển tiết khí hoặc gần 23 giờ, trụ tháng hoặc trụ ngày có thể khác.
+          </p>
         )}
       </section>
+
+      {(dateReading.dayOnlyBaziNotesVi.length > 0 || dateReading.dieuHauNoteVi) && (
+        <section
+          data-testid="date-only-bazi-observations"
+          className="vm-bazi-crosscheck-card"
+        >
+          <h2 className="m-0 font-display text-base font-bold leading-[1.38] text-[var(--ink-deep)]">
+            Quan sát Bát Tự từ 3 trụ đã biết
+          </h2>
+          {dateReading.dayOnlyBaziNotesVi.length > 0 && (
+            <ul className="m-0 list-disc space-y-2 pl-5">
+              {dateReading.dayOnlyBaziNotesVi.map((note, idx) => (
+                <li key={`day-bazi-${idx}`} className="vm-plain-prose text-[var(--ink-secondary)]">
+                  {note}
+                </li>
+              ))}
+            </ul>
+          )}
+          {dateReading.dieuHauNoteVi && (
+            <p className="m-0 vm-plain-prose text-[var(--ink-secondary)]">
+              <span className="font-semibold text-[var(--ink-deep)]">
+                Cân bằng khí hậu ngũ hành:{' '}
+              </span>
+              {dateReading.dieuHauNoteVi}
+            </p>
+          )}
+          {dateReading.dayMasterVi && (
+            <details className="vm-provenance-drawer">
+              <summary className="vm-plain-link">
+                <BookOpen size={15} aria-hidden="true" className="shrink-0" />
+                <span>Cơ sở học thuật Bát Tự (3 trụ)</span>
+              </summary>
+              <div className="space-y-1 pt-2 pb-1 text-[13px] leading-relaxed text-[var(--ink-secondary)]">
+                <p className="m-0">
+                  <strong className="text-[var(--ink-deep)]">Nhật Chủ:</strong> {dateReading.dayMasterVi}
+                </p>
+                <p className="m-0 text-[var(--ink-muted)]">
+                  Nguồn tham chiếu: Tử Bình Chân Thuyên · Cùng Thông Bảo Giám (chế độ 3 trụ chưa khóa giờ).
+                </p>
+              </div>
+            </details>
+          )}
+        </section>
+      )}
+
+      {dateReading.tanBienBirthContext && (
+        <TanBienBirthContextBlock
+          context={dateReading.tanBienBirthContext}
+          testId="date-only-tan-bien-context"
+        />
+      )}
+
       <p className="vm-plain-prose text-[var(--ink-secondary)]">
-        Vị trí 12 cung thay đổi theo giờ sinh. Để đọc về công việc, tình cảm hay từng năm, hãy thử khoanh vùng giờ sinh trước.
+        {dateReading.hourRectificationHintVi}
       </p>
+
       <div className="flex flex-wrap gap-4">
-        <button type="button" onClick={onOpenRectification} className="inline-flex min-h-[48px] cursor-pointer items-center gap-2 rounded-xl bg-[var(--vermilion-anchor)] px-5 text-sm font-semibold text-[var(--vermilion-cta-text)]">
-          <Compass size={17} aria-hidden="true" />Bắt đầu tìm giờ sinh
+        <button type="button" onClick={onOpenRectification} className="vm-plain-link">
+          <Compass size={17} aria-hidden="true" />
+          <span>Kiểm tra giờ sinh</span>
         </button>
         <button type="button" onClick={onOpenBaziLiuyao} className="vm-plain-link">
-          <Layers size={16} aria-hidden="true" />Xem Bát Tự theo ngày sinh
+          <Layers size={16} aria-hidden="true" />
+          <span>Xem Bát Tự theo ngày sinh</span>
         </button>
       </div>
+
+      {doc?.methodologyFooterVi && (
+        <footer
+          data-testid="plain-methodology-footer"
+          className="border-t border-[var(--border-fine)] pt-4 text-[13px] leading-relaxed text-[var(--ink-muted)]"
+        >
+          {doc.methodologyFooterVi}
+        </footer>
+      )}
     </article>
   );
 }
 
-const column = 'mx-auto w-full max-w-[760px] space-y-6 px-4 pt-5 pb-10 sm:px-6 sm:py-8 text-[var(--ink-deep)] [overflow-wrap:anywhere]';
-const eyebrow = 'text-[13px] font-semibold uppercase tracking-[0.1em] text-[var(--astral-gold-ink)]';
-
-export function PlainReadingView(props: PlainReadingViewProps) {
-  const { profile, bundle, isInvariantBundle, feedbackChartContext, onOpenBoard, onOpenQa,
-    onOpenHandbook, onOpenBaziLiuyao, onOpenHopBan, onOpenTrachNhat, onOpenShare, onOpenAnnual } = props;
-  const [selectedCardId, setSelectedCardId] = useState<PlainLifeCardId | null>(null);
-  const [showDetails, setShowDetails] = useState(false);
-  const [showBasis, setShowBasis] = useState(false);
-  const model = useMemo(
-    () => isInvariantBundle || needsDateOnlyReading(bundle) ? null : buildPlainReadingModel(bundle, profile),
-    [bundle, profile, isInvariantBundle],
+function ChapterSection({
+  chapter,
+  index,
+  tanBienBirthContext,
+  groundedReading,
+  enhanceToken,
+  aiEnhancementAvailable,
+  activeAudioId,
+  onActiveAudioChange,
+  audioResetKey,
+}: {
+  chapter: DeepChapterDocumentV2;
+  index: number;
+  tanBienBirthContext?: TanBienBirthContextV2;
+  groundedReading?: GroundedTopicReading;
+  enhanceToken?: string;
+  aiEnhancementAvailable?: boolean;
+  activeAudioId: string | null;
+  onActiveAudioChange: (id: string | null) => void;
+  audioResetKey: string;
+}) {
+  const headingId = `continuous-chapter-heading-${chapter.id}`;
+  const { provenance } = chapter;
+  const chapterMinutes = estimateChapterMinutes(chapter);
+  const chapterSpeechText = useMemo(() => buildChapterSpeechText(chapter), [chapter]);
+  const leadParagraphs = useMemo(
+    () => splitParagraphs(chapter.leadParagraphVi),
+    [chapter.leadParagraphVi],
   );
-  if (!model) return <DateReading {...props} />;
+  const deepSections = useMemo(
+    () =>
+      (chapter.sections ?? []).filter(
+        (sub) =>
+          Boolean(sub.headingVi?.trim()) ||
+          Boolean(sub.bodyVi?.trim()) ||
+          Boolean(sub.highlightsVi && sub.highlightsVi.some((h) => h.trim().length > 0)),
+      ),
+    [chapter.sections],
+  );
+  const guidanceBullets = useMemo(
+    () => (chapter.guidanceBulletsVi ?? []).map((item) => item.trim()).filter(Boolean),
+    [chapter.guidanceBulletsVi],
+  );
 
-  const selectedCard = model.lifeCards.find((card) => card.id === selectedCardId) ?? null;
-  const basis = model.overallScholarlyBasis;
-  const tools = [
-    [MessageSquareText, 'Hỏi Chuyên Gia', onOpenQa],
-    [BookOpen, 'Đọc 6 Chương Sâu', onOpenHandbook],
-    [Layers, 'Bát Tự & Lục Hào', onOpenBaziLiuyao],
-    [HeartHandshake, 'Hợp Bàn', onOpenHopBan],
-    [CalendarCheck, 'Trạch Nhật', onOpenTrachNhat],
-    [Share2, 'Chia sẻ', onOpenShare],
-  ] as const;
+  const culturalScopeText = useMemo(
+    () => (chapter.culturalScopeNoteVi ? formatCulturalScopeNote(chapter.culturalScopeNoteVi) : ''),
+    [chapter.culturalScopeNoteVi],
+  );
 
   return (
-    <article data-testid="plain-reading-view" aria-label="Chế độ Đọc Dễ Hiểu" className={column}>
-      <div data-testid="plain-quick-read" className="space-y-6">
-        <header data-testid="plain-hero-verdict" className="space-y-3">
-          <p className={eyebrow}>Đọc trong 30 giây</p>
-          <h1 className="vm-plain-heading">{model.heroVerdictVi}</h1>
-        </header>
-
-        {model.keyTakeawaysVi.length > 0 && (
-          <ol aria-label="Điểm nổi bật" className="space-y-2">
-            {model.keyTakeawaysVi.map((point, index) => (
-              <li key={point} className="flex items-baseline gap-3">
-                <span aria-hidden="true" className="mono text-[13px] text-[var(--astral-gold-ink)]">0{index + 1}</span>
-                <span className="vm-plain-prose text-[var(--ink-secondary)]">{point}</span>
-              </li>
-            ))}
-          </ol>
-        )}
-
-        <section data-testid="plain-primary-focus" className="vm-plain-action space-y-1">
-          <h2 className={eyebrow}>{model.primaryFocus.kickerVi}</h2>
-          <p className="vm-plain-prose font-medium">{model.primaryFocus.titleVi}</p>
-        </section>
-      </div>
-
-      <div className="space-y-3 border-b border-[var(--border-fine)] pb-3">
-        <div className="flex flex-wrap justify-between gap-x-4">
-          <button type="button" className="vm-plain-link" data-testid="plain-details-toggle" aria-expanded={showDetails}
-            onClick={() => { setShowDetails(!showDetails); setShowBasis(false); }}>
-            {showDetails ? 'Thu gọn' : 'Xem chi tiết'}
-            <ChevronDown size={16} aria-hidden="true" className={showDetails ? 'rotate-180' : ''} />
-          </button>
-          {onOpenAnnual && (
-            <button type="button" className="vm-plain-link" onClick={onOpenAnnual}>
-              Xem theo năm <ArrowRight size={16} aria-hidden="true" />
-            </button>
-          )}
-        </div>
-        {showDetails && (
-          <div data-testid="plain-details" className="space-y-3 pb-3">
-            <p className="text-sm font-semibold">{model.profileLabelVi} · {model.contextMetaVi}</p>
-            <p className="vm-plain-prose text-[var(--ink-secondary)]">
-              {model.heroSubtitleVi} Hãy thử đối chiếu từng gợi ý với trải nghiệm của bạn.
-              Các nét tính cách ở trên được đọc theo ngày giờ sinh và không dự báo một năm cụ thể.
-            </p>
-            <button type="button" data-testid="plain-scholarly-disclosure" className="vm-plain-link"
-              aria-expanded={showBasis} onClick={() => setShowBasis(!showBasis)}>
-              <BookOpen size={16} aria-hidden="true" />Xem cơ sở Tử Vi
-              <ChevronDown size={16} aria-hidden="true" className={showBasis ? 'rotate-180' : ''} />
-            </button>
-            {showBasis && (
-              <div data-testid="plain-scholarly-content" className="space-y-3 rounded-xl border border-[var(--border-fine)] bg-[var(--bg-surface)] p-4 text-[var(--ink-secondary)]">
-                {[basis.siloLabelVi, basis.cucMenhRawVi, basis.menhPalaceRawVi, basis.daiHanRawVi, basis.luuNienRawVi, basis.rawHeadlineVi]
-                  .filter(Boolean).map((line) => <p key={line} className="vm-plain-prose">{line}</p>)}
-                <button type="button" onClick={() => onOpenBoard()} className="vm-plain-link">
-                  <Grid2X2 size={16} aria-hidden="true" />Mở Toàn bàn 12 cung
-                </button>
-              </div>
-            )}
+    <section
+      id={`chapter-${chapter.id}`}
+      data-chapter-id={chapter.id}
+      data-testid={`continuous-chapter-${chapter.id}`}
+      aria-labelledby={headingId}
+      className="vm-chapter-section min-w-0 border-t border-[var(--border-fine)] pt-7"
+    >
+      <header className="vm-chapter-header">
+        <div className="vm-chapter-header-main">
+          <div className="vm-chapter-kicker">
+            <span aria-hidden="true" className="vm-chapter-index mono">
+              0{index + 1}
+            </span>
+            <span aria-hidden="true" className="vm-chapter-rule" />
+            <span
+              data-testid={`chapter-reading-time-${chapter.id}`}
+              className="vm-chapter-time-pill"
+            >
+              <Clock size={12} aria-hidden="true" className="shrink-0" />
+              <span>~{chapterMinutes} phút đọc</span>
+            </span>
           </div>
-        )}
-      </div>
+          <h2 id={headingId} tabIndex={-1} className="vm-chapter-heading">
+            {chapter.titleVi}
+          </h2>
+        </div>
 
-      <section aria-labelledby="plain-life-cards-heading" className="space-y-4">
-        <h2 id="plain-life-cards-heading" className={eyebrow}>Gợi ý theo từng mặt đời sống</h2>
-        <div data-testid="plain-life-cards-grid" className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          {model.lifeCards.map((card) => {
-            const Icon = CARD_ICONS[card.id];
+        <ReadingAudioPlayer
+          id={`chapter-${chapter.id}`}
+          label="Nghe chương này"
+          text={chapterSpeechText}
+          variant="compact"
+          activeAudioId={activeAudioId}
+          onActiveAudioChange={onActiveAudioChange}
+          resetKey={audioResetKey}
+          testId={`reading-audio-chapter-${chapter.id}`}
+        />
+      </header>
+
+      {leadParagraphs.length > 0 && (
+        <div className="vm-chapter-lead">
+          {leadParagraphs.map((paragraph, pIdx) => (
+            <p key={`lead-${chapter.id}-${pIdx}`} className="vm-plain-prose text-[var(--ink-deep)]">
+              {paragraph}
+            </p>
+          ))}
+        </div>
+      )}
+
+      {deepSections.length > 0 && (
+        <div
+          data-testid={`chapter-sections-${chapter.id}`}
+          className="vm-chapter-subsections"
+        >
+          {deepSections.map((sub) => {
+            const paragraphs = splitParagraphs(sub.bodyVi);
+            const highlights = (sub.highlightsVi ?? []).map((item) => item.trim()).filter(Boolean);
             return (
-              <button key={card.id} type="button" aria-haspopup="dialog" data-testid={`plain-life-card-${card.id}`}
-                onClick={() => setSelectedCardId(card.id)}
-                className="flex min-w-0 cursor-pointer flex-col items-start gap-2 rounded-2xl border border-[var(--border-fine)] bg-[var(--bg-surface)] p-4 text-left transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-elevated)]">
-                <span className="flex w-full items-center gap-2.5">
-                  <Icon size={18} aria-hidden="true" className="text-[var(--astral-gold-ink)]" />
-                  <span className="font-display text-xl font-bold">{card.titleVi}</span>
-                  <ArrowRight size={16} aria-hidden="true" className="ml-auto text-[var(--ink-muted)]" />
-                </span>
-                <span className="vm-plain-prose text-[var(--ink-secondary)]">{card.oneLineSummaryVi}</span>
-              </button>
+              <div
+                key={sub.id}
+                data-testid={`chapter-subsection-${chapter.id}-${sub.id}`}
+                data-subsection-kind={sub.kind}
+                className="vm-chapter-subsection"
+              >
+                {sub.headingVi && (
+                  <h3 className="vm-chapter-subheading">{sub.headingVi}</h3>
+                )}
+                {paragraphs.length > 0 && (
+                  <div className="vm-chapter-subsection-body">
+                    {paragraphs.map((paragraph, pIdx) => (
+                      <p
+                        key={`${sub.id}-p-${pIdx}`}
+                        className="vm-plain-prose text-[var(--ink-deep)]"
+                      >
+                        {paragraph}
+                      </p>
+                    ))}
+                  </div>
+                )}
+                {highlights.length > 0 && (
+                  <ul
+                    data-testid={`chapter-subsection-highlights-${chapter.id}-${sub.id}`}
+                    className="vm-subsection-highlights"
+                  >
+                    {highlights.map((item, hIdx) => (
+                      <li
+                        key={`${sub.id}-h-${hIdx}`}
+                        className="vm-plain-prose text-[var(--ink-secondary)]"
+                      >
+                        {item}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
             );
           })}
         </div>
-      </section>
+      )}
 
-      <section aria-label="Khám phá sâu hơn" className="space-y-4 border-t border-[var(--border-fine)] pt-4">
-        <div className="flex flex-wrap gap-x-6">
-          {tools.map(([Icon, label, callback]) => (
-            <button key={label} type="button" className="vm-plain-link" onClick={callback}>
-              <Icon size={16} aria-hidden="true" />{label}
-            </button>
-          ))}
+      {culturalScopeText && (
+        <p
+          data-testid={`chapter-cultural-scope-${chapter.id}`}
+          className="vm-cultural-scope-note m-0"
+        >
+          {culturalScopeText}
+        </p>
+      )}
+
+      {chapter.baziBlock && (
+        <div
+          data-testid={`chapter-bazi-${chapter.id}`}
+          className="vm-bazi-crosscheck-card"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-[13px] font-semibold uppercase tracking-wider text-[var(--astral-gold-ink)]">
+              Đối chiếu Bát Tự độc lập
+            </span>
+            <span
+              data-testid={`chapter-bazi-verdict-${chapter.id}`}
+              className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[13px] font-semibold ${verdictBadgeClass(chapter.baziBlock.verdict)}`}
+            >
+              {chapter.baziBlock.verdictLabelVi}
+            </span>
+          </div>
+          <div className="vm-bazi-body">
+            <p className="vm-plain-prose text-[var(--ink-secondary)]">
+              {chapter.baziBlock.summaryVi}
+            </p>
+            {chapter.baziBlock.comparisonSummaryVi && (
+              <p className="vm-plain-prose text-[var(--ink-secondary)]">
+                {chapter.baziBlock.comparisonSummaryVi}
+              </p>
+            )}
+            <p className="vm-plain-prose text-[var(--ink-deep)]">
+              {chapter.baziBlock.practicalShiftVi}
+            </p>
+            {chapter.baziBlock.dieuHauNoteVi && (
+              <p
+                data-testid={`chapter-dieu-hau-${chapter.id}`}
+                className="vm-plain-prose text-[var(--ink-secondary)]"
+              >
+                <span className="font-semibold text-[var(--ink-deep)]">
+                  Cân bằng khí hậu ngũ hành:{' '}
+                </span>
+                {chapter.baziBlock.dieuHauNoteVi}
+              </p>
+            )}
+          </div>
         </div>
-        <InlineStarRatingBar chartContext={feedbackChartContext} />
-      </section>
+      )}
 
-      <LifeCardSheet card={selectedCard} onClose={() => setSelectedCardId(null)} onOpenBoardPalace={onOpenBoard} />
+      {(chapter.practicalImplicationVi || guidanceBullets.length > 0) && (
+        <div
+          data-testid={`chapter-guidance-${chapter.id}`}
+          className="vm-plain-action"
+        >
+          <p className="m-0 text-[13px] font-semibold uppercase tracking-wider text-[var(--vermilion-ink)]">
+            Hàm ý thực tế
+          </p>
+          {chapter.practicalImplicationVi && (
+            <p className="vm-plain-prose text-[var(--ink-deep)]">
+              {chapter.practicalImplicationVi}
+            </p>
+          )}
+          {guidanceBullets.length > 0 && (
+            <ul
+              data-testid={`chapter-guidance-bullets-${chapter.id}`}
+              className="vm-guidance-list"
+            >
+              {guidanceBullets.map((bullet, bIdx) => (
+                <li
+                  key={`guidance-${chapter.id}-${bIdx}`}
+                  className="vm-plain-prose text-[var(--ink-deep)]"
+                >
+                  {bullet}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+
+      {chapter.abstentionVi && (
+        <p
+          data-testid={`chapter-abstention-${chapter.id}`}
+          className="m-0 vm-plain-prose text-[var(--ink-secondary)]"
+        >
+          {chapter.abstentionVi}
+        </p>
+      )}
+
+      {chapter.id === 'ban-than' && tanBienBirthContext && (
+        <TanBienBirthContextBlock
+          context={tanBienBirthContext}
+          testId="ban-than-tan-bien-birth-context"
+        />
+      )}
+
+      <details
+        data-testid={`chapter-provenance-${chapter.id}`}
+        className="vm-provenance-drawer"
+      >
+        <summary className="vm-plain-link">
+          <BookOpen size={15} aria-hidden="true" className="shrink-0" />
+          <span>Cơ sở &amp; Nguồn ({provenance.ruleCount} quy tắc)</span>
+        </summary>
+        <div className="space-y-3 pt-2 pb-1 text-sm leading-relaxed text-[var(--ink-secondary)]">
+          {provenance.rules.length > 0 && (
+            <ul className="vm-provenance-rule-list m-0 list-none p-0">
+              {provenance.rules.map((rule) => (
+                <li
+                  key={rule.ruleId}
+                  data-rule-id={rule.ruleId}
+                  className="vm-provenance-rule-item"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-1.5">
+                    <span className="font-semibold text-[var(--ink-deep)]">
+                      {rule.term}
+                      {rule.isBorrowed ? ' (mượn đối cung)' : ''}
+                    </span>
+                    <span className="mono text-[13px] text-[var(--ink-muted)]">
+                      {rule.section} · {rule.sourceLabelVi}
+                    </span>
+                  </div>
+                  <p className="m-0 text-[13px] font-medium text-[var(--ink-secondary)]">
+                    {rule.placementVi}
+                  </p>
+                  <p className="m-0 text-sm text-[var(--ink-deep)]">{rule.meaningVi}</p>
+                  {rule.practicalCueVi && (
+                    <p className="m-0 text-[13px] text-[var(--ink-secondary)]">{rule.practicalCueVi}</p>
+                  )}
+                  <p className="m-0 text-[13px] text-[var(--ink-muted)]">{rule.flipConditionVi}</p>
+                  {rule.toanThuNoteVi && (
+                    <p className="vm-provenance-inline-note m-0 text-[13px] text-[var(--ink-secondary)]">
+                      {rule.toanThuNoteVi}
+                    </p>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+
+          {provenance.baziBasis && (
+            <div className="vm-provenance-bazi-note">
+              <p className="m-0 text-[13px] font-semibold uppercase tracking-wider text-[var(--astral-gold-ink)]">
+                Cơ sở Bát Tự ({provenance.baziBasis.sourceVi})
+              </p>
+              <p className="m-0 text-sm text-[var(--ink-deep)]">{provenance.baziBasis.summaryVi}</p>
+              <p className="m-0 text-[13px] text-[var(--ink-muted)]">
+                {provenance.baziBasis.flipConditionVi}
+              </p>
+              {provenance.baziBasis.dieuHauSourceVi && (
+                <p className="m-0 text-[13px] text-[var(--ink-muted)]">
+                  Điều Hậu: {provenance.baziBasis.dieuHauSourceVi}
+                </p>
+              )}
+            </div>
+          )}
+
+          {provenance.supportingExcerpts.length > 0 && (
+            <div className="space-y-2">
+              <p className="m-0 text-[13px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
+                Trích đoạn cổ thư tham khảo ({provenance.supportingExcerpts.length})
+              </p>
+              {provenance.supportingExcerpts.map((ex) => (
+                <div
+                  key={ex.excerptId}
+                  className="vm-provenance-excerpt"
+                >
+                  <p className="m-0 text-[13px] font-semibold text-[var(--ink-deep)]">
+                    {ex.sourceLabelVi} — {ex.locatorVi}
+                  </p>
+                  <p className="m-0 text-[13px] text-[var(--ink-secondary)]">{ex.excerptVi}</p>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {provenance.rules.length === 0 &&
+            !provenance.baziBasis &&
+            provenance.supportingExcerpts.length === 0 && (
+              <p className="m-0 text-[13px] text-[var(--ink-muted)]">
+                Chưa có quy tắc chi tiết khớp trong bộ nguồn hiện tại cho chương này.
+              </p>
+            )}
+        </div>
+      </details>
+
+      {aiEnhancementAvailable && chapter.topic && groundedReading && (
+        <ChapterAiEnhancementPanel
+          key={`${chapter.topic}:${enhanceToken ?? ''}`}
+          topic={chapter.topic}
+          chapterLabelVi={chapter.titleVi}
+          reading={groundedReading}
+          enhanceToken={enhanceToken}
+          aiEnhancementAvailable={aiEnhancementAvailable}
+        />
+      )}
+    </section>
+  );
+}
+
+export function PlainReadingView(props: PlainReadingViewProps) {
+  const {
+    profile,
+    bundle,
+    isInvariantBundle,
+    feedbackChartContext,
+    onOpenBoard,
+    onOpenBaziLiuyao,
+    onOpenRectification,
+  } = props;
+
+  const doc = bundle.readingDocument;
+  const isDateOnly =
+    isInvariantBundle ||
+    bundle.activeSheet.isInvariantMasked ||
+    bundle.effectiveShichenBranch === null ||
+    bundle.activeSheet.palacesByBranch.length < 12 ||
+    (!profile.hasBirthTime && profile.lockedShichenBranch === null) ||
+    (profile.hourCertaintyMode === 'UNKNOWN' && profile.lockedShichenBranch === null) ||
+    doc?.mode === 'date_only';
+
+  const contentFingerprint = useMemo(
+    () => computeReadingContentFingerprint(doc, bundle, isDateOnly),
+    [doc, bundle, isDateOnly],
+  );
+
+  const audioResetKey = doc
+    ? isDateOnly
+      ? `date_only:${doc.silo}:${doc.targetYear}:${doc.dateReading?.headlineVi ?? ''}:${profile.year}-${profile.month}-${profile.day}:${profile.gender}:${contentFingerprint}`
+      : `${doc.mode}:${doc.silo}:${doc.targetYear}:${doc.hero.chartBasisMetaVi}:${doc.hero.headlineVi}:${contentFingerprint}`
+    : `${isDateOnly ? 'date_only' : 'pending'}:${bundle.activeSheet.silo}:${profile.year}-${profile.month}-${profile.day}:${profile.hour}:${profile.minute}:${profile.gender}:${contentFingerprint}`;
+
+  const [activeAudioId, setActiveAudioId] = useState<string | null>(null);
+
+  useEffect(() => {
+    setActiveAudioId(null);
+  }, [audioResetKey]);
+
+  const firstChapterId: ReadingChapterId | null =
+    !isDateOnly && doc && doc.chapters.length > 0 ? doc.chapters[0]!.id : null;
+  const chapterCount = !isDateOnly && doc ? doc.chapters.length : 0;
+  const hasChapters = chapterCount > 0;
+  const readingArticleRef = useRef<HTMLElement | null>(null);
+  const readingProgressRef = useRef<HTMLDivElement | null>(null);
+  const syncProgressRef = useRef<
+    ((options?: { jumpedChapterIndex?: number; settle?: boolean }) => void) | null
+  >(null);
+  const [activeChapterId, setActiveChapterId] = useState<ReadingChapterId | null>(firstChapterId);
+
+  useEffect(() => {
+    setActiveChapterId(firstChapterId);
+  }, [firstChapterId, audioResetKey]);
+
+  useEffect(() => {
+    if (!hasChapters || typeof window === 'undefined') return;
+    const progressEl = readingProgressRef.current;
+    if (!progressEl) return;
+
+    let rafId: number | null = null;
+    let scrollRafId: number | null = null;
+    const settleTimers = new Set<number>();
+    let lastProgress = '';
+    let lastOpacity = '';
+
+    const applyProgress = (jumpedChapterIndex?: number) => {
+      const docEl = document.documentElement;
+      const scrollTop = Math.max(0, window.scrollY || docEl?.scrollTop || 0);
+      const viewportHeight = window.innerHeight || docEl?.clientHeight || 0;
+      const docScrollHeight = Math.max(docEl?.scrollHeight ?? 0, document.body?.scrollHeight ?? 0);
+      const docMaxScroll = Math.max(0, docScrollHeight - viewportHeight);
+
+      const articleEl = readingArticleRef.current;
+      const articleRect =
+        articleEl && typeof articleEl.getBoundingClientRect === 'function'
+          ? articleEl.getBoundingClientRect()
+          : null;
+
+      let rawPct = 0;
+      if (articleRect && articleRect.height > viewportHeight && viewportHeight > 0) {
+        const articleTop = articleRect.top + scrollTop;
+        const articleScrollable = articleRect.height - viewportHeight;
+        if (articleScrollable > 0) {
+          rawPct = ((scrollTop - articleTop) / articleScrollable) * 100;
+        }
+        if (docMaxScroll > 0 && scrollTop >= docMaxScroll - 2) {
+          rawPct = 100;
+        }
+      } else if (docMaxScroll > 0) {
+        rawPct = (scrollTop / docMaxScroll) * 100;
+      }
+
+      const clampedRaw = Number.isFinite(rawPct) ? Math.min(100, Math.max(0, rawPct)) : 0;
+
+      const firstChapterEl = firstChapterId
+        ? document.getElementById(`chapter-${firstChapterId}`)
+        : null;
+      const firstChapterRect =
+        firstChapterEl && typeof firstChapterEl.getBoundingClientRect === 'function'
+          ? firstChapterEl.getBoundingClientRect()
+          : null;
+      const scrolledIntoFirstChapter = Boolean(
+        firstChapterRect &&
+          firstChapterRect.height > 0 &&
+          scrollTop > 0 &&
+          firstChapterRect.top <= 160,
+      );
+
+      const isJumped = typeof jumpedChapterIndex === 'number' && jumpedChapterIndex >= 0;
+      const visible = scrollTop > 40 || scrolledIntoFirstChapter || isJumped;
+
+      let pct = 0;
+      if (visible) {
+        pct = Math.min(100, Math.max(clampedRaw, 14));
+        if (isJumped && scrollTop <= 40 && chapterCount > 0) {
+          const chapterFloor = Math.round(((jumpedChapterIndex + 1) / (chapterCount + 1)) * 100);
+          pct = Math.min(100, Math.max(pct, chapterFloor));
+        }
+        pct = Math.round(pct * 10) / 10;
+      }
+
+      const formatted = `${pct}%`;
+      const opacity = visible ? '1' : '0';
+
+      if (formatted === lastProgress && opacity === lastOpacity) return;
+      lastProgress = formatted;
+      lastOpacity = opacity;
+      progressEl.style.width = formatted;
+      progressEl.style.setProperty('--vm-read-progress', formatted);
+      progressEl.style.opacity = opacity;
+    };
+
+    const cancelScrollRaf = () => {
+      if (scrollRafId !== null && typeof window.cancelAnimationFrame === 'function') {
+        window.cancelAnimationFrame(scrollRafId);
+        scrollRafId = null;
+      }
+    };
+
+    const handleScrollOrResize = () => {
+      if (typeof window.requestAnimationFrame !== 'function') {
+        applyProgress();
+        return;
+      }
+      if (scrollRafId !== null) return;
+      scrollRafId = window.requestAnimationFrame(() => {
+        scrollRafId = null;
+        applyProgress();
+      });
+    };
+
+    const clearSettleTimers = () => {
+      for (const timerId of settleTimers) {
+        window.clearTimeout(timerId);
+      }
+      settleTimers.clear();
+      if (rafId !== null && typeof window.cancelAnimationFrame === 'function') {
+        window.cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+    };
+
+    syncProgressRef.current = (options) => {
+      applyProgress(options?.jumpedChapterIndex);
+      if (!options?.settle) return;
+      clearSettleTimers();
+      if (typeof window.requestAnimationFrame === 'function') {
+        rafId = window.requestAnimationFrame(() => {
+          rafId = null;
+          applyProgress();
+        });
+      }
+      for (const delayMs of [220, 480]) {
+        const timerId = window.setTimeout(() => {
+          settleTimers.delete(timerId);
+          applyProgress();
+        }, delayMs);
+        settleTimers.add(timerId);
+      }
+    };
+
+    progressEl.setAttribute('data-progress-driven', 'js');
+
+    const mediaQuery =
+      typeof window.matchMedia === 'function'
+        ? window.matchMedia('(prefers-reduced-motion: reduce)')
+        : null;
+
+    const syncReducedMotion = () => {
+      if (mediaQuery?.matches) {
+        progressEl.setAttribute('data-reduced-motion', 'true');
+      } else {
+        progressEl.removeAttribute('data-reduced-motion');
+      }
+    };
+
+    syncReducedMotion();
+    applyProgress();
+
+    window.addEventListener('scroll', handleScrollOrResize, { passive: true });
+    window.addEventListener('resize', handleScrollOrResize, { passive: true });
+    if (mediaQuery && typeof mediaQuery.addEventListener === 'function') {
+      mediaQuery.addEventListener('change', syncReducedMotion);
+    }
+
+    return () => {
+      syncProgressRef.current = null;
+      cancelScrollRaf();
+      clearSettleTimers();
+      window.removeEventListener('scroll', handleScrollOrResize);
+      window.removeEventListener('resize', handleScrollOrResize);
+      if (mediaQuery && typeof mediaQuery.removeEventListener === 'function') {
+        mediaQuery.removeEventListener('change', syncReducedMotion);
+      }
+    };
+  }, [hasChapters, audioResetKey, firstChapterId, chapterCount]);
+
+  useEffect(() => {
+    if (isDateOnly || !doc || doc.chapters.length === 0) return;
+    if (typeof IntersectionObserver === 'undefined') return;
+
+    const chapterIds = doc.chapters.map((chapter) => chapter.id);
+    const visibleRatios = new Map<ReadingChapterId, number>();
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          const id = entry.target.getAttribute('data-chapter-id') as ReadingChapterId | null;
+          if (!id) continue;
+          visibleRatios.set(id, entry.isIntersecting ? entry.intersectionRatio : 0);
+        }
+        let bestId: ReadingChapterId | null = null;
+        let bestRatio = 0;
+        for (const id of chapterIds) {
+          const ratio = visibleRatios.get(id) ?? 0;
+          if (ratio > bestRatio) {
+            bestRatio = ratio;
+            bestId = id;
+          }
+        }
+        if (bestId) {
+          setActiveChapterId(bestId);
+        }
+        syncProgressRef.current?.();
+      },
+      {
+        rootMargin: '-12% 0px -65% 0px',
+        threshold: [0, 0.1, 0.25, 0.5, 0.75, 1],
+      },
+    );
+
+    for (const id of chapterIds) {
+      const el = document.getElementById(`chapter-${id}`);
+      if (el) observer.observe(el);
+    }
+
+    return () => {
+      observer.disconnect();
+    };
+  }, [isDateOnly, doc]);
+
+  const fullReadingSpeechText = useMemo(
+    () => (!isDateOnly && doc ? buildFullReadingSpeechText(doc) : ''),
+    [isDateOnly, doc],
+  );
+
+  const totalReadingMinutes = useMemo(() => {
+    if (isDateOnly || !doc) return 0;
+    return doc.chapters.reduce(
+      (sum, chapter) => sum + estimateChapterMinutes(chapter as DeepChapterDocumentV2),
+      0,
+    );
+  }, [isDateOnly, doc]);
+
+  const handleJumpToChapter = (chapterId: ReadingChapterId, chapterIndex: number) => {
+    setActiveChapterId(chapterId);
+    const sectionEl = document.getElementById(`chapter-${chapterId}`);
+    if (!sectionEl) return;
+
+    const prefersReducedMotion =
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    if (typeof sectionEl.scrollIntoView === 'function') {
+      sectionEl.scrollIntoView({
+        behavior: prefersReducedMotion ? 'auto' : 'smooth',
+        block: 'start',
+      });
+    }
+
+    const headingEl =
+      document.getElementById(`continuous-chapter-heading-${chapterId}`) ??
+      sectionEl.querySelector<HTMLElement>('h2');
+    if (headingEl && typeof headingEl.focus === 'function') {
+      headingEl.focus({ preventScroll: true });
+    }
+
+    syncProgressRef.current?.({ jumpedChapterIndex: chapterIndex, settle: true });
+  };
+
+  if (isDateOnly) {
+    return (
+      <DateReading
+        bundle={bundle}
+        doc={doc}
+        activeAudioId={activeAudioId}
+        onActiveAudioChange={setActiveAudioId}
+        audioResetKey={audioResetKey}
+        onOpenRectification={onOpenRectification}
+        onOpenBaziLiuyao={onOpenBaziLiuyao}
+      />
+    );
+  }
+
+  const birthHour = describeBirthHour(profile);
+  const calendarBasis = formatHeroCalendarBasis(bundle.temporal, birthHour.showClock);
+
+  if (!doc) {
+    return (
+      <article data-testid="plain-reading-view" aria-label="Luận giải" className={COLUMN_CLASS}>
+        <header data-testid="plain-hero-verdict" className="space-y-3">
+          <p className={EYEBROW_CLASS}>Luận lá số</p>
+          {calendarBasis && (
+            <p
+              data-testid="plain-hero-calendar-basis"
+              className="mono m-0 text-[13px] font-medium leading-snug text-[var(--ink-secondary)]"
+            >
+              {calendarBasis}
+            </p>
+          )}
+          <h1 className="vm-plain-heading">Lá số {bundle.activeSheet.cucNameVi}</h1>
+          <p className="vm-plain-prose text-[var(--ink-secondary)]">
+            Bài luận giải 6 chương đang chờ dữ liệu từ máy chủ. Bạn vẫn có thể xem Toàn bàn 12 cung
+            hoặc bảng Tứ Trụ Bát Tự ngay bên dưới.
+          </p>
+        </header>
+        {bundle.activeSheet.silo !== 'nam-phai' && (
+          <section
+            data-testid="plain-silo-scope-note"
+            aria-label="Phạm vi nguồn theo hệ phái"
+            className="vm-silo-scope-note"
+          >
+            <p className="m-0 text-sm font-semibold text-[var(--ink-deep)]">
+              Đang xem hệ phái {bundle.activeSheet.siloLabelVi}
+            </p>
+            <p className="m-0 vm-plain-prose text-[var(--ink-secondary)]">
+              Bài luận 6 chương sâu hiện đối chiếu trực tiếp từ Tử Vi Đẩu Số Tân Biên (Nam Phái) và
+              không trộn quy tắc chéo sang hệ phái khác. Bạn có thể xem chi tiết 12 cung trên Toàn
+              bàn hoặc mở phần Bát Tự độc lập.
+            </p>
+          </section>
+        )}
+        <div className="flex flex-wrap gap-4">
+          <button type="button" onClick={() => onOpenBoard()} className="vm-plain-link">
+            <Grid2X2 size={16} aria-hidden="true" />
+            <span>Mở Toàn bàn 12 cung</span>
+          </button>
+          <button type="button" onClick={onOpenBaziLiuyao} className="vm-plain-link">
+            <Layers size={16} aria-hidden="true" />
+            <span>Xem Bát Tự</span>
+          </button>
+        </div>
+      </article>
+    );
+  }
+
+  const takeaways = doc.hero.keyTakeawaysVi.slice(0, 3);
+  const showBasisMeta =
+    Boolean(doc.hero.chartBasisMetaVi?.trim()) &&
+    normalizeComparableText(doc.hero.chartBasisMetaVi) !==
+      normalizeComparableText(doc.hero.subtitleVi);
+
+  return (
+    <article
+      id="reading-document"
+      ref={readingArticleRef}
+      data-testid="plain-reading-view"
+      aria-label="Luận giải"
+      className={COLUMN_CLASS}
+    >
+      <div data-testid="plain-quick-read" className="space-y-4">
+        <header data-testid="plain-hero-verdict" className="space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className={`m-0 ${EYEBROW_CLASS}`}>Luận lá số</p>
+            {doc.chapters.length > 0 && (
+              <span
+                data-testid="plain-reading-time-badge"
+                className="vm-reading-time-badge"
+              >
+                <Clock size={13} aria-hidden="true" className="shrink-0" />
+                <span>
+                  ~{totalReadingMinutes} phút đọc · {doc.chapters.length} chương sâu
+                </span>
+              </span>
+            )}
+          </div>
+          {calendarBasis && (
+            <p
+              data-testid="plain-hero-calendar-basis"
+              className="mono m-0 text-[13px] font-medium leading-snug text-[var(--ink-secondary)]"
+            >
+              {calendarBasis}
+            </p>
+          )}
+          {!birthHour.showClock && (
+            <p className="m-0 text-sm text-[var(--ink-secondary)]">{birthHour.label}</p>
+          )}
+          <h1 className="vm-plain-heading">{doc.hero.headlineVi}</h1>
+          {doc.hero.subtitleVi && (
+            <p className="m-0 vm-plain-prose text-[var(--ink-secondary)]">{doc.hero.subtitleVi}</p>
+          )}
+          {showBasisMeta && (
+            <p data-testid="plain-hero-basis-meta" className="vm-hero-basis-meta">
+              {doc.hero.chartBasisMetaVi}
+            </p>
+          )}
+        </header>
+
+        <ReadingAudioPlayer
+          id="full-reading"
+          label="Nghe toàn bộ bài luận"
+          text={fullReadingSpeechText}
+          variant="bar"
+          activeAudioId={activeAudioId}
+          onActiveAudioChange={setActiveAudioId}
+          resetKey={audioResetKey}
+          testId="reading-audio-full"
+        />
+
+        {takeaways.length > 0 && (
+          <section
+            data-testid="plain-summary-card"
+            aria-label="Tóm lược điểm nổi bật"
+            className="vm-summary-card border-l-2 border-l-[var(--vermilion-anchor)] space-y-2.5"
+          >
+            <p className="m-0 text-[13px] font-semibold uppercase tracking-[0.08em] text-[var(--vermilion-ink)]">
+              Tóm lược {takeaways.length} ý chính
+            </p>
+            <ol
+              aria-label="Điểm nổi bật"
+              data-testid="plain-hero-takeaways"
+              className="m-0 list-none space-y-2.5 p-0"
+            >
+              {takeaways.map((point, index) => (
+                <li key={`${index}-${point}`} className="flex items-baseline gap-3">
+                  <span
+                    aria-hidden="true"
+                    className="mono shrink-0 whitespace-nowrap text-[13px] font-semibold text-[var(--astral-gold-ink)]"
+                  >
+                    0{index + 1}
+                  </span>
+                  <span className="vm-plain-prose text-[var(--ink-secondary)]">{point}</span>
+                </li>
+              ))}
+            </ol>
+          </section>
+        )}
+
+        <div
+          data-testid="plain-summary-actions"
+          className="vm-summary-actions mt-4 flex flex-wrap items-center gap-x-5 gap-y-2"
+        >
+          <button
+            type="button"
+            onClick={() => onOpenBoard()}
+            className="vm-plain-link min-h-[44px] min-w-[44px]"
+          >
+            <Grid2X2 size={16} aria-hidden="true" />
+            <span>Mở Toàn bàn 12 cung</span>
+          </button>
+          <button
+            type="button"
+            onClick={onOpenBaziLiuyao}
+            className="vm-plain-link min-h-[44px] min-w-[44px]"
+          >
+            <Layers size={16} aria-hidden="true" />
+            <span>Xem Bát Tự</span>
+          </button>
+        </div>
+      </div>
+
+      {(doc.siloBoundaryNoteVi || doc.silo !== 'nam-phai') && (
+        <section
+          data-testid="plain-silo-scope-note"
+          aria-label="Phạm vi nguồn theo hệ phái"
+          className="vm-silo-scope-note"
+        >
+          <p className="m-0 text-sm font-semibold text-[var(--ink-deep)]">
+            Đang xem hệ phái {bundle.activeSheet.siloLabelVi}
+          </p>
+          <p className="m-0 vm-plain-prose text-[var(--ink-secondary)]">
+            {doc.siloBoundaryNoteVi ??
+              'Bài luận 6 chương sâu hiện đối chiếu trực tiếp từ Tử Vi Đẩu Số Tân Biên (Nam Phái) và không trộn quy tắc chéo sang hệ phái khác. Bạn có thể xem chi tiết 12 cung trên Toàn bàn hoặc mở phần Bát Tự độc lập.'}
+          </p>
+        </section>
+      )}
+
+      {doc.chapters.length > 0 && (
+        <nav
+          data-testid="plain-chapter-nav"
+          aria-label="Mục lục 6 chương"
+          className="vm-chapter-nav"
+        >
+          <div className="vm-chapter-nav-track">
+            {doc.chapters.map((chapter, idx) => {
+              const isActive = activeChapterId === chapter.id;
+              const shortLabel = CHAPTER_NAV_SHORT_LABELS[chapter.id] ?? chapter.titleVi;
+              return (
+                <button
+                  key={chapter.id}
+                  type="button"
+                  data-testid={`chapter-jump-${chapter.id}`}
+                  aria-current={isActive ? 'location' : undefined}
+                  title={chapter.titleVi}
+                  className={`vm-chapter-jump-btn${isActive ? ' is-active' : ''}`}
+                  onClick={() => handleJumpToChapter(chapter.id, idx)}
+                >
+                  <span aria-hidden="true" className="vm-chapter-jump-index mono">
+                    0{idx + 1}
+                  </span>
+                  <span className="vm-chapter-jump-title">{shortLabel}</span>
+                </button>
+              );
+            })}
+          </div>
+          <div
+            ref={readingProgressRef}
+            aria-hidden="true"
+            data-testid="reading-scroll-progress"
+            className="vm-reading-progress-bar"
+            style={{ width: '0%', opacity: 0 }}
+          />
+        </nav>
+      )}
+
+      <div data-testid="plain-life-cards-grid" className="space-y-9">
+        {doc.chapters.map((chapter, index) => (
+          <ChapterSection
+            key={chapter.id}
+            chapter={chapter as DeepChapterDocumentV2}
+            index={index}
+            tanBienBirthContext={chapter.id === 'ban-than' ? doc.tanBienBirthContext : undefined}
+            groundedReading={chapter.topic ? bundle.groundedReadings?.[chapter.topic] : undefined}
+            enhanceToken={bundle.enhanceToken}
+            aiEnhancementAvailable={bundle.aiEnhancementAvailable}
+            activeAudioId={activeAudioId}
+            onActiveAudioChange={setActiveAudioId}
+            audioResetKey={audioResetKey}
+          />
+        ))}
+      </div>
+
+      {doc.methodologyFooterVi && (
+        <footer
+          data-testid="plain-methodology-footer"
+          className="border-t border-[var(--border-fine)] pt-5 text-[13px] leading-relaxed text-[var(--ink-muted)]"
+        >
+          {doc.methodologyFooterVi}
+        </footer>
+      )}
+
+      <InlineStarRatingBar chartContext={feedbackChartContext} />
     </article>
   );
 }

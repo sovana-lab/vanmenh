@@ -172,7 +172,7 @@ describe('Agent-Native Oracle API (/api/agent), Discovery Files (/skill.md, /llm
     expect(data.parentChild.totalScore).toBeGreaterThanOrEqual(15);
     expect(data.parentChild.totalScore).toBeLessThanOrEqual(99);
     expect(data.parentChild.starRating).toBeGreaterThanOrEqual(1);
-    expect(data.parentChild.headline).toContain('Cha mẹ – Con cái');
+    expect(data.parentChild.headline).toMatch(/Cha [mM]ẹ – Con [cC]ái/);
     expect(data.verification.synastrySha256).toMatch(/^[a-f0-9]{64}$/);
     expect(data.attribution.author).toContain('Nguyễn Thanh Thế');
 

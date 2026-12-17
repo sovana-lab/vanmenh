@@ -6,6 +6,7 @@
 .west-app {
   --west-bg: #0a0e18;
   --west-bg-elevated: #111829;
+  --west-header-bg: rgba(17, 24, 41, 0.88);
   --west-bg-card: #141c30;
   --west-bg-recessed: #0d1322;
   --west-border: rgba(214, 180, 111, 0.2);
@@ -15,13 +16,17 @@
   --west-ink-muted: #8f98b0;
   --west-gold: #d6b46f;
   --west-gold-soft: rgba(214, 180, 111, 0.14);
+  --west-gold-hover: rgba(214, 180, 111, 0.077);
   --west-gold-ink: #f0d79e;
   --west-azure: #6da8ff;
   --west-azure-soft: rgba(109, 168, 255, 0.14);
+  --west-azure-border: rgba(109, 168, 255, 0.55);
   --west-emerald: #5fd1a5;
   --west-emerald-soft: rgba(95, 209, 165, 0.14);
+  --west-emerald-border: rgba(95, 209, 165, 0.55);
   --west-rose: #f07d88;
   --west-rose-soft: rgba(240, 125, 136, 0.15);
+  --west-rose-border: rgba(240, 125, 136, 0.55);
   --west-amber: #f3b562;
   --west-amber-soft: rgba(243, 181, 98, 0.16);
   --west-btn-primary-fg: #10131c;
@@ -44,6 +49,7 @@
 .west-app[data-west-theme='almanac'] {
   --west-bg: #f6f2e9;
   --west-bg-elevated: #fbf8f1;
+  --west-header-bg: rgba(251, 248, 241, 0.88);
   --west-bg-card: #ffffff;
   --west-bg-recessed: #ede6d7;
   --west-border: rgba(124, 96, 48, 0.22);
@@ -53,13 +59,17 @@
   --west-ink-muted: #4b556a;
   --west-gold: #7d5717;
   --west-gold-soft: rgba(125, 87, 23, 0.11);
+  --west-gold-hover: rgba(125, 87, 23, 0.0605);
   --west-gold-ink: #64430f;
   --west-azure: #1d4f99;
   --west-azure-soft: rgba(29, 79, 153, 0.11);
+  --west-azure-border: rgba(29, 79, 153, 0.55);
   --west-emerald: #16684c;
   --west-emerald-soft: rgba(22, 104, 76, 0.11);
+  --west-emerald-border: rgba(22, 104, 76, 0.55);
   --west-rose: #9f2d3b;
   --west-rose-soft: rgba(159, 45, 59, 0.11);
+  --west-rose-border: rgba(159, 45, 59, 0.55);
   --west-amber: #854b09;
   --west-amber-soft: rgba(133, 75, 9, 0.12);
   --west-btn-primary-fg: #fffdf8;
@@ -74,8 +84,14 @@
   top: 0;
   z-index: 40;
   border-bottom: 1px solid var(--west-border);
-  background: color-mix(in srgb, var(--west-bg-elevated) 88%, transparent);
+  background: var(--west-header-bg);
   backdrop-filter: blur(12px);
+}
+
+@supports (color: color-mix(in srgb, red, blue)) {
+  .west-header {
+    background: color-mix(in srgb, var(--west-bg-elevated) 88%, transparent);
+  }
 }
 
 .west-header-inner {
@@ -165,15 +181,19 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 36px;
+  min-width: 44px;
+  min-height: 44px;
   padding: 0 0.65rem;
   border-radius: 6px;
   font-size: 0.78rem;
   font-weight: 600;
+  font-family: inherit;
   text-decoration: none;
   white-space: nowrap;
+  background: transparent;
   color: var(--west-ink-secondary);
   border: 1px solid transparent;
+  cursor: pointer;
   transition: background-color 140ms ease, color 140ms ease;
 }
 
@@ -192,7 +212,7 @@
   align-items: center;
   justify-content: center;
   gap: 0.4rem;
-  min-height: 40px;
+  min-height: 44px;
   padding: 0.4rem 0.85rem;
   border-radius: 8px;
   border: 1px solid var(--west-border);
@@ -251,7 +271,7 @@
 }
 
 .west-tab {
-  min-height: 40px;
+  min-height: 44px;
   padding: 0.4rem 0.95rem;
   border-radius: 7px;
   border: 1px solid transparent;
@@ -267,6 +287,21 @@
   background: var(--west-gold-soft);
   border-color: var(--west-border-strong);
   color: var(--west-gold-ink);
+}
+
+.west-tab:focus-visible,
+.west-btn:focus-visible,
+.west-chip:focus-visible,
+.west-world-link:focus-visible {
+  outline: 2px solid var(--west-gold);
+  outline-offset: 2px;
+}
+
+.west-mode-tabpanel {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+  min-width: 0;
 }
 
 .west-card {
@@ -317,7 +352,7 @@
 
 .west-input,
 .west-select {
-  min-height: 42px;
+  min-height: 44px;
   width: 100%;
   min-width: 0;
   border-radius: 8px;
@@ -346,7 +381,7 @@
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
-  min-height: 34px;
+  min-height: 44px;
   padding: 0.25rem 0.65rem;
   border-radius: 999px;
   border: 1px solid var(--west-border);
@@ -470,7 +505,47 @@
 }
 
 .west-table tbody tr:hover {
-  background: color-mix(in srgb, var(--west-gold-soft) 55%, transparent);
+  background: var(--west-gold-hover);
+}
+
+@supports (color: color-mix(in srgb, red, blue)) {
+  .west-table tbody tr:hover {
+    background: color-mix(in srgb, var(--west-gold-soft) 55%, transparent);
+  }
+}
+
+.west-table tbody tr.west-planet-row:focus-visible {
+  outline: 2px solid var(--west-gold);
+  outline-offset: -2px;
+}
+
+.west-table tbody tr.west-planet-row.is-selected {
+  background: var(--west-gold-soft);
+}
+
+.west-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.35rem;
+  border-radius: 12px;
+  border: 1px dashed var(--west-border-strong);
+  background: var(--west-bg-recessed);
+  padding: 0.95rem 1.05rem;
+  color: var(--west-ink-secondary);
+  font-size: 0.88rem;
+}
+
+.west-empty-state strong {
+  color: var(--west-ink);
+  font-size: 0.94rem;
+}
+
+.west-empty-cell {
+  padding: 1rem 0.75rem;
+  text-align: center;
+  color: var(--west-ink-secondary);
+  font-size: 0.86rem;
 }
 
 .west-mono {
@@ -498,21 +573,35 @@
 }
 
 .west-badge-rose {
-  border-color: color-mix(in srgb, var(--west-rose) 55%, transparent);
+  border-color: var(--west-rose-border);
   background: var(--west-rose-soft);
   color: var(--west-rose);
 }
 
 .west-badge-emerald {
-  border-color: color-mix(in srgb, var(--west-emerald) 55%, transparent);
+  border-color: var(--west-emerald-border);
   background: var(--west-emerald-soft);
   color: var(--west-emerald);
 }
 
 .west-badge-azure {
-  border-color: color-mix(in srgb, var(--west-azure) 55%, transparent);
+  border-color: var(--west-azure-border);
   background: var(--west-azure-soft);
   color: var(--west-azure);
+}
+
+@supports (color: color-mix(in srgb, red, blue)) {
+  .west-badge-rose {
+    border-color: color-mix(in srgb, var(--west-rose) 55%, transparent);
+  }
+
+  .west-badge-emerald {
+    border-color: color-mix(in srgb, var(--west-emerald) 55%, transparent);
+  }
+
+  .west-badge-azure {
+    border-color: color-mix(in srgb, var(--west-azure) 55%, transparent);
+  }
 }
 
 .west-badge-row {
@@ -555,6 +644,140 @@
   color: var(--west-ink-muted);
 }
 
+/* Deterministic Interpretive Summary Cards */
+.west-summary-card {
+  border-radius: 12px;
+  border: 1px solid var(--west-border-strong);
+  background: linear-gradient(145deg, var(--west-gold-soft), var(--west-bg-recessed) 65%);
+  padding: 0.9rem 1rem;
+  margin-bottom: 0.95rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.west-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 0.65rem;
+}
+
+.west-summary-item {
+  border-radius: 10px;
+  border: 1px solid var(--west-border);
+  background: var(--west-bg-elevated);
+  padding: 0.65rem 0.8rem;
+  min-width: 0;
+}
+
+.west-summary-item h3 {
+  margin: 0 0 0.25rem;
+  font-size: 0.74rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--west-gold-ink);
+}
+
+.west-summary-item p {
+  margin: 0;
+  font-size: 0.84rem;
+  color: var(--west-ink);
+  line-height: 1.5;
+}
+
+.west-vedic-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  align-items: end;
+}
+
+.west-clamped-note {
+  margin: 0 0 0.85rem;
+  border-radius: 8px;
+  border: 1px solid var(--west-amber);
+  background: var(--west-amber-soft);
+  color: var(--west-ink);
+  padding: 0.55rem 0.8rem;
+  font-size: 0.82rem;
+}
+
+.west-aspect-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+
+/* Mobile Stacked Cards (< 640px) */
+.west-mobile-card-list {
+  display: none;
+}
+
+.west-mobile-card {
+  border-radius: 10px;
+  border: 1px solid var(--west-border);
+  background: var(--west-bg-recessed);
+  padding: 0.75rem 0.85rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  color: var(--west-ink);
+}
+
+.west-mobile-card-btn {
+  width: 100%;
+  min-height: 44px;
+  text-align: left;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.west-mobile-card-btn:focus-visible {
+  outline: 2px solid var(--west-gold);
+  outline-offset: 2px;
+}
+
+.west-mobile-card.is-selected {
+  background: var(--west-gold-soft);
+  border-color: var(--west-gold);
+}
+
+.west-mobile-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+}
+
+.west-mobile-card-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.4rem 0.65rem;
+  font-size: 0.8rem;
+}
+
+.west-mobile-card-kv {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.west-mobile-card-k {
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--west-ink-muted);
+}
+
+.west-mobile-card-v {
+  color: var(--west-ink-secondary);
+  word-break: break-word;
+}
+
 /* XL Reading Prefs (19px) safety inside WestApp */
 html[data-reading-size='xl'] .west-app .west-header-inner {
   gap: 0.75rem;
@@ -566,4 +789,73 @@ html[data-reading-size='xl'] .west-app .west-form-grid {
 
 html[data-reading-size='xl'] .west-app .west-telemetry-grid {
   grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+}
+
+@media (max-width: 1023px) {
+  .west-header {
+    backdrop-filter: none;
+    background: var(--west-bg-elevated);
+  }
+}
+
+@media (max-width: 639px) {
+  .west-header-inner {
+    padding: 0.35rem 0.65rem;
+    gap: 0.35rem;
+  }
+
+  .west-astrolabe-mark {
+    width: 26px;
+    height: 26px;
+    font-size: 0.85rem;
+  }
+
+  .west-brand-title {
+    font-size: 0.92rem;
+    white-space: nowrap;
+  }
+
+  .west-brand-sub {
+    display: none;
+  }
+
+  .west-preview-pill {
+    display: inline-flex;
+    font-size: 0.7rem;
+    padding: 0.2rem 0.5rem;
+  }
+
+  .west-table-wrap.has-mobile-cards {
+    display: none;
+  }
+
+  .west-mobile-card-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+  }
+
+  .west-header-controls {
+    gap: 0.3rem;
+  }
+
+  .west-world-link {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 0.45rem;
+    font-size: 0.74rem;
+  }
+
+  .west-btn {
+    min-height: 44px;
+    padding: 0.3rem 0.55rem;
+    font-size: 0.76rem;
+  }
+
+  .west-chip,
+  .west-tab,
+  .west-input,
+  .west-select {
+    min-height: 44px;
+  }
 }

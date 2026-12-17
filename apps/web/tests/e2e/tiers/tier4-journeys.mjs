@@ -36,7 +36,7 @@ export const TIER4_TESTS = [
     id: 'T4-01',
     tier: 4,
     feature: 'R1,R2,R3,R4,R5',
-    name: 'Full Demo Profile Journey (Nguyễn Thanh Thế 2006-08-31 01:45 Thái Bình -> Hà Nội) across 5 tabs, Q&A, Hợp Bàn & Poster',
+    name: 'Full Demo Profile Journey (Minh Quân 2006-09-02 01:30 Đà Nẵng -> Hà Nội) across 5 tabs, Q&A, Hợp Bàn & Poster',
     async fn(ctxEnv) {
       if (!ctxEnv.isLiveUrl && !ctxEnv.skipBundle) {
         assertBuiltBundleSecurity();

@@ -32,7 +32,6 @@ export default defineConfig(({ mode }) => ({
           }
           if (
             norm.includes('/node_modules/@radix-ui/') ||
-            norm.includes('/node_modules/vaul/') ||
             norm.includes('/node_modules/@floating-ui/') ||
             norm.includes('/node_modules/aria-hidden/') ||
             norm.includes('/node_modules/react-remove-scroll') ||
@@ -71,7 +70,12 @@ export default defineConfig(({ mode }) => ({
   },
   test: {
     environment: 'jsdom',
-    include: ['tests/**/*.test.ts', 'tests/**/*.test.tsx'],
+    include: [
+      'tests/**/*.test.ts',
+      'tests/**/*.test.tsx',
+      'src/__tests__/**/*.test.ts',
+      'src/__tests__/**/*.test.tsx',
+    ],
     exclude: ['tests/e2e/**'],
     testTimeout: 15000,
     hookTimeout: 15000,

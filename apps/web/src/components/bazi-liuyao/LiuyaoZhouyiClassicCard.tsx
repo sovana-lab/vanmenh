@@ -3,6 +3,7 @@ import { ChevronDown, ChevronUp } from 'lucide-react';
 import { ensureClassicalCjkFont } from '../../lib/loadClassicalCjkFont';
 import type { WebLiuyaoViewModel } from '../../types/viewModels';
 import { TermHelpPopover } from '../ui/term-help-popover';
+import { normalizeLiuyaoPunctuation } from './baziLiuyaoLabels';
 
 export interface LiuyaoZhouyiClassicCardProps {
   liuyao: WebLiuyaoViewModel;
@@ -66,7 +67,9 @@ export function LiuyaoZhouyiClassicCard({ liuyao }: LiuyaoZhouyiClassicCardProps
           <p className="text-xs font-semibold uppercase tracking-wide text-[var(--ink-muted)]">
             Quái Từ (Lời Quẻ)
           </p>
-          <p className="mt-0.5 text-[var(--ink-deep)]">{classic.primary.quaiTuVi}</p>
+          <p className="mt-0.5 text-[var(--ink-deep)]">
+            {normalizeLiuyaoPunctuation(classic.primary.quaiTuVi)}
+          </p>
           {showZhouyiHanzi && (
             <p className="mt-0.5 font-code text-xs text-[var(--ink-secondary)]">
               {classic.primary.quaiTuZh}
@@ -78,7 +81,9 @@ export function LiuyaoZhouyiClassicCard({ liuyao }: LiuyaoZhouyiClassicCardProps
           <p className="text-xs font-semibold uppercase tracking-wide text-[var(--ink-muted)]">
             Đại Tượng Truyện (Tâm Pháp Xử Thế)
           </p>
-          <p className="mt-0.5 text-[var(--ink-deep)]">{classic.primary.daiTuongVi}</p>
+          <p className="mt-0.5 text-[var(--ink-deep)]">
+            {normalizeLiuyaoPunctuation(classic.primary.daiTuongVi)}
+          </p>
           {showZhouyiHanzi && (
             <p className="mt-0.5 font-code text-xs text-[var(--ink-secondary)]">
               {classic.primary.daiTuongZh}
@@ -96,7 +101,7 @@ export function LiuyaoZhouyiClassicCard({ liuyao }: LiuyaoZhouyiClassicCardProps
               Chu Dịch Quốc Văn Diễn Giải · Phan Bội Châu
             </p>
             <p className="mt-0.5 text-[var(--ink-deep)]">
-              {classic.primary.phanBoiChauExcerptVi}
+              {normalizeLiuyaoPunctuation(classic.primary.phanBoiChauExcerptVi)}
             </p>
             {classic.primary.phanBoiChauRef && (
               <p className="mt-1 font-code text-[11px] text-[var(--ink-muted)]">
@@ -191,11 +196,11 @@ export function LiuyaoZhouyiClassicCard({ liuyao }: LiuyaoZhouyiClassicCardProps
               Xu hướng Quẻ Biến · #{classic.transformed.kingWenNumber}{' '}
               {classic.transformed.nameVi} ({classic.transformed.nameZh}):{' '}
               <span className="font-normal text-[var(--ink-secondary)]">
-                {classic.transformed.coreThemeVi}
+                {normalizeLiuyaoPunctuation(classic.transformed.coreThemeVi)}
               </span>
             </p>
             <p className="mt-1 text-xs text-[var(--ink-secondary)]">
-              {classic.transformed.modernInterpretationVi}
+              {normalizeLiuyaoPunctuation(classic.transformed.modernInterpretationVi)}
             </p>
           </div>
         )}

@@ -1,5 +1,6 @@
 import { lazy, Suspense, useState } from 'react';
-import { BookMarked, BookOpen, Compass, Maximize2, MessageSquareText, Minimize2, CalendarDays } from 'lucide-react';
+import { describeBirthHour } from '../../lib/textDossier';
+import { BookMarked, Compass, Maximize2, MessageSquareText, Minimize2, CalendarDays } from 'lucide-react';
 import type { RectificationAnswerInput } from '../../lib/apiClient';
 import { cn } from '../../lib/cn';
 import type { ReadingModeId } from '../../lib/readingPrefs';
@@ -154,20 +155,6 @@ export function LiveReadingInspector({
                 </span>
               </TabsTrigger>
               <TabsTrigger
-                value="sau-chuong"
-                aria-label="6 Chương Sâu"
-                title="6 Chương Sâu"
-                className={cn(
-                  'gap-1 rounded-none border-0 border-b-2 border-transparent bg-transparent py-1 font-medium text-[var(--ink-secondary)] shadow-none hover:text-[var(--ink-deep)] data-[state=active]:border-0 data-[state=active]:border-b-2 data-[state=active]:border-[var(--vermilion-anchor)] data-[state=active]:bg-transparent data-[state=active]:text-[var(--vermilion-ink)] data-[state=active]:shadow-none data-[state=active]:font-semibold whitespace-nowrap min-w-0 min-h-[44px]',
-                  isFocused
-                    ? 'px-2 text-[13px] shrink-0'
-                    : 'px-1 text-[13px] shrink-0',
-                )}
-              >
-                <BookOpen size={13} aria-hidden="true" className="hidden 2xl:inline shrink-0" />
-                <span className="truncate">6 Chương</span>
-              </TabsTrigger>
-              <TabsTrigger
                 value="hoi-chuyen-gia"
                 aria-label="Hỏi Chuyên Gia"
                 title="Hỏi Chuyên Gia"
@@ -204,7 +191,7 @@ export function LiveReadingInspector({
                   data-testid="reading-mode-plain-btn"
                   onClick={() => onChangeReadingMode?.('plain')}
                   className={cn(
-                    'inline-flex min-h-[44px] lg:min-h-[26px] lg:h-[26px] items-center justify-center rounded-[4px] px-2 py-0.5 text-[11.5px] font-semibold whitespace-nowrap transition-colors cursor-pointer',
+                    'inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[4px] px-2 py-0.5 text-[11.5px] font-semibold whitespace-nowrap transition-colors cursor-pointer',
                     readingMode === 'plain'
                       ? 'bg-[var(--bg-surface)] text-[var(--vermilion-ink)] shadow-2xs ring-1 ring-[var(--vermilion-border)]'
                       : 'text-[var(--ink-secondary)] hover:text-[var(--ink-deep)]',
@@ -219,7 +206,7 @@ export function LiveReadingInspector({
                   data-testid="reading-mode-expert-btn"
                   onClick={() => onChangeReadingMode?.('expert')}
                   className={cn(
-                    'inline-flex min-h-[44px] lg:min-h-[26px] lg:h-[26px] items-center justify-center rounded-[4px] px-2 py-0.5 text-[11.5px] font-semibold whitespace-nowrap transition-colors cursor-pointer',
+                    'inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[4px] px-2 py-0.5 text-[11.5px] font-semibold whitespace-nowrap transition-colors cursor-pointer',
                     readingMode === 'expert'
                       ? 'bg-[var(--bg-surface)] text-[var(--ink-deep)] shadow-2xs ring-1 ring-[var(--border-strong)]'
                       : 'text-[var(--ink-secondary)] hover:text-[var(--ink-deep)]',
@@ -240,8 +227,8 @@ export function LiveReadingInspector({
                         aria-label="Mở Từ điển Hán-Việt"
                         title="Tra cứu thuật ngữ Hán-Việt"
                         className={cn(
-                          'inline-flex min-h-[44px] min-w-[44px] lg:min-h-[28px] lg:min-w-[28px] lg:h-7 shrink-0 items-center justify-center gap-1 rounded-md border border-transparent bg-transparent px-1.5 text-[11.5px] font-medium text-[var(--ink-secondary)] transition-colors hover:bg-[var(--bg-recessed)] hover:text-[var(--ink-deep)] whitespace-nowrap cursor-pointer',
-                          isFocused && 'lg:w-7 2xl:w-auto 2xl:px-2',
+                          'inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center gap-1 rounded-md border border-transparent bg-transparent px-1.5 text-[11.5px] font-medium text-[var(--ink-secondary)] transition-colors hover:bg-[var(--bg-recessed)] hover:text-[var(--ink-deep)] whitespace-nowrap cursor-pointer',
+                          isFocused && '2xl:px-2',
                         )}
                       >
                         <BookMarked size={13} aria-hidden="true" className="shrink-0 text-[var(--vermilion-ink)]" />
@@ -293,6 +280,7 @@ export function LiveReadingInspector({
             {bundle.expertReport && (
               <ExpertOverviewTab
                 bundle={bundle}
+                birthHour={describeBirthHour(profile)}
                 report={bundle.expertReport}
                 readingMode={readingMode}
                 onSwitchToExpert={() => onChangeReadingMode?.('expert')}

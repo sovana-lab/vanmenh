@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 import { sacredAudio } from '../lib/sacredAudio';
+import { isRestrictedMedicalChip, isRestrictedMedicalConflict } from '../lib/textDossier';
 import type { SacredTheme } from '../lib/theme';
 import type { BirthProfileState } from '../lib/urlState';
 import { handleRovingTabKeyDown } from '../lib/useDialogA11y';
@@ -611,6 +612,8 @@ export function Step3Synthesis({
       {renderedSections.map((sec) => {
         const originalIdx = effectiveSections.findIndex((s) => s.id === sec.id);
         const chapterNumber = String((originalIdx >= 0 ? originalIdx : 0) + 1).padStart(2, '0');
+        const safeItems = sec.items.filter((item) => !isRestrictedMedicalChip(item));
+        const safeConflicts = sec.conflicts.filter((conf) => !isRestrictedMedicalConflict(conf));
         return (
           <m.section
             key={sec.id}
@@ -637,10 +640,10 @@ export function Step3Synthesis({
                 </h3>
                 <p className="vm-subtitle">{sec.leadSummaryVi}</p>
               </div>
-              <span className="vm-badge">{sec.items.length} luận điểm</span>
+              <span className="vm-badge">{safeItems.length} luận điểm</span>
             </div>
 
-            {sec.conflicts.map((conf) => (
+            {safeConflicts.map((conf) => (
               <div
                 key={conf.conflictId}
                 className="vm-callout vm-callout-gold"
@@ -675,7 +678,7 @@ export function Step3Synthesis({
               </div>
             ))}
 
-            <div>{sec.items.map((item, idx) => renderChipBlock(item, idx))}</div>
+            <div>{safeItems.map((item, idx) => renderChipBlock(item, idx))}</div>
 
             {effectiveChapterId !== 'all' && effectiveSections.length > 1 && (
               <div

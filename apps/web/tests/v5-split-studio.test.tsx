@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../src/App';
 import { DEMO_PRESETS, serializeProfileToUrl } from '../src/lib/urlState';
@@ -127,11 +127,6 @@ function stubStudioFetch(customBundle?: ReturnType<typeof createExpertBundle>) {
   return bundle;
 }
 
-function activateRadixTab(tabEl: HTMLElement) {
-  fireEvent.mouseDown(tabEl, { button: 0 });
-  fireEvent.click(tabEl);
-}
-
 describe('V5-05 Split Studio Core: 58/42 Astrolabe + Synced Live Reading Inspector + Mobile Vaul Drawer', () => {
   beforeEach(() => {
     window.localStorage.clear();
@@ -187,17 +182,14 @@ describe('V5-05 Split Studio Core: 58/42 Astrolabe + Synced Live Reading Inspect
     expect(screen.getByTestId('palace-scholarly-layer')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /Đóng ngăn giải nghĩa cung/i }));
 
-    // Open 6 Chương Sâu & Hỏi Chuyên Gia via deep reading actions
+    // Web v1 redirects legacy &view=sau-chuong safely back to Style A PlainReadingView (no LiveReadingInspector or Hỏi Chuyên Gia)
     window.history.pushState(null, '', location.pathname + location.hash.replace(/&view=[^&]+/, '') + '&view=sau-chuong');
     fireEvent(window, new PopStateEvent('popstate'));
     await waitFor(() => {
-      expect(screen.getByTestId('reading-inspector').textContent).toContain('Bản Mệnh & Khí Chất Cốt Lõi');
+      expect(screen.getByTestId('plain-reading-view')).toBeTruthy();
     });
-
-    activateRadixTab(screen.getByRole('tab', { name: /Hỏi Chuyên Gia/i }));
-    await waitFor(() => {
-      expect(screen.getByTestId('reading-inspector').textContent).toContain('Định hướng tài lộc năm 2026');
-    });
+    expect(screen.queryByTestId('reading-inspector')).toBeNull();
+    expect(screen.queryByRole('tab', { name: /Hỏi Chuyên Gia/i })).toBeNull();
   });
 
   it('Mobile renders Tier 1 by default, switches to Tier 2 12-palace board and opens Vaul bottom drawer on palace tap', async () => {
@@ -246,7 +238,8 @@ describe('V5-05 Split Studio Core: 58/42 Astrolabe + Synced Live Reading Inspect
 
     render(<App />);
 
-    expect(await screen.findByText(/giờ sinh chưa được xác nhận/i, {}, { timeout: 5000 })).toBeTruthy();
+    const plainView = await screen.findByTestId('plain-reading-view', {}, { timeout: 5000 });
+    expect(within(plainView).getByText(/giờ sinh chưa được xác nhận/i)).toBeTruthy();
     expect(screen.queryByTestId('astrolabe-grid')).toBeNull();
 
     fireEvent.click(screen.getByTestId('studio-tier-board-btn'));

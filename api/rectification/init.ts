@@ -42,7 +42,7 @@ export default {
       const payload = buildServerRectificationPayload(
         session.state,
         session.state.entropyMillibits,
-        input.hourCertaintyMode === 'EXACT_TIME' && input.hospitalVerifiedHour,
+        false,
         input.lockedShichenBranch,
         resolveRequestedShichenBranch(input, temporal),
         session.compiledBank,
@@ -52,6 +52,7 @@ export default {
           candidateCharts: charts,
           birthYear: input.year,
           extraTraces: lifeEventTraces,
+          skippedQuestionIds: [],
         },
       );
       return jsonResponse(payload);

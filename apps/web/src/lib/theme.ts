@@ -42,9 +42,31 @@ export function readStoredTheme(pathname?: string, search?: string, hash?: strin
   );
 }
 
+let themeChangeRevision = 0;
+const themeListeners = new Set<(theme: SacredTheme) => void>();
+
+export function subscribeSacredTheme(listener: (theme: SacredTheme) => void): () => void {
+  themeListeners.add(listener);
+  return () => {
+    themeListeners.delete(listener);
+  };
+}
+
 export function applySacredThemeToDocument(theme: SacredTheme, persist = true): void {
   if (typeof document !== 'undefined') {
     const root = document.documentElement;
+    const view = document.defaultView;
+    if (root.dataset.theme && root.dataset.theme !== theme && view?.requestAnimationFrame) {
+      // Simultaneously animating foreground/background tokens can dip below
+      // AA even when both palettes pass. Commit the new palette as one frame.
+      const revision = ++themeChangeRevision;
+      root.dataset.themeChanging = 'true';
+      view.requestAnimationFrame(() => {
+        view.requestAnimationFrame(() => {
+          if (revision === themeChangeRevision) delete root.dataset.themeChanging;
+        });
+      });
+    }
     root.dataset.theme = theme;
     root.dataset.scrollTheme = theme;
     root.classList.toggle('dark', theme === 'son-mai');
@@ -60,5 +82,8 @@ export function applySacredThemeToDocument(theme: SacredTheme, persist = true): 
     } catch {
       // Ignore private-browsing / quota errors
     }
+  }
+  for (const listener of [...themeListeners]) {
+    listener(theme);
   }
 }

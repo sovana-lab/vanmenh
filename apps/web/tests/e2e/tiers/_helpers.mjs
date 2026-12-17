@@ -75,20 +75,20 @@ export function nonPrintVisibleFilter(page) {
 }
 
 export const DEMO_PROFILE_HASH =
-  '#name=Nguy%E1%BB%85n+Thanh+Th%E1%BA%BF&g=male&y=2006&m=8&d=31&h=1&min=45&calin=solar&hmode=EXACT_TIME&twin=SANG&loc=Th%C3%A1i+B%C3%ACnh&dest=H%C3%A0+N%E1%BB%99i&silo=nam-phai&yr=2026&cal=VN_HISTORICAL&leap=keep&hosp=1&step=3&realm=tu-vi';
+  '#name=Minh+Qu%C3%A2n&g=male&y=2006&m=9&d=2&h=1&min=30&calin=solar&hmode=EXACT_TIME&twin=SANG&loc=%C4%90%C3%A0+N%E1%BA%B5ng&dest=H%C3%A0+N%E1%BB%99i&silo=nam-phai&yr=2026&cal=VN_HISTORICAL&leap=keep&hosp=1&step=3&realm=tu-vi';
 
 export const DEMO_BIRTH_INPUT = {
-  name: 'Nguyễn Thanh Thế',
+  name: 'Minh Quân',
   gender: 'male',
   year: 2006,
-  month: 8,
-  day: 31,
+  month: 9,
+  day: 2,
   hour: 1,
-  minute: 45,
+  minute: 30,
   calendarMode: 'VN_HISTORICAL',
   leapMonthPolicy: 'keep',
   lateZiPolicy: 'next-day',
-  birthLocation: 'Thái Bình',
+  birthLocation: 'Đà Nẵng',
   currentLocation: 'Hà Nội',
   activeSilo: 'nam-phai',
   targetYear: 2026,
@@ -584,7 +584,14 @@ export async function createSession(ctxEnv, viewport = { width: 1440, height: 90
   };
 }
 
-export async function waitForLoadedFonts(page, { requireSacPhong = false } = {}) {
+export async function waitForLoadedFonts(page, { requireSacPhong = false, requireClassical = false } = {}) {
+  if (requireClassical) {
+    await page.waitForFunction(() =>
+      [...document.fonts].some((f) => f.family.toLowerCase().includes('chiron sung hk variable')),
+      null, { timeout: 10_000 },
+    );
+    await page.evaluate(() => document.fonts.load('16px "Chiron Sung HK Variable"', '易'));
+  }
   const fontState = await page.evaluate(async () => {
     await document.fonts.ready;
     const all = Array.from(document.fonts);
@@ -601,7 +608,8 @@ export async function waitForLoadedFonts(page, { requireSacPhong = false } = {})
     return { loaded, declared };
   });
 
-  for (const required of ['Chiron Sung HK Variable', 'Be Vietnam Pro']) {
+  const requiredFonts = requireClassical ? ['Be Vietnam Pro', 'Chiron Sung HK Variable'] : ['Be Vietnam Pro'];
+  for (const required of requiredFonts) {
     assert.ok(
       fontState.loaded.some((fam) => fam.toLowerCase().includes(required.toLowerCase())),
       `Expected local font '${required}' to load, got loaded=[${fontState.loaded.join(', ')}]`,
@@ -1080,6 +1088,26 @@ export async function ensureStep1BirthDateFilled(page) {
   if (!y) await fillInput(page, '#vm-year', '1995');
 }
 
+export async function openUnknownHourReading(page) {
+  const requests = [];
+  const capture = (request) => {
+    if (new URL(request.url()).pathname.startsWith('/api/rectification/')) requests.push(request.url());
+  };
+  page.on('request', capture);
+  try {
+    await page.getByRole('button', { name: 'Xem kết quả theo ngày sinh', exact: true }).click();
+    const reading = page.getByTestId('plain-reading-view');
+    await reading.getByTestId('plain-three-pillars').waitFor({ state: 'visible', timeout: 12_000 });
+    assert.equal(await reading.getByTestId('plain-three-pillars').locator('dt').count(), 3);
+    assert.equal(await reading.getByTestId('plain-hero-verdict').count(), 0);
+    assert.equal(await page.locator('#step2-question-heading').count(), 0);
+    assert.deepEqual(requests, [], 'reading before opt-in must not call rectification');
+    return reading;
+  } finally {
+    page.off('request', capture);
+  }
+}
+
 export async function fillBirthProfile(page, profile) {
   await openStep1Calibration(page);
 
@@ -1302,6 +1330,7 @@ export async function openScholarlyXRay(page) {
   await xrayBtn.click();
   const drawer = page.locator('aside.vm-xray-drawer[role="dialog"]');
   await drawer.waitFor({ state: 'visible', timeout: 10_000 });
+  await waitForLoadedFonts(page, { requireClassical: true });
   return drawer;
 }
 
@@ -1498,27 +1527,33 @@ export async function assertThemeApplied(page, expectedTheme) {
 }
 
 export async function toggleSacredAudio(page, expectedEnabled) {
-  const btn = page.locator('[data-testid="global-audio-toggle"], button[aria-label*="Âm thanh" i]').first();
+  const btn = page.locator('[data-testid="global-audio-toggle"]:visible').first();
   await btn.waitFor({ state: 'visible', timeout: 8_000 });
-  const beforePressed = (await btn.getAttribute('aria-pressed')) === 'true';
-  const target = expectedEnabled !== undefined ? Boolean(expectedEnabled) : !beforePressed;
-  if (beforePressed !== target) {
-    await btn.click();
+  const storageKey = 'vanmenh.sacredAudioEnabled.v1';
+  const readEnabled = () => page.evaluate((key) => localStorage.getItem(key) === '1', storageKey);
+  const beforeEnabled = await readEnabled();
+  const target = expectedEnabled !== undefined ? Boolean(expectedEnabled) : !beforeEnabled;
+  const popover = page.getByTestId('sacred-audio-popover');
+
+  if (beforeEnabled !== target) {
+    if (!(await popover.isVisible())) await btn.click();
+    const master = popover.getByTestId('audio-master-toggle');
+    await master.waitFor({ state: 'visible', timeout: 8_000 });
+    // The header opens settings and can enable a disabled engine. Only the
+    // actual master switch can turn an already enabled engine off.
+    if ((await readEnabled()) !== target) await master.click();
+    await page.waitForFunction(({ key, enabled }) =>
+      localStorage.getItem(key) === (enabled ? '1' : '0'),
+      { key: storageKey, enabled: target }, { timeout: 8_000 });
+    await popover.locator(`[data-testid="audio-master-toggle"][aria-pressed="${target}"]`)
+      .waitFor({ state: 'visible', timeout: 8_000 });
   }
-  const afterPressed = (await btn.getAttribute('aria-pressed')) === 'true';
-  assert.equal(
-    afterPressed,
-    target,
-    `Expected audio toggle aria-pressed=${target}, got ${afterPressed}`,
-  );
-  const stored = await page.evaluate(() =>
-    window.localStorage.getItem('vanmenh.sacredAudioEnabled.v1'),
-  );
-  assert.equal(
-    stored,
-    target ? '1' : '0',
-    `Expected localStorage vanmenh.sacredAudioEnabled.v1='${target ? '1' : '0'}', got '${stored}'`,
-  );
+
+  if (await popover.isVisible()) {
+    await page.keyboard.press('Escape');
+    await popover.waitFor({ state: 'hidden', timeout: 8_000 });
+  }
+  assert.equal(await readEnabled(), target, `Expected persisted audio state enabled=${target}`);
   return target;
 }
 
@@ -1687,9 +1722,9 @@ export async function assertApiContractAndHeaders(
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({
       mode: 'solar-to-lunar',
-      year: 2006,
-      month: 8,
-      day: 31,
+      year: 1994,
+      month: 5,
+      day: 18,
       calendarMode: 'VN_HISTORICAL',
       leapMonthPolicy: 'keep',
     }),
@@ -1747,7 +1782,8 @@ export async function assertApiContractAndHeaders(
   const bundleJson = JSON.parse(bundleRawText);
   assert.equal(bundleJson?.activeSheet?.palacesByBranch?.length, 12);
   assert.equal(bundleJson?.expertReport?.mode, 'FULL');
-  assert.equal(bundleJson?.expertReport?.chapters?.length, 6);
+  assert.equal(bundleJson?.readingDocument?.schemaVersion, '2.0.0');
+  assert.equal(bundleJson?.readingDocument?.chapters?.length, 6);
 
   // 6. POST /api/expert/ask
   const askRes = await fetch(`${origin}/api/expert/ask`, {

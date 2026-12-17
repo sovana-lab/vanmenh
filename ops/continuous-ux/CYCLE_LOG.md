@@ -37,7 +37,7 @@ Tracks baseline and recurring 15-minute autonomous UX improvement cycles against
     - Horizontal overflow: `0px` (Step 1), `0px` (Step 3)
     - Undersized controls (`< 43.5px`): `0` (Step 1), `0` (Step 3)
     - Step 3 `svg[viewBox="0 0 640 640"] [role="button"]`: `12` wedges, `0` undersized, wedge click responded cleanly (`true`)
-    - Footer Donate Modal & Step 3 Inline `section.vm-donate-card`: `img[src*="vietqr"]` `complete: true`, `473×1024px`, `MB Bank`, `NGUYEN THANH THE`, `0834310806`, `Sao chép số tài khoản` `193.8×44px`
+    - Footer Donate Modal & Step 3 Inline `section.vm-donate-card`: `img[src*="vietqr"]` `complete: true`, `473×1024px`, `[redacted-bank-account]`, `Sao chép số tài khoản` `193.8×44px`
     - Default-view forbidden jargon/enums/emojis/paywalls: `0` (Step 1), `0` (Step 3)
     - `@axe-core/playwright` (`wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`) critical/serious: `0` (Step 1), `0` (Donate Modal), `0` (Step 3)
   - **Desktop (`1440×900`):**
@@ -48,7 +48,7 @@ Tracks baseline and recurring 15-minute autonomous UX improvement cycles against
     - Horizontal overflow: `0px` (Step 1), `0px` (Step 3)
     - Undersized controls (`< 43.5px`): `0` (Step 1), `0` (Step 3)
     - Step 3 `svg[viewBox="0 0 640 640"] [role="button"]`: `12` wedges, `0` undersized, wedge click responded cleanly (`true`)
-    - Footer Donate Modal & Step 3 Inline `section.vm-donate-card`: `img[src*="vietqr"]` `complete: true`, `473×1024px`, `MB Bank`, `NGUYEN THANH THE`, `0834310806`, `Sao chép số tài khoản` `193.8×44px`
+    - Footer Donate Modal & Step 3 Inline `section.vm-donate-card`: `img[src*="vietqr"]` `complete: true`, `473×1024px`, `[redacted-bank-account]`, `Sao chép số tài khoản` `193.8×44px`
     - Default-view forbidden jargon/enums/emojis/paywalls: `0` (Step 1), `0` (Step 3)
     - `@axe-core/playwright` critical/serious: `0` (Step 1), `0` (Donate Modal), `0` (Step 3)
 - **Rubric Score:** **23.0 / 25 (Mobile)** · **23.5 / 25 (Desktop)** *(Target `>= 21.0 / 25`; `+13.5` Mobile, `+11.5` Desktop vs Cycle 0)*

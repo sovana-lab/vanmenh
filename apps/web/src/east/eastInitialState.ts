@@ -46,7 +46,10 @@ export function getInitialEastState(): InitialEastState {
     }
     const isStandaloneTarget =
       resolved.primaryTab === 'cong-cu' &&
-      (resolved.toolSubTab === 'bazi-liuyao' || resolved.toolSubTab === 'chon-ngay');
+      (resolved.toolSubTab === 'bazi-liuyao' ||
+        resolved.toolSubTab === 'chon-ngay' ||
+        resolved.toolSubTab === 'ky-mon' ||
+        resolved.toolSubTab === 'hop-ban');
     if (tabOverride || isStep2 || isStandaloneTarget) {
       const saved = loadSavedProfiles();
       const hasSaved = saved.length > 0;

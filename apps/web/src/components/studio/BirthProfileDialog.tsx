@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useIsDesktop } from '../../hooks/useIsDesktop';
-import { createBlankBirthProfile, type BirthProfileState } from '../../lib/urlState';
+import { createBlankBirthProfile, mergeBirthProfileUpdate, type BirthProfileState } from '../../lib/urlState';
 import type { WebTemporalViewModel } from '../../types/viewModels';
 import {
   Dialog,
@@ -43,10 +43,14 @@ export function BirthProfileDialog({
   const [draft, setDraft] = useState<BirthProfileState>(() =>
     mode === 'new' ? createBlankBirthProfile() : { ...profile },
   );
+  const draftRef = useRef<BirthProfileState>(draft);
+  draftRef.current = draft;
 
   useEffect(() => {
     if (!open) return;
-    setDraft(mode === 'new' ? createBlankBirthProfile() : { ...profile });
+    const next = mode === 'new' ? createBlankBirthProfile() : { ...profile };
+    draftRef.current = next;
+    setDraft(next);
   }, [open, mode, profile]);
 
   const title = mode === 'new' ? 'Lập hồ sơ lá số mới' : 'Chỉnh sửa thông tin lá số';
@@ -55,21 +59,37 @@ export function BirthProfileDialog({
       ? 'Nhập thông tin ngày giờ sinh mới mà không làm gián đoạn phiên xem hiện tại.'
       : 'Cập nhật ngày giờ sinh, múi giờ hoặc nơi sinh và an sao lại tức thì.';
 
+  const draftSolarIso = `${String(draft.year).padStart(4, '0')}-${String(draft.month).padStart(2, '0')}-${String(draft.day).padStart(2, '0')}`;
+  const temporalIsoDate = temporal?.inputEcho?.isoWallClock?.slice(0, 10) ?? '';
+  const showAlignedTemporal =
+    mode === 'edit' &&
+    draft.hasBirthDate !== false &&
+    Boolean(temporal) &&
+    temporalIsoDate === draftSolarIso;
+
   const body = (
     <BirthProfileForm
       variant="dialog"
       profile={draft}
-      temporal={mode === 'edit' ? temporal : null}
-      isLunarDivergentVnCn={mode === 'edit' ? isLunarDivergentVnCn : false}
+      temporal={showAlignedTemporal ? temporal : null}
+      isLunarDivergentVnCn={showAlignedTemporal ? isLunarDivergentVnCn : false}
       showScholarlyXRay={showScholarlyXRay}
-      onUpdateProfile={(patch) => setDraft((prev) => ({ ...prev, ...patch }))}
-      onSelectPreset={(preset) => setDraft({ ...preset, hasBirthDate: true, hasBirthTime: true })}
+      onUpdateProfile={(patch) => {
+        const next = mergeBirthProfileUpdate(draftRef.current, patch);
+        draftRef.current = next;
+        setDraft(next);
+      }}
+      onSelectPreset={(preset) => {
+        const next = { ...preset, hasBirthDate: true, hasBirthTime: true };
+        draftRef.current = next;
+        setDraft(next);
+      }}
       onProceedStep2={() => {
-        onCommitProfile({ ...draft, hasBirthDate: true }, 2);
+        onCommitProfile({ ...draftRef.current, hasBirthDate: true }, 2);
         onOpenChange(false);
       }}
       onSkipToStep3={() => {
-        onCommitProfile({ ...draft, hasBirthDate: true }, 3);
+        onCommitProfile({ ...draftRef.current, hasBirthDate: true }, 3);
         onOpenChange(false);
       }}
     />

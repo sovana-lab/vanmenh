@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { domAnimation, LazyMotion, MotionConfig } from 'motion/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../src/App';
@@ -57,13 +57,11 @@ describe('AI Master Prompt UI Wiring (PalaceEditorialSheet, ExtendedToolsTab, Ap
     vi.restoreAllMocks();
   });
 
-  it('renders desktop chart-bar button + Customize Section 4 button, privacy mask toggle, and copied confirmation in PalaceEditorialSheet', () => {
+  it('hides AI Master Prompt & Share/Poster buttons in PalaceEditorialSheet for Web v1 while keeping customize drawer accessible', () => {
     const profile = DEMO_PRESETS[0]!.profile;
     const bundle = createMockBundle('saigon-1968');
-    const onCopyAiPrompt = vi.fn();
-    const onToggleShareMask = vi.fn();
 
-    const { rerender } = render(
+    render(
       <LazyMotion features={domAnimation} strict>
         <MotionConfig reducedMotion="always">
           <PalaceEditorialSheet
@@ -75,176 +73,79 @@ describe('AI Master Prompt UI Wiring (PalaceEditorialSheet, ExtendedToolsTab, Ap
             targetYear={2026}
             shareMaskName={false}
             copiedAiPromptToast={false}
-            onToggleShareMask={onToggleShareMask}
-            onCopyAiPrompt={onCopyAiPrompt}
+            onToggleShareMask={vi.fn()}
+            onCopyAiPrompt={vi.fn()}
           />
         </MotionConfig>
       </LazyMotion>,
     );
 
-    const chartBarBtn = screen.getByTestId('chart-bar-copy-ai-btn');
-    expect(chartBarBtn.className).toContain('vm-chart-bar-desktop-only');
-    expect(chartBarBtn.textContent).toContain('Copy cho AI Thầy Số');
-    fireEvent.click(chartBarBtn);
-    expect(onCopyAiPrompt).toHaveBeenCalledTimes(1);
+    // Web v1 prunes Copy AI Master Prompt, Poster PNG, and Share Link from the 12-palace toolbar
+    expect(screen.queryByTestId('chart-bar-copy-ai-btn')).toBeNull();
+    expect(screen.queryByTestId('toolbar-poster-btn')).toBeNull();
+    expect(screen.queryByTestId('toolbar-share-btn')).toBeNull();
 
-    // Open Tùy chỉnh ▾ -> Section 4 renders even when only onCopyAiPrompt & onToggleShareMask are provided
     fireEvent.click(screen.getByTestId('chart-customize-trigger'));
-    const sheetCopyBtn = screen.getByTestId('chart-copy-ai-prompt-btn');
-    expect(sheetCopyBtn.textContent).toContain('Copy cho AI Thầy Số');
-    expect(sheetCopyBtn.style.minHeight).toBe('44px');
-    fireEvent.click(sheetCopyBtn);
-    expect(onCopyAiPrompt).toHaveBeenCalledTimes(2);
-
-    const maskCheckbox = screen.getByLabelText('Ẩn họ tên thật khi chia sẻ & xuất AI') as HTMLInputElement;
-    expect(maskCheckbox.checked).toBe(false);
-    fireEvent.click(maskCheckbox);
-    expect(onToggleShareMask).toHaveBeenCalledWith(true);
-
-    // Copied confirmation state flips labels in both places
-    rerender(
-      <LazyMotion features={domAnimation} strict>
-        <MotionConfig reducedMotion="always">
-          <PalaceEditorialSheet
-            profileName={profile.fullName}
-            gender={profile.gender}
-            sheet={bundle.activeSheet}
-            temporal={bundle.temporal}
-            activeSilo="nam-phai"
-            targetYear={2026}
-            shareMaskName={true}
-            copiedAiPromptToast={true}
-            onToggleShareMask={onToggleShareMask}
-            onCopyAiPrompt={onCopyAiPrompt}
-          />
-        </MotionConfig>
-      </LazyMotion>,
-    );
-
-    expect(screen.getByTestId('chart-bar-copy-ai-btn').textContent).toContain('Đã sao chép AI!');
-    expect(screen.getByTestId('chart-copy-ai-prompt-btn').textContent).toContain('Đã sao chép cho AI Thầy Số!');
-    expect((screen.getByLabelText('Ẩn họ tên thật khi chia sẻ & xuất AI') as HTMLInputElement).checked).toBe(true);
+    expect(screen.queryByTestId('chart-copy-ai-prompt-btn')).toBeNull();
   });
 
-  it('renders ExtendedToolsTab hop-ban Copy button (enabled, copied, and INVARIANT_ONLY disabled) plus direct privacy mask checkbox', () => {
+  it('renders full-page inline HopBanWorkspace in ExtendedToolsTab hop-ban without duplicating Share/Poster/AI Prompt buttons', async () => {
     const profile = DEMO_PRESETS[0]!.profile;
     const bundle = createMockBundle('saigon-1968');
-    const onCopyAiPrompt = vi.fn();
-    const onToggleShareMask = vi.fn();
-    const onOpenShare = vi.fn();
-    const onCopyShareUrl = vi.fn();
 
-    const baseProps = {
-      initialSubTab: 'hop-ban' as const,
-      activeSubTab: 'hop-ban' as const,
-      profile,
-      rectification: null,
-      rectError: null,
-      userAge: 59,
-      castMode: 'mai-hoa' as const,
-      onCastMaiHoa: vi.fn(),
-      onCastThreeCoins: vi.fn(),
-      onAnswerQuestion: vi.fn(),
-      onConfirmHospitalHour: vi.fn(),
-      onManualLockBranch: vi.fn(),
-      onResetRectification: vi.fn(),
-      onProceedToReading: vi.fn(),
-      onOpenHopBan: vi.fn(),
-      onOpenSavedProfiles: vi.fn(),
-      onOpenPoster: vi.fn(),
-      onOpenShare,
-      savedCount: 1,
-      shareOpen: false,
-      shareMaskName: false,
-      copiedUrlToast: false,
-      copiedAiPromptToast: false,
-      onToggleShareMask,
-      onCopyShareUrl,
-      onCopyAiPrompt,
-    };
-
-    const { rerender } = render(<ExtendedToolsTab {...baseProps} bundle={bundle} />);
-
-    // Privacy mask checkbox is accessible directly even before opening the share link bar
-    const directMaskCheckboxes = screen.getAllByLabelText('Ẩn họ tên thật khi chia sẻ & xuất AI');
-    expect(directMaskCheckboxes).toHaveLength(1);
-    fireEvent.click(directMaskCheckboxes[0]!);
-    expect(onToggleShareMask).toHaveBeenCalledWith(true);
-
-    const toolsBtn = screen.getByTestId('tools-copy-ai-prompt-btn') as HTMLButtonElement;
-    expect(toolsBtn.disabled).toBe(false);
-    expect(toolsBtn.style.minHeight).toBe('52px');
-    expect(toolsBtn.textContent).toBe('Copy cho AI Thầy Số');
-    fireEvent.click(toolsBtn);
-    expect(onCopyAiPrompt).toHaveBeenCalledTimes(1);
-
-    // When shareOpen becomes true, Sao chép liên kết appears without duplicating the checkbox
-    rerender(
+    render(
       <ExtendedToolsTab
-        {...baseProps}
+        initialSubTab="hop-ban"
+        activeSubTab="hop-ban"
+        profile={profile}
         bundle={bundle}
-        shareOpen={true}
-        shareMaskName={true}
-        copiedAiPromptToast={true}
+        rectification={null}
+        rectError={null}
+        userAge={59}
+        castMode="mai-hoa"
+        onCastMaiHoa={vi.fn()}
+        onCastThreeCoins={vi.fn()}
+        onAnswerQuestion={vi.fn()}
+        onConfirmHospitalHour={vi.fn()}
+        onManualLockBranch={vi.fn()}
+        onResetRectification={vi.fn()}
+        onProceedToReading={vi.fn()}
+        onOpenHopBan={vi.fn()}
+        onOpenSavedProfiles={vi.fn()}
+        onOpenPoster={vi.fn()}
+        onOpenShare={vi.fn()}
+        savedCount={1}
+        shareOpen={false}
+        shareMaskName={false}
+        copiedUrlToast={false}
+        copiedAiPromptToast={false}
+        onToggleShareMask={vi.fn()}
+        onCopyShareUrl={vi.fn()}
+        onCopyAiPrompt={vi.fn()}
       />,
     );
-    expect(screen.getAllByLabelText('Ẩn họ tên thật khi chia sẻ & xuất AI')).toHaveLength(1);
-    expect(screen.getByRole('button', { name: 'Sao chép liên kết' })).toBeTruthy();
-    expect(screen.getByTestId('tools-copy-ai-prompt-btn').textContent).toBe('Đã sao chép cho AI Thầy Số!');
 
-    // Disabled state when invariant masked / unverified birth hour
-    const invariantBundle = {
-      ...bundle,
-      effectiveShichenBranch: null,
-      activeSheet: { ...bundle.activeSheet, isInvariantMasked: true },
-    };
-    rerender(<ExtendedToolsTab {...baseProps} bundle={invariantBundle} />);
-    const disabledBtn = screen.getByTestId('tools-copy-ai-prompt-btn') as HTMLButtonElement;
-    expect(disabledBtn.disabled).toBe(true);
-    expect(disabledBtn.title).toContain('Cần khóa giờ sinh (Khảo Giờ Sinh)');
-    expect(disabledBtn.textContent).toBe('Copy cho AI Thầy Số (Cần khóa giờ sinh)');
+    expect(await screen.findByTestId('hopban-inline-workspace')).toBeTruthy();
+    expect(screen.getByTestId('run-hopban-btn')).toBeTruthy();
+    expect(screen.queryByTestId('tools-copy-ai-prompt-btn')).toBeNull();
+    expect(screen.queryByRole('button', { name: /Lưu Ảnh Lá Số Rõ Nét/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Chia sẻ liên kết riêng tư/i })).toBeNull();
   });
 
-  it('copies masked/unmasked AI Master Prompt from App and renders accessible live toast', async () => {
+  it('keeps toolbar-share-btn hidden in App 12 Cung toolbar for Web v1 while preserving app.css toast & responsive utility rules', async () => {
     const mockBundle = createMockBundle('saigon-1968');
-    const { writeText } = stubAppGlobals(mockBundle);
+    stubAppGlobals(mockBundle);
     const seededUrl = `${serializeProfileToUrl(DEMO_PRESETS[0]!.profile, 3)}&view=plain`;
     window.history.replaceState(null, '', seededUrl);
 
     render(<App />);
 
-    fireEvent.click(await screen.findByRole('button', { name: /^Chia sẻ$/ }));
-    const toolsBtn = await waitFor(() => {
-      const btn = screen.getByRole('button', { name: 'Sao chép cho AI' }) as HTMLButtonElement;
-      expect(btn.disabled).toBe(false);
-      return btn;
-    });
+    await screen.findByTestId('plain-reading-view', {}, { timeout: 5000 });
+    fireEvent.click(screen.getByTestId('studio-tier-board-btn'));
+    await screen.findByTestId('astrolabe-grid', {}, { timeout: 5000 });
 
-    fireEvent.click(toolsBtn);
-
-    await waitFor(() => {
-      expect(writeText).toHaveBeenCalledTimes(1);
-      const toast = screen.getByTestId('ai-prompt-copied-toast');
-      expect(toast.getAttribute('role')).toBe('status');
-      expect(toast.getAttribute('aria-live')).toBe('polite');
-      expect(toast.textContent).toContain('Đã sao chép hồ sơ AI Thầy Số (dán vào ChatGPT, Claude, Gemini, Cursor...)');
-    });
-
-    const unmaskedPrompt = writeText.mock.calls[0]![0] as string;
-    expect(unmaskedPrompt).toContain(mockBundle.chartSha256);
-
-    // Toggle maskIdentity via checkbox and copy again
-    const maskCheckbox = screen.getByLabelText('Ẩn họ tên trong liên kết, bản chữ và nội dung cho AI') as HTMLInputElement;
-    fireEvent.click(maskCheckbox);
-    expect(maskCheckbox.checked).toBe(true);
-
-    fireEvent.click(screen.getByRole('button', { name: 'Sao chép cho AI' }));
-    await waitFor(() => {
-      expect(writeText).toHaveBeenCalledTimes(2);
-    });
-    const maskedPrompt = writeText.mock.calls[1]![0] as string;
-    expect(maskedPrompt).toContain('Ẩn danh');
-    expect(maskedPrompt).not.toContain(DEMO_PRESETS[0]!.profile.fullName);
+    expect(screen.queryByTestId('toolbar-share-btn')).toBeNull();
+    expect(screen.queryByTestId('chart-bar-copy-ai-btn')).toBeNull();
 
     // Verify app.css defines .vm-copy-toast and mobile hide rule for .vm-chart-bar-desktop-only
     const cssText = readFileSync(resolve(process.cwd(), 'src/styles/app.css'), 'utf8');

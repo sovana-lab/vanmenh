@@ -572,7 +572,7 @@ export const TIER1_TESTS = [
     name: '/api/calendar/convert converts solar dates to accurate VN lunar dates',
     async fn(ctxEnv) {
       const cases = [
-        { year: 2006, month: 8, day: 31, ly: 2006, lm: 7, ld: 8, leap: true },
+        { year: 2006, month: 9, day: 2, ly: 2006, lm: 7, ld: 10, leap: true },
         { year: 1985, month: 4, day: 16, ly: 1985, lm: 2, ld: 27, leap: true },
         { year: 1992, month: 3, day: 9, ly: 1992, lm: 2, ld: 6, leap: false },
       ];
@@ -712,15 +712,15 @@ export const TIER1_TESTS = [
         assert.equal(await s.page.locator('#vm-day').inputValue(), '');
         assert.equal(await s.page.locator('#vm-month').inputValue(), '');
 
-        await fillInput(s.page, '#vm-day', '31');
-        await fillInput(s.page, '#vm-month', '8');
-        await fillInput(s.page, '#vm-year', '2006');
-        await fillInput(s.page, '#vm-hour', '1');
-        await fillInput(s.page, '#vm-minute', '45');
+        await fillInput(s.page, '#vm-day', '15');
+        await fillInput(s.page, '#vm-month', '6');
+        await fillInput(s.page, '#vm-year', '1995');
+        await fillInput(s.page, '#vm-hour', '9');
+        await fillInput(s.page, '#vm-minute', '30');
         await s.page.waitForFunction(
           () => {
             const text = document.querySelector('[aria-labelledby="step1-telemetry-heading"]')?.textContent ?? '';
-            return !document.querySelector('#vm-date-error') && text.includes('8/7') && text.includes('2006');
+            return !document.querySelector('#vm-date-error') && text.includes('18/5') && text.includes('1995');
           },
           null,
           { timeout: 6_000 },
@@ -742,7 +742,7 @@ export const TIER1_TESTS = [
       const s = await createSession(ctxEnv, { width: 1440, height: 900 });
       try {
         await openApp(s.page, ctxEnv.targetUrl);
-        await fillBirthProfile(s.page, { day: 31, month: 8, year: 2006, hour: 1, minute: 45 });
+        await fillBirthProfile(s.page, { day: 12, month: 4, year: 1992, hour: 1, minute: 30 });
 
         const telemetry = s.page.locator('[aria-labelledby="step1-telemetry-heading"]');
         await s.page.waitForFunction(
@@ -750,7 +750,7 @@ export const TIER1_TESTS = [
           null,
           { timeout: 6_000 },
         );
-        assert.match((await telemetry.innerText()) ?? '', /Sửu/i, 'Expected Giờ Sửu for 01:45');
+        assert.match((await telemetry.innerText()) ?? '', /Sửu/i, 'Expected Giờ Sửu for 01:30');
 
         await fillInput(s.page, '#vm-hour', '10');
         await s.page.waitForFunction(
@@ -837,7 +837,7 @@ export const TIER1_TESTS = [
         await openStep1Calibration(s.page);
         const combo = s.page.locator('input[role="combobox"]').first();
         await combo.click();
-        await combo.fill('Thái');
+        await combo.fill('Hải');
         const list = s.page.locator('.vm-autocomplete-list');
         await list.waitFor({ state: 'visible' });
         const metrics = await list.evaluate((el) => {
@@ -859,9 +859,9 @@ export const TIER1_TESTS = [
         );
         assert.ok(metrics.itemPadRight >= 8, 'Autocomplete item needs right padding >= 8px');
 
-        await selectLocationCombobox(combo, 'Thái Bình');
+        await selectLocationCombobox(combo, 'Hải Phòng');
         await s.page.waitForFunction(
-          () => /Thái Bình/i.test(document.querySelector('section[aria-labelledby="step1-form-heading"]')?.textContent ?? ''),
+          () => /Hải Phòng/i.test(document.querySelector('section[aria-labelledby="step1-form-heading"]')?.textContent ?? ''),
           null,
           { timeout: 6_000 },
         );
@@ -882,12 +882,8 @@ export const TIER1_TESTS = [
       try {
         await openApp(s.page, ctxEnv.targetUrl);
         await fillBirthProfile(s.page, {
-          day: 31,
-          month: 8,
-          year: 2006,
-          hour: 1,
-          minute: 45,
-          birthLocation: 'Thái Bình',
+          day: 2, month: 9, year: 1995, hour: 9, minute: 30,
+          birthLocation: 'Hải Phòng',
           currentLocation: 'Hà Nội',
         });
         await s.page.waitForFunction(

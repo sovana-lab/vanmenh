@@ -27,22 +27,29 @@ DrawerOverlay.displayName = DrawerPrimitive.Overlay.displayName;
 
 export const DrawerContent = React.forwardRef<
   React.ElementRef<typeof DrawerPrimitive.Content>,
-  React.ComponentPropsWithoutRef<typeof DrawerPrimitive.Content>
->(({ className, children, ...props }, ref) => (
+  React.ComponentPropsWithoutRef<typeof DrawerPrimitive.Content> & {
+    /** When true, caller owns flex layout (pinned header, scroll body, pinned footer). */
+    flexLayout?: boolean;
+  }
+>(({ className, children, flexLayout = false, ...props }, ref) => (
   <DrawerPortal>
     <DrawerOverlay />
     <DrawerPrimitive.Content
       ref={ref}
       className={cn(
-        'fixed inset-x-0 bottom-0 z-70 mt-16 flex max-h-[90dvh] flex-col rounded-t-xl border-t border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--ink-deep)] shadow-[var(--shadow-drawer)] focus-visible:outline-none',
+        'fixed inset-x-0 bottom-0 z-70 mt-16 flex max-h-[90dvh] flex-col overflow-hidden rounded-t-xl border-t border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--ink-deep)] shadow-[var(--shadow-drawer)] focus-visible:outline-none',
         className,
       )}
       {...props}
     >
       <div className="mx-auto mt-3 mb-2 h-1.5 w-11 shrink-0 rounded-full bg-[var(--border-strong)]" />
-      <div className="flex-1 overflow-y-auto px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-        {children}
-      </div>
+      {flexLayout ? (
+        children
+      ) : (
+        <div className="flex-1 min-h-0 overflow-y-auto px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+          {children}
+        </div>
+      )}
     </DrawerPrimitive.Content>
   </DrawerPortal>
 ));

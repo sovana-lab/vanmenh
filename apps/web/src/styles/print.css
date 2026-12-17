@@ -181,14 +181,13 @@
   .vm-print-page-break {
     break-before: page;
     page-break-before: always;
-    margin-top: 108pt;
   }
 
   .vm-print-dossier .laso-grid,
   .vm-print-chart-grid {
     display: grid !important;
     grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
-    grid-template-rows: repeat(4, minmax(174pt, 1fr)) !important;
+    grid-template-rows: repeat(4, minmax(158pt, 1fr)) !important;
     width: 100% !important;
     max-width: none !important;
     min-width: 0 !important;
@@ -198,6 +197,8 @@
     box-shadow: none !important;
     position: relative !important;
     isolation: isolate !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
   }
 
   .vm-print-sightlines {
@@ -213,7 +214,7 @@
     border: 0.6pt solid #7d6d58 !important;
     background: #ffffff !important;
     padding: 4pt 5pt 3.5pt !important;
-    min-height: 174pt !important;
+    min-height: 158pt !important;
     font-size: 7pt !important;
     line-height: 1.24 !important;
     display: flex !important;
@@ -325,14 +326,14 @@
   }
 
   .vm-print-bright {
-    font-size: 6.2pt;
+    font-size: 6.6pt;
     font-weight: 500;
     opacity: 0.85;
   }
 
   .vm-print-sihua {
     display: inline-block;
-    font-size: 5.8pt;
+    font-size: 6.5pt;
     font-weight: 700;
     padding: 0.3pt 2.4pt;
     border-radius: 1.5pt;
@@ -371,7 +372,7 @@
   }
 
   .vm-print-borrowed {
-    font-size: 6.4pt;
+    font-size: 6.6pt;
     margin-top: 1pt;
   }
 
@@ -396,7 +397,7 @@
   }
 
   .vm-print-minor-item {
-    font-size: 6.35pt;
+    font-size: 6.6pt;
     line-height: 1.2;
     font-weight: 500;
   }
@@ -413,7 +414,7 @@
 
   .vm-print-tt-stamp {
     display: inline-block;
-    font-size: 6pt;
+    font-size: 6.5pt;
     font-weight: 700;
     letter-spacing: 0.04em;
     padding: 0.8pt 3.5pt;
@@ -511,6 +512,8 @@
     border-top: 0.6pt solid #c8bca8;
     font-size: 6.8pt;
     color: #554b3e !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
   }
 
   .vm-print-h2 {
@@ -520,6 +523,8 @@
     padding-bottom: 4pt;
     border-bottom: 1pt solid #6b5d4d;
     color: #111111 !important;
+    break-after: avoid;
+    page-break-after: avoid;
   }
 
   .vm-print-h3 {

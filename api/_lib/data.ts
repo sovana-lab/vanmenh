@@ -1,6 +1,8 @@
+import { effectivePalaceEvidence } from './palaceEvidence.js';
 import * as fs from 'node:fs';
 import { createRequire } from 'node:module';
 import * as path from 'node:path';
+import { getSovanaWasmEngine } from 'sovana-geo-time';
 import { preloadGeoTimeData } from 'sovana-geo-time/data';
 import { preloadKernelData } from 'sovana-kernel/data';
 import type { RectificationQuestion, RuleIR } from 'sovana-solver';
@@ -48,6 +50,17 @@ export interface ZhouyiHexagramClassicRecord {
 }
 
 let preloadPromise: Promise<void> | null = null;
+let geoTimePromise: Promise<void> | null = null;
+let kernelPromise: Promise<void> | null = null;
+let solverPromise: Promise<void> | null = null;
+let kbRulesPromise: Promise<void> | null = null;
+let rectificationPromise: Promise<void> | null = null;
+let zhouyiPromise: Promise<void> | null = null;
+
+let geoTimeLoaded = false;
+let kernelLoaded = false;
+let solverLoaded = false;
+
 let cachedRules: VanmenhRuleIR[] | null = null;
 let cachedInvariantRules: RuleIR[] | null = null;
 let cachedRuleMap: Map<string, VanmenhRuleIR> | null = null;
@@ -78,11 +91,11 @@ function loadKbRulesFromDisk(): VanmenhRuleIR[] {
   if (!list) {
     throw new Error('Invalid vanmenh_rules.json payload');
   }
-  cachedRules = list;
-  cachedInvariantRules = list.filter(
+  cachedRules = list.map(effectivePalaceEvidence);
+  cachedInvariantRules = cachedRules.filter(
     (r) => r.silo === 'bazi' || r.silo === 'liuyao',
   ) as unknown as RuleIR[];
-  cachedRuleMap = new Map(list.map((r) => [r.id, r]));
+  cachedRuleMap = new Map(cachedRules.map((r) => [r.id, r]));
   return cachedRules;
 }
 
@@ -122,18 +135,138 @@ function loadZhouyi64FromDisk(): Map<number, ZhouyiHexagramClassicRecord> {
   return cachedZhouyiMap;
 }
 
+export async function ensureGeoTimeReady(): Promise<void> {
+  if (!geoTimePromise) {
+    geoTimePromise = preloadGeoTimeData()
+      .then(() => {
+        getSovanaWasmEngine();
+        geoTimeLoaded = true;
+      })
+      .catch((err) => {
+        geoTimePromise = null;
+        geoTimeLoaded = false;
+        throw err;
+      });
+  }
+  return geoTimePromise;
+}
+
+export async function ensureKernelReady(): Promise<void> {
+  if (!kernelPromise) {
+    kernelPromise = preloadKernelData()
+      .then(() => {
+        kernelLoaded = true;
+      })
+      .catch((err) => {
+        kernelPromise = null;
+        kernelLoaded = false;
+        throw err;
+      });
+  }
+  return kernelPromise;
+}
+
+export async function ensureSolverReady(): Promise<void> {
+  if (!solverPromise) {
+    solverPromise = preloadSolverData()
+      .then(() => {
+        solverLoaded = true;
+      })
+      .catch((err) => {
+        solverPromise = null;
+        solverLoaded = false;
+        throw err;
+      });
+  }
+  return solverPromise;
+}
+
+export async function ensureKbRulesReady(): Promise<void> {
+  if (!kbRulesPromise) {
+    kbRulesPromise = Promise.resolve()
+      .then(() => {
+        loadKbRulesFromDisk();
+      })
+      .catch((err) => {
+        kbRulesPromise = null;
+        throw err;
+      });
+  }
+  return kbRulesPromise;
+}
+
+export async function ensureRectificationReady(): Promise<void> {
+  if (!rectificationPromise) {
+    rectificationPromise = Promise.resolve()
+      .then(() => {
+        loadQuestionsFromDisk();
+      })
+      .catch((err) => {
+        rectificationPromise = null;
+        throw err;
+      });
+  }
+  return rectificationPromise;
+}
+
+export async function ensureZhouyiReady(): Promise<void> {
+  if (!zhouyiPromise) {
+    zhouyiPromise = Promise.resolve()
+      .then(() => {
+        loadZhouyi64FromDisk();
+      })
+      .catch((err) => {
+        zhouyiPromise = null;
+        throw err;
+      });
+  }
+  return zhouyiPromise;
+}
+
+export function getDataAssetLoadState(): {
+  geoTime: boolean;
+  kernel: boolean;
+  solver: boolean;
+  kbRules: boolean;
+  rectification: boolean;
+  zhouyi: boolean;
+} {
+  return {
+    geoTime: geoTimeLoaded,
+    kernel: kernelLoaded,
+    solver: solverLoaded,
+    kbRules: cachedRules !== null,
+    rectification: cachedQuestions !== null,
+    zhouyi: cachedZhouyiMap !== null,
+  };
+}
+
 export async function ensureServerDataReady(): Promise<void> {
   if (!preloadPromise) {
     preloadPromise = Promise.all([
-      preloadGeoTimeData(),
-      preloadKernelData(),
-      preloadSolverData(),
+      ensureGeoTimeReady(),
+      ensureKernelReady(),
+      ensureSolverReady(),
     ])
-      .then(() => {
-        loadKbRulesFromDisk();
-        loadQuestionsFromDisk();
-        loadZhouyi64FromDisk();
-      })
+      .then(() =>
+        Promise.all([
+          ensureKbRulesReady(),
+          ensureRectificationReady(),
+          ensureZhouyiReady().catch((err) => {
+            // Optional Zhouyi classic dataset: missing zhouyi_64.json must not break
+            // non-Zhouyi REST /api/agent actions (matching MCP optional Zhouyi loading).
+            if (
+              err instanceof Error &&
+              ((err as NodeJS.ErrnoException).code === 'ENOENT' ||
+                err.message.includes('Unable to locate asset'))
+            ) {
+              return;
+            }
+            throw err;
+          }),
+        ]),
+      )
+      .then(() => undefined)
       .catch((err) => {
         preloadPromise = null;
         throw err;

@@ -74,7 +74,7 @@ export class AppErrorBoundary extends Component<
             </span>
             <div>
               <p className="vm-error-kicker">Khôi phục bàn đọc Vận Mệnh</p>
-              <h2 className="vm-error-title">Không thể hiển thị lá số tại phiên này</h2>
+              <h1 className="vm-error-title">Không thể hiển thị lá số tại phiên này</h1>
             </div>
           </div>
 

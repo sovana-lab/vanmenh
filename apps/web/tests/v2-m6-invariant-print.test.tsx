@@ -1,12 +1,12 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../src/App';
 import { BaziLiuyaoPanel } from '../src/components/BaziLiuyaoPanel';
 import { PrintFullDossier } from '../src/components/PrintFullDossier';
 import { RetinaPosterModal } from '../src/components/RetinaPosterModal';
-import { DEMO_PRESETS, serializeProfileToUrl } from '../src/lib/urlState';
+import { DEMO_PRESETS } from '../src/lib/urlState';
 import type { WebFullBundle } from '../src/types/viewModels';
-import { createMockBundle, createMockRectification } from './fixtures/mockBundle';
+import { createMockBundle } from './fixtures/mockBundle';
 
 afterEach(() => {
   cleanup();
@@ -169,6 +169,11 @@ describe('V2-M6b PrintFullDossier, BaziLiuyaoPanel & RetinaPosterModal INVARIANT
     expect(screen.getByTestId('print-invariant-summary')).toBeTruthy();
     const exactRef = createMockBundle();
     expect(container.textContent).toContain('CHẾ ĐỘ BẢO TOÀN · CHƯA KHÓA GIỜ SINH');
+    expect(container.textContent).toContain('HỒ SƠ THEO NGÀY (CHƯA KHÓA GIỜ SINH)');
+    expect(container.textContent).toContain('3 trụ theo ngày (Năm · Tháng · Ngày)');
+    expect(container.textContent).not.toContain('3 TRỤ BẤT BIẾN');
+    expect(container.textContent).not.toContain('0% suy đoán');
+    expect(container.textContent).toContain('12:00');
     expect(container.textContent).toContain('Chưa rõ · Chưa khóa giờ');
     expect(container.textContent).not.toContain(exactRef.activeSheet.cucNameVi);
     expect(container.textContent).not.toContain(exactRef.temporal.trueSolarTime.formattedTime);
@@ -207,7 +212,7 @@ describe('V2-M6b PrintFullDossier, BaziLiuyaoPanel & RetinaPosterModal INVARIANT
     );
 
     const text = container.textContent ?? '';
-    expect(text).toContain('Chế độ bảo toàn · 3 trụ bất biến');
+    expect(text).toContain('3 trụ theo ngày · chưa khóa giờ');
     expect(text).toContain('Trụ Giờ');
     expect(text).toContain('Chưa rõ · Chưa khóa giờ');
     expect(text).not.toContain('Mệnh Cung (Tử Bình)');
@@ -220,7 +225,7 @@ describe('V2-M6b PrintFullDossier, BaziLiuyaoPanel & RetinaPosterModal INVARIANT
     expect(text).not.toContain('Dần–Thân');
     // Đào Hoa keeps only 'year' branch, stripping dummy 'hour' branch 'Hợi'
     expect(text).toContain('Đào Hoa');
-    expect(text).toContain('Thần Sát trong 3 Trụ Bất Biến');
+    expect(text).toContain('Thần Sát trong 3 Trụ theo ngày');
     expect(text).toContain(`Trụ Năm (${invBundle.bazi.pillars[0].branchVi})`);
     expect(text).not.toContain('Năm, Giờ');
     expect(text).not.toContain('Hợi');
@@ -242,38 +247,13 @@ describe('V2-M6b PrintFullDossier, BaziLiuyaoPanel & RetinaPosterModal INVARIANT
     expect(screen.getByText('Chưa thể xuất ảnh lá số 12 cung')).toBeTruthy();
   });
 
-  it('handleResetRectification clears lockedShichenBranch to null before calling /api/rectification/init (no stale closure)', async () => {
-    const lockedProfile = {
-      ...DEMO_PRESETS[0]!.profile,
-      hasBirthDate: true,
-      hasBirthTime: true,
-      hourCertaintyMode: 'UNKNOWN' as const,
-      hospitalVerifiedHour: false,
-      lockedShichenBranch: 3,
-    };
-    const serialized = serializeProfileToUrl(lockedProfile, 2);
-    window.location.hash = new URL(serialized).hash;
+  it('does not reopen the old questionnaire from a legacy step=2 locked link', async () => {
+    window.history.replaceState(null, '', '/vi/east#g=male&y=1990&m=6&d=15&loc=Ha+Noi&step=2&hmode=UNKNOWN&lock=3');
 
-    const initBodies: Array<{ birthInput?: { lockedShichenBranch?: number | null } }> = [];
-    const mockBundle = createMockBundle();
-    const lockedRect = createMockRectification('LOCKED', 'UNKNOWN');
-    const resetRect = createMockRectification('IN_PROGRESS', 'UNKNOWN');
-
-    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input);
-      if (url === '/api/rectification/init') {
-        const parsed = JSON.parse(String(init?.body ?? '{}')) as {
-          birthInput?: { lockedShichenBranch?: number | null };
-        };
-        initBodies.push(parsed);
-        const payload = parsed.birthInput?.lockedShichenBranch === null ? resetRect : lockedRect;
-        return new Response(JSON.stringify(payload), {
-          status: 200,
-          headers: { 'content-type': 'application/json' },
-        });
-      }
       if (url === '/api/chart/bundle') {
-        return new Response(JSON.stringify(mockBundle), {
+        return new Response(JSON.stringify(createMockBundle()), {
           status: 200,
           headers: { 'content-type': 'application/json' },
         });
@@ -293,19 +273,7 @@ describe('V2-M6b PrintFullDossier, BaziLiuyaoPanel & RetinaPosterModal INVARIANT
 
     render(<App />);
 
-    const resetBtn = await screen.findByRole(
-      'button',
-      { name: /Làm lại/i },
-      { timeout: 5000 },
-    );
-    expect(initBodies.length).toBeGreaterThanOrEqual(1);
-    expect(initBodies[0]?.birthInput?.lockedShichenBranch).toBe(3);
-
-    fireEvent.click(resetBtn);
-
-    await waitFor(() => {
-      expect(initBodies.length).toBeGreaterThanOrEqual(2);
-    });
-    expect(initBodies[initBodies.length - 1]?.birthInput?.lockedShichenBranch).toBeNull();
+    expect(await screen.findByTestId('hour-source-check', {}, { timeout: 10000 })).toBeTruthy();
+    expect(fetchMock.mock.calls.some(([input]) => String(input).includes('/api/rectification'))).toBe(false);
   });
 });

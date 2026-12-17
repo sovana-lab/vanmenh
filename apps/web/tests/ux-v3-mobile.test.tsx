@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { domAnimation, LazyMotion, MotionConfig } from 'motion/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { App } from '../src/App';
 import { MobilePalaceDeck } from '../src/components/MobilePalaceDeck';
 import { MonthlyTransitTimeline } from '../src/components/MonthlyTransitTimeline';
@@ -73,15 +73,28 @@ function stubDefaultAppGlobals(mockBundle = createMockBundle('saigon-1968')) {
 }
 
 describe('Vận Mệnh v3 Mobile-First UX, School Purity, Ngũ Hành & Vietnamese Calendar Tooltips', () => {
-  afterEach(() => {
+  // Preload lazy Studio chunks used by /?tab=chon-ngay so no React.lazy Suspense promise
+  // settles during Vitest worker teardown (prevents EnvironmentTeardownError on onUserConsoleLog).
+  beforeAll(async () => {
+    await Promise.all([
+      import('../src/components/TrachNhatTab'),
+      import('../src/components/PrintFullDossier'),
+      import('../src/components/FeedbackWidget'),
+    ]);
+  });
+
+  afterEach(async () => {
     cleanup();
+    await act(async () => {
+      await new Promise((resolveTimer) => setTimeout(resolveTimer, 0));
+    });
     window.history.replaceState(null, '', '/');
     window.localStorage.clear();
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });
 
-  it('resolves legacy URL deep links (?tab=..., #realm=..., step=2) cleanly into 3-tab structure', () => {
+  it('resolves live URL deep links (?tab=..., #realm=..., step=2) cleanly into 3-tab structure', () => {
     expect(parsePrimaryTabAndSubView('?tab=chon-ngay')).toEqual({
       primaryTab: 'cong-cu',
       toolSubTab: 'chon-ngay',
@@ -115,9 +128,9 @@ describe('Vận Mệnh v3 Mobile-First UX, School Purity, Ngũ Hành & Vietnames
     });
   });
 
-  it('renders Studio v5 4-tab mobile bottom nav (Lá Số, Luận Giải, Công Cụ, Hồ Sơ), honors ?tab= deep links, and exposes 44px footer feedback link', async () => {
+  it('renders Studio v5 4-tab mobile bottom nav (Luận giải, 12 Cung, Công cụ, Hồ sơ), honors ?tab=bat-tu deep link, and exposes 44px footer feedback link', async () => {
     stubDefaultAppGlobals();
-    window.history.replaceState(null, '', '/?tab=chon-ngay');
+    window.history.replaceState(null, '', '/?tab=bat-tu');
     render(<App />);
 
     const mobileTabs = await waitFor(() => {
@@ -128,14 +141,14 @@ describe('Vận Mệnh v3 Mobile-First UX, School Purity, Ngũ Hành & Vietnames
 
     expect(mobileTabs).toHaveLength(4);
     expect(mobileTabs.map((t) => t.textContent?.trim())).toEqual([
-      'Dễ hiểu',
+      'Luận giải',
       '12 Cung',
       'Công cụ',
       'Hồ sơ',
     ]);
     expect(mobileTabs[2]!.getAttribute('aria-selected')).toBe('true');
 
-    expect(new URLSearchParams(location.hash.slice(1)).get('view')).toBe('chon-ngay');
+    expect(new URLSearchParams(location.hash.slice(1)).get('view')).toBe('bat-tu');
 
     // Footer feedback button opens in-app feedback modal (no external GitHub redirect)
     const feedbackBtn = screen.getByTestId('footer-feedback-link') as HTMLButtonElement;
@@ -413,7 +426,7 @@ describe('Vận Mệnh v3 Mobile-First UX, School Purity, Ngũ Hành & Vietnames
     expect(cssText).toContain('--elem-kim: #4A443C;');
     expect(cssText).toContain('--elem-moc: #1E6342;');
     expect(cssText).toContain('--elem-thuy: #1B4E8C;');
-    expect(cssText).toContain('--elem-hoa: #A82616;');
+    expect(cssText).toContain('--elem-hoa: #931E10;');
     expect(cssText).toContain('--elem-tho: #7A4B14;');
     expect(cssText).toContain('--elem-kim: #E2E7F0;');
     expect(cssText).toContain('--elem-moc: #74E8AA;');
@@ -421,7 +434,7 @@ describe('Vận Mệnh v3 Mobile-First UX, School Purity, Ngũ Hành & Vietnames
     expect(cssText).toMatch(/\.laso-center-content\s*\{[^}]*z-index:\s*4;/);
   });
 
-  it('renders natal /100 score + annualDelta in SelectedPalaceDrawer and enforces Địa Bàn terminology', () => {
+  it('renders Classical 2-Axis assessment + separated annual pulse in SelectedPalaceDrawer (zero /100) and enforces Địa Bàn terminology', () => {
     const bundle = createMockBundle('saigon-1968');
     const menhPalace = bundle.activeSheet.palacesByBranch[bundle.activeSheet.menhBranch]!;
 
@@ -457,9 +470,12 @@ describe('Vận Mệnh v3 Mobile-First UX, School Purity, Ngũ Hành & Vietnames
     );
 
     const drawer = screen.getByRole('dialog');
-    expect(drawer.textContent).toContain('78/100');
+    expect(drawer.textContent).not.toMatch(/\/100/);
     expect(drawer.textContent).toContain('Thuận Lợi');
-    expect(drawer.textContent).toContain('+6 (2026)');
+    expect(drawer.textContent).toContain('Nội lực');
+    expect(drawer.textContent).toContain('Áp lực');
+    expect(drawer.textContent).toContain('Nhịp năm 2026');
+    expect(drawer.textContent).toContain('Vượng khí');
     expect(drawer.textContent).toContain('Cung Mệnh vững vàng, vận năm tăng nhẹ.');
     expect(drawer.textContent).toContain('Địa Bàn');
     unmount();

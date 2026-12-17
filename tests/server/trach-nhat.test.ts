@@ -10,17 +10,17 @@ import { resetRateLimitStore } from '../../api/_lib/rateLimit.js';
 const REPO_ROOT = resolve(process.cwd());
 
 const DEMO_BIRTH_INPUT = {
-  name: 'Nguyễn Thanh Thế',
+  name: 'Lê Quang Minh',
   gender: 'male',
-  year: 2006,
-  month: 8,
-  day: 31,
-  hour: 1,
-  minute: 45,
+  year: 1994,
+  month: 5,
+  day: 18,
+  hour: 9,
+  minute: 30,
   calendarMode: 'VN_HISTORICAL',
   leapMonthPolicy: 'keep',
   lateZiPolicy: 'next-day',
-  birthLocation: 'Thái Bình',
+  birthLocation: 'Đà Nẵng',
   currentLocation: 'Hà Nội',
   activeSilo: 'nam-phai',
   targetYear: 2026,
@@ -121,9 +121,9 @@ describe('POST /api/trach-nhat & HEAD /api/agent (V2-M3b Server Contracts)', () 
     expect(data.days).toHaveLength(14);
     expect(data.topDays.length).toBeGreaterThanOrEqual(1);
     expect(data.topDays.length).toBeLessThanOrEqual(5);
-    expect(data.personalProfile?.natalYearCanChi).toContain('Bính Tuất');
-    expect(data.personalProfile?.dungThanElementVi).toBe('Mộc');
-    expect((data.personalProfile as { hyThanElementVi?: string } | undefined)?.hyThanElementVi).toBe('Thổ');
+    expect(data.personalProfile?.natalYearCanChi).toContain('Giáp Tuất');
+    expect(data.personalProfile?.dungThanElementVi).toBe('Thổ');
+    expect((data.personalProfile as { hyThanElementVi?: string } | undefined)?.hyThanElementVi).toBe('Hỏa');
 
     // Verify topDays sorted descending by score (tie-break ascending date)
     for (let i = 1; i < data.topDays.length; i++) {
@@ -377,6 +377,7 @@ describe('POST /api/trach-nhat & HEAD /api/agent (V2-M3b Server Contracts)', () 
   });
 
   it('honors body.birth.location alias with bit-exact 1968 South Vietnam RVN UTC+8 parity against birthInput.birthLocation', async () => {
+    // True-solar mode: 1968-01-29 23:30 Sài Gòn under RVN UTC+8 (~22:24 solar, Giờ Hợi -> Mậu Tuất)
     const resAlias = await trachNhatRoute.fetch(
       makeTrachNhatReq({
         startDate: '2026-06-01',
@@ -388,11 +389,12 @@ describe('POST /api/trach-nhat & HEAD /api/agent (V2-M3b Server Contracts)', () 
           minute: 30,
           gender: 'female',
           location: 'Sài Gòn',
+          timeMode: 'true-solar',
         },
       }),
     );
     expect(resAlias.status).toBe(200);
-    assertApiSecurityHeaders(resAlias, '200 birth.location Saigon 1968');
+    assertApiSecurityHeaders(resAlias, '200 birth.location Saigon 1968 true-solar');
     const dataAlias = (await resAlias.json()) as {
       sha256: string;
       location: string;
@@ -410,6 +412,7 @@ describe('POST /api/trach-nhat & HEAD /api/agent (V2-M3b Server Contracts)', () 
           minute: 30,
           gender: 'female',
           birthLocation: 'Sài Gòn',
+          timeMode: 'true-solar',
         },
       }),
     );
@@ -424,5 +427,43 @@ describe('POST /api/trach-nhat & HEAD /api/agent (V2-M3b Server Contracts)', () 
     expect(dataAlias.personalProfile?.natalDayCanChi).toBe('Mậu Tuất');
     expect(dataCanonical.personalProfile?.natalDayCanChi).toBe('Mậu Tuất');
     expect(dataAlias.sha256).toBe(dataCanonical.sha256);
+
+    // Default civil mode (+ lateZiPolicy='next-day'): 23:30 advances to Kỷ Hợi identically via alias & canonical
+    resetRateLimitStore();
+    const resCivilAlias = await trachNhatRoute.fetch(
+      makeTrachNhatReq({
+        startDate: '2026-06-01',
+        birth: {
+          year: 1968,
+          month: 1,
+          day: 29,
+          hour: 23,
+          minute: 30,
+          gender: 'female',
+          location: 'Sài Gòn',
+        },
+      }),
+    );
+    const resCivilCanonical = await trachNhatRoute.fetch(
+      makeTrachNhatReq({
+        startDate: '2026-06-01',
+        birthInput: {
+          year: 1968,
+          month: 1,
+          day: 29,
+          hour: 23,
+          minute: 30,
+          gender: 'female',
+          birthLocation: 'Sài Gòn',
+        },
+      }),
+    );
+    expect(resCivilAlias.status).toBe(200);
+    expect(resCivilCanonical.status).toBe(200);
+    const dataCivilAlias = (await resCivilAlias.json()) as { sha256: string; personalProfile?: { natalDayCanChi: string } };
+    const dataCivilCanonical = (await resCivilCanonical.json()) as { sha256: string; personalProfile?: { natalDayCanChi: string } };
+    expect(dataCivilAlias.personalProfile?.natalDayCanChi).toBe('Kỷ Hợi');
+    expect(dataCivilCanonical.personalProfile?.natalDayCanChi).toBe('Kỷ Hợi');
+    expect(dataCivilAlias.sha256).toBe(dataCivilCanonical.sha256);
   });
 });

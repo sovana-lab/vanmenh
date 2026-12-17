@@ -69,7 +69,7 @@ async function postBundle(payload: Record<string, unknown>) {
     new Request('http://localhost/api/chart/bundle', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(payload),
+      body: JSON.stringify({ includeAltSilos: true, includeXray: true, ...payload }),
     }),
   );
   expect(res.status).toBe(200);
@@ -206,7 +206,11 @@ describe('INVARIANT_ONLY Bit-Exact Dummy-Hour Invariance, Wire Sanitization & [L
             expect(hourPillar.branchElement).toBe('—');
             expect(hourPillar.hiddenStems).toHaveLength(0);
             expect(b3.bazi.mingGong).toBeUndefined();
-            expect(b3.bazi.strengthBreakdown.rootedPositions).not.toContain('hour');
+            expect(b3.bazi.strengthClass).toBeNull();
+            expect(b3.bazi.dayMasterScoreBps).toBeNull();
+            expect(b3.bazi.phuUcDungThan).toBeUndefined();
+            expect(b3.bazi.dungThanSynthesis).toBeUndefined();
+            expect(b3.bazi.strengthBreakdown).toBeUndefined();
             for (const si of b3.bazi.interactions.stemInteractions) {
               expect(si.positions).not.toContain('hour');
             }
@@ -324,7 +328,7 @@ describe('INVARIANT_ONLY Bit-Exact Dummy-Hour Invariance, Wire Sanitization & [L
     }
   });
 
-  it('Group 3: /api/expert/ask enforces INVARIANT_ONLY across all 3 silos, UNKNOWN/TIME_WINDOW, and rectStatus null/IN_PROGRESS/INVARIANT_INTERSECTION with 100% bit-exact dummy-hour invariance & 3-pillar Dụng Thần parity', async () => {
+  it('Group 3: /api/expert/ask enforces INVARIANT_ONLY across all 3 silos, UNKNOWN/TIME_WINDOW, and rectStatus null/IN_PROGRESS/INVARIANT_INTERSECTION with 100% bit-exact dummy-hour invariance & zero 3-pillar Dụng Thần/strength leak', async () => {
     const sampleDate = AUDIT_DATES[0];
     const refBundle = await postBundle({
       birthInput: makeBirthInput({
@@ -341,8 +345,9 @@ describe('INVARIANT_ONLY Bit-Exact Dummy-Hour Invariance, Wire Sanitization & [L
       inquiryNowMs: FIXED_INQUIRY_MS,
       rectAnswers: [],
     });
-    const expectedDungThan = refBundle.bazi.dungThanSynthesis.dungThanElementVi;
-    const expectedHyThan = refBundle.bazi.dungThanSynthesis.hyThanElementVi;
+    expect(refBundle.bazi.dungThanSynthesis).toBeUndefined();
+    expect(refBundle.bazi.phuUcDungThan).toBeUndefined();
+    expect(refBundle.bazi.strengthClass).toBeNull();
 
     for (const silo of SILOS) {
       for (const mode of ['UNKNOWN', 'TIME_WINDOW'] as const) {
@@ -374,7 +379,8 @@ describe('INVARIANT_ONLY Bit-Exact Dummy-Hour Invariance, Wire Sanitization & [L
           expect(a3.answer.evidence.focusPalaces).toEqual([]);
           expect(JSON.stringify(a3.answer)).toBe(JSON.stringify(a15.answer));
           expect(JSON.stringify(a3.answer)).toBe(JSON.stringify(a23.answer));
-          expect(a3.answer.verdictVi).toContain(`hành ${expectedDungThan} và ${expectedHyThan}`);
+          expect(a3.answer.verdictVi).not.toMatch(/Thân\s*(Vượng|Nhược)|Dụng\s*Thần\s+hành\s+(Kim|Mộc|Thủy|Hỏa|Thổ)/i);
+          expect(a3.answer.verdictVi).toContain(refBundle.bazi.dayMasterStemVi);
         }
       }
     }

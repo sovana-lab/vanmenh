@@ -6,6 +6,7 @@ import {
   type ReadingCalibrationTopic,
 } from '../../lib/apiClient';
 import type { ReadingModeId } from '../../lib/readingPrefs';
+import { formatPalaceTwoAxisSummary } from '../../lib/classicalPulseLabels';
 import { SHA_STAR_NAMES } from '../../lib/starMetadata';
 import type {
   WebExpertPalaceScore,
@@ -150,6 +151,7 @@ function deriveStrengths(
         ? `${evidenceParts.join('; ')}. ${s.summaryVi}`
         : s.summaryVi;
 
+    const twoAxis = formatPalaceTwoAxisSummary(s);
     usedBranches.add(s.branchIndex);
     results.push({
       id: `strength-${s.branchIndex}`,
@@ -158,7 +160,9 @@ function deriveStrengths(
       branchIndex: s.branchIndex,
       titleVi: isPlain ? `Thế mạnh rõ ở mảng ${s.palaceName}` : `Điểm tựa mạnh ở cung ${s.palaceName}`,
       detailVi,
-      badgeVi: isPlain ? (s.tierVi === 'Đại Cát' ? 'Rất vững' : 'Thuận lợi') : `${s.score}/100 · ${s.tierVi}`,
+      badgeVi: isPlain
+        ? (s.tierVi === 'Đại Cát' ? 'Rất vững' : 'Thuận lợi')
+        : `${s.tierVi} · ${twoAxis.strengthVi}`,
       evidenceTags: isPlain ? undefined : evidenceTags.slice(0, 4),
     });
   }
@@ -325,6 +329,7 @@ function deriveFlaws(
         ? `Cần để mắt vì ${riskParts.join(', ')}. ${s.summaryVi}`
         : s.summaryVi;
 
+    const twoAxis = formatPalaceTwoAxisSummary(s);
     usedBranches.add(s.branchIndex);
     results.push({
       id: `risk-score-${s.branchIndex}`,
@@ -333,7 +338,9 @@ function deriveFlaws(
       branchIndex: s.branchIndex,
       titleVi: isPlain ? `Mảng dễ hụt nhịp: ${s.palaceName}` : `Mảng dễ hụt nhịp: cung ${s.palaceName}`,
       detailVi,
-      badgeVi: isPlain ? (s.tierVi === 'Báo Động' ? 'Cần rất thận trọng' : 'Cần lưu tâm') : `${s.score}/100 · ${s.tierVi}`,
+      badgeVi: isPlain
+        ? (s.tierVi === 'Báo Động' ? 'Cần rất thận trọng' : 'Cần lưu tâm')
+        : `${s.tierVi} · Áp lực ${twoAxis.pressureVi}`,
       evidenceTags: isPlain ? undefined : evidenceTags.slice(0, 4),
     });
   }

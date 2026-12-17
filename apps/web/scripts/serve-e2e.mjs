@@ -160,10 +160,21 @@ async function sendWebResponse(req, res, webRes) {
   webRes.headers.forEach((val, key) => {
     outHeaders[key] = val;
   });
-  // ponytail: drain unread body on early 413 rejection so keep-alive sockets never ECONNRESET
+  // ponytail: await request drain on early 413 so Windows/Node 24 undici reads 413 instead of TCP RST (ECONNRESET)
   if (webRes.status === 413) {
     outHeaders.connection = 'close';
-    req.resume();
+    if (!req.complete) {
+      await new Promise((resolve) => {
+        const timer = setTimeout(resolve, 1000);
+        const done = () => {
+          clearTimeout(timer);
+          resolve();
+        };
+        req.once('end', done);
+        req.once('close', done);
+        req.resume();
+      });
+    }
   }
   const bodyBuf = Buffer.from(await webRes.arrayBuffer());
   res.writeHead(webRes.status, outHeaders);
@@ -190,8 +201,8 @@ async function start() {
   const handlers = await compileAndLoadApiHandlers();
   const indexHtmlBuffer = fs.readFileSync(path.join(DIST_DIR, 'index.html'));
 
-  // Warm /api/health once so ephemeris/geo/KB data are preloaded before accepting requests
-  await handlers.get('/api/health').fetch(new Request(`http://${opts.host}:${opts.port}/api/health`));
+  // Leave the data and WASM cold for first-request latency tests.
+  if (process.env.CHART_LOAD_COLD_START !== '1') await handlers.get('/api/health').fetch(new Request(`http://${opts.host}:${opts.port}/api/health`));
 
   const server = http.createServer(async (req, res) => {
     try {
@@ -216,9 +227,9 @@ async function start() {
           rewritten.searchParams.set(rewrite.queryKey, rewrite.queryValue);
           forwardPathAndQuery = `${rewritten.pathname}${rewritten.search}`;
         } else {
-          handler =
-            handlers.get(pathname) ??
-            (/^\/api\/west\/[^/]+\/?$/.test(pathname) ? handlers.get('/api/west/:action') : undefined);
+          const actionRoute = /^\/api\/(expert|west)\/[^/]+\/?$/.exec(pathname);
+          handler = handlers.get(pathname) ??
+            (actionRoute ? handlers.get(`/api/${actionRoute[1]}/:action`) : undefined);
         }
         if (!handler) {
           res.writeHead(404, API_SECURITY_HEADERS);
@@ -234,6 +245,19 @@ async function start() {
       if (pathname.endsWith('.map')) {
         res.writeHead(404, { ...GLOBAL_SECURITY_HEADERS, 'Content-Type': 'text/plain; charset=utf-8' });
         res.end('Not Found');
+        return;
+      }
+
+      if (
+        pathname.startsWith('/_vercel/insights/') ||
+        pathname.startsWith('/_vercel/speed-insights/')
+      ) {
+        res.writeHead(200, {
+          ...GLOBAL_SECURITY_HEADERS,
+          'Content-Type': 'application/javascript; charset=utf-8',
+          'Cache-Control': 'no-store, max-age=0',
+        });
+        res.end('');
         return;
       }
 

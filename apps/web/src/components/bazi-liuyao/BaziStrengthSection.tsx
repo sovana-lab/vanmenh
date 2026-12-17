@@ -35,22 +35,27 @@ export function BaziStrengthSection({
   return (
     <div style={{ marginBottom: '1.1rem' }}>
       <div
+        className="text-[13px]"
+        data-testid="bazi-strength-scale-endpoints"
         style={{
           display: 'flex',
           justifyContent: 'space-between',
           gap: '0.5rem',
           flexWrap: 'wrap',
-          fontSize: '0.75rem',
+          fontSize: '0.8125rem',
           marginBottom: '0.35rem',
         }}
       >
-        <span className="mono" style={{ color: 'var(--ink-muted)' }}>
+        <span className="mono text-[13px]" style={{ fontSize: '0.8125rem', color: 'var(--ink-muted)' }}>
           Thân Nhược (&le;44%)
         </span>
-        <span className="mono" style={{ fontWeight: 600, color: 'var(--ink-deep)' }}>
+        <span
+          className="mono text-[13px]"
+          style={{ fontSize: '0.8125rem', fontWeight: 600, color: 'var(--ink-deep)' }}
+        >
           Độ mạnh của bản mệnh: {scorePct}%
         </span>
-        <span className="mono" style={{ color: 'var(--ink-muted)' }}>
+        <span className="mono text-[13px]" style={{ fontSize: '0.8125rem', color: 'var(--ink-muted)' }}>
           Thân Vượng (&ge;52%)
         </span>
       </div>
@@ -135,35 +140,35 @@ export function BaziStrengthSection({
                   Giải trình Vượng Suy (Đắc Lệnh · Đắc Địa · Đắc Thế · Hợp Hóa)
                 </strong>
                 <span
-                  className={`vm-badge ${
+                  className={`vm-badge text-[13px] ${
                     strengthBreakdown.dacLenh ? 'vm-badge-consensus' : ''
                   }`}
-                  style={{ fontSize: '0.72rem' }}
+                  style={{ fontSize: '0.8125rem' }}
                 >
                   {strengthBreakdown.dacLenh ? 'Đắc Lệnh' : 'Thất Lệnh'}
                 </span>
                 <span
-                  className={`vm-badge ${
+                  className={`vm-badge text-[13px] ${
                     strengthBreakdown.dacDia ? 'vm-badge-consensus' : ''
                   }`}
-                  style={{ fontSize: '0.72rem' }}
+                  style={{ fontSize: '0.8125rem' }}
                 >
                   {strengthBreakdown.dacDia ? 'Đắc Địa' : 'Thất Địa'}
                 </span>
                 <span
-                  className={`vm-badge ${
+                  className={`vm-badge text-[13px] ${
                     strengthBreakdown.dacTro ? 'vm-badge-consensus' : ''
                   }`}
-                  style={{ fontSize: '0.72rem' }}
+                  style={{ fontSize: '0.8125rem' }}
                 >
                   {strengthBreakdown.dacTro ? 'Đắc Thế' : 'Thất Thế'}
                 </span>
                 {adjBps !== 0 && (
                   <span
-                    className={`vm-badge ${
+                    className={`vm-badge text-[13px] ${
                       adjBps > 0 ? 'vm-badge-gold' : 'vm-badge-vermilion'
                     }`}
-                    style={{ fontSize: '0.72rem' }}
+                    style={{ fontSize: '0.8125rem' }}
                   >
                     Hợp Hóa: {adjPctLabel}
                   </span>
@@ -220,7 +225,7 @@ export function BaziStrengthSection({
                       border: '1px solid var(--border-fine)',
                     }}
                   >
-                    <div className="mono" style={{ fontSize: '0.72rem', color: 'var(--ink-muted)' }}>
+                    <div className="mono text-[13px]" style={{ fontSize: '0.8125rem', color: 'var(--ink-muted)' }}>
                       1. Đắc Lệnh (Nguyệt Lệnh)
                     </div>
                     <div style={{ fontSize: '0.875rem', fontWeight: 700, marginTop: '0.15rem', color: 'var(--ink-deep)' }}>
@@ -236,7 +241,7 @@ export function BaziStrengthSection({
                       border: '1px solid var(--border-fine)',
                     }}
                   >
-                    <div className="mono" style={{ fontSize: '0.72rem', color: 'var(--ink-muted)' }}>
+                    <div className="mono text-[13px]" style={{ fontSize: '0.8125rem', color: 'var(--ink-muted)' }}>
                       2. Đắc Địa (Thông Căn)
                     </div>
                     <div style={{ fontSize: '0.875rem', fontWeight: 700, marginTop: '0.15rem', color: 'var(--ink-deep)' }}>
@@ -254,13 +259,13 @@ export function BaziStrengthSection({
                       border: '1px solid var(--border-fine)',
                     }}
                   >
-                    <div className="mono" style={{ fontSize: '0.72rem', color: 'var(--ink-muted)' }}>
+                    <div className="mono text-[13px]" style={{ fontSize: '0.8125rem', color: 'var(--ink-muted)' }}>
                       3. Đắc Thế (Sinh Trợ / Khắc Tiết)
                     </div>
                     <div style={{ fontSize: '0.875rem', fontWeight: 700, marginTop: '0.15rem', color: 'var(--ink-deep)' }}>
                       {strengthBreakdown.dacTro ? 'Đắc Thế' : 'Thất Thế'}
                     </div>
-                    <div className="mono" style={{ fontSize: '0.74rem', color: 'var(--ink-secondary)', marginTop: '0.12rem' }}>
+                    <div className="mono text-[13px]" style={{ fontSize: '0.8125rem', color: 'var(--ink-secondary)', marginTop: '0.12rem' }}>
                       Sinh trợ {(supportBps / 100).toFixed(1)}% · Khắc/Tiết {(oppBps / 100).toFixed(1)}%
                     </div>
                   </div>
@@ -273,13 +278,13 @@ export function BaziStrengthSection({
                       border: '1px solid var(--border-fine)',
                     }}
                   >
-                    <div className="mono" style={{ fontSize: '0.72rem', color: 'var(--ink-muted)' }}>
+                    <div className="mono text-[13px]" style={{ fontSize: '0.8125rem', color: 'var(--ink-muted)' }}>
                       4. Hợp Hóa &amp; Hiệu Dụng
                     </div>
                     <div style={{ fontSize: '0.875rem', fontWeight: 700, marginTop: '0.15rem', color: 'var(--ink-deep)' }}>
                       Điều chỉnh: {adjPctLabel}
                     </div>
-                    <div className="mono" style={{ fontSize: '0.74rem', color: 'var(--ink-secondary)', marginTop: '0.12rem' }}>
+                    <div className="mono text-[13px]" style={{ fontSize: '0.8125rem', color: 'var(--ink-secondary)', marginTop: '0.12rem' }}>
                       Gốc {(bazi.dayMasterScoreBps / 100).toFixed(1)}% {adjBps >= 0 ? '+' : '−'}{' '}
                       {(Math.abs(adjBps) / 100).toFixed(1)}% = <strong>{scorePct}%</strong>
                     </div>
@@ -288,7 +293,7 @@ export function BaziStrengthSection({
 
                 {strengthBreakdown.specialPattern &&
                   strengthBreakdown.specialPattern !== 'NONE' && (
-                    <div className="mono" style={{ fontSize: '0.78rem', color: 'var(--ink-secondary)' }}>
+                    <div className="mono text-[13px]" style={{ fontSize: '0.8125rem', color: 'var(--ink-secondary)' }}>
                       Đặc cách nhận diện:{' '}
                       <strong>{strengthBreakdown.specialPatternLabelVi}</strong>
                     </div>

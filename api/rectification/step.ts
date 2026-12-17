@@ -28,7 +28,7 @@ export default {
 
     try {
       await ensureServerDataReady();
-      const result = evaluateRectificationStep(reqCheck.data);
+      const result = evaluateRectificationStep(reqCheck.data, { rejectSingleRequestStacking: true });
       if (!result.ok) return errorResponse(400, 'INVALID_RECTIFICATION_ANSWER', result.message);
       return jsonResponse(result.payload);
     } catch {

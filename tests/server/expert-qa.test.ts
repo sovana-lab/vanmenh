@@ -6,17 +6,17 @@ import type { ExpertQaAnswer, ExpertQaTopicId } from '../../api/_lib/expertTypes
 import { resetRateLimitStore } from '../../api/_lib/rateLimit.js';
 
 const USER_BIRTH_INPUT = {
-  name: 'Nguyễn Thanh Thế',
+  name: 'Lê Quang Minh',
   gender: 'male' as const,
-  year: 2006,
-  month: 8,
-  day: 31,
-  hour: 1,
-  minute: 45,
+  year: 1994,
+  month: 4,
+  day: 18,
+  hour: 9,
+  minute: 30,
   calendarMode: 'VN_HISTORICAL' as const,
   leapMonthPolicy: 'keep' as const,
   lateZiPolicy: 'next-day' as const,
-  birthLocation: 'Thái Bình',
+  birthLocation: 'Hải Phòng',
   currentLocation: 'Hà Nội',
   activeSilo: 'nam-phai' as const,
   targetYear: 2026,
@@ -338,13 +338,22 @@ describe('Deterministic Expert Q&A Engine & POST /api/expert/ask', () => {
     }
 
     // Even when nominalAge < minRecommendAge, spouse-trait queries must lead verdictVi with Phu Thê traits, not marriage-delay advice
+    const youngBirthInput = {
+      ...USER_BIRTH_INPUT,
+      year: 2005,
+      month: 5,
+      day: 15,
+      hour: 10,
+      minute: 0,
+      birthLocation: 'Hà Nội',
+    };
     for (const [gender, questionText, expectedNoun] of [
       ['male', 'vợ tôi là người như nào', 'Người vợ'],
       ['female', 'chồng tôi tính cách ra sao', 'Người chồng'],
     ] as const) {
       const res = await expertAskRoute.fetch(
         makeAskReq({
-          birthInput: { ...USER_BIRTH_INPUT, gender },
+          birthInput: { ...youngBirthInput, gender },
           questionText,
         }),
       );
@@ -361,7 +370,7 @@ describe('Deterministic Expert Q&A Engine & POST /api/expert/ask', () => {
     // Timing questions continue to lead verdictVi directly with timing guidance
     const timingRes = await expertAskRoute.fetch(
       makeAskReq({
-        birthInput: USER_BIRTH_INPUT,
+        birthInput: youngBirthInput,
         questionText: 'khi nào nên kết hôn',
       }),
     );

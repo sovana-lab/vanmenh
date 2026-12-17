@@ -1,6 +1,14 @@
-import { lazy, Suspense } from 'react';
+import { type ComponentType, type ReactNode, Suspense, useEffect, useRef, useState } from 'react';
 import { Check } from 'lucide-react';
-import { FeedbackWidget, type FeedbackChartContext } from '../components/FeedbackWidget';
+import { ChunkErrorBoundary } from '../components/ChunkErrorBoundary';
+import {
+  FEEDBACK_EVENT,
+  hasFooterFeedbackTrigger,
+  hasPendingFeedbackDetail,
+  subscribeFooterFeedbackTrigger,
+  type FeedbackChartContext,
+} from '../components/feedbackBus';
+import { lazyWithRetry } from '../lib/lazyWithRetry';
 import {
   deleteProfileFromStorage,
   mapPrimaryTabToRealm,
@@ -12,31 +20,52 @@ import {
 } from '../lib/urlState';
 import type { WebFullBundle, WebRectificationViewModel } from '../types/viewModels';
 
-const PrintFullDossier = lazy(() =>
+const PrintFullDossier = lazyWithRetry(() =>
   import('../components/PrintFullDossier').then((m) => ({ default: m.PrintFullDossier })),
 );
-const ShareChartDialog = lazy(() => import('../components/studio/ShareChartDialog'));
-const BirthProfileDialog = lazy(() => import('../components/studio/BirthProfileDialog'));
-const HopBanModal = lazy(() =>
+const ShareChartDialog = lazyWithRetry(() => import('../components/studio/ShareChartDialog'));
+const BirthProfileDialog = lazyWithRetry(() => import('../components/studio/BirthProfileDialog'));
+const HopBanModal = lazyWithRetry(() =>
   import('../components/HopBanModal').then((m) => ({ default: m.HopBanModal })),
 );
-const RetinaPosterModal = lazy(() =>
+const RetinaPosterModal = lazyWithRetry(() =>
   import('../components/RetinaPosterModal').then((m) => ({ default: m.RetinaPosterModal })),
 );
-const SavedProfilesModal = lazy(() =>
+const SavedProfilesModal = lazyWithRetry(() =>
   import('../components/SavedProfilesModal').then((m) => ({ default: m.SavedProfilesModal })),
 );
-const ScholarlyXRayDrawer = lazy(() =>
+const ScholarlyXRayDrawer = lazyWithRetry(() =>
   import('../components/ScholarlyXRayDrawer').then((m) => ({ default: m.ScholarlyXRayDrawer })),
 );
-const MethodologyModal = lazy(() =>
+const MethodologyModal = lazyWithRetry(() =>
   import('../components/MethodologyPage').then((m) => ({ default: m.MethodologyModal })),
 );
-const HanVietGlossaryDrawer = lazy(() =>
+const HanVietGlossaryDrawer = lazyWithRetry(() =>
   import('../components/studio/HanVietGlossaryDrawer').then((m) => ({
     default: m.HanVietGlossaryDrawer,
   })),
 );
+const FeedbackWidget = lazyWithRetry(() =>
+  import('../components/FeedbackWidget').then((m) => ({ default: m.FeedbackWidget })),
+);
+
+let cachedMotionProvider: ComponentType<{ children: ReactNode }> | null = null;
+const LazyMotionProvider = lazyWithRetry(() =>
+  import('../components/MotionProvider').then((m) => {
+    cachedMotionProvider = m.MotionProvider;
+    return { default: m.MotionProvider };
+  }),
+);
+
+// Preload once in Vitest so modal tests stay snappy while landing `/` never preloads motion-vendor;
+// Vite replaces import.meta.env.PROD with true and Rollup tree-shakes this out of production builds.
+if (
+  !import.meta.env.PROD &&
+  import.meta.env.MODE === 'test' &&
+  !(globalThis as { __VM_DISABLE_TEST_MOTION_PRELOAD__?: boolean }).__VM_DISABLE_TEST_MOTION_PRELOAD__
+) {
+  cachedMotionProvider = (await import('../components/MotionProvider')).MotionProvider;
+}
 
 export interface EastModalsLayerProps {
   route: 'landing' | 'studio' | 'agents';
@@ -123,12 +152,107 @@ export function EastModalsLayer({
   onCopyTextDossier,
   onCommitProfileDialog,
 }: EastModalsLayerProps) {
+  const [feedbackMounted, setFeedbackMounted] = useState<boolean>(() => hasPendingFeedbackDetail());
+
+  useEffect(() => {
+    if (feedbackMounted || typeof window === 'undefined') return;
+    const mountNow = () => setFeedbackMounted(true);
+    if (hasPendingFeedbackDetail()) {
+      setFeedbackMounted(true);
+      return;
+    }
+    window.addEventListener(FEEDBACK_EVENT, mountNow);
+
+    // Only idle-mount FeedbackWidget when no in-page footer trigger exists
+    // (so landing `/` and studio `/vi/east` never eagerly download the 23 KB modal chunk,
+    // while views without a footer button still get the desktop floating trigger on idle).
+    const isFooterPresent = () =>
+      hasFooterFeedbackTrigger() ||
+      (typeof document !== 'undefined' &&
+        Boolean(document.querySelector('[data-testid="footer-feedback-link"]')));
+
+    let idleHandle: number | null = null;
+    let timeoutHandle: number | null = null;
+    const win = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+
+    const cancelIdleMount = () => {
+      if (idleHandle !== null && typeof win.cancelIdleCallback === 'function') {
+        win.cancelIdleCallback(idleHandle);
+      }
+      if (timeoutHandle !== null) {
+        window.clearTimeout(timeoutHandle);
+      }
+      idleHandle = null;
+      timeoutHandle = null;
+    };
+
+    const mountOnIdle = () => {
+      if (!isFooterPresent()) {
+        mountNow();
+      }
+    };
+
+    if (!isFooterPresent()) {
+      if (typeof win.requestIdleCallback === 'function') {
+        idleHandle = win.requestIdleCallback(mountOnIdle, { timeout: 1500 });
+      } else {
+        timeoutHandle = window.setTimeout(mountOnIdle, 300);
+      }
+    }
+
+    const unsubscribeFooter = subscribeFooterFeedbackTrigger(() => {
+      if (isFooterPresent()) {
+        cancelIdleMount();
+      }
+    });
+
+    return () => {
+      window.removeEventListener(FEEDBACK_EVENT, mountNow);
+      unsubscribeFooter();
+      cancelIdleMount();
+    };
+  }, [feedbackMounted, route]);
+
+  const printTimerRef = useRef<number | null>(null);
+  useEffect(() => {
+    return () => {
+      if (printTimerRef.current !== null) {
+        window.clearTimeout(printTimerRef.current);
+        printTimerRef.current = null;
+      }
+    };
+  }, []);
+
+  const hasOpenMotionModal = Boolean(
+    isHopBanOpen ||
+      (isPosterOpen && bundle) ||
+      isSavedOpen ||
+      (isXRayOpen && bundle) ||
+      isMethodologyOpen,
+  );
+  const hasOpenNonMotionModal = Boolean((shareOpen && bundle) || profileDialogMode || isGlossaryOpen);
+  const MotionWrapper = cachedMotionProvider ?? LazyMotionProvider;
+  const modalLoadingFallback = (
+    <div
+      role="status"
+      aria-live="polite"
+      className="vm-print-hide fixed bottom-4 right-4 z-50 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] px-4 py-3 text-sm text-[var(--ink-deep)] shadow-lg"
+    >
+      Đang mở hộp thoại…
+    </div>
+  );
+
   return (
     <>
       {route === 'studio' && hasCast && bundle && hasRealBirthDate && (
-        <Suspense fallback={null}>
-          <PrintFullDossier profile={profile} bundle={bundle} />
-        </Suspense>
+        <ChunkErrorBoundary fallbackTitle="Không thể tải bản in hồ sơ">
+          <Suspense fallback={null}>
+            <PrintFullDossier profile={profile} bundle={bundle} />
+          </Suspense>
+        </ChunkErrorBoundary>
       )}
 
       {/* Accessible AI Master Prompt Copied Live Toast */}
@@ -149,110 +273,154 @@ export function EastModalsLayer({
         </div>
       )}
 
-      {/* Lazy Modals (shared across /, /vi/east, /agents) */}
-      <Suspense fallback={null}>
-        {isHopBanOpen && (
-          <HopBanModal
-            isOpen={isHopBanOpen}
-            currentProfile={profile}
-            savedProfiles={savedProfiles}
-            initialPartnerProfile={hopBanPartner}
-            onClose={() => {
-              setIsHopBanOpen(false);
-              setHopBanPartner(null);
-            }}
-          />
-        )}
+      {/* Lazy Motion-Using Modals (MotionProvider loaded on demand only when one of these 5 opens) */}
+      <ChunkErrorBoundary
+        fallbackTitle="Không thể tải hộp thoại tương tác"
+        className="vm-print-hide fixed inset-x-4 bottom-4 sm:inset-x-auto sm:right-4 z-50 max-w-md shadow-xl"
+      >
+        <Suspense fallback={hasOpenMotionModal ? modalLoadingFallback : null}>
+          {hasOpenMotionModal && (
+            <MotionWrapper>
+              {isHopBanOpen && (
+                <HopBanModal
+                  isOpen={isHopBanOpen}
+                  currentProfile={profile}
+                  savedProfiles={savedProfiles}
+                  initialPartnerProfile={hopBanPartner}
+                  onClose={() => {
+                    setIsHopBanOpen(false);
+                    setHopBanPartner(null);
+                  }}
+                />
+              )}
 
-        {isPosterOpen && bundle && (
-          <RetinaPosterModal
-            isOpen={isPosterOpen}
-            profile={profile}
-            bundle={bundle}
-            onClose={() => setIsPosterOpen(false)}
-          />
-        )}
+              {isPosterOpen && bundle && (
+                <RetinaPosterModal
+                  isOpen={isPosterOpen}
+                  profile={profile}
+                  bundle={bundle}
+                  onClose={() => setIsPosterOpen(false)}
+                />
+              )}
 
-        {isSavedOpen && (
-          <SavedProfilesModal
-            isOpen={isSavedOpen}
-            savedProfiles={savedProfiles}
-            currentProfile={profile}
-            onSaveCurrent={() => setSavedProfiles(saveProfileToStorage(profile))}
-            onLoadProfile={onLoadSavedProfile}
-            onCompareHopBan={
-              hasCast && hasRealBirthDate
-                ? (partner) => {
-                    setIsSavedOpen(false);
-                    setHopBanPartner(partner);
-                    setIsHopBanOpen(true);
+              {isSavedOpen && (
+                <SavedProfilesModal
+                  isOpen={isSavedOpen}
+                  savedProfiles={savedProfiles}
+                  currentProfile={profile}
+                  onSaveCurrent={() => setSavedProfiles(saveProfileToStorage(profile))}
+                  onLoadProfile={onLoadSavedProfile}
+                  onCompareHopBan={
+                    hasCast && hasRealBirthDate
+                      ? (partner) => {
+                          setIsSavedOpen(false);
+                          setHopBanPartner(partner);
+                          setIsHopBanOpen(true);
+                        }
+                      : undefined
                   }
-                : undefined
-            }
-            onDeleteProfile={(id) => setSavedProfiles(deleteProfileFromStorage(id))}
-            onClose={() => setIsSavedOpen(false)}
-          />
-        )}
+                  onDeleteProfile={(id) => setSavedProfiles(deleteProfileFromStorage(id))}
+                  onClose={() => setIsSavedOpen(false)}
+                />
+              )}
 
-        {isXRayOpen && bundle && (
-          <ScholarlyXRayDrawer
-            open={isXRayOpen}
-            onClose={() => setIsXRayOpen(false)}
-            bundle={bundle}
-            rectification={rectification}
-          />
-        )}
+              {isXRayOpen && bundle && (
+                <ScholarlyXRayDrawer
+                  open={isXRayOpen}
+                  onClose={() => setIsXRayOpen(false)}
+                  bundle={bundle}
+                  rectification={rectification}
+                />
+              )}
 
-        {isMethodologyOpen && (
-          <MethodologyModal
-            isOpen={isMethodologyOpen}
-            onClose={() => setIsMethodologyOpen(false)}
-          />
-        )}
+              {isMethodologyOpen && (
+                <MethodologyModal
+                  isOpen={isMethodologyOpen}
+                  onClose={() => setIsMethodologyOpen(false)}
+                />
+              )}
+            </MotionWrapper>
+          )}
+        </Suspense>
+      </ChunkErrorBoundary>
 
-        {shareOpen && bundle && (
-          <ShareChartDialog
-            open={shareOpen}
-            onOpenChange={setShareOpen}
-            shareUrl={serializeProfileToUrl(profile, 3, {
-              maskName: shareMaskName,
-              realm: mapPrimaryTabToRealm(primaryTab, toolSubTab),
-            })}
-            shareMaskName={shareMaskName}
-            copiedUrlToast={copiedUrlToast}
-            copiedDossierToast={copiedDossierToast}
-            onToggleShareMask={setShareMaskName}
-            onCopyShareUrl={onCopyShareUrl}
-            onCopyTextDossier={onCopyTextDossier}
-            onCopyAiPrompt={onCopyAiPrompt}
-            onPrint={onCopyAiPrompt ? () => { setShareOpen(false); window.setTimeout(() => window.print(), 150); } : undefined}
-            onOpenPoster={onCopyAiPrompt ? () => { setShareOpen(false); setIsPosterOpen(true); } : undefined}
-          />
-        )}
+      {/* Lazy Non-Motion Modals */}
+      <ChunkErrorBoundary
+        fallbackTitle="Không thể tải hộp thoại"
+        className="vm-print-hide fixed inset-x-4 bottom-4 sm:inset-x-auto sm:right-4 z-50 max-w-md shadow-xl"
+      >
+        <Suspense fallback={hasOpenNonMotionModal ? modalLoadingFallback : null}>
+          {hasOpenNonMotionModal && (
+            <>
+              {shareOpen && bundle && (
+                <ShareChartDialog
+                  open={shareOpen}
+                  onOpenChange={setShareOpen}
+                  shareUrl={serializeProfileToUrl(profile, 3, {
+                    maskName: shareMaskName,
+                    realm: mapPrimaryTabToRealm(primaryTab, toolSubTab),
+                  })}
+                  shareMaskName={shareMaskName}
+                  copiedUrlToast={copiedUrlToast}
+                  copiedDossierToast={copiedDossierToast}
+                  onToggleShareMask={setShareMaskName}
+                  onCopyShareUrl={onCopyShareUrl}
+                  onCopyTextDossier={onCopyTextDossier}
+                  onCopyAiPrompt={onCopyAiPrompt}
+                  onPrint={
+                    onCopyAiPrompt
+                      ? () => {
+                          setShareOpen(false);
+                          if (printTimerRef.current !== null) {
+                            window.clearTimeout(printTimerRef.current);
+                          }
+                          printTimerRef.current = window.setTimeout(() => {
+                            printTimerRef.current = null;
+                            window.print();
+                          }, 150);
+                        }
+                      : undefined
+                  }
+                  onOpenPoster={onCopyAiPrompt ? () => { setShareOpen(false); setIsPosterOpen(true); } : undefined}
+                />
+              )}
 
-        {profileDialogMode && (
-          <BirthProfileDialog
-            open={Boolean(profileDialogMode)}
-            mode={profileDialogMode}
-            profile={profile}
-            temporal={bundle?.temporal ?? null}
-            isLunarDivergentVnCn={isLunarDivergentVnCn}
-            onOpenChange={(open) => {
-              if (!open) setProfileDialogMode(null);
-            }}
-            onCommitProfile={onCommitProfileDialog}
-          />
-        )}
+              {profileDialogMode && (
+                <BirthProfileDialog
+                  open={Boolean(profileDialogMode)}
+                  mode={profileDialogMode}
+                  profile={profile}
+                  temporal={bundle?.temporal ?? null}
+                  isLunarDivergentVnCn={isLunarDivergentVnCn}
+                  onOpenChange={(open) => {
+                    if (!open) setProfileDialogMode(null);
+                  }}
+                  onCommitProfile={onCommitProfileDialog}
+                />
+              )}
 
-        {isGlossaryOpen && (
-          <HanVietGlossaryDrawer
-            open={isGlossaryOpen}
-            onOpenChange={setIsGlossaryOpen}
-            bundle={bundle}
-          />
-        )}
-      </Suspense>
-      <FeedbackWidget chartContext={feedbackChartContext} />
+              {isGlossaryOpen && (
+                <HanVietGlossaryDrawer
+                  open={isGlossaryOpen}
+                  onOpenChange={setIsGlossaryOpen}
+                  bundle={bundle}
+                />
+              )}
+            </>
+          )}
+        </Suspense>
+      </ChunkErrorBoundary>
+
+      {feedbackMounted && (
+        <ChunkErrorBoundary
+          fallbackTitle="Không thể tải hộp thoại góp ý"
+          className="vm-print-hide fixed inset-x-4 bottom-4 sm:inset-x-auto sm:right-4 z-50 max-w-md shadow-xl"
+        >
+          <Suspense fallback={null}>
+            <FeedbackWidget chartContext={feedbackChartContext} />
+          </Suspense>
+        </ChunkErrorBoundary>
+      )}
     </>
   );
 }
