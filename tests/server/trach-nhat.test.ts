@@ -12,15 +12,15 @@ const REPO_ROOT = resolve(process.cwd());
 const DEMO_BIRTH_INPUT = {
   name: 'Lê Quang Minh',
   gender: 'male',
-  year: 2006,
-  month: 8,
-  day: 31,
-  hour: 1,
-  minute: 45,
+  year: 1994,
+  month: 5,
+  day: 18,
+  hour: 9,
+  minute: 30,
   calendarMode: 'VN_HISTORICAL',
   leapMonthPolicy: 'keep',
   lateZiPolicy: 'next-day',
-  birthLocation: 'Thái Bình',
+  birthLocation: 'Đà Nẵng',
   currentLocation: 'Hà Nội',
   activeSilo: 'nam-phai',
   targetYear: 2026,
@@ -121,9 +121,9 @@ describe('POST /api/trach-nhat & HEAD /api/agent (V2-M3b Server Contracts)', () 
     expect(data.days).toHaveLength(14);
     expect(data.topDays.length).toBeGreaterThanOrEqual(1);
     expect(data.topDays.length).toBeLessThanOrEqual(5);
-    expect(data.personalProfile?.natalYearCanChi).toContain('Bính Tuất');
-    expect(data.personalProfile?.dungThanElementVi).toBe('Mộc');
-    expect((data.personalProfile as { hyThanElementVi?: string } | undefined)?.hyThanElementVi).toBe('Thổ');
+    expect(data.personalProfile?.natalYearCanChi).toContain('Giáp Tuất');
+    expect(data.personalProfile?.dungThanElementVi).toBe('Thổ');
+    expect((data.personalProfile as { hyThanElementVi?: string } | undefined)?.hyThanElementVi).toBe('Hỏa');
 
     // Verify topDays sorted descending by score (tie-break ascending date)
     for (let i = 1; i < data.topDays.length; i++) {

@@ -48,7 +48,7 @@ describe('Gen-2 Astrolabe Core — Sightlines, Diacritics, Core Auxiliaries & Se
 
     const { container } = render(
       <CenterThienBan
-        profileName="Nguyễn Thanh Thế"
+        profileName="Trần Minh Quân"
         gender="male"
         sheet={sheetWithMissingDiacritic}
         temporal={bundle.temporal}

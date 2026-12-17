@@ -468,7 +468,7 @@ describe('Gen-4 Visual 48+ Micro-Polish Verification Suite', () => {
 
       const { container } = render(
         <CenterThienBan
-          profileName="Nguyễn Thanh Thế"
+          profileName="Trần Minh Quân"
           gender="male"
           sheet={bundle.activeSheet}
           temporal={bundle.temporal}

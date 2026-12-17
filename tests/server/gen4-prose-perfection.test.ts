@@ -52,14 +52,14 @@ interface CanonicalChartSpec {
 const CANONICAL_CHARTS: readonly CanonicalChartSpec[] = [
   {
     id: 'chart1-2006',
-    label: 'Chart 1 (2006-08-31 01:45 M Thái Bình, Bính Tuất, 21 tuổi Âm)',
+    label: 'Chart 1 (2006-03-18 18:30 M Đà Nẵng, Bính Tuất, 21 tuổi Âm)',
     gender: 'male',
     year: 2006,
-    month: 8,
-    day: 31,
-    hour: 1,
-    minute: 45,
-    birthLocation: 'Thái Bình',
+    month: 3,
+    day: 18,
+    hour: 18,
+    minute: 30,
+    birthLocation: 'Đà Nẵng',
     expectedNominalAge: 21,
   },
   {
@@ -707,7 +707,7 @@ describe('Gen-4 Prose Perfection — Zero DQ5, Advice-Star Grounding, 5 CodeRabb
     const c1All = collectAllConsumerProse(c1.doc).join('\n');
     const c1DmEl = (c1.bundle.bazi as any)?.dayMasterElement as string | undefined;
 
-    // Chart 1 (2006-08-31 Bính Tuất, Fire Day Master): Mộc SINH Hỏa (feeds Fire), NEVER tiết tú Hỏa!
+    // Chart 1 (2006-03-18 Bính Tuất, Fire Day Master): Mộc SINH Hỏa (feeds Fire), NEVER tiết tú Hỏa!
     expect(c1All, 'Chart 1 Fire DM must NEVER claim Mộc is tiết tú').not.toMatch(
       /\bMộc\b[^.\n]{0,35}tiết\s+tú/i,
     );

@@ -46,14 +46,14 @@ interface CanonicalChartSpec {
 const CANONICAL_CHARTS: readonly CanonicalChartSpec[] = [
   {
     id: 'chart1-2006',
-    label: 'Chart 1 (2006-08-31 01:45 M Thái Bình, Bính Tuất, 21 tuổi Âm)',
+    label: 'Chart 1 (2006-12-30 10:30 M Đà Nẵng, Bính Tuất, 21 tuổi Âm)',
     gender: 'male',
     year: 2006,
-    month: 8,
-    day: 31,
-    hour: 1,
-    minute: 45,
-    birthLocation: 'Thái Bình',
+    month: 12,
+    day: 30,
+    hour: 10,
+    minute: 30,
+    birthLocation: 'Đà Nẵng',
     expectedNominalAge: 21,
   },
   {

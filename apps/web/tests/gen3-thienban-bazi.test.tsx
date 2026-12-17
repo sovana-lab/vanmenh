@@ -36,7 +36,7 @@ describe('Gen-3 Thiên Bàn Mobile Eyebrow & Bát Tự Stele Razor-Sharp Cap', (
 
     const { container } = render(
       <CenterThienBan
-        profileName="Nguyễn Thanh Thế"
+        profileName="Trần Minh Quân"
         gender="male"
         sheet={namPhaiSheet}
         temporal={bundle.temporal}
@@ -86,7 +86,7 @@ describe('Gen-3 Thiên Bàn Mobile Eyebrow & Bát Tự Stele Razor-Sharp Cap', (
 
     render(
       <CenterThienBan
-        profileName="Nguyễn Thanh Thế"
+        profileName="Trần Minh Quân"
         gender="male"
         sheet={bacPhaiSheet}
         temporal={bundle.temporal}

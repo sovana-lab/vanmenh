@@ -83,14 +83,14 @@ interface CanonicalChartSpec {
 const CANONICAL_CHARTS: readonly CanonicalChartSpec[] = [
   {
     id: 'chart1-2006',
-    label: 'Chart 1 (2006-08-31 01:45 M Thái Bình, age 20/21)',
+    label: 'Chart 1 (2006-12-30 10:30 M Đà Nẵng, age 20/21)',
     gender: 'male',
     year: 2006,
-    month: 8,
-    day: 31,
-    hour: 1,
-    minute: 45,
-    birthLocation: 'Thái Bình',
+    month: 12,
+    day: 30,
+    hour: 10,
+    minute: 30,
+    birthLocation: 'Đà Nẵng',
   },
   {
     id: 'chart2-1995',
@@ -310,7 +310,7 @@ describe('Gen-2 Prose Engine Mastery — 8 Mandatory Classical, Structural & Lit
       /Tứ Hóa Lưu Niên 2026\s*\(Bính Ngọ\)[^.\n]*Thiên Đồng Hóa Lộc tại Tử Tức[^.\n]*Liêm Trinh Hóa Kỵ tại Thiên Di/,
     );
 
-    // 1b. Chart 1 (2006-08-31 Bính Tuất): Ngũ Hổ Độn for Bính -> Thân = Bính (genuinely coincides with Bản Mệnh & LN 2026 Bính)
+    // 1b. Chart 1 (2006-12-30 Bính Tuất): Ngũ Hổ Độn for Bính -> Thân = Bính (genuinely coincides with Bản Mệnh & LN 2026 Bính)
     // Must report Liêm Trinh Hóa Kỵ and recognize multi-layer collision / coincidence on Liêm Trinh at Mệnh Mùi!
     const c1Annual = chapterFullText(built.get('chart1-2006')!.doc.chapters.find((c) => c.id === 'theo-nam')!);
     expect(c1Annual, 'Chart 1 Liêm Trinh Hóa Kỵ').toMatch(/Liêm Trinh/);
@@ -479,7 +479,7 @@ describe('Gen-2 Prose Engine Mastery — 8 Mandatory Classical, Structural & Lit
 
     // 4c. activeDaiVan wired into Bát Tự / Annual reading on Charts 1, 3, 4
     const c1Full = collectConsumerProseStrings(built.get('chart1-2006')!.doc).join('\n');
-    expect(c1Full, 'Chart 1 Bát Tự Đại Vận Mậu Tuất').toContain('Mậu Tuất');
+    expect(c1Full, 'Chart 1 Bát Tự Đại Vận Nhâm Dần').toContain('Nhâm Dần');
 
     const c3Full = collectConsumerProseStrings(built.get('chart3-1968')!.doc).join('\n');
     expect(c3Full, 'Chart 3 Bát Tự Đại Vận Tân Dậu').toContain('Tân Dậu');

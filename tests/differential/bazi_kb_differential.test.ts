@@ -183,7 +183,7 @@ describe('Bát Tự & Knowledge Base Differential Suite', () => {
       };
 
       const cases = [
-        { year: 2006, month: 8, day: 31, hour: 1, minute: 45, location: 'Thái Bình', gender: 'male' as const },
+        { year: 2006, month: 12, day: 30, hour: 10, minute: 30, location: 'Đà Nẵng', gender: 'male' as const },
         { year: 1989, month: 11, day: 5, hour: 12, minute: 0, location: 'Hà Nội', gender: 'male' as const },
         { year: 1990, month: 12, day: 25, hour: 12, minute: 0, location: 'Hà Nội', gender: 'male' as const },
         { year: 1985, month: 4, day: 16, hour: 10, minute: 0, location: 'Thừa Thiên Huế', gender: 'female' as const },
@@ -300,11 +300,11 @@ describe('Bát Tự & Knowledge Base Differential Suite', () => {
       fullName: 'Lê Quang Minh',
       gender: 'male',
       year: 2006,
-      month: 8,
-      day: 31,
-      hour: 1,
-      minute: 45,
-      birthLocation: 'Thái Bình',
+      month: 12,
+      day: 30,
+      hour: 10,
+      minute: 30,
+      birthLocation: 'Đà Nẵng',
       currentLocation: 'Hà Nội',
       calendarMode: 'VN_HISTORICAL',
       leapMonthPolicy: 'keep',

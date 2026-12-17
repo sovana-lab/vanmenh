@@ -391,7 +391,7 @@ describe('Task 4: Deterministic Discourse Composer & ReadingDocumentV2 (5 Behavi
       { year: 1990, month: 1, day: 5, hour: 16, minute: 0 },
       { year: 1991, month: 9, day: 25, hour: 16, minute: 0 },
       { year: 1996, month: 4, day: 12, hour: 2, minute: 15 },
-      { year: 2006, month: 8, day: 31, hour: 1, minute: 45 },
+      { year: 2006, month: 12, day: 30, hour: 10, minute: 30 },
     ];
 
     for (const tc of testCharts) {
@@ -536,7 +536,7 @@ describe('Task 4: Deterministic Discourse Composer & ReadingDocumentV2 (5 Behavi
 
     const realCharts = [
       { label: '1995-hn-m', year: 1995, month: 6, day: 15, hour: 10, minute: 0, gender: 'male' as const, birthLocation: 'Hà Nội' },
-      { label: '2006-tb-m', year: 2006, month: 8, day: 31, hour: 1, minute: 45, gender: 'male' as const, birthLocation: 'Thái Bình' },
+      { label: '2006-dn-m', year: 2006, month: 12, day: 30, hour: 10, minute: 30, gender: 'male' as const, birthLocation: 'Đà Nẵng' },
       { label: '1990-hcm-f', year: 1990, month: 11, day: 22, hour: 21, minute: 30, gender: 'female' as const, birthLocation: 'TP. Hồ Chí Minh' },
     ];
 
@@ -650,7 +650,7 @@ describe('Task 4: Deterministic Discourse Composer & ReadingDocumentV2 (5 Behavi
     }
 
     // Vô Chính Diệu borrowed stars MUST NEVER be promoted to "cư trực tiếp"
-    // Chart 2 (2006-08-31 01:45 male): Phúc Đức at Dậu & Phụ Mẫu at Thân are Vô Chính Diệu
+    // Chart 2 (2006-12-30 10:30 male): Phúc Đức at Dậu & Phụ Mẫu at Thân are Vô Chính Diệu
     const chart2 = docs[1]!;
     const chart2BanThan = chart2.doc.chapters.find((c) => c.id === 'ban-than')!;
     const chart2TheoNam = chart2.doc.chapters.find((c) => c.id === 'theo-nam')!;
@@ -663,8 +663,8 @@ describe('Task 4: Deterministic Discourse Composer & ReadingDocumentV2 (5 Behavi
     // Unknown-hour chart: strict date_only, 0 chapters, balanced parentheses in hero takeaways
     const { doc: unknownDoc } = buildBundleAndDoc({
       year: 2006,
-      month: 8,
-      day: 31,
+      month: 12,
+      day: 30,
       hourCertaintyMode: 'UNKNOWN',
       hospitalVerifiedHour: false,
     });

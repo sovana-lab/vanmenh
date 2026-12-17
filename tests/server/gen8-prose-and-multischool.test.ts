@@ -37,14 +37,14 @@ interface CanonicalChartSpec {
 const CANONICAL_CHARTS: readonly CanonicalChartSpec[] = [
   {
     id: 'chart1-2006',
-    label: 'Chart 1 (2006-08-31 01:45 M Thái Bình, Bính Tuất, 21 tuổi Âm)',
+    label: 'Chart 1 (2006-08-17 22:30 M Đà Nẵng, Bính Tuất, 21 tuổi Âm)',
     gender: 'male',
     year: 2006,
     month: 8,
-    day: 31,
-    hour: 1,
-    minute: 45,
-    birthLocation: 'Thái Bình',
+    day: 17,
+    hour: 22,
+    minute: 30,
+    birthLocation: 'Đà Nẵng',
     expectedNominalAge: 21,
   },
   {
@@ -749,7 +749,7 @@ describe('Gen-8 Master Verification: Nam Phái Literary Mastery (Part A) + Authe
     });
 
     it('A6 [AXIS 4 FIX]: Exact BaZi Phù Ức & Lưu Niên 2026 causal precision on Charts 1, 3, and 4', () => {
-      // Chart 1 (2006-08-31): Kỵ Thần Hỏa + Lưu Niên Bính Ngọ (pure Fire + Ngọ–Tuất bán hợp Hỏa)
+      // Chart 1 (2006-08-17): Kỵ Thần Hỏa + Lưu Niên Bính Ngọ (pure Fire + Ngọ–Tuất bán hợp Hỏa)
       const c1Ch6Bazi = chapterById(namPhaiBuilt.get('chart1-2006')!.doc, 'theo-nam').baziBlock;
       expect(c1Ch6Bazi, 'Chart 1 Ch6 baziBlock').toBeDefined();
       const c1Ch6Text = `${c1Ch6Bazi!.summaryVi} ${c1Ch6Bazi!.comparisonSummaryVi ?? ''} ${c1Ch6Bazi!.practicalShiftVi ?? ''}`;

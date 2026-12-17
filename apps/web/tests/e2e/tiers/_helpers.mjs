@@ -1722,9 +1722,9 @@ export async function assertApiContractAndHeaders(
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({
       mode: 'solar-to-lunar',
-      year: 2006,
-      month: 8,
-      day: 31,
+      year: 1994,
+      month: 5,
+      day: 18,
       calendarMode: 'VN_HISTORICAL',
       leapMonthPolicy: 'keep',
     }),
