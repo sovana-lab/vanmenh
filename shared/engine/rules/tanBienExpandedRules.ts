@@ -496,7 +496,7 @@ const MENH_EXPANSION_SPECS: readonly MenhMajorSpec[] = [
     extraBlockers: ['Thiên Hình'],
     direction: () => 'friction',
     meaning:
-      'Bố cục sao mở ra vẫn có óc xoay xở thương mại hoặc khéo tay làm nghề thủ công, nhưng dễ suy tính ngắn hạn và nóng vội nếu thiếu nguyên tắc rõ ràng. Đây là diễn ý tính cách tham khảo, không gán nhãn đạo đức.',
+      'Bố cục sao cho thấy vẫn có óc xoay xở thương mại hoặc khéo tay làm nghề thủ công, nhưng dễ suy tính ngắn hạn và nóng vội nếu thiếu nguyên tắc rõ ràng. Đây là diễn ý tính cách tham khảo, không gán nhãn đạo đức.',
     cue: 'Tập trung trau dồi tay nghề chuyên môn và kiểm chứng kỹ cam kết trước khi quyết định nhanh.',
     flip: 'Thiên Cơ Hãm (Dần đồng cung Thái Âm, Hợi đơn thủ) khác với nhánh Miếu/Vượng/Đắc; bị chặn nếu gặp Thiên Hình đồng cung',
   },
@@ -670,7 +670,7 @@ export function extractExpandedMenhRules(
         practicalCueVi: 'Nuôi dưỡng thế mạnh học hỏi, diễn đạt và tính thẩm mỹ như điểm tựa chuyên môn dài hạn.',
         meaningVi: isDac
           ? 'Bố cục sao mở ra nét ham học, tư duy sáng rõ, có khiếu văn chương hoặc nghệ thuật và phong thái lịch thiệp. Đây là diễn ý tính cách tham khảo theo phụ tinh, không bảo đảm khoa bảng.'
-          : 'Bố cục sao mở ra vẫn có óc nhạy bén và sự tinh tế trong diễn đạt nhưng cần giữ tính tập trung bền bỉ để chuyển ý tưởng thành thành quả rõ nét. Đây là diễn ý tham khảo theo phụ tinh.',
+          : 'Bố cục sao cho thấy vẫn có óc nhạy bén và sự tinh tế trong diễn đạt, nhưng cần giữ tính tập trung bền bỉ để chuyển ý tưởng thành thành quả rõ nét. Đây là diễn ý tham khảo theo phụ tinh.',
         direction: 'undetermined',
         status: 'matched',
         factIds: factIdsFor(menhPf, xkStars),
@@ -1918,7 +1918,7 @@ export function extractExpandedTaiBachRules(
           flipConditionVi:
             'Điều kiện làm đổi lời luận: Thái Dương Hãm tại Thân–Tý khác hẳn Dần–Ngọ sáng và cặp Nhật–Nguyệt Sửu/Mùi; gặp Tuần/Triệt tạo cơ chế phản sáng, còn gặp Kình Dương hoặc Hóa Kỵ thì bị chặn; không áp dụng cho sao mượn, thiếu giờ sinh hoặc đổi phái.',
           meaningVi: hasTT
-            ? 'Thái Dương ở vị trí Hãm tại Thân–Tý gặp Tuần/Triệt án ngữ (cơ chế phản sáng nhánh đối chiếu riêng): thế sao mở ra dù giai đoạn đầu phải tự xoay xở vất vả nhưng về sau có cơ sở ổn định dần. Đây là diễn ý tham khảo.'
+            ? 'Thái Dương ở vị trí Hãm tại Thân–Tý gặp Tuần/Triệt án ngữ (cơ chế phản sáng nhánh đối chiếu riêng): thế sao gợi mở rằng dù giai đoạn đầu phải tự xoay xở vất vả nhưng về sau có cơ sở ổn định dần. Đây là diễn ý tham khảo.'
             : 'Bố cục này lưu ý Thái Dương Hãm địa tại Thân–Tý thường phải vất vả xoay xở giai đoạn đầu trước khi dòng tiền ổn định hơn về sau. Đây là diễn ý tham khảo.',
           direction: 'undetermined',
           status: 'matched',
@@ -2573,7 +2573,7 @@ const EXTRA_SINGLE_SPECS: readonly ExtraSingleSpec[] = [
     flipDetail:
       'chỉ áp dụng khi Thiên Lương đơn thủ tại Tỵ/Hợi (Hãm); khác hẳn Tý/Ngọ (Vượng/Miếu) và Sửu/Mùi (Đắc), cũng đổi khi đồng cung chính tinh khác',
     practicalCue: (b) =>
-      `Với Thiên Lương (Hãm) tại Quan Lộc ${b}, có thể cân nhắc công việc theo dự án, di chuyển nhiều hoặc có nhịp làm mới thường xuyên để giữ động lực bền lâu.`,
+      `Với Thiên Lương (Hãm) tại Quan Lộc ${b}, có thể cân nhắc việc ngắn kỳ có hạn định, di chuyển nhiều hoặc có nhịp làm mới thường xuyên để giữ động lực bền lâu.`,
     meaning:
       'Cấu trúc sao nêu rõ tâm thế dễ chóng chán công việc tĩnh tại và ưa dịch chuyển, gợi mở các công việc có tính lưu động hoặc linh hoạt về môi trường làm việc. Đây là gợi ý đối chiếu, không ấn định giới hạn nghề nghiệp.',
   },
@@ -2587,7 +2587,7 @@ const EXTRA_SINGLE_SPECS: readonly ExtraSingleSpec[] = [
     brightnesses: ['Hãm'],
     direction: 'friction',
     flipDetail:
-      'chỉ áp dụng khi Thiên Đồng đơn thủ tại Dậu (Hãm); khác với Mão (Đắc), Tỵ (Đắc),, và đổi khi đồng cung chính tinh khác',
+      'chỉ áp dụng khi Thiên Đồng đơn thủ tại Dậu (Hãm); khác với Mão (Đắc), Tỵ (Đắc), và đổi khi đồng cung chính tinh khác',
     practicalCue: (b) =>
       `Với Thiên Đồng (Hãm) tại Phu Thê ${b}, chủ động duy trì nhịp trò chuyện định kỳ và thỏa thuận rõ cách sắp xếp thời gian bên nhau khi lịch sinh hoạt lệch nhịp.`,
     meaning:
@@ -3403,7 +3403,7 @@ export function extractExpandedQuanLocRules(
           'yêu cầu trục Phục Binh – Tướng Quân tại Quan Lộc – đối cung đồng thời hội đủ Quốc Ấn và Thiên Hình trong tam phương tứ chính; chặn khi gặp Tuần/Triệt/Hóa Kỵ',
           ['Kình Dương'],
         ),
-        practicalCueVi: 'Phù hợp môi trường đề cao kỷ luật quy trình, điều phối nhân sự và trách nhiệm quản trị chặt chẽ.',
+        practicalCueVi: 'Phù hợp môi trường đề cao phép tắc hành sự, điều hành nhân lực và trách nhiệm quản trị chặt chẽ.',
         meaningVi:
           'Bố cục sao mở ra bộ Binh–Hình–Tướng–Ấn hội tại Quan Lộc gắn với tác phong kỷ luật, năng lực tổ chức và điều hành hệ thống có nguyên tắc rõ ràng. Đây là diễn ý tham khảo, không bảo đảm chức vụ.',
         direction: 'undetermined',
@@ -3624,7 +3624,7 @@ export function extractExpandedPhuTheRules(
           'Điều kiện làm đổi lời luận: cần Cự Môn cư trực tiếp tại Phu Thê và hội đủ cả Hỏa Tinh lẫn Linh Tinh (đồng cung hoặc tam phương tứ chính); thiếu một sao hoặc gặp Tuần/Triệt, sao mượn, thiếu giờ sinh hoặc đổi phái thì không giữ nhánh này.',
         practicalCueVi: 'Làm rõ tiêu chí cốt lõi về sự đồng điệu giá trị sống thay vì bị cuốn vào nhiều lựa chọn vội vã.',
         meaningVi:
-          'Bố cục sao mở ra dù có nhiều cơ hội gặp gỡ hoặc được giới thiệu nhưng vẫn chậm tìm thấy người thật sự đồng điệu để đi đường dài. Đây là điểm tham khảo, không ấn định khó lập gia đình.',
+          'Bố cục sao gợi mở rằng dù có nhiều cơ hội gặp gỡ hoặc được giới thiệu nhưng vẫn chậm tìm thấy người thật sự đồng điệu để đi đường dài. Đây là điểm tham khảo, không ấn định khó lập gia đình.',
         direction: 'undetermined',
         status: 'matched',
         factIds: factIdsFor(
@@ -3711,7 +3711,7 @@ const ANNUAL_MAJOR_SPECS: readonly AnnualMajorSpec[] = [
     brightnessMode: 'dim',
     direction: 'friction',
     meaning: (p) =>
-      `Thiên Đồng (Nam Đẩu tinh) ở vị trí Hãm tại cung ${p.palaceName} (${p.branchVi}): cần lưu ý vẫn có dấu hiệu thay đổi sắp xếp nhưng dễ theo nhịp ban đầu thuận lợi về sau gặp vướng mắc, đòi hỏi thận trọng với thủ tục và chi tiêu gắn với ${annualPalaceDomainVi(p.palaceName)}. Đây là góc nhìn thận trọng tham khảo, không dự báo thất bại hay mất chức.`,
+      `Thiên Đồng (Nam Đẩu tinh) ở vị trí Hãm tại cung ${p.palaceName} (${p.branchVi}): cần lưu ý vẫn có dấu hiệu thay đổi sắp xếp nhưng dễ theo nhịp ban đầu thuận lợi về sau gặp vướng mắc, đòi hỏi thận trọng về thủ tục lẫn chi tiêu gắn với ${annualPalaceDomainVi(p.palaceName)}. Đây là góc nhìn thận trọng tham khảo, không dự báo thất bại hay mất chức.`,
     cue: 'Khi thay đổi công việc hoặc kế hoạch trong giai đoạn này, nên kiểm tra kỹ hợp đồng, dòng tiền dự phòng và không vội cam kết lớn ở nửa sau chu kỳ.',
     flip: 'Điều kiện làm đổi lời luận: khác hẳn Thiên Đồng ở vị trí sáng (Miếu/Vượng/Đắc); nếu cung nhập hạn có thêm sát tinh, Hóa Kỵ hoặc Tuần/Triệt thì nhánh luận này không áp dụng; không áp dụng cho sao mượn, thiếu giờ sinh hoặc đổi phái.',
   },
@@ -5061,7 +5061,7 @@ export function extractExpandedMenhPhanCucRules(
         flipConditionVi: kit.buildFlipCondition(
           'yêu cầu Thiên Tướng ở vị trí sáng (Miếu/Vượng/Đắc, loại Hãm tại Mão/Dậu) cư trực tiếp và có Lộc (Lộc Tồn hoặc Hóa Lộc) cùng Thiên Mã giáp hai bên cung; chặn khi gặp Thiên Hình, Tuần/Triệt, sát tinh',
         ),
-        practicalCueVi: 'Kết hợp sự chuẩn mực trong quản trị với tư duy mở rộng thị trường hoặc công việc gắn với sự linh hoạt di chuyển.',
+        practicalCueVi: 'Kết hợp sự chuẩn mực trong quản trị cùng tư duy mở rộng thị trường hoặc công việc gắn với sự linh hoạt di chuyển.',
         meaningVi:
           'Cách Quý cục Lộc Mã Bội Ấn tại Mệnh: thế sao mở ra thế cân bằng giữa uy tín quản trị và dòng cơ hội năng động từ bên ngoài, thuận cho phát triển nghề nghiệp và nguồn lực. Đây là diễn ý tham khảo theo cách cục, không bảo đảm phú quý.',
         direction: 'undetermined',
