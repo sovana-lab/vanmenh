@@ -1174,13 +1174,13 @@ function extractQuanLocTuViRules(
           sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên, phần II mục 8.45; đối chiếu độ sáng Thái Dương mục 3.5 và Thái Âm mục 3.8',
           palace: 'Quan Lộc',
           term: 'Vô Chính Diệu (Nhật – Nguyệt sáng chiếu, Tuần/Triệt án ngữ)',
-          conditionVi: `Quan Lộc Vô Chính Diệu tại ${palace.branchVi}, có Thái Dương và Thái Âm cùng sáng (Miếu/Vượng/Đắc) xung/hợp chiếu cùng ${tuanTrietLabel} án ngữ`,
+          conditionVi: `Quan Lộc Vô Chính Diệu tại ${palace.branchVi}, có Thái Dương và Thái Âm cùng sáng (Miếu, Vượng hoặc Đắc) xung/hợp chiếu cùng ${tuanTrietLabel} án ngữ`,
           placementVi: `Cung Quan Lộc (${palace.branchVi}) thuộc thế Vô Chính Diệu (${borrowedPart}); có ${tuanTrietLabel} án ngữ và được ${nnPart}.`,
           flipConditionVi:
-            'Điều kiện làm đổi lời luận: ngoại lệ thuận nổi bật này chỉ áp dụng khi Quan Lộc Vô Chính Diệu có đồng thời Thái Dương và Thái Âm đều sáng (Miếu/Vượng/Đắc) cư trực tiếp ở cung xung/hợp chiếu cùng Tuần/Triệt án ngữ; bỏ Tuần/Triệt thì chuyển về nhánh chỉ có Nhật–Nguyệt sáng chiếu; nếu Thái Dương hoặc Thái Âm rơi Hãm/không chiếu mà còn Tuần/Triệt thì chuyển sang nhánh biến động; thiếu cả hai điều kiện sẽ trở về diện Vô Chính Diệu thường và tạm dừng đọc có giải thích; cũng đổi khi cung có Kình Dương/Hóa Kỵ trực tiếp, thiếu giờ sinh hoặc đổi phái.',
+            'Điều kiện làm đổi lời luận: ngoại lệ thuận nổi bật này chỉ áp dụng khi Quan Lộc Vô Chính Diệu có đồng thời Thái Dương và Thái Âm đều sáng (Miếu, Vượng hoặc Đắc) cư trực tiếp ở cung xung/hợp chiếu cùng Tuần/Triệt án ngữ; bỏ Tuần/Triệt thì chuyển về nhánh chỉ có Nhật–Nguyệt sáng chiếu; nếu Thái Dương hoặc Thái Âm rơi Hãm/không chiếu mà còn Tuần/Triệt thì chuyển sang nhánh biến động; thiếu cả hai điều kiện sẽ trở về diện Vô Chính Diệu thường và tạm dừng đọc có giải thích; cũng đổi khi cung có Kình Dương/Hóa Kỵ trực tiếp, thiếu giờ sinh hoặc đổi phái.',
           practicalCueVi: `Với Quan Lộc Vô Chính Diệu tại ${palace.branchVi} hội đủ Nhật–Nguyệt sáng chiếu và ${tuanTrietLabel}, có thể tận dụng thế mạnh tổ chức, điều phối nguồn lực theo từng giai đoạn rõ mốc thay vì bám một danh xưng cố định.`,
           meaningVi:
-            'Vị thế sao xếp Quan Lộc Vô Chính Diệu có đồng thời Thái Dương và Thái Âm cùng sáng (Miếu/Vượng/Đắc) xung/hợp chiếu và Tuần/Triệt án ngữ là ngoại lệ thuận nổi bật nhất, gợi hướng phát triển mạnh về tổ chức, điều phối hoặc kinh tế; không bảo đảm chức vụ.',
+            'Vị thế sao xếp Quan Lộc Vô Chính Diệu có đồng thời Thái Dương và Thái Âm cùng sáng (Miếu, Vượng hoặc Đắc) xung/hợp chiếu và Tuần/Triệt án ngữ là ngoại lệ thuận nổi bật nhất, gợi hướng phát triển mạnh về tổ chức, điều phối hoặc kinh tế; không bảo đảm chức vụ.',
           direction: 'undetermined',
           status: 'matched',
           factIds: vcdFactIds,
@@ -1194,13 +1194,13 @@ function extractQuanLocTuViRules(
           sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên, phần II mục 8.45; đối chiếu độ sáng Thái Dương mục 3.5 và Thái Âm mục 3.8',
           palace: 'Quan Lộc',
           term: 'Vô Chính Diệu (Nhật – Nguyệt sáng chiếu)',
-          conditionVi: `Quan Lộc Vô Chính Diệu tại ${palace.branchVi}, được Thái Dương và Thái Âm cùng sáng (Miếu/Vượng/Đắc) xung/hợp chiếu`,
+          conditionVi: `Quan Lộc Vô Chính Diệu tại ${palace.branchVi}, được Thái Dương và Thái Âm cùng sáng (Miếu, Vượng hoặc Đắc) xung/hợp chiếu`,
           placementVi: `Cung Quan Lộc (${palace.branchVi}) thuộc thế Vô Chính Diệu (${borrowedPart}); được ${nnPart}.`,
           flipConditionVi:
-            'Điều kiện làm đổi lời luận: ngoại lệ thuận này chỉ áp dụng khi Quan Lộc Vô Chính Diệu được đồng thời Thái Dương và Thái Âm đều sáng (Miếu/Vượng/Đắc) cư trực tiếp ở cung xung/hợp chiếu; thêm Tuần/Triệt án ngữ sẽ nâng sang nhánh kết hợp; nếu một trong hai sao rơi Hãm hoặc không chiếu trực tiếp ở tam phương tứ chính sẽ trở về diện Vô Chính Diệu thường và tạm dừng đọc có giải thích; cũng đổi khi có Kình Dương/Hóa Kỵ trực tiếp, thiếu giờ sinh hoặc đổi phái.',
+            'Điều kiện làm đổi lời luận: ngoại lệ thuận này chỉ áp dụng khi Quan Lộc Vô Chính Diệu được đồng thời Thái Dương và Thái Âm đều sáng (Miếu, Vượng hoặc Đắc) cư trực tiếp ở cung xung/hợp chiếu; thêm Tuần/Triệt án ngữ sẽ nâng sang nhánh kết hợp; nếu một trong hai sao rơi Hãm hoặc không chiếu trực tiếp ở tam phương tứ chính sẽ trở về diện Vô Chính Diệu thường và tạm dừng đọc có giải thích; cũng đổi khi có Kình Dương/Hóa Kỵ trực tiếp, thiếu giờ sinh hoặc đổi phái.',
           practicalCueVi: `Với Quan Lộc Vô Chính Diệu tại ${palace.branchVi} được Nhật–Nguyệt sáng chiếu, có thể ưu tiên các vai trò quản trị, chính sách hoặc kinh tế cần tầm nhìn tổng hợp thay vì thu hẹp trong một lối đi đơn lẻ.`,
           meaningVi:
-            'Thế sao cho thấy Quan Lộc Vô Chính Diệu được Thái Dương và Thái Âm cùng sáng (Miếu/Vượng/Đắc) xung/hợp chiếu là ngoại lệ thuận, gợi thế mạnh quản trị, chính sách hoặc kinh tế; không bảo đảm địa vị.',
+            'Thế sao cho thấy Quan Lộc Vô Chính Diệu được Thái Dương và Thái Âm cùng sáng (Miếu, Vượng hoặc Đắc) xung/hợp chiếu là ngoại lệ thuận, gợi thế mạnh quản trị, chính sách hoặc kinh tế; không bảo đảm địa vị.',
           direction: 'undetermined',
           status: 'matched',
           factIds: vcdFactIds,
@@ -2092,6 +2092,7 @@ function synthesizeTopicCrossCheck(
   targetYear?: number,
   tuviRules: readonly EvidenceMatchedRule[] = [],
   silo: 'nam-phai' | 'toan-thu' | 'bac-phai-phi-tinh' = 'nam-phai',
+  taiBachVcdMarkVi?: string,
 ): EvidenceCrossCheck {
   const baseCopy = TOPIC_CROSSCHECK_COPY[topic];
   const copy =
@@ -2183,7 +2184,16 @@ function synthesizeTopicCrossCheck(
     };
   }
 
-  const diff = tuviDirection === 'steady' ? copy.tuviSteadyBaziFrictionVi : copy.tuviFrictionBaziSteadyVi;
+  const taiBachVcdCustomDiff =
+    topic === 'tai-dien' &&
+    Boolean(taiBachVcdMarkVi) &&
+    tuviDirection === 'friction' &&
+    baziEval.direction === 'steady';
+  const diff = taiBachVcdCustomDiff
+    ? `Tử Vi tại cung Tài Bạch – Điền Trạch ghi nhận thế Vô Chính Diệu có ${taiBachVcdMarkVi} án ngữ giúp giữ nhịp chậm chắc nhưng vẫn nhắc kỷ luật quản trị dòng tiền, trong khi Bát Tự theo Tử Bình Chân Thuyên lại ghi nhận thế Tài tinh và dụng thần có điểm tựa rõ`
+    : tuviDirection === 'steady'
+      ? copy.tuviSteadyBaziFrictionVi
+      : copy.tuviFrictionBaziSteadyVi;
   const practicalShiftVi =
     topic === 'nghe-nghiep'
       ? tuviDirection === 'steady'
@@ -2195,7 +2205,9 @@ function synthesizeTopicCrossCheck(
           : `Tác động tới gợi ý thực hành: Tử Vi (${tuviAnchor}) lưu ý dễ bất đồng nhưng Bát Tự (${baziAnchor}) lại cho thấy cung phối ngẫu yên ổn và trợ dụng thần, nên phần gợi ý tránh kết luận bi quan một chiều mà tách rõ điểm dễ cọ xát để đối thoại có ranh giới thay vì đóng lại khả năng đồng hành.`
         : tuviDirection === 'steady'
           ? `Tác động tới gợi ý thực hành: Tử Vi (${tuviAnchor}) nghiêng về nền ổn định nhưng Bát Tự (${baziAnchor}) lại nêu điểm cần dè chừng ${scopePrepVi}, nên kiểm chứng điều kiện thực tế trước khi cam kết lớn thay vì chỉ dựa vào một hệ.`
-          : `Tác động tới gợi ý thực hành: Tử Vi (${tuviAnchor}) lưu ý áp lực hoặc biến động nhưng Bát Tự (${baziAnchor}) lại có điểm tựa ${scopePrepVi}, không cần kết luận bi quan một chiều mà giữ ranh giới kiểm soát theo từng bước ngắn.`;
+          : taiBachVcdCustomDiff
+            ? `Tác động tới gợi ý thực hành: Tử Vi (${tuviAnchor}) ghi nhận thế Vô Chính Diệu có ${taiBachVcdMarkVi} giữ nhịp chậm chắc nhưng vẫn nhắc kỷ luật dòng tiền, còn Bát Tự (${baziAnchor}) lại có điểm tựa ${scopePrepVi}, nên ưu tiên tích lũy từng bước có kiểm soát thanh khoản.`
+            : `Tác động tới gợi ý thực hành: Tử Vi (${tuviAnchor}) lưu ý áp lực hoặc biến động nhưng Bát Tự (${baziAnchor}) lại có điểm tựa ${scopePrepVi}, không cần kết luận bi quan một chiều mà giữ ranh giới kiểm soát theo từng bước ngắn.`;
 
   return {
     verdict: 'khac_huong',
@@ -2660,6 +2672,18 @@ export function buildTopicEvidencePacketCore(
           pendingSourceAudit: true,
         }
       : rawBaziEval;
+    const taiBachVcdMarkVi = (() => {
+      if (topic !== 'tai-dien') return undefined;
+      const tb = effectivePalaces.find((p) => p.palaceName === 'Tài Bạch');
+      if (!tb) return undefined;
+      const isVcd = tb.voChinhDieu || getDirectMajorStars(tb).length === 0;
+      if (!isVcd || (!tb.tuanTrung && !tb.trietLo)) return undefined;
+      return tb.tuanTrung && tb.trietLo
+        ? 'Tuần Trung và Triệt Lộ'
+        : tb.tuanTrung
+          ? 'Tuần Trung'
+          : 'Triệt Lộ';
+    })();
     crossCheck = synthesizeTopicCrossCheck(
       topic,
       tuviDirection,
@@ -2669,6 +2693,7 @@ export function buildTopicEvidencePacketCore(
       annualTargetYear,
       tuviRules,
       chart.silo,
+      taiBachVcdMarkVi,
     );
 
     if (topic === 'ban-than' || topic === 'theo-nam') {
