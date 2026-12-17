@@ -84,19 +84,32 @@ const BIRTH_DATE_SEGMENT_RE = /(?:^|[^0-9])(?:19\d{2}|20\d{2}|2100)-(?:0[1-9]|1[
 const COMPACT_DATE_SEGMENT_RE = /^(?:19\d{2}|20\d{2}|2100)(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])$/;
 
 const EXTRA_BLOCKED_ID_PATTERNS: readonly RegExp[] = [
-  /^(?:EX[-_])?(?:(?:TB|TT|BP|DTS)[-_])?(?:II\.13\.3\.46|II\.7\.31|(?:III\.)?3\.2\.1[678])(?:$|\b|_)/i,
-  /^(?:EX[-_])?(?:(?:TB|TT|BP|DTS)[-_])?II\.11(?:\.|_|-|$)/i,
-  /^(?:EX[-_])?(?:(?:TB|TT|BP|DTS)[-_])?(?:VM-|KBR-)/i,
-  /vanmenh_rules/i,
-  /^BP-PHI-(?:LNC-|COL-)?TAT(?:_?ACH)?(?:$|[-_.])/i,
+  /^(?:II[-_.]13[-_.]3[-_.]46|II[-_.]7[-_.]31|(?:III[-_.])?3[-_.]2[-_.]1[678])(?:$|[-_.])/i,
+  /^II[-_.]11(?:$|[-_.])/i,
+  /^11[-_.][12](?:$|[-_.])/i,
+  /^(?:VM|KBR)[-_.]|^(?:VM|KBR)$/i,
+  /vanmenh[-_.]?rules/i,
+  /^BP[-_.]PHI[-_.](?:(?:LNC|COL)[-_.]?)?TAT(?:[-_.]?ACH)?(?:$|[-_.])/i,
 ];
 
 export function isBlockedResourceId(rawId: string): boolean {
   const id = rawId.trim();
   if (!id) return true;
-  const withoutEx = id.replace(/^EX[-_]/i, '');
-  const withoutSchoolPrefix = withoutEx.replace(/^(?:TB|TT|BP|DTS)[-_]/i, '');
-  const candidates = [id, withoutEx, withoutSchoolPrefix].filter((c) => c.length > 0);
+  const bases = [
+    id,
+    id.replace(/[_-]+/g, '.'),
+    id.replace(/[_.]+/g, '-'),
+  ];
+  const candidateSet = new Set<string>();
+  for (const base of bases) {
+    if (!base) continue;
+    candidateSet.add(base);
+    const withoutEx = base.replace(/^EX[-_.]/i, '');
+    if (withoutEx) candidateSet.add(withoutEx);
+    const withoutSchoolPrefix = withoutEx.replace(/^(?:TB|TT|BP|DTS)[-_.]/i, '');
+    if (withoutSchoolPrefix) candidateSet.add(withoutSchoolPrefix);
+  }
+  const candidates = [...candidateSet];
   if (candidates.some((candidate) => isBlockedCorpusId(candidate))) {
     return true;
   }

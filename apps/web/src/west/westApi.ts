@@ -160,6 +160,44 @@ export function resolveIanaOffsetMinutes(
 }
 
 const WEST_REQUEST_TIMEOUT_MS = 15_000;
+const WEST_TIMEOUT_ERROR_MESSAGE =
+  'Kết nối máy chủ Chiêm Tinh quá thời gian chờ (15 giây). Vui lòng kiểm tra mạng và thử lại.';
+
+function isAbortError(err: unknown): boolean {
+  return (
+    typeof err === 'object' &&
+    err !== null &&
+    (err as { name?: unknown }).name === 'AbortError'
+  );
+}
+
+function createAbortError(): DOMException {
+  return typeof DOMException !== 'undefined'
+    ? new DOMException('The operation was aborted.', 'AbortError')
+    : (Object.assign(new Error('The operation was aborted.'), { name: 'AbortError' }) as unknown as DOMException);
+}
+
+function raceWithAbort<T>(promise: Promise<T>, signal: AbortSignal): Promise<T> {
+  if (signal.aborted) {
+    return Promise.reject(createAbortError());
+  }
+  return new Promise<T>((resolve, reject) => {
+    const onAbort = () => {
+      reject(createAbortError());
+    };
+    signal.addEventListener('abort', onAbort, { once: true });
+    promise.then(
+      (value) => {
+        signal.removeEventListener('abort', onAbort);
+        resolve(value);
+      },
+      (err) => {
+        signal.removeEventListener('abort', onAbort);
+        reject(err);
+      },
+    );
+  });
+}
 
 async function postWestEndpoint<T>(
   action: 'natal' | 'transits' | 'synastry' | 'vedic',
@@ -185,8 +223,7 @@ async function postWestEndpoint<T>(
   }, WEST_REQUEST_TIMEOUT_MS);
 
   let res: Response;
-  let json: (T & { error?: { code?: string; message?: string } }) | null;
-  let jsonParseErr: unknown = null;
+  let json: (T & { error?: { code?: string; message?: string } }) | null = null;
   try {
     res = await fetch(`/api/west/${action}`, {
       method: 'POST',
@@ -194,24 +231,34 @@ async function postWestEndpoint<T>(
       body: JSON.stringify(payload),
       signal: timeoutCtrl.signal,
     });
-    json = (await res.json().catch((err) => {
-      jsonParseErr = err;
-      return null;
-    })) as
-      | (T & { error?: { code?: string; message?: string } })
-      | null;
     if (timedOut && !signal?.aborted) {
-      throw new Error('Kết nối máy chủ Chiêm Tinh quá thời gian chờ (15 giây). Vui lòng kiểm tra mạng và thử lại.');
+      throw new Error(WEST_TIMEOUT_ERROR_MESSAGE);
     }
     if (signal?.aborted || timeoutCtrl.signal.aborted) {
-      const isAbortErr =
-        jsonParseErr instanceof Error ||
-        (typeof DOMException !== 'undefined' && jsonParseErr instanceof DOMException);
-      throw isAbortErr ? jsonParseErr : new DOMException('The operation was aborted.', 'AbortError');
+      throw createAbortError();
+    }
+    try {
+      json = (await raceWithAbort(res.json(), timeoutCtrl.signal)) as
+        | (T & { error?: { code?: string; message?: string } })
+        | null;
+    } catch (err: unknown) {
+      if (timedOut && !signal?.aborted) {
+        throw new Error(WEST_TIMEOUT_ERROR_MESSAGE);
+      }
+      if (signal?.aborted || timeoutCtrl.signal.aborted || isAbortError(err)) {
+        throw isAbortError(err) ? err : createAbortError();
+      }
+      json = null;
+    }
+    if (timedOut && !signal?.aborted) {
+      throw new Error(WEST_TIMEOUT_ERROR_MESSAGE);
+    }
+    if (signal?.aborted || timeoutCtrl.signal.aborted) {
+      throw createAbortError();
     }
   } catch (err: unknown) {
     if (timedOut && !signal?.aborted) {
-      throw new Error('Kết nối máy chủ Chiêm Tinh quá thời gian chờ (15 giây). Vui lòng kiểm tra mạng và thử lại.');
+      throw new Error(WEST_TIMEOUT_ERROR_MESSAGE);
     }
     throw err;
   } finally {

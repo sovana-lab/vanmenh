@@ -20,6 +20,31 @@ function formatAspectPreviewCounts(shown: number, returned: number, total: numbe
   return `showing ${shown} of ${total} total`;
 }
 
+function summarizeBaziCrossSnippetVi(raw: string, maxChars = 160): string {
+  const clean = raw.replace(/\s+/gu, ' ').replace(/\|/gu, '/').trim();
+  if (!clean) return '';
+  if (clean.length <= maxChars) return clean;
+  for (let i = Math.min(clean.length - 1, maxChars - 1); i >= 24; i -= 1) {
+    const ch = clean[i]!;
+    if ((ch === '.' || ch === '!' || ch === '?') && clean[i - 1] !== '.' && clean[i + 1] !== '.') {
+      if (i + 1 === clean.length || /\s/u.test(clean[i + 1]!)) {
+        return clean.slice(0, i + 1).trim();
+      }
+    }
+  }
+  const head = clean.slice(0, Math.max(1, maxChars - 1));
+  const sep = Math.max(head.lastIndexOf('; '), head.lastIndexOf(', '));
+  const cut =
+    sep >= Math.floor(maxChars * 0.45)
+      ? head.slice(0, sep)
+      : (() => {
+          const sp = head.lastIndexOf(' ');
+          return sp > Math.floor(maxChars * 0.45) ? head.slice(0, sp) : head;
+        })();
+  const stripped = cut.replace(/[.…,;:\s—–-]+$/gu, '').trim();
+  return stripped ? `${stripped}.` : '';
+}
+
 const FOOTER = `\n---\n> Powered by [Vận Mệnh](${AGENT_WEB_URL}) · ${AGENT_AUTHOR}`;
 const NO_BRIGHTNESS_TOAN_THU_STARS = new Set(['Địa Không', 'Địa Kiếp', 'Lộc Tồn']);
 
@@ -268,6 +293,9 @@ export function renderMcpToolMarkdown(toolName: string, p: Record<string, unknow
       if (typeof p.siloBoundaryNoteVi === 'string' && p.siloBoundaryNoteVi) {
         lines.push(`- **Silo Scope:** ${p.siloBoundaryNoteVi}`);
       }
+      if (!p.hourKnown && typeof p.heroSummaryVi === 'string' && p.heroSummaryVi.trim()) {
+        lines.push(`- **Summary:** ${p.heroSummaryVi.trim()}`);
+      }
       if (typeof p.baziOverviewVi === 'string' && p.baziOverviewVi.trim()) {
         lines.push(`- **Bát Tự Overview:** ${p.baziOverviewVi.trim()}`);
       }
@@ -296,8 +324,15 @@ export function renderMcpToolMarkdown(toolName: string, p: Record<string, unknow
         const claims = Array.isArray(data.claims) ? data.claims : [];
         const crossLabel = data.crossCheck?.verdictLabelVi ?? '—';
         const baziVerdict = data.crossCheck?.baziTopicVerdictVi?.trim();
-        const crossCol = baziVerdict
-          ? `${crossLabel} — ${baziVerdict.replace(/\|/g, '/')}`
+        const baziSnippet =
+          !baziVerdict && data.crossCheck?.baziSummaryVi
+            ? summarizeBaziCrossSnippetVi(data.crossCheck.baziSummaryVi, 160)
+            : '';
+        const crossDetail = baziVerdict
+          ? baziVerdict.replace(/\s+/gu, ' ').replace(/\|/gu, '/')
+          : baziSnippet;
+        const crossCol = crossDetail
+          ? `${crossLabel} — ${crossDetail}`
           : crossLabel;
         const sourceSet = new Set<string>(Array.isArray(data.allowedSourceIds) ? data.allowedSourceIds : []);
         for (const rid of data.provenance?.ruleIds ?? []) sourceSet.add(rid);
