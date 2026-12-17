@@ -1224,7 +1224,7 @@ describe('Gen-8 Visual & Mobile Ergonomics Perfection Verification Suite', () =>
 
       render(
         <CenterThienBan
-          profileName="Nguyễn Thanh Thế"
+          profileName="Trần Minh Khôi"
           gender="male"
           sheet={sheet}
           temporal={bundle.temporal}
