@@ -1964,7 +1964,6 @@ export function computeServerChartBundle(
           chapters: [],
           pastYearChecks: [],
           daiHanRoadmap: [],
-          monthlyWave: [],
         };
 
   const siloMatchedRules: readonly SiloMatchedRuleInput[] =

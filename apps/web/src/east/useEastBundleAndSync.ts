@@ -351,7 +351,16 @@ export function useEastBundleAndSync({
     }
   }, [bundle, profile, shareMaskName, bundleIdentityKey, currentIdentityKey, shouldFetchBundle]);
 
-  const isBundleMatched = shouldFetchBundle && bundle !== null && bundleIdentityKey === currentIdentityKey;
+  const canPreserveMatchedBundle =
+    route === 'studio' &&
+    hasCast &&
+    hasRealBirthDate &&
+    primaryTab === 'cong-cu' &&
+    (toolSubTab === 'ky-mon' || toolSubTab === 'chon-ngay' || toolSubTab === 'khao-gio');
+  const isBundleMatched =
+    (shouldFetchBundle || canPreserveMatchedBundle) &&
+    bundle !== null &&
+    bundleIdentityKey === currentIdentityKey;
   const effectiveBundle = isBundleMatched ? bundle : null;
   const effectiveBundleLoading =
     shouldFetchBundle && (bundleLoading || (!isBundleMatched && !bundleError));
