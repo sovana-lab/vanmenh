@@ -479,7 +479,7 @@ export function LandingPage({
               Bát Tự, phân biệt rõ sao tọa thủ với sao xung chiếu.
             </p>
             <div className="vm-sanctuary-excerpt-box mt-auto lg:min-h-[144px] justify-between">
-              <div className="flex flex-col justify-center gap-2 md:min-h-[92px]">
+              <div className="flex flex-col justify-center gap-2.5 md:min-h-[92px] md:justify-between md:py-[5px]">
                 <p className="vm-sanctuary-excerpt-meta text-pretty">
                   Cách cục chính: Cơ Nguyệt Đồng Lương · Sao cư Mệnh tách bạch sao mượn
                 </p>

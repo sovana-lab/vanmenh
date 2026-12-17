@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { SlidersHorizontal } from 'lucide-react';
 import { useReducedMotion } from 'motion/react';
 import type { ReadingDocumentV2 } from '../../../../shared/contracts/index.js';
@@ -35,6 +35,8 @@ import {
   type BoardViewMode,
 } from './palace-editorial/palaceGeometry';
 import { PalaceSightlineOverlay } from './palace-editorial/PalaceSightlineOverlay';
+
+const SON_MAI_SIGHTLINE_LAYER_OPACITY = '0.58';
 
 export interface PalaceEditorialSheetProps {
   profileName?: string;
@@ -229,6 +231,46 @@ export function PalaceEditorialSheet({
       setGridSize((prev) => (prev.w === w && prev.h === h ? prev : { w, h }));
     }
   }, [hasRenderableGrid, mobileBoardMode, zoomPct, mobileZoom]);
+
+  useLayoutEffect(() => {
+    if (!hasRenderableGrid || typeof document === 'undefined') return undefined;
+    const gridEl = gridRef.current;
+    if (!gridEl) return undefined;
+
+    const syncSightlineOpacity = () => {
+      if (document.documentElement.getAttribute('data-theme') === 'hoang-giay') return;
+      const svg = gridEl.querySelector<SVGSVGElement>('[data-testid="laso-sightlines"]');
+      if (!svg) return;
+      if (svg.getAttribute('data-sightline-opacity') !== SON_MAI_SIGHTLINE_LAYER_OPACITY) {
+        svg.setAttribute('data-sightline-opacity', SON_MAI_SIGHTLINE_LAYER_OPACITY);
+      }
+      if (svg.style.opacity !== SON_MAI_SIGHTLINE_LAYER_OPACITY) {
+        svg.style.opacity = SON_MAI_SIGHTLINE_LAYER_OPACITY;
+      }
+    };
+
+    syncSightlineOpacity();
+    if (typeof MutationObserver !== 'function') return undefined;
+
+    const rootObserver = new MutationObserver(syncSightlineOpacity);
+    rootObserver.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-theme'],
+    });
+
+    const gridObserver = new MutationObserver(syncSightlineOpacity);
+    gridObserver.observe(gridEl, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeFilter: ['data-sightline-theme', 'data-sightline-opacity'],
+    });
+
+    return () => {
+      rootObserver.disconnect();
+      gridObserver.disconnect();
+    };
+  }, [hasRenderableGrid, selectedBranch, internalBranch, activeSilo, sheet.silo, mobileBoardMode]);
 
   if (!hasRenderableGrid) {
     return null;
@@ -501,7 +543,7 @@ export function PalaceEditorialSheet({
             onClick={() => {
               setMobileBoardMode(zoomPct > 100 ? 'full-grid' : 'overview');
             }}
-            className={`min-h-[44px] min-w-[44px] rounded-md px-1 sm:px-2 text-[13px] font-semibold transition-colors cursor-pointer ${
+            className={`min-h-[44px] min-w-[44px] whitespace-nowrap rounded-md px-1 sm:px-2 text-[13px] font-semibold transition-colors cursor-pointer ${
               mobileBoardMode !== 'cards'
                 ? 'border border-[var(--vermilion-border)] bg-[var(--vermilion-soft)] text-[var(--vermilion-ink)]'
                 : 'border border-transparent bg-transparent text-[var(--ink-secondary)] hover:bg-[var(--bg-recessed)]'
@@ -517,7 +559,7 @@ export function PalaceEditorialSheet({
               setZoomPct(100);
               setMobileZoom(1);
             }}
-            className={`min-h-[44px] min-w-[44px] rounded-md px-1 sm:px-2 text-[13px] font-semibold transition-colors cursor-pointer ${
+            className={`min-h-[44px] min-w-[44px] whitespace-nowrap rounded-md px-1 sm:px-2 text-[13px] font-semibold transition-colors cursor-pointer ${
               mobileBoardMode === 'cards'
                 ? 'border border-[var(--vermilion-border)] bg-[var(--vermilion-soft)] text-[var(--vermilion-ink)]'
                 : 'border border-transparent bg-transparent text-[var(--ink-secondary)] hover:bg-[var(--bg-recessed)]'
@@ -545,7 +587,7 @@ export function PalaceEditorialSheet({
             aria-pressed={showAllStars}
             aria-label="Hiện đủ 105 sao"
             onClick={() => setShowAllStars((v) => !v)}
-            className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-0.5 sm:gap-1 rounded-md border px-1 sm:px-2 text-[13px] font-semibold transition-colors cursor-pointer ${
+            className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-0.5 sm:gap-1 whitespace-nowrap rounded-md border px-1 sm:px-2 text-[13px] font-semibold transition-colors cursor-pointer ${
               showAllStars
                 ? 'border-[var(--vermilion-border)] bg-[var(--vermilion-soft)] text-[var(--vermilion-ink)]'
                 : 'border-[var(--hairline-subtle,var(--border-fine))] bg-[var(--bg-canvas)] text-[var(--ink-secondary)] hover:bg-[var(--bg-recessed)]'
@@ -595,7 +637,7 @@ export function PalaceEditorialSheet({
               aria-expanded={isCustomizeOpen}
               aria-haspopup="dialog"
               onClick={() => setIsCustomizeOpen((v) => !v)}
-              className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border px-2 text-[13px] font-semibold transition-colors cursor-pointer ${
+              className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center whitespace-nowrap rounded-md border px-2 text-[13px] font-semibold transition-colors cursor-pointer ${
                 isCustomizeOpen
                   ? 'border-[var(--astral-gold-border)] bg-[var(--astral-gold-soft)] text-[var(--astral-gold-ink)]'
                   : 'border-[var(--hairline-subtle,var(--border-fine))] bg-[var(--bg-canvas)] text-[var(--ink-secondary)] hover:bg-[var(--bg-recessed)]'

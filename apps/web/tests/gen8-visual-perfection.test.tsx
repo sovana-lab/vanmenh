@@ -1,4 +1,6 @@
 /** @vitest-environment jsdom */
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { domAnimation, LazyMotion, MotionConfig } from 'motion/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -15,6 +17,8 @@ import {
   normalizeLiuyaoPunctuation,
 } from '../src/components/bazi-liuyao/baziLiuyaoLabels';
 import { ExpertQaTab } from '../src/components/expert/ExpertQaTab';
+import { CenterThienBan } from '../src/components/palace-editorial/CenterThienBan';
+import { PalaceCell } from '../src/components/palace-editorial/PalaceCell';
 import {
   MOBILE_MIN_GRID_WIDTH,
   getCellBridgeAnchor,
@@ -652,7 +656,7 @@ describe('Gen-8 Visual & Mobile Ergonomics Perfection Verification Suite', () =>
       expect(MOBILE_MIN_GRID_WIDTH).toBe(680);
     });
 
-    it('renders >= 13px Thiên Bàn courtyard metadata, <= 0.35 light-mode sightlines, and Gen-9 0.45 dark-mode sightline boost on desktop', () => {
+    it('renders >= 13px Thiên Bàn courtyard metadata, <= 0.35 light-mode sightlines, and Gen-11 0.58 dark-mode sightline boost on desktop', () => {
       mockViewportWidth(1440);
       document.documentElement.setAttribute('data-theme', 'hoang-giay');
       const bundle = createMockBundle('saigon-1968');
@@ -711,7 +715,7 @@ describe('Gen-8 Visual & Mobile Ergonomics Perfection Verification Suite', () =>
       }
       unmount();
 
-      // Gen-9 Sơn Mài dark-mode boost lifts sightline layer to 0.45 with warmer luminous stroke overrides
+      // Gen-11 Sơn Mài dark-mode boost lifts sightline layer to 0.58 with warmer luminous stroke overrides
       document.documentElement.setAttribute('data-theme', 'son-mai');
       render(
         <LazyMotion features={domAnimation} strict>
@@ -739,8 +743,8 @@ describe('Gen-8 Visual & Mobile Ergonomics Perfection Verification Suite', () =>
       const darkLayerOpacity = Number(
         darkSightlines.getAttribute('data-sightline-opacity') ?? darkSightlines.style.opacity,
       );
-      expect(darkLayerOpacity).toBe(0.45);
-      expect(Number(darkSightlines.style.opacity)).toBe(0.45);
+      expect(darkLayerOpacity).toBe(0.58);
+      expect(Number(darkSightlines.style.opacity)).toBe(0.58);
       expect(darkSightlines.style.getPropertyValue('--sightline-tamhop-stroke')).toBe('#F0826C');
       expect(darkSightlines.style.getPropertyValue('--sightline-tamhop-opacity')).toBe('0.74');
       expect(darkSightlines.style.getPropertyValue('--sightline-xung-stroke')).toBe('#F6B982');
@@ -1143,6 +1147,282 @@ describe('Gen-8 Visual & Mobile Ergonomics Perfection Verification Suite', () =>
         expect(btn.className).toContain('min-h-[44px]');
         expect(btn.className).toContain('min-w-[44px]');
       }
+    });
+  });
+
+  describe('Gen-11 Visual & Editorial Craft Perfection (49.5+ Target)', () => {
+    const appCss = readFileSync(resolve(__dirname, '../src/styles/app.css'), 'utf8');
+
+    function extractCssBlock(css: string, anchor: string): string {
+      const start = css.indexOf(anchor);
+      if (start < 0) return '';
+      const openBrace = css.indexOf('{', start);
+      if (openBrace < 0) return '';
+      let depth = 0;
+      for (let i = openBrace; i < css.length; i += 1) {
+        if (css[i] === '{') depth += 1;
+        else if (css[i] === '}') {
+          depth -= 1;
+          if (depth === 0) return css.slice(openBrace + 1, i);
+        }
+      }
+      return '';
+    }
+
+    it('Target 1: Col 01 widgetBox preserves md:min-h-[92px] & justify-center and adds md:justify-between, md:py-[5px], gap-2.5 with lg:min-h-[144px] justify-between across all 3 cards', () => {
+      const { container } = render(<LandingPage {...makeLandingProps()} />);
+
+      const cards = Array.from(
+        container.querySelectorAll<HTMLElement>('.vm-sanctuary-preview-grid article.vm-sanctuary-preview-card'),
+      );
+      expect(cards).toHaveLength(3);
+
+      for (const card of cards) {
+        const excerptBox = card.querySelector('.vm-sanctuary-excerpt-box') as HTMLElement;
+        expect(excerptBox).not.toBeNull();
+        expect(excerptBox.className).toContain('lg:min-h-[144px]');
+        expect(excerptBox.className).toContain('justify-between');
+      }
+
+      const col01Excerpt = cards[0]!.querySelector('.vm-sanctuary-excerpt-box') as HTMLElement;
+      const widgetBox = col01Excerpt.firstElementChild as HTMLElement;
+      expect(widgetBox).not.toBeNull();
+      const tokens = widgetBox.className.split(/\s+/);
+      expect(tokens).toContain('md:min-h-[92px]');
+      expect(tokens).toContain('justify-center');
+      expect(tokens).toContain('md:justify-between');
+      expect(tokens).toContain('md:py-[5px]');
+      expect(tokens).toContain('gap-2.5');
+    });
+
+    it('Target 2: CenterThienBan renders cucNameVi and menhCucRelationVi cleanly with zero duplicate closing parenthesis "))"', () => {
+      mockViewportWidth(1440);
+      const bundle = createMockBundle('saigon-1968');
+      const sheet = {
+        ...bundle.activeSheet,
+        cucNameVi: 'Hỏa lục cục',
+        menhCucRelationVi: 'Mệnh Cục bình hòa (Hỏa)',
+      };
+
+      render(
+        <CenterThienBan
+          profileName="Nguyễn Thanh Thế"
+          gender="male"
+          sheet={sheet}
+          temporal={bundle.temporal}
+          effectiveSilo="nam-phai"
+          isPhiTinh={false}
+          showScholarlyXRay={false}
+          effectiveTargetYear={2026}
+          focusedPalace={sheet.palacesByBranch[2]!}
+          focusedLocKyFlows={[]}
+        />,
+      );
+
+      const scrim = screen.getByTestId('thienban-scrim');
+      expect(scrim.textContent).toContain('Hỏa lục cục · Mệnh Cục bình hòa (Hỏa)');
+      expect(scrim.textContent).not.toContain('))');
+    });
+
+    it('Target 3: PalaceCell and app.css enforce pt-[2px]/padding-top:2px on .laso-palace-head and leading-[1.38]/line-height:1.38 on .laso-palace-name (incl. isThan) with no line-height: 1.14', () => {
+      const bundle = createMockBundle('saigon-1968');
+      const basePalace = bundle.activeSheet.palacesByBranch[8]!;
+      const phuTheThanPalace = {
+        ...basePalace,
+        palaceName: 'Phu Thê',
+        isThan: true,
+      };
+      const tuanAnchor = getCellBridgeAnchor(4);
+      const trietAnchor = getCellBridgeAnchor(8);
+
+      const { container } = render(
+        <PalaceCell
+          palace={phuTheThanPalace}
+          sheet={bundle.activeSheet}
+          activeBranch={phuTheThanPalace.branchIndex}
+          tamPhuongBranches={new Set([phuTheThanPalace.branchIndex])}
+          isPhiTinh={false}
+          showDualDiff={false}
+          showAllStars={false}
+          showDvMenhOverlay={false}
+          showDvSihuaOverlay={false}
+          showLnSihuaOverlay={false}
+          showBorrowedVcdStars={false}
+          effectiveDaiHanBranch={null}
+          eastAsianAge={28}
+          luuNienBranch={6}
+          effectiveTargetYear={2026}
+          dvSihuaTags={[]}
+          lnSihuaTags={[]}
+          sameTuanTriet={false}
+          tuanBridgeAnchor={tuanAnchor}
+          trietBridgeAnchor={trietAnchor}
+          seamAnchors={[tuanAnchor, trietAnchor]}
+          onSelectPalace={vi.fn()}
+          onPreviewBranch={vi.fn()}
+        />,
+      );
+
+      const head = container.querySelector('.laso-palace-head') as HTMLElement;
+      expect(head).not.toBeNull();
+      expect(head.className).toContain('pt-[2px]');
+
+      const nameEl = container.querySelector('.laso-palace-name') as HTMLElement;
+      expect(nameEl).not.toBeNull();
+      expect(nameEl.className).toContain('leading-[1.38]');
+      expect(nameEl.textContent).toBe('Phu Thê · THÂN');
+
+      const baseHeadBlock = extractCssBlock(appCss, '.laso-palace-head {');
+      expect(baseHeadBlock).toContain('padding-top: 2px;');
+
+      const baseCanChiBlock = extractCssBlock(appCss, '.laso-canchi {');
+      expect(baseCanChiBlock).toContain('line-height: 1.35;');
+
+      const baseThanBlock = extractCssBlock(appCss, '.laso-than-badge,');
+      expect(baseThanBlock).toContain('line-height: inherit;');
+
+      const baseNameBlock = extractCssBlock(appCss, '.laso-palace-name {');
+      expect(baseNameBlock).toContain('line-height: 1.38;');
+
+      const baseDaiHanBlock = extractCssBlock(appCss, '.laso-daihan {');
+      expect(baseDaiHanBlock).toContain('line-height: 1.35;');
+
+      const studioHeadBlock = extractCssBlock(appCss, '.laso-grid.vm-studio-laso-grid .laso-palace-head {');
+      expect(studioHeadBlock).toContain('padding-top: 2px;');
+
+      const studioMetaBlock = extractCssBlock(appCss, '.laso-grid.vm-studio-laso-grid .laso-canchi,');
+      expect(studioMetaBlock).toContain('line-height: 1.35;');
+
+      const studioNameBlock = extractCssBlock(appCss, '.laso-grid.vm-studio-laso-grid .laso-palace-name {');
+      expect(studioNameBlock).toContain('line-height: 1.38;');
+      expect(studioNameBlock).not.toContain('line-height: 1.14');
+      expect(appCss).not.toMatch(/\.laso-palace-name\s*\{[^}]*line-height:\s*1\.14/);
+    });
+
+    it('Target 4: Dark mode son-mai sightlines render at 0.58 while Light mode hoang-giay stays 0.34 (<= 0.35), and app.css scopes opacity: 0.58 !important strictly to [data-sightline-theme="son-mai"]', () => {
+      mockViewportWidth(1440);
+      const bundle = createMockBundle('saigon-1968');
+
+      document.documentElement.setAttribute('data-theme', 'son-mai');
+      const { unmount } = render(
+        <LazyMotion features={domAnimation} strict>
+          <MotionConfig reducedMotion="always">
+            <PalaceEditorialSheet
+              profileName="Gen11 Dark Sightlines"
+              gender="male"
+              sheet={bundle.activeSheet}
+              temporal={bundle.temporal}
+              readingDocument={bundle.readingDocument}
+              activeSilo="nam-phai"
+              targetYear={2026}
+              studioMode={true}
+              onToggleSilo={vi.fn()}
+              onChangeTargetYear={vi.fn()}
+              onEditProfile={vi.fn()}
+              onPrint={vi.fn()}
+            />
+          </MotionConfig>
+        </LazyMotion>,
+      );
+
+      const darkSvg = screen.getByTestId('laso-sightlines');
+      expect(darkSvg.getAttribute('data-sightline-theme')).toBe('son-mai');
+      expect(darkSvg.getAttribute('data-sightline-opacity')).toBe('0.58');
+      expect(darkSvg.style.opacity).toBe('0.58');
+      unmount();
+
+      document.documentElement.setAttribute('data-theme', 'hoang-giay');
+      render(
+        <LazyMotion features={domAnimation} strict>
+          <MotionConfig reducedMotion="always">
+            <PalaceEditorialSheet
+              profileName="Gen11 Light Sightlines"
+              gender="male"
+              sheet={bundle.activeSheet}
+              temporal={bundle.temporal}
+              readingDocument={bundle.readingDocument}
+              activeSilo="nam-phai"
+              targetYear={2026}
+              studioMode={true}
+              onToggleSilo={vi.fn()}
+              onChangeTargetYear={vi.fn()}
+              onEditProfile={vi.fn()}
+              onPrint={vi.fn()}
+            />
+          </MotionConfig>
+        </LazyMotion>,
+      );
+
+      const lightSvg = screen.getByTestId('laso-sightlines');
+      expect(lightSvg.getAttribute('data-sightline-theme')).toBe('hoang-giay');
+      expect(lightSvg.getAttribute('data-sightline-opacity')).toBe('0.34');
+      expect(Number(lightSvg.style.opacity)).toBeLessThanOrEqual(0.35);
+
+      const sightlineBoostBlock = extractCssBlock(
+        appCss,
+        ':root:not([data-theme="hoang-giay"]) [data-testid="laso-sightlines"][data-sightline-theme="son-mai"],',
+      );
+      expect(sightlineBoostBlock).toContain('opacity: 0.58 !important;');
+      expect(appCss).toContain('[data-theme="son-mai"] [data-testid="laso-sightlines"][data-sightline-theme="son-mai"]');
+      expect(appCss).not.toMatch(/\[data-sightline-theme="hoang-giay"\][^{]*\{[^}]*0\.58/);
+    });
+
+    it('Target 5: Mobile 12b strip buttons enforce min-h-[44px] min-w-[44px] & whitespace-nowrap, and app.css includes <=399px compact strip rules and Can-Chi card badge word-spacing: -0.22em', () => {
+      mockViewportWidth(360);
+      const bundle = createMockBundle('saigon-1968');
+
+      render(
+        <LazyMotion features={domAnimation} strict>
+          <MotionConfig reducedMotion="always">
+            <PalaceEditorialSheet
+              profileName="Gen11 Mobile Strip"
+              gender="male"
+              sheet={bundle.activeSheet}
+              temporal={bundle.temporal}
+              readingDocument={bundle.readingDocument}
+              activeSilo="nam-phai"
+              targetYear={2026}
+              studioMode={true}
+              onToggleSilo={vi.fn()}
+              onChangeTargetYear={vi.fn()}
+              onEditProfile={vi.fn()}
+              onPrint={vi.fn()}
+            />
+          </MotionConfig>
+        </LazyMotion>,
+      );
+
+      const strip = screen.getByTestId('laso-mobile-control-strip');
+      const allStripButtons = [
+        within(strip).getByRole('button', { name: 'Lưới 4×4' }),
+        within(strip).getByRole('button', { name: 'Thẻ Cung' }),
+        within(strip).getByTestId('mobile-strip-year-btn'),
+        within(strip).getByTestId('mobile-strip-all-stars-btn'),
+        within(strip).getByTestId('mobile-strip-customize-btn'),
+      ];
+      for (const btn of allStripButtons) {
+        expect(btn.className).toContain('min-h-[44px]');
+        expect(btn.className).toContain('min-w-[44px]');
+        expect(btn.className).toContain('whitespace-nowrap');
+      }
+
+      const canChiBadgeBlock = extractCssBlock(appCss, '.vm-mobile-palace-card > div:first-child .mono {');
+      expect(canChiBadgeBlock).toContain('word-spacing: -0.22em;');
+      expect(canChiBadgeBlock).toContain('letter-spacing: -0.01em;');
+
+      const stripBlock = extractCssBlock(appCss, '.laso-mobile-control-strip {');
+      expect(stripBlock).toContain('padding: 2px 3px;');
+
+      const compactMediaBlock = extractCssBlock(appCss, '@media (max-width: 399px) {');
+      expect(compactMediaBlock).toContain('.laso-mobile-control-strip');
+      expect(compactMediaBlock).toContain('padding: 2px;');
+      expect(compactMediaBlock).toContain('gap: 2px;');
+      expect(compactMediaBlock).toContain('padding-inline: 5px;');
+      expect(compactMediaBlock).toContain('font-size: 12.5px;');
+      expect(compactMediaBlock).toContain('letter-spacing: -0.015em;');
+      expect(compactMediaBlock).toContain('[data-testid="mobile-strip-customize-btn"]');
+      expect(compactMediaBlock).toContain('padding-inline: 0;');
+      expect(compactMediaBlock).toContain('width: 44px;');
     });
   });
 });

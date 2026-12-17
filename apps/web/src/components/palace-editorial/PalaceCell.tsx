@@ -309,11 +309,11 @@ export function PalaceCell({
         }
       >
         <div>
-          <div className="laso-palace-head">
+          <div className="laso-palace-head pt-[2px]">
             <span className={`laso-canchi laso-canchi-desktop ${isPhiTinh ? 'is-phi-stem' : ''}`}>
               {isPhiTinh ? `${palace.stemVi} ${palace.branchVi}` : `${palace.stemVi[0]}.${palace.branchVi}`}
             </span>
-            <span className={`laso-palace-name ${palace.isMenh ? 'is-menh' : ''}`}>
+            <span className={`laso-palace-name leading-[1.38] ${palace.isMenh ? 'is-menh' : ''}`}>
               {palace.palaceName}
               {palace.isThan ? (
                 <span className="laso-than-badge">
