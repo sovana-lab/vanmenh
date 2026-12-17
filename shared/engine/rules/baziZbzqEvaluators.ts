@@ -3119,13 +3119,25 @@ export function evaluateBaziAnnual(
   // Prio 7: Kỵ Thần phá cách (không bị can gốc hợp khứ)
   const annualStemBoundByNatal = exposed.some((p) => STEM_HOP.has(`${annualStem}-${p.stemVi}`));
   if (annualStemRole === 'ky' && !annualStemBoundByNatal) {
+    const stemIsFavorableEl = annualDetails.stemIsDungOrHy && Boolean(annualDetails.annualStemEl);
+    const stemElRoleVi =
+      annualDetails.annualStemEl && phuUcProfile.dungThanElementVi === annualDetails.annualStemEl
+        ? phuUcProfile.method === 'THONG_QUAN'
+          ? 'thông quan (Dụng Thần)'
+          : 'Dụng Thần'
+        : 'Hỷ Thần';
+    const prio7SummaryVi = stemIsFavorableEl
+      ? `Lưu niên ${targetYear} (${annualCanChi}) có can ${annualStem} (${annualStemGod}): dù hành ${annualDetails.annualStemEl} giữ vai trò ${stemElRoleVi} về ngũ hành, sắc thái thập thần ${annualStemGod} lại xung nghịch trực tiếp với nguyệt lệnh ${mo.branchVi} (${moMainGod}) khi nguyên cục thiếu thần cứu ứng; năm này cần giữ kỷ luật kiểm soát rủi ro và điều tiết áp lực cẩn trọng.${daiVanTail}`
+      : `Lưu niên ${targetYear} (${annualCanChi}) đưa can ${annualStem} (${annualStemGod}) vào vai Kỵ Thần nghịch trực tiếp với nguyệt lệnh ${mo.branchVi} (${moMainGod}) khi nguyên cục thiếu thần cứu ứng; năm này cần giữ kỷ luật kiểm soát rủi ro cao hơn.${daiVanTail}`;
     return make(
       'ZBZQ-THEO-NAM-KY-THAN-PHA-CACH',
       'friction',
-      `Can lưu niên mang Kỵ Thần (${annualStemGod}) phá cách`,
-      `Lưu niên ${targetYear} (${annualCanChi}) đưa can ${annualStem} (${annualStemGod}) vào vai Kỵ Thần nghịch trực tiếp với nguyệt lệnh ${mo.branchVi} (${moMainGod}) khi nguyên cục thiếu thần cứu ứng; năm này cần giữ kỷ luật kiểm soát rủi ro cao hơn.${daiVanTail}`,
+      stemIsFavorableEl
+        ? `Can lưu niên (${annualStemGod}) xung nghịch cách cục`
+        : `Can lưu niên mang Kỵ Thần (${annualStemGod}) phá cách`,
+      prio7SummaryVi,
       'Nếu tứ trụ gốc có sẵn thần cứu ứng (chẳng hạn Chính Quan có Ấn sẵn khi gặp năm Thương Quan) hoặc can năm bị can gốc hợp khứ, nhận định sẽ đổi.',
-      `${baseAnchor}, can Kỵ Thần ${annualStem} · ${annualStemGod}`,
+      `${baseAnchor}, can ${annualStem} · ${annualStemGod} nghịch cách`,
     );
   }
 
@@ -3177,13 +3189,32 @@ export function evaluateBaziAnnual(
         : 'và độ vượng suy của nhật chủ chưa xác lập rõ';
 
     const branchFrictionParts: string[] = [];
+    let reconciledHiddenClause: string | null = null;
     if (annualDetails.harmClauses.length > 0) {
       branchFrictionParts.push(`tạo ${annualDetails.harmClauses.join(', ')}`);
     }
     if (annualBranchMainRole === 'ky' && annualHiddenMain) {
-      branchFrictionParts.push(
-        `mang tàng can chính ${annualDetails.annualMainHiddenStem || annualBranch} (${annualHiddenMain}) thuộc nhánh kỵ khí`,
-      );
+      const hiddenStemName = annualDetails.annualMainHiddenStem || '';
+      const hiddenStemEl = hiddenStemName ? STEM_ELEMENT[hiddenStemName] : annualDetails.annualBranchEl;
+      const hiddenIsDung = Boolean(hiddenStemEl && phuUcProfile.dungThanElementVi === hiddenStemEl);
+      const hiddenIsHy = Boolean(hiddenStemEl && phuUcProfile.hyThanElementVi === hiddenStemEl);
+      if ((hiddenIsDung || hiddenIsHy) && hiddenStemEl) {
+        const elRoleVi = hiddenIsDung
+          ? phuUcProfile.method === 'THONG_QUAN'
+            ? 'giữ vai trò thông quan (Dụng Thần)'
+            : 'giữ vai trò Dụng Thần'
+          : 'giữ vai trò Hỷ Thần';
+        const isQuanSatMix =
+          (annualHiddenMain === 'Thất Sát' && annualStemGod === 'Chính Quan') ||
+          (annualHiddenMain === 'Chính Quan' && annualStemGod === 'Thất Sát');
+        reconciledHiddenClause = isQuanSatMix
+          ? `dù ${hiddenStemEl} ${elRoleVi}, tàng can ${hiddenStemName || annualBranch} (${annualHiddenMain}) đi cùng thiên can ${annualStem} (${annualStemGod}) dễ tạo thế Quan – Sát hỗn tạp, khiến áp lực trách nhiệm và kỷ luật dâng cao đòi hỏi sự điềm tĩnh hóa giải`
+          : `dù hành ${hiddenStemEl} ${elRoleVi}, tàng can chính ${hiddenStemName || annualBranch} mang sắc thái ${annualHiddenMain} vẫn tạo lực ma sát về cách cục, đòi hỏi sự tiết chế và điềm tĩnh hóa giải`;
+      } else {
+        branchFrictionParts.push(
+          `mang tàng can chính ${hiddenStemName || annualBranch} (${annualHiddenMain}) thuộc nhánh kỵ khí`,
+        );
+      }
     } else if (annualDetails.branchIsKy && annualDetails.annualBranchEl) {
       branchFrictionParts.push(`mang hành ${annualDetails.annualBranchEl} thuộc Kỵ Thần`);
     }
@@ -3192,18 +3223,27 @@ export function evaluateBaziAnnual(
         ? branchFrictionParts.join(', đồng thời ')
         : `tạo tương tác địa chi bất lợi với trụ tháng ${mo.branchVi} hoặc trụ ngày ${dy.branchVi}`;
 
+    const hyStemBranchClauseVi = reconciledHiddenClause
+      ? branchFrictionParts.length > 0
+        ? `song chi ${annualBranch} lại ${branchFrictionVi}; ngoài ra, ${reconciledHiddenClause}`
+        : `song ở địa chi ${annualBranch}, ${reconciledHiddenClause}`
+      : `song chi ${annualBranch} lại ${branchFrictionVi}`;
+
     const summaryVi = isHyStem
-      ? `Lưu niên ${targetYear} (${annualCanChi}) có tín hiệu can–chi đan xen: can ${annualStem} (${annualStemGod}) thuộc nhóm trợ lực giúp giữ thế điều tiết, song chi ${annualBranch} lại ${branchFrictionVi} — cục diện cả năm mang hai chiều thuận nghịch song hành.${daiVanTail}`
+      ? `Lưu niên ${targetYear} (${annualCanChi}) có tín hiệu can–chi đan xen: can ${annualStem} (${annualStemGod}) thuộc nhóm trợ lực giúp giữ thế điều tiết, ${hyStemBranchClauseVi} — cục diện cả năm mang hai chiều thuận nghịch song hành.${daiVanTail}`
       : `Lưu niên ${targetYear} (${annualCanChi}) tạo Thiên Khắc Địa Xung với trụ ngày ${dy.stemVi} ${dy.branchVi}, nhưng can năm ${annualStem} (${annualStemGod}) ở trạng thái trung tính ${tkdxStrengthNoteVi}; lực tác động đan xen nên cần quan sát theo từng nhịp quý thay vì gán một chiều cứng nhắc.${daiVanTail}`;
     const anchorSuffix = isHyStem
       ? 'can–chi trái chiều'
       : `Thiên Khắc Địa Xung trụ ngày ${dy.stemVi} ${dy.branchVi} · can năm trung tính`;
+    const flipVi = reconciledHiddenClause
+      ? 'Khi chuyển sang năm khác không còn xung phá địa chi hay thế tạp khí ở tàng can (hoặc đổi giờ sinh làm đổi cục), nhận định sẽ tách rõ một chiều hơn.'
+      : 'Khi chuyển sang năm khác không còn xung phá địa chi hay tàng can kỵ khí (hoặc đổi giờ sinh làm đổi cục), nhận định sẽ tách rõ một chiều hơn.';
     return make(
       'ZBZQ-THEO-NAM-CAN-CHI-TRAI-CHIEU',
       'undetermined',
       termVi,
       summaryVi,
-      'Khi chuyển sang năm khác không còn xung phá địa chi hay tàng can kỵ khí (hoặc đổi giờ sinh làm đổi cục), nhận định sẽ tách rõ một chiều hơn.',
+      flipVi,
       `${baseAnchor}, ${anchorSuffix}`,
       interactionFactIds,
     );

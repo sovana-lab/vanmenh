@@ -138,7 +138,7 @@ const SINGLE_MAJOR_EXPANSION_RULES: readonly SingleMajorRuleSpec[] = [
     brightnesses: ['Miếu'],
     direction: 'steady',
     flipDetail: 'chỉ áp dụng khi Vũ Khúc đơn thủ tại Thìn/Tuất (Miếu); đổi hướng khi đồng cung Thiên Phủ, Thiên Tướng, Tham Lang, Thất Sát hoặc Phá Quân',
-    practicalCue: (b) => `Với Vũ Khúc (Miếu) tại Quan Lộc ${b}, có thể đối chiếu với các vai trò đòi hỏi kỷ luật thực thi, điều hành thực chiến hoặc quản trị tài chính – thương mại.`,
+    practicalCue: (b) => `Với Vũ Khúc (Miếu) tại Quan Lộc ${b}, có thể đối chiếu cùng các vai trò đòi hỏi kỷ luật thực thi, điều hành thực chiến hoặc quản trị tài chính – thương mại.`,
     meaning: 'Thế sao gợi hướng phù hợp với công việc cần kỷ luật cao, điều hành thực chiến hoặc thương mại và tài chính. Đây là góc nhìn tham khảo, không bảo đảm mức thu nhập.',
   },
   {
@@ -210,7 +210,7 @@ const SINGLE_MAJOR_EXPANSION_RULES: readonly SingleMajorRuleSpec[] = [
     brightnesses: ['Đắc', 'Bình'],
     direction: 'steady',
     flipDetail: 'Thiên Phủ đơn thủ tại Sửu/Mùi/Mão/Dậu (Đắc/Bình) khác sắc thái với Tỵ/Hợi (Đắc), và đổi hướng khi đồng cung Tử Vi, Liêm Trinh hoặc Vũ Khúc',
-    practicalCue: (b) => `Với Thiên Phủ tại Quan Lộc ${b}, có thể cân nhắc các vai trò gắn với kinh doanh, vận hành thương mại hoặc quản trị thực tế bên cạnh đường hành chính thuần túy.`,
+    practicalCue: (b) => `Khi Thiên Phủ tọa Quan Lộc ${b}, có thể cân nhắc các vai trò gắn với kinh doanh, vận hành thương mại hoặc quản trị thực tế bên cạnh đường hành chính thuần túy.`,
     meaning: 'Thế sao gợi hướng nghiêng về kinh doanh và thương mại thực tế hơn là theo đuổi chức vị hành chính dài hạn. Đây là hướng tham khảo, không bảo đảm kết quả kinh doanh.',
   },
   {
@@ -222,7 +222,7 @@ const SINGLE_MAJOR_EXPANSION_RULES: readonly SingleMajorRuleSpec[] = [
     brightnesses: ['Miếu'],
     direction: 'undetermined',
     flipDetail: 'Thái Âm đơn thủ tại Dậu/Hợi (Miếu) khác với Tuất (Miếu), Mão (Hãm) hoặc Thìn/Tỵ (Hãm), và đổi hướng khi đồng cung Thái Dương, Thiên Cơ hoặc Thiên Đồng',
-    practicalCue: (b) => `Với Thái Âm (Miếu) tại Quan Lộc ${b}, có thể kết hợp năng lực chuyên môn sâu với kỹ năng điều phối linh hoạt ngay từ giai đoạn sớm để tạo nền tảng vững.`,
+    practicalCue: (b) => `Khi Thái Âm (Miếu) tọa Quan Lộc ${b}, có thể kết hợp năng lực chuyên môn sâu cùng kỹ năng điều phối linh hoạt ngay từ giai đoạn sớm để tạo nền tảng vững.`,
     meaning: 'Bố cục sao mở ra điều kiện thuận lợi để tạo nền tảng công việc sớm, kết hợp linh hoạt giữa chuyên môn và điều hành. Đây là cách đọc đối chiếu, không bảo đảm chức vụ.',
   },
   {
@@ -282,7 +282,7 @@ const SINGLE_MAJOR_EXPANSION_RULES: readonly SingleMajorRuleSpec[] = [
     brightnesses: ['Đắc'],
     direction: 'undetermined',
     flipDetail: 'Tham Lang đơn thủ tại Dần/Thân (Đắc) khác với Thìn/Tuất (Vượng), và đổi hướng khi đồng cung Tử Vi, Liêm Trinh hoặc Vũ Khúc',
-    practicalCue: (b) => `Với Tham Lang (Đắc) tại Quan Lộc ${b}, có thể mở rộng hướng giao dịch, thương mại hoặc nghề thực tế song song với lộ trình chức vị hành chính vốn nhiều rào cản hơn.`,
+    practicalCue: (b) => `Khi Tham Lang (Đắc) tọa Quan Lộc ${b}, có thể mở rộng hướng giao dịch, thương mại hoặc nghề thực tế song hành cùng lộ trình chức vị hành chính vốn nhiều rào cản hơn.`,
     meaning: 'Thế sao này lưu ý đường chức vị hành chính thường chậm và nhiều trở ngại hơn, trong khi hướng kinh doanh hoặc giao dịch thực tế dễ mở lối hơn. Đây không phải kết luận cố định về sự nghiệp.',
   },
   {
@@ -342,7 +342,7 @@ const SINGLE_MAJOR_EXPANSION_RULES: readonly SingleMajorRuleSpec[] = [
     brightnesses: ['Đắc'],
     direction: 'undetermined',
     flipDetail: 'Phá Quân đơn thủ tại Thìn/Tuất (Đắc) khác với Tý/Ngọ (Miếu) và Dần/Thân (Hãm), cũng đổi khi đồng cung Tử Vi, Liêm Trinh hoặc Vũ Khúc',
-    practicalCue: (b) => `Với Phá Quân (Đắc) tại Quan Lộc ${b}, khi đảm nhận vai trò điều hành quyết đoán hoặc tự kinh doanh, thống nhất rõ thẩm quyền với cấp trên giúp giảm ma sát không cần thiết.`,
+    practicalCue: (b) => `Khi Phá Quân (Đắc) tọa Quan Lộc ${b}, lúc đảm nhận vai trò điều hành quyết đoán hoặc tự kinh doanh, thống nhất rõ thẩm quyền cùng cấp trên giúp giảm ma sát không cần thiết.`,
     meaning: 'Thế sao gợi thế mạnh điều hành quyết đoán hoặc kinh doanh thực tế, đồng thời lưu ý xu hướng nắm chủ động mạnh dễ va chạm với cấp trên. Đây là điểm tham khảo để điều chỉnh cách phối hợp.',
   },
   {
@@ -428,7 +428,7 @@ const SINGLE_MAJOR_EXPANSION_RULES: readonly SingleMajorRuleSpec[] = [
     brightnesses: ['Vượng', 'Đắc'],
     direction: 'undetermined',
     flipDetail: 'Thiên Cơ đơn thủ tại Tỵ/Ngọ/Mùi (Vượng/Đắc) khác với Hợi/Tý/Sửu, và đổi hướng khi đồng cung Thái Âm, Cự Môn hoặc Thiên Lương',
-    practicalCue: (b) => `Với Thiên Cơ tại Phu Thê ${b}, tôn trọng không gian phát triển năng lực riêng của mỗi người song song với quy ước chung giúp đời sống đôi lứa giữ được nhịp ổn định.`,
+    practicalCue: (b) => `Khi Thiên Cơ tọa Phu Thê ${b}, tôn trọng không gian phát triển năng lực riêng của mỗi người song hành cùng quy ước chung giúp đời sống đôi lứa giữ được nhịp ổn định.`,
     meaning: 'Thế sao khắc họa cả hai đều có cá tính vững và năng lực riêng nhưng vẫn có cơ sở duy trì đời sống chung ổn định. Không dùng đoạn này để gán điều kiện thứ bậc gia đình hay lời hứa tài sản.',
   },
   {
@@ -940,7 +940,7 @@ function extractPhuTheTuViRules(
         conditionVi: `Thiên Mã tọa thủ tại ${palace.branchVi}`,
         placementVi: describePalacePlacement(palace, ['Thiên Mã']),
         flipConditionVi: buildFlipCondition('chỉ xét khi Thiên Mã cư trực tiếp tại Phu Thê; khác với Thiên Mã ở Quan Lộc hay Tài Bạch'),
-        meaningVi: 'Thế sao gắn liền với sự gặp gỡ của vợ chồng với nơi xa. Điều này không xác định nơi hay thời điểm gặp gỡ.',
+        meaningVi: 'Thế sao gắn liền với duyên gặp gỡ của vợ chồng ở nơi xa. Điều này không xác định nơi hay thời điểm gặp gỡ.',
         direction: 'undetermined',
         status: 'matched',
         factIds: factIdsFor(['Thiên Mã']),
@@ -996,7 +996,7 @@ function extractPhuTheTuViRules(
         conditionVi: `Ân Quang và Thiên Quý cùng tọa tại ${palace.branchVi}`,
         placementVi: describePalacePlacement(palace, ['Ân Quang', 'Thiên Quý']),
         flipConditionVi: buildFlipCondition('yêu cầu đồng thời cả Ân Quang và Thiên Quý cùng cư trực tiếp tại Phu Thê'),
-        meaningVi: 'Thế sao gắn liền với tình nghĩa với việc kết đôi. Đây là một cách đọc, không xác định câu chuyện của hai người.',
+        meaningVi: 'Thế sao gắn liền với tình nghĩa sâu nặng trong việc kết đôi. Đây là một cách đọc, không xác định câu chuyện của hai người.',
         direction: 'steady',
         status: 'matched',
         factIds: factIdsFor(['Ân Quang', 'Thiên Quý']),
@@ -1346,7 +1346,7 @@ function extractQuanLocTuViRules(
         flipConditionVi: buildFlipCondition(
           'chỉ áp dụng khi Thiên Lương đơn thủ trực tiếp tại Sửu/Mùi; đổi hướng ở chi khác hoặc khi đồng cung Thái Dương, Thiên Cơ, Thiên Đồng',
         ),
-        practicalCueVi: `Với Thiên Lương đơn thủ tại Quan Lộc ${palace.branchVi}, có thể lấy các lĩnh vực nặng về chuyên môn phục vụ, hướng dẫn hoặc trao đổi thực tế làm mốc đối chiếu với nền tảng học tập hiện có.`,
+        practicalCueVi: `Khi Thiên Lương đơn thủ tại Quan Lộc ${palace.branchVi}, có thể lấy các lĩnh vực nặng về chuyên môn phục vụ, hướng dẫn hoặc trao đổi thực tế làm mốc đối chiếu cùng nền tảng học tập hiện có.`,
         meaningVi: 'Vị thế sao xếp vị trí này ở mức bình thường và gợi hướng chuyên về y dược, sư phạm hoặc buôn bán. Đây là hướng tham khảo, không phải dự báo nghề của bạn.',
         direction: 'steady',
         status: 'matched',
@@ -2025,7 +2025,7 @@ function buildDistinctOpenShiftVi(
       : `Phần Tử Vi tại ${copy.tuviScopeVi} lưu ý ${copy.frictionSharedVi}, ${baziNote}.`;
     const shiftByTopic: Record<GroundedReadingTopic, string> = {
       'ban-than': isTuViSteady
-        ? `Giữ nền thuận từ ${tuviAnchor} làm trục chính để nuôi dưỡng bản lĩnh, đồng thời theo dõi thêm chuyển động đại vận bên hệ Bát Tự.`
+        ? `Giữ nền thuận từ ${tuviAnchor} làm điểm tựa chính để nuôi dưỡng bản lĩnh, đồng thời theo dõi thêm chuyển động đại vận bên hệ Bát Tự.`
         : `Ưu tiên hóa giải trực tiếp các điểm cọ xát nội tâm tại ${tuviAnchor} vì phía Bát Tự chưa tạo chiều ngược lại để triệt tiêu áp lực này.`,
       'nghe-nghiep': isTuViSteady
         ? `Tận dụng lợi thế cấu trúc tại ${tuviAnchor} để xây chuyên môn sâu, giữ nhịp rà soát thực tế theo từng chặng vận Bát Tự.`

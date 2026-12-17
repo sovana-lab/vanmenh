@@ -367,7 +367,37 @@ function summarizeAnchor(
     seenBranches.add(p.branchIndex);
     const matchedInPalace = rules.filter((r) => r.system === 'tuvi-nam-phai' && r.palace === p.palaceName);
     if (matchedInPalace.length === 0) continue;
-    const terms = [...new Set(matchedInPalace.map((r) => r.term))].join(', ');
+
+    const rawTerms = [...new Set(matchedInPalace.map((r) => r.term.trim()).filter(Boolean))];
+    const hasThanVcd = rawTerms.some((t) => /Thân cư/i.test(t) && /Vô Chính Diệu/i.test(t));
+
+    if (hasThanVcd) {
+      const otherTerms = rawTerms
+        .filter((t) => !/Vô Chính Diệu/i.test(t) && !/Thân cư/i.test(t))
+        .map((t) => t.replace(new RegExp(`\\s+tại\\s+${p.palaceName}$`, 'i'), '').trim())
+        .filter(Boolean);
+      const dedupOther = [...new Set(otherTerms)];
+      const extraClause = dedupOther.length > 0 ? ` hội ${dedupOther.join(', ')}` : '';
+      parts.push(`cung ${p.palaceName} ở ${p.branchVi} với trục Thân cư ${p.palaceName} Vô Chính Diệu${extraClause}`);
+      continue;
+    }
+
+    const normalized: string[] = [];
+    const seenLower = new Set<string>();
+    for (const raw of rawTerms) {
+      const cleaned = raw
+        .replace(new RegExp(`\\s+tại\\s+${p.palaceName}$`, 'i'), '')
+        .replace(/\(Vô Chính Diệu\)/gi, 'Vô Chính Diệu')
+        .replace(/\s+/g, ' ')
+        .trim();
+      if (!cleaned) continue;
+      const key = cleaned.toLowerCase();
+      if (seenLower.has(key)) continue;
+      seenLower.add(key);
+      normalized.push(cleaned);
+    }
+
+    const terms = normalized.join(', ');
     if (!terms) {
       parts.push(`cung ${p.palaceName} ở ${p.branchVi}`);
     } else if (terms.includes('(')) {
