@@ -4,6 +4,22 @@ import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 import type { BirthProfileState } from '../lib/urlState';
 import { useDialogA11y } from '../lib/useDialogA11y';
 
+export function formatSavedProfileDates(p: BirthProfileState): string {
+  const solar = `DL ${p.day}/${p.month}/${p.year}`;
+  if (
+    p.inputCalendarType === 'lunar' &&
+    Number.isInteger(p.lunarDay) &&
+    p.lunarDay > 0 &&
+    Number.isInteger(p.lunarMonth) &&
+    p.lunarMonth > 0 &&
+    Number.isInteger(p.lunarYear) &&
+    p.lunarYear >= 1900
+  ) {
+    return `${solar} · ÂL ${p.lunarDay}/${p.lunarMonth}${p.lunarIsLeapMonth ? 'N' : ''}/${p.lunarYear}`;
+  }
+  return solar;
+}
+
 export interface SavedProfilesModalProps {
   isOpen: boolean;
   savedProfiles: BirthProfileState[];
@@ -143,7 +159,7 @@ export function SavedProfilesModal({
                 <div className="mono" style={{ fontSize: '0.75rem', color: 'var(--ink-muted)' }}>
                   {canSaveCurrent ? (
                     <>
-                      {currentProfile.day}/{currentProfile.month}/{currentProfile.year} ·{' '}
+                      {formatSavedProfileDates(currentProfile)} ·{' '}
                       {String(currentProfile.hour).padStart(2, '0')}:{String(currentProfile.minute).padStart(2, '0')}
                       {currentProfile.birthLocation.trim() ? ` · ${currentProfile.birthLocation.trim()}` : ''}
                     </>
@@ -201,8 +217,9 @@ export function SavedProfilesModal({
                         {p.fullName.trim() || 'Hồ sơ cá nhân'}
                       </div>
                       <div className="mono" style={{ fontSize: '0.75rem', color: 'var(--ink-muted)' }}>
-                        {p.gender === 'male' ? 'Nam' : 'Nữ'} · {p.day}/{p.month}/{p.year}{' '}
-                        {String(p.hour).padStart(2, '0')}:{String(p.minute).padStart(2, '0')} · {p.birthLocation}
+                        {p.gender === 'male' ? 'Nam' : 'Nữ'} · {formatSavedProfileDates(p)} ·{' '}
+                        {String(p.hour).padStart(2, '0')}:{String(p.minute).padStart(2, '0')}
+                        {p.birthLocation.trim() ? ` · ${p.birthLocation.trim()}` : ''}
                       </div>
                     </div>
                     <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>

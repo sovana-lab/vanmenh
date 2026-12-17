@@ -142,7 +142,13 @@ export function BirthProfileForm({
         </div>
       )}
 
-      <form onSubmit={(e) => e.preventDefault()} className="vm-profile-form flex flex-col gap-3.5">
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          form.handleSubmitStep(profile.hourCertaintyMode === 'EXACT_TIME' ? 3 : uncertainSubmitStep);
+        }}
+        className="vm-profile-form flex flex-col gap-3.5"
+      >
         {/* ROW 1: Name & Gender */}
         <div className="grid grid-cols-1 sm:grid-cols-[1fr_132px] gap-2.5">
           <div className="flex flex-col gap-1">
@@ -310,6 +316,7 @@ export function BirthProfileForm({
                     document.getElementById('vm-month')?.focus();
                   }
                 }}
+                onFocus={form.handleDateFocus}
                 onChange={(e) => form.handleDayChange(e.target.value)}
                 onBlur={() => form.handleDateBlur('day')}
                 className="mono min-h-[44px] w-full rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)]/75 px-3 text-sm text-[var(--ink-deep)] placeholder:text-[var(--ink-muted)] transition-colors focus:border-[var(--vermilion-anchor)] focus:bg-[var(--bg-elevated)] focus:ring-2 focus:ring-[var(--focus-ring-glow)] focus:outline-none"
@@ -344,6 +351,7 @@ export function BirthProfileForm({
                     document.getElementById('vm-year')?.focus();
                   }
                 }}
+                onFocus={form.handleDateFocus}
                 onChange={(e) => form.handleMonthChange(e.target.value)}
                 onBlur={() => form.handleDateBlur('month')}
                 className="mono min-h-[44px] w-full rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)]/75 px-3 text-sm text-[var(--ink-deep)] placeholder:text-[var(--ink-muted)] transition-colors focus:border-[var(--vermilion-anchor)] focus:bg-[var(--bg-elevated)] focus:ring-2 focus:ring-[var(--focus-ring-glow)] focus:outline-none"
@@ -375,6 +383,7 @@ export function BirthProfileForm({
                     form.handleDateArrowStep('year', -1);
                   }
                 }}
+                onFocus={form.handleDateFocus}
                 onChange={(e) => form.handleYearChange(e.target.value)}
                 onBlur={() => form.handleDateBlur('year')}
                 className="mono min-h-[44px] w-full rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)]/75 px-3 text-sm text-[var(--ink-deep)] placeholder:text-[var(--ink-muted)] transition-colors focus:border-[var(--vermilion-anchor)] focus:bg-[var(--bg-elevated)] focus:ring-2 focus:ring-[var(--focus-ring-glow)] focus:outline-none"
@@ -398,11 +407,7 @@ export function BirthProfileForm({
                     style={{ width: '18px', height: '18px', accentColor: 'var(--ink-deep)' }}
                     checked={form.isLeapCheckboxEnabled && form.leapDraft}
                     disabled={!form.isLeapCheckboxEnabled}
-                    onChange={(e) => {
-                      const checked = e.target.checked;
-                      form.setLeapDraft(checked);
-                      form.validateAndCommitLunar(form.dayDraft, form.monthDraft, form.yearDraft, checked);
-                    }}
+                    onChange={(e) => form.handleLeapToggle(e.target.checked)}
                   />
                   <span>
                     Tháng Nhuận
@@ -420,14 +425,23 @@ export function BirthProfileForm({
                 </TermHelpPopover>
               </div>
 
-              <span className="inline-flex items-center rounded-xs border border-[var(--border-strong)] bg-[var(--bg-recessed)] px-2 py-1 text-xs font-medium text-[var(--ink-deep)]">
-                Quy đổi Dương lịch: {pad2(profile.day)}/{pad2(profile.month)}/{profile.year}
-              </span>
+              {(form.isConvertingCalendar ||
+                (form.hasBirthDate && form.isDateDraftComplete && !form.dateError)) && (
+                <span className="inline-flex items-center rounded-xs border border-[var(--border-strong)] bg-[var(--bg-recessed)] px-2 py-1 text-xs font-medium text-[var(--ink-deep)]">
+                  {form.isConvertingCalendar
+                    ? 'Đang quy đổi Dương lịch...'
+                    : `Quy đổi Dương lịch: ${pad2(profile.day)}/${pad2(profile.month)}/${profile.year}`}
+                </span>
+              )}
             </div>
           )}
 
           {/* Compact Live Lunar / Solar Term / Divergence Summary Strip */}
-          {form.hasBirthDate && temporal && (
+          {form.hasBirthDate &&
+            form.isDateDraftComplete &&
+            !form.dateError &&
+            !form.isConvertingCalendar &&
+            temporal && (
             <div className="rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)]/70 px-3 py-2 text-xs text-[var(--ink-secondary)] flex flex-col gap-1.5">
               <div className="flex flex-wrap items-center justify-between gap-1.5">
                 <span>
@@ -908,8 +922,8 @@ export function BirthProfileForm({
             value={profile.birthLocation}
             onChange={(loc) => {
               const patch = form.hasBirthDate ? { birthLocation: loc, id: 'custom' } : { birthLocation: loc };
-              if (form.isLunar && !form.dateError) {
-                onUpdateProfile(patch);
+              onUpdateProfile(patch);
+              if (form.isLunar && !form.dateError && form.isDateDraftComplete) {
                 form.validateAndCommitLunar(
                   form.dayDraft,
                   form.monthDraft,
@@ -918,8 +932,6 @@ export function BirthProfileForm({
                   profile.calendarMode,
                   loc,
                 );
-              } else {
-                onUpdateProfile(patch);
               }
             }}
           />
@@ -934,6 +946,16 @@ export function BirthProfileForm({
                   onClick={() => {
                     const patch = form.hasBirthDate ? { birthLocation: city, id: 'custom' } : { birthLocation: city };
                     onUpdateProfile(patch);
+                    if (form.isLunar && !form.dateError && form.isDateDraftComplete) {
+                      form.validateAndCommitLunar(
+                        form.dayDraft,
+                        form.monthDraft,
+                        form.yearDraft,
+                        form.leapDraft,
+                        profile.calendarMode,
+                        city,
+                      );
+                    }
                   }}
                   className={cn(
                     'min-h-[44px] rounded-full border px-3.5 text-xs font-medium transition-colors cursor-pointer',
@@ -999,7 +1021,7 @@ export function BirthProfileForm({
                     onChange={(e) => {
                       const nextMode = e.target.value as CalendarMode;
                       onUpdateProfile({ calendarMode: nextMode });
-                      if (form.isLunar && !form.dateError) {
+                      if (form.isLunar && !form.dateError && form.isDateDraftComplete) {
                         form.validateAndCommitLunar(
                           form.dayDraft,
                           form.monthDraft,

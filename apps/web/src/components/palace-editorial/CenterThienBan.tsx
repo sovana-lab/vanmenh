@@ -58,6 +58,31 @@ export function CenterThienBan({
   const birth = temporal && describeTemporalBirth(temporal, birthHour);
   const formattedSiloLabel = formatThienBanSiloLabel(sheet.siloLabelVi);
   const mobileEyebrowLabel = formatMobileThienBanEyebrow(effectiveSilo, formattedSiloLabel);
+  const solarWallDatePart = temporal?.inputEcho?.isoWallClock.split('T')[0] ?? '';
+  const solarWallDateSegments = solarWallDatePart.split('-');
+  const mobileSolarDate =
+    solarWallDateSegments.length === 3
+      ? `${solarWallDateSegments[2]!.padStart(2, '0')}/${solarWallDateSegments[1]!.padStart(2, '0')}/${solarWallDateSegments[0]}`
+      : null;
+  const effectiveTimeMode = temporal?.timeMode ?? temporal?.inputEcho?.timeMode ?? 'civil';
+  const isCivilMode = effectiveTimeMode !== 'true-solar';
+  const wallTimePart = temporal?.inputEcho?.isoWallClock.split('T')[1] ?? '';
+  const wallHour23 =
+    wallTimePart.startsWith('23:') ||
+    (temporal?.civilTime?.formattedTime ?? '').startsWith('23:');
+  const isLateZiNextDayShift = Boolean(
+    temporal &&
+      birthHour.showClock &&
+      temporal.inputEcho.lateZiPolicy === 'next-day' &&
+      (isCivilMode ? wallHour23 : Boolean(temporal.trueSolarTime?.isLateZi)),
+  );
+  const isSolarDayShifted = Boolean(
+    temporal &&
+      birthHour.showClock &&
+      !isCivilMode &&
+      typeof temporal.trueSolarTime?.dayOffset === 'number' &&
+      temporal.trueSolarTime.dayOffset !== 0,
+  );
   return (
     <div className="laso-center">
       <div className="laso-center-content">
@@ -80,8 +105,7 @@ export function CenterThienBan({
           </div>
           {temporal && (
             <div className="mono laso-center-mobile-meta min-w-0 text-[10px] leading-tight break-words">
-              ÂL {temporal.lunarActive.lunarDay}/{temporal.lunarActive.lunarMonth}
-              {temporal.lunarActive.isLeapMonth ? 'N' : ''}/{temporal.lunarActive.lunarYear} ·{' '}
+              {`${mobileSolarDate ? `DL ${mobileSolarDate} · ` : ''}ÂL ${temporal.lunarActive.lunarDay}/${temporal.lunarActive.lunarMonth}${temporal.lunarActive.isLeapMonth ? 'N' : ''}/${temporal.lunarActive.lunarYear}${isLateZiNextDayShift ? ' (Tý muộn)' : isSolarDayShifted ? ' (đổi ngày MT)' : ''} · `}
               <span style={{ color: 'var(--vermilion-ink)', fontWeight: 700 }}>
                 {birth?.solarClock ?? birthHour.label}
               </span>
@@ -196,6 +220,7 @@ export function CenterThienBan({
                   <span className="text-[13px] leading-[1.3]" style={{ fontSize: '13px', lineHeight: 1.3 }}>
                     {temporal.lunarActive.lunarDay}/{temporal.lunarActive.lunarMonth}
                     {temporal.lunarActive.isLeapMonth ? ' (Nhuận)' : ''}/{temporal.lunarActive.lunarYear}
+                    {isLateZiNextDayShift ? ' (Tý muộn)' : ''}
                   </span>
                 </dd>
               </div>

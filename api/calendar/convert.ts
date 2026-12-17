@@ -11,7 +11,6 @@ import {
   resolveLocation,
   solarToLunar,
   type CalendarMode,
-  type ConvertLunarToSolarResult,
   type ResolvedLocation,
 } from 'sovana-geo-time';
 import { ensureServerDataReady } from '../_lib/data.js';
@@ -47,13 +46,56 @@ function resolveEffectiveCalendarMode(
   return 'VN_HISTORICAL';
 }
 
+function resolveNoonOffsetSeconds(
+  solar: { year: number; month: number; day: number },
+  resolvedLoc: ResolvedLocation,
+): number {
+  return resolveHistoricalTimezone({
+    year: solar.year,
+    month: solar.month,
+    day: solar.day,
+    hour: 12,
+    minute: 0,
+    second: 0,
+    lat: resolvedLoc.lat,
+    lon: resolvedLoc.lon,
+    tzZone: resolvedLoc.tzZone,
+  }).utcOffsetSeconds;
+}
+
 function probeHistoricalLunarToSolar(
   lunarYear: number,
   lunarMonth: number,
   lunarDay: number,
   isLeapMonth: boolean,
   location: string,
-): ConvertLunarToSolarResult | null {
+  resolvedLoc: ResolvedLocation,
+): number | null {
+  // Check UTC+8 before UTC+7: on regime transitions like 1947-04-01 (SG/Huế),
+  // both offsets can yield self-consistent adjacent solar dates for the same lunar date.
+  const selfConsistentOffsets: number[] = [];
+  for (const candidateOffset of [OFFSET_CN_UTC8, OFFSET_VN_UTC7]) {
+    try {
+      const candidate = convertLunarToSolar({
+        lunarYear,
+        lunarMonth,
+        lunarDay,
+        isLeapMonth,
+        calendarMode: 'VN_HISTORICAL',
+        location,
+        offsetSecondsOverride: candidateOffset,
+      });
+      if (resolveNoonOffsetSeconds(candidate, resolvedLoc) === candidateOffset) {
+        selfConsistentOffsets.push(candidateOffset);
+      }
+    } catch {
+      // Candidate offset has no exact match (e.g. 29-day month or absent leap month).
+    }
+  }
+  if (selfConsistentOffsets.length > 0) {
+    return selfConsistentOffsets[0]!;
+  }
+
   const attempts: Array<{ day: number; leap: boolean }> = [{ day: lunarDay, leap: isLeapMonth }];
   if (lunarDay > 29) {
     attempts.push({ day: 29, leap: isLeapMonth });
@@ -67,7 +109,7 @@ function probeHistoricalLunarToSolar(
 
   for (const attempt of attempts) {
     try {
-      return convertLunarToSolar({
+      const result = convertLunarToSolar({
         lunarYear,
         lunarMonth,
         lunarDay: attempt.day,
@@ -75,6 +117,7 @@ function probeHistoricalLunarToSolar(
         calendarMode: 'VN_HISTORICAL',
         location,
       });
+      return resolveNoonOffsetSeconds(result, resolvedLoc);
     } catch {
       // Fall back cleanly when day 30 does not exist in a 29-day month or leap month is absent.
     }
@@ -155,26 +198,16 @@ export default {
       let effMode: CalendarMode = req.calendarMode === 'CN_UTC8' ? 'CN_UTC8' : 'VN_UTC7';
       let statutoryOffsetOverride: number | undefined;
       if (req.calendarMode === 'VN_HISTORICAL') {
-        const probe = probeHistoricalLunarToSolar(
+        const resolvedOffset = probeHistoricalLunarToSolar(
           req.year,
           req.month,
           req.day,
           req.isLeapMonth,
           locationQuery,
+          resolvedLoc,
         );
-        if (probe) {
-          const tz = resolveHistoricalTimezone({
-            year: probe.year,
-            month: probe.month,
-            day: probe.day,
-            hour: 12,
-            minute: 0,
-            second: 0,
-            lat: resolvedLoc.lat,
-            lon: resolvedLoc.lon,
-            tzZone: resolvedLoc.tzZone,
-          });
-          statutoryOffsetOverride = tz.utcOffsetSeconds;
+        if (resolvedOffset !== null) {
+          statutoryOffsetOverride = resolvedOffset;
           effMode = resolveEffectiveCalendarMode(req.calendarMode, statutoryOffsetOverride);
         }
       }
