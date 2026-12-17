@@ -299,17 +299,18 @@ export function buildFocusPalaceProof(
   const effectiveMajors = getEffectiveMajorStars(palace);
   const keyAux = palace.minorStars
     .filter((s) => s.category === 'auxiliary' || s.category === 'sha' || s.sihuaTransform !== null)
-    .slice(0, 4);
+    .slice(0, 1);
   const keyStars = Array.from(
     new Set([...effectiveMajors.map((s) => s.name), ...keyAux.map((s) => s.name)]),
-  ).slice(0, 5);
+  ).slice(0, 2);
   const tuanTriet: string[] = [];
   if (palace.tuanTrung) tuanTriet.push('Tuần Trung');
   if (palace.trietLo) tuanTriet.push('Triệt Lộ');
 
   const sihuaTags = [...palace.majorStars, ...palace.minorStars]
     .filter((s) => s.sihuaTransform !== null)
-    .map((s) => `${s.name} ${s.sihuaTransform}`);
+    .map((s) => `${s.name} ${s.sihuaTransform}`)
+    .slice(0, 2);
 
   return {
     palaceName: palace.palaceName,
@@ -450,7 +451,7 @@ export function collectClassicalCitations(params: {
     for (const pat of params.patterns) {
       if (out.length >= maxCount || patternCount >= maxPatterns) break;
       if (pat.palaces.some((p) => palaceSet.has(p))) {
-        const desc = capCitationText(pat.descriptionVi, 92);
+        const desc = capCitationText(pat.descriptionVi, 56);
         const q = `${pat.nameVi}: ${desc}`;
         if (!seenQuotes.has(q)) {
           seenQuotes.add(q);
@@ -507,7 +508,7 @@ export function collectClassicalCitations(params: {
     const rule = params.kbRuleMap.get(node.nodeId);
     if (!rule) continue;
     const rawQuote = node.claimVi || rule.claimVi;
-    const quoteVi = capCitationText(rawQuote, 96);
+    const quoteVi = capCitationText(rawQuote, 64);
     if (!quoteVi || seenQuotes.has(quoteVi)) continue;
     seenQuotes.add(quoteVi);
     const rarityRaw = rule.rarityPct;
@@ -562,7 +563,9 @@ export function buildCombinatorialSynthesisBrief(params: {
   activeSilo?: 'nam-phai' | 'toan-thu' | 'bac-phai-phi-tinh';
   maxCitations?: number;
 }): CombinatorialSynthesisBrief {
-  const scores = computeExpertPalaceScores(params.activeSheet);
+  const scores = computeExpertPalaceScores(params.activeSheet, {
+    multiSihua: params.multiSihua,
+  });
   const patterns = detectStructuredPatterns(params.activeSheet);
   const hierarchy = rankStructuralHierarchy(
     params.activeSheet,
@@ -959,29 +962,31 @@ export function buildDaiHanRoadmap(
       sc.score >= 73 ? 'BUT_PHA' : sc.score <= 55 ? 'THU_THACH' : 'TICH_LUY';
     const verdictVi =
       tone === 'BUT_PHA'
-        ? 'Vận bứt phá & mở rộng'
+        ? 'Vận bứt phá'
         : tone === 'THU_THACH'
-          ? 'Vận thử thách & rèn bản lĩnh'
-          : 'Vận tích lũy & củng cố';
+          ? 'Vận thử thách'
+          : 'Vận tích lũy';
 
-    const { starPhraseVi } = getPalaceMajorProfile(p);
-    const ttNote = p.tuanTrung || p.trietLo ? ' (có Tuần hoặc Triệt, cần xét thêm sao hội chiếu)' : '';
-    const opp = sheet.palaces[(p.branchIndex + 6) % 12]!;
+    const majors = getEffectiveMajorStars(p);
+    const majShort = p.voChinhDieu
+      ? `VCD (${majors.map((s) => s.name).join('–') || 'trống'})`
+      : majors.map((s) => s.name).join('–') || 'Vô Chính Diệu';
+    const ttNote = p.tuanTrung || p.trietLo ? ' (Tuần/Triệt)' : '';
     const keyCat = sc.catStars[0];
     const keySat = sc.satStars.find((s) => STRONG_SAT_STARS.has(s) || s === 'Hóa Kỵ');
     const detailCue = [
       keyCat ? `có ${keyCat}` : '',
-      keySat ? `vướng ${keySat}` : '',
-      `xung ${opp.palaceName}`,
+      keySat ? `gặp ${keySat}` : '',
     ]
       .filter(Boolean)
       .join(', ');
+    const cueSuffix = detailCue ? ` (${detailCue})` : '';
     const summaryVi =
       tone === 'BUT_PHA'
-        ? `${starPhraseVi} (${detailCue}): thuận mở rộng quy mô.${ttNote}`
+        ? `${majShort}${cueSuffix}: thuận mở rộng.${ttNote}`
         : tone === 'THU_THACH'
-          ? `${starPhraseVi} (${detailCue}): ưu tiên thủ chắc nền tảng.${ttNote}`
-          : `${starPhraseVi} (${detailCue}): hợp tích lũy chuyên môn.${ttNote}`;
+          ? `${majShort}${cueSuffix}: thủ chắc nền.${ttNote}`
+          : `${majShort}${cueSuffix}: hợp tích lũy.${ttNote}`;
 
     return {
       index: idx + 1,
@@ -1018,9 +1023,9 @@ function buildQaPresets(
     : sheet.palaces[sheet.menhBranch]!;
 
   const describeHint = (p: ZiweiPalaceIR) => {
-    const { starPhraseVi } = getPalaceMajorProfile(p);
+    const majors = getEffectiveMajorStars(p).map((s) => s.name).join('–');
     const tt = [p.tuanTrung ? 'Tuần' : '', p.trietLo ? 'Triệt' : ''].filter(Boolean).join('/');
-    return `cung ${p.palaceName} (${p.branchVi}): ${starPhraseVi}${tt ? `, gặp ${tt}` : ''}`;
+    return `${p.palaceName} (${p.branchVi}): ${p.voChinhDieu ? `VCD (${majors || 'trống'})` : majors || 'VCD'}${tt ? `, ${tt}` : ''}`;
   };
 
   const topics: ExpertQaTopicMeta[] = [
@@ -1180,7 +1185,15 @@ export function buildExpertReport(params: BuildExpertReportParams): ExpertReport
   const nominalAge = sheet.luuNien?.nominalAge ?? Math.max(1, targetYear - birthYear + 1);
   const isPhiTinh = sheet.silo === 'bac-phai-phi-tinh';
 
-  const palaceScores = computeExpertPalaceScores(sheet);
+  const multiSihua = analyzeZiweiMultiLayerSihua(sheet, temporal, {
+    targetYear,
+    gengVariant: input.gengSihuaVariant ?? 'default',
+  });
+  const palaceScores = computeExpertPalaceScores(sheet, {
+    multiSihua,
+    targetYear,
+    nominalAge,
+  });
   const scoreByBranch = new Map(palaceScores.map((s) => [s.branchIndex, s]));
   const tuHuyetAlert = sanitizeTuHuyetAlert(detectTuHuyetAlert(sheet, palaceScores, birthYear));
   const pastYears = computePastThreeYears(temporal, input.gender, birthYear, targetYear, sheet.silo);
@@ -1188,10 +1201,6 @@ export function buildExpertReport(params: BuildExpertReportParams): ExpertReport
   const patterns = params.patterns ?? detectStructuredPatterns(sheet);
   const dinhTap = params.dinhTap ?? detectDinhTapCuc(sheet, birthYear);
   const daiHanRoadmap = buildDaiHanRoadmap(sheet, palaceScores, birthYear, nominalAge);
-  const multiSihua = analyzeZiweiMultiLayerSihua(sheet, temporal, {
-    targetYear,
-    gengVariant: input.gengSihuaVariant ?? 'default',
-  });
   const careerLens = getCareerContextLens(input.careerCategory);
 
   const menh = sheet.palaces[sheet.menhBranch]!;
@@ -1410,12 +1419,12 @@ export function buildExpertReport(params: BuildExpertReportParams): ExpertReport
   const patternSummaryFor = (palaceNames: string[]) =>
     patterns
       .filter((p) => p.palaces.some((pn) => palaceNames.includes(pn)))
-      .slice(0, 2)
+      .slice(0, 1)
       .map((p) => ({
         nameVi: p.nameVi,
         hanziOriginal: p.hanziOriginal,
-        statusVi: p.isBroken ? 'Có chiết giảm / Phá cách' : p.effectiveLevel === 'THUONG_CACH' ? 'Thượng cách đắc thành' : 'Đắc cách',
-        classicalSource: cleanClassicalSource(p.classicalSource) || p.classicalSource,
+        statusVi: p.isBroken ? 'Chiết giảm / Phá cách' : p.effectiveLevel === 'THUONG_CACH' ? 'Thượng cách' : 'Đắc cách',
+        classicalSource: capCitationText(cleanClassicalSource(p.classicalSource) || p.classicalSource, 42),
       }));
 
   const mig = chart.temporal.migration;
@@ -1834,11 +1843,11 @@ export function buildExpertReport(params: BuildExpertReportParams): ExpertReport
           (ORGAN_DISEASE_CLAIM_RE.test(text) || II11_CITATION_RE.test(text)),
       );
     })
-    .slice(0, 2)
+    .slice(0, 1)
     .map((h) => ({
       kind: 'dinh_tap' as const,
       sourceVi: `Định Tập · ${h.classicalNote}`,
-      quoteVi: capCitationText(`${h.nameVi} (tuổi ${h.startAge}–${h.endAge}, cung ${h.palaceName}): ${h.detailVi}`, 110),
+      quoteVi: capCitationText(`${h.nameVi} (tuổi ${h.startAge}–${h.endAge}, cung ${h.palaceName}): ${h.detailVi}`, 78),
       ...(h.hanziOriginal ? { hanziOriginal: h.hanziOriginal } : {}),
     }));
 

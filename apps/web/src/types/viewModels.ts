@@ -959,6 +959,24 @@ export interface WebExpertFocusPalaceProof {
   sihuaTags: string[];
 }
 
+export interface WebExpertPalaceScoreBreakdown {
+  majorBase: number;
+  catBonus: number;
+  satPenalty: number;
+  tuanTrietAdj: number;
+  tamPhuongGiapAdj: number;
+  factorsVi: string[];
+}
+
+export interface WebExpertPalaceAnnualBreakdown {
+  lnSihua: number;
+  dhSihua: number;
+  luuDongTinh: number;
+  hanPalaceHit: number;
+  labelVi: string;
+  triggersVi: string[];
+}
+
 export interface WebExpertPalaceScore {
   branchIndex: number;
   branchVi: string;
@@ -977,6 +995,8 @@ export interface WebExpertPalaceScore {
   tuanTrietFlags: string[];
   summaryVi: string;
   catTrungTangSatVi?: string | null;
+  breakdown?: WebExpertPalaceScoreBreakdown | undefined;
+  annualBreakdown?: WebExpertPalaceAnnualBreakdown | undefined;
 }
 
 export interface WebExpertTuHuyetAlert {
