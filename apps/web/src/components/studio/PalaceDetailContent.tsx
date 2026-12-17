@@ -186,7 +186,7 @@ export function PalaceDetailContent({
     : [];
 
   const filteredMinorStars = collectDisplayMinorStars(palace, isPhiTinh);
-  const everydayCues = buildPalaceEverydayCues(palace);
+  const everydayCues = palace.palaceName === 'Tật Ách' ? null : buildPalaceEverydayCues(palace);
   const majorStarNames = (palace.majorStars.length > 0 ? palace.majorStars : palace.borrowedMajorStars)
     .map((s) => (s.brightness ? `${s.name} (${s.brightness})` : s.name))
     .join(', ');
@@ -223,7 +223,7 @@ export function PalaceDetailContent({
     );
   });
 
-  const everydayCuesBlock = everydayCues ? (
+  const everydayCuesBlock = palace.palaceName !== 'Tật Ách' && everydayCues ? (
     <section
       data-testid="palace-everyday-symbolism"
       className={isPlain ? 'rounded-lg border border-[var(--border-fine)] bg-[var(--bg-recessed)]/70 p-3' : 'pt-3 border-t border-[var(--border-fine)]'}
@@ -775,7 +775,7 @@ export function PalaceDetailContent({
       </section>
 
       {/* Grounded Everyday Symbolic Mapping ("Ứng Tượng Đời Thường") — Expert Mode Position */}
-      {!isPlain && everydayCuesBlock}
+      {!isPlain && palace.palaceName !== 'Tật Ách' && everydayCuesBlock}
 
       {/* Matching Domain Provenance Chips (Expert Mode Only) */}
       {!isPlain && matchingChips.length > 0 && (

@@ -49,6 +49,7 @@ export interface ChunkedSpeechCallbacks {
   onEnd?: () => void;
   onError?: (error: string) => void;
   onVoiceStatusChange?: (status: VoiceAvailabilityStatus) => void;
+  duckSourceId?: string;
 }
 
 export const DEFAULT_MAX_CHUNK_LENGTH = 180;
@@ -310,6 +311,8 @@ export function checkVietnameseVoiceAvailability(
  */
 export class ChunkedSpeechPlayer {
   private callbacks: ChunkedSpeechCallbacks;
+  private readonly duckSourceId: string;
+  private isDucking = false;
   private chunks: string[] = [];
   private currentIndex = 0;
   private state: SpeechPlayerState = 'idle';
@@ -323,8 +326,10 @@ export class ChunkedSpeechPlayer {
   private keepaliveTimer: ReturnType<typeof setInterval> | null = null;
   private boundVoicesSynth: SpeechSynthesis | null = null;
 
-  constructor(callbacks: ChunkedSpeechCallbacks = {}) {
+  constructor(callbacks: ChunkedSpeechCallbacks = {}, duckSourceId?: string) {
     this.callbacks = callbacks;
+    const rawId = (duckSourceId ?? callbacks.duckSourceId)?.trim();
+    this.duckSourceId = rawId || 'default';
   }
 
   public getState(): SpeechPlayerState {
@@ -525,13 +530,27 @@ export class ChunkedSpeechPlayer {
       this.callbacks.onProgress?.({ current: 0, total: 0, percent: 0 });
     } else {
       this.state = 'idle';
-      sacredAudio.setDucked(false);
+      this.syncDucking(false);
+    }
+  }
+
+  private syncDucking(shouldDuck: boolean): void {
+    if (shouldDuck) {
+      if (!this.isDucking) {
+        this.isDucking = true;
+        sacredAudio.setDucked(true, this.duckSourceId);
+      }
+      return;
+    }
+    if (this.isDucking) {
+      this.isDucking = false;
+      sacredAudio.setDucked(false, this.duckSourceId);
     }
   }
 
   private setState(next: SpeechPlayerState): void {
     this.state = next;
-    sacredAudio.setDucked(next === 'playing');
+    this.syncDucking(next === 'playing');
     this.callbacks.onStateChange?.(next);
   }
 

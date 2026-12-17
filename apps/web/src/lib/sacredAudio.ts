@@ -506,7 +506,7 @@ class SacredAudioEngine {
       if (!this.pausedByVisibility && !this.ctx && !this.activeDeck) return;
       if (
         this.pausedByVisibility ||
-        (this.ctx && this.isContextSuspendedOrInterrupted(this.ctx)) ||
+        (this.ctx && (this.isContextSuspendedOrInterrupted(this.ctx) || this.ctx.state === 'closed')) ||
         (this.prefs.bgmEnabled && !this.deckPlaying)
       ) {
         this.pausedByVisibility = false;
@@ -687,12 +687,16 @@ class SacredAudioEngine {
     if (!AudioCtx) return null;
     if (this.ctx?.state === 'closed') {
       this.ctx = null;
+      this.stopCharge();
     }
     if (!this.ctx) {
       try {
         const created = new AudioCtx();
         created.onstatechange = () => {
-          if (this.enabled && this.ctx?.state === 'running') {
+          if (this.ctx === created && created.state === 'closed') {
+            this.ctx = null;
+            this.stopCharge();
+          } else if (this.enabled && this.ctx?.state === 'running') {
             this.removeGestureUnlock();
           } else if (this.enabled && this.ctx && this.isContextSuspendedOrInterrupted(this.ctx)) {
             this.pauseDecks(false);
@@ -788,7 +792,7 @@ class SacredAudioEngine {
     const sfx = this.getSfxScale();
     if (sfx <= 0.005) return;
     const ctx = this.ensureContext();
-    if (!ctx) return;
+    if (!ctx || ctx.state !== 'running') return;
     const now = ctx.currentTime;
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
@@ -811,7 +815,7 @@ class SacredAudioEngine {
     const sfx = this.getSfxScale();
     if (sfx <= 0.005) return;
     const ctx = this.ensureContext();
-    if (!ctx) return;
+    if (!ctx || ctx.state !== 'running') return;
     const now = ctx.currentTime;
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
@@ -834,7 +838,7 @@ class SacredAudioEngine {
     const sfx = this.getSfxScale();
     if (sfx <= 0.005) return;
     const ctx = this.ensureContext();
-    if (!ctx) return;
+    if (!ctx || ctx.state !== 'running') return;
     const now = ctx.currentTime;
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
@@ -857,7 +861,7 @@ class SacredAudioEngine {
     const sfx = this.getSfxScale();
     if (sfx <= 0.005) return;
     const ctx = this.ensureContext();
-    if (!ctx) return;
+    if (!ctx || ctx.state !== 'running') return;
     const now = ctx.currentTime;
     const baseFreq = PENTATONIC_HZ[((branchIndex % 6) + 6) % 6] ?? 392.0;
 
@@ -886,7 +890,7 @@ class SacredAudioEngine {
     const sfx = this.getSfxScale();
     if (sfx <= 0.005) return;
     const ctx = this.ensureContext();
-    if (!ctx) return;
+    if (!ctx || ctx.state !== 'running') return;
     const now = ctx.currentTime;
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
@@ -928,7 +932,7 @@ class SacredAudioEngine {
     const sfx = this.getSfxScale();
     if (sfx <= 0.005) return;
     const ctx = this.ensureContext();
-    if (!ctx) return;
+    if (!ctx || ctx.state !== 'running') return;
     const now = ctx.currentTime;
 
     const drumOsc = ctx.createOscillator();
@@ -955,7 +959,7 @@ class SacredAudioEngine {
     const sfx = this.getSfxScale();
     if (sfx <= 0.005) return;
     const ctx = this.ensureContext();
-    if (!ctx) return;
+    if (!ctx || ctx.state !== 'running') return;
     const now = ctx.currentTime;
 
     [1680, 2490].forEach((freq, idx) => {

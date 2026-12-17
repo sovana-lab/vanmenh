@@ -21,6 +21,8 @@ import {
   type GengSihuaVariant,
   type LiuyaoChartIR,
   type ZiweiChartIR,
+  type ZiweiDinhTapHitIR,
+  type ZiweiDinhTapReportIR,
   type ZiweiLuuNienSihuaIR,
   type ZiweiNguyetHanEntryIR,
   type ZiweiThaiTueTuLinhIR,
@@ -82,6 +84,35 @@ function computeMenhCucRelationVi(napAmVi: string, cucNumber: number): string {
   return vanmenhWasm<string>('helpers.menhCucRelation', { napAmVi, cucNumber });
 }
 
+const BUNDLE_ORGAN_DISEASE_CLAIM_RE =
+  /tim mạch|thị lực|sức khỏe mắt|huyết áp|phẫu thuật|tiểu phẫu|khám mắt|khám sức khỏe định kỳ|sức khỏe di truyền|di truyền|đột quỵ|tai biến|ung thư|tiểu đường|viêm loét|xương khớp|hô hấp|tiêu hóa|thần kinh|trầm cảm|mất ngủ mãn tính|suy nhược cơ thể|chẩn đoán|điều trị|đường huyết|dạ dày|thận thủy|gan thận|gan mật|phòng bệnh sớm|phổi/i;
+
+const BUNDLE_II11_CITATION_RE = /(?:II\.11|\b11\.[12](?:\.\d+)?\b)/i;
+
+export function isFilteredDinhTapMedicalHit(hit: ZiweiDinhTapHitIR): boolean {
+  const fields = [
+    hit.nameVi,
+    hit.classicalNote,
+    hit.detailVi,
+    hit.adviceVi,
+    hit.palaceName,
+    hit.hanziOriginal,
+  ];
+  return fields.some(
+    (field) =>
+      typeof field === 'string' &&
+      (BUNDLE_ORGAN_DISEASE_CLAIM_RE.test(field) || BUNDLE_II11_CITATION_RE.test(field)),
+  );
+}
+
+export function sanitizeDinhTapReport(report: ZiweiDinhTapReportIR): ZiweiDinhTapReportIR {
+  return {
+    ...report,
+    activeHits: report.activeHits.filter((h) => !isFilteredDinhTapMedicalHit(h)),
+    allHits: report.allHits.filter((h) => !isFilteredDinhTapMedicalHit(h)),
+  };
+}
+
 function mapZiweiSheet(
   primary: ZiweiChartIR,
   alt: ZiweiChartIR,
@@ -92,7 +123,7 @@ function mapZiweiSheet(
 ) {
   const multiSihua = analyzeZiweiMultiLayerSihua(primary, temporal, { gengVariant });
   const structuredPatterns = detectStructuredPatterns(primary);
-  const dinhTapReport = detectDinhTapCuc(primary, temporal.lunarActive.lunarYear);
+  const dinhTapReport = sanitizeDinhTapReport(detectDinhTapCuc(primary, temporal.lunarActive.lunarYear));
   const isYangYear = temporal.pillars.lunarYearPillar.stemIndex % 2 === 0;
   const isYangMenh = primary.menhBranch % 2 === 0;
   const amDuongLyVi = isYangYear === isYangMenh ? 'Âm Dương Thuận Lý' : 'Âm Dương Nghịch Lý';
@@ -564,11 +595,6 @@ type MappedBaziView = Omit<
     }
   >;
 };
-
-const BUNDLE_ORGAN_DISEASE_CLAIM_RE =
-  /tim mạch|thị lực|sức khỏe mắt|huyết áp|phẫu thuật|tiểu phẫu|khám mắt|khám sức khỏe định kỳ|sức khỏe di truyền|di truyền|đột quỵ|tai biến|ung thư|tiểu đường|viêm loét|xương khớp|hô hấp|tiêu hóa|thần kinh|trầm cảm|mất ngủ mãn tính|suy nhược cơ thể|chẩn đoán|điều trị|đường huyết|dạ dày|thận thủy|gan thận|gan mật|phòng bệnh sớm|phổi/i;
-
-const BUNDLE_II11_CITATION_RE = /(?:II\.11|\b11\.[12](?:\.\d+)?\b)/i;
 
 function isFilteredBundleMedicalOrTatAchNode(
   node: {
