@@ -147,10 +147,10 @@ describe('Milestone B: Legacy Layout Removal, Back/Return Flow & Lazy WestApp', 
     fireEvent.click(screen.getByTestId('west-mode-synastry'));
     await screen.findByTestId('west-synastry-panel', {}, { timeout: 5000 });
 
-    // Switch back to East VI
+    // Switch back to East VI studio (/vi/east)
     fireEvent.click(screen.getByTestId('world-switch-east'));
     await waitFor(() => {
-      expect(window.location.pathname).toBe('/');
+      expect(window.location.pathname).toBe('/vi/east');
     });
   });
 

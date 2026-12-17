@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
-import { Loader2, Pause, Play, Sparkles, Square, Volume2 } from 'lucide-react';
+import { BookOpen, Loader2, Pause, Play, Square, Volume2 } from 'lucide-react';
 import type { ReadingModeId } from '../../lib/readingPrefs';
 import { sacredAudio } from '../../lib/sacredAudio';
 import { getTurnstileToken } from '../../lib/turnstile';
@@ -912,7 +912,7 @@ export function AiThaySoCard({
             onClick={handleSynthesize}
             className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg bg-[var(--vermilion-anchor)] px-4 py-2 text-sm font-semibold text-[var(--vermilion-cta-text)] transition-colors hover:bg-[var(--vermilion-hover)] disabled:opacity-60 cursor-pointer whitespace-nowrap"
           >
-            {aiLoading ? <Loader2 size={15} className="animate-spin" aria-hidden="true" /> : <Sparkles size={15} aria-hidden="true" />}
+            {aiLoading ? <Loader2 size={15} className="animate-spin" aria-hidden="true" /> : <BookOpen size={15} aria-hidden="true" />}
             <span>
               {aiLoading ? 'Đang gửi…' : 'Gửi cho AI'}
             </span>

@@ -335,8 +335,52 @@ export function HourSourceCheck({
   const choiceBtnCls = (active: boolean) =>
     `vm-btn min-h-[44px]${active ? ' border-[var(--astral-gold-border)] bg-[var(--bg-elevated)] font-semibold' : ''}`;
   return <section data-testid="hour-source-check" className="mx-auto max-w-[760px] space-y-5 px-4 py-6">
-    <h1 className="vm-plain-heading">Kiểm tra giờ sinh</h1>
-    <p className="vm-plain-prose">Bạn có thể kiểm tra nguồn mình biết. Ứng dụng không xác minh giấy tờ và không tự chọn giờ. Nếu chưa biết giờ, bạn vẫn đọc được phần dựa trên ngày sinh.</p>
+    <header className="space-y-1.5 border-b border-[var(--border-fine)] pb-4">
+      <p className="m-0 text-[12.5px] font-semibold uppercase tracking-[0.1em] text-[var(--astral-gold-ink)]">
+        KHẢO GIỜ SINH · LỘ TRÌNH 2 BƯỚC XÁC THỰC
+      </p>
+      <h1 className="vm-plain-heading m-0">Kiểm tra giờ sinh</h1>
+      <p className="vm-plain-prose m-0">Bạn có thể kiểm tra nguồn mình biết. Ứng dụng không xác minh giấy tờ và không tự chọn giờ. Nếu chưa biết giờ, bạn vẫn đọc được phần dựa trên ngày sinh.</p>
+    </header>
+
+    <ol
+      data-testid="khao-gio-stepper"
+      aria-label="Lộ trình 2 bước khảo giờ sinh"
+      className="m-0 grid list-none grid-cols-1 gap-3 p-0 sm:grid-cols-2"
+    >
+      <li
+        aria-current="step"
+        className="rounded-xl border border-[var(--vermilion-border)] border-l-[3px] border-l-[var(--vermilion-anchor)] bg-[var(--bg-elevated)] p-3.5"
+      >
+        <div className="mb-1 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[var(--vermilion-ink)]">
+          <span>Bước 1 · Đang ở đây</span>
+        </div>
+        <p className="m-0 text-[13.5px] leading-relaxed text-[var(--ink-deep)]">
+          Kiểm tra nguồn giờ &amp; đối chiếu 2 khung giờ nghi vấn
+        </p>
+      </li>
+      <li className="flex flex-col justify-between gap-2.5 rounded-xl border border-[var(--border-fine)] bg-[var(--bg-recessed)]/70 p-3.5">
+        <div>
+          <div className="mb-1 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[var(--ink-secondary)]">
+            <span>Bước 2 · Tùy chọn</span>
+          </div>
+          <p className="m-0 text-[13.5px] leading-relaxed text-[var(--ink-secondary)]">
+            Khảo nghiệm mốc đời thực bằng mô hình xác suất (Bayesian)
+          </p>
+        </div>
+        {onOpenBayesianRectification && (
+          <button
+            type="button"
+            data-testid="khao-gio-step2-cta"
+            className="vm-btn min-h-[44px] self-start border-[var(--astral-gold-border)] bg-[var(--bg-surface)] text-xs font-semibold text-[var(--ink-deep)] hover:bg-[var(--bg-elevated)]"
+            style={{ minHeight: '44px' }}
+            onClick={onOpenBayesianRectification}
+          >
+            Chuyển sang Bước 2 →
+          </button>
+        )}
+      </li>
+    </ol>
     {confirmedDate && (
       <div data-testid="hour-source-lunar-banner" className="vm-callout rounded-lg px-3 py-2 text-sm text-[var(--ink-deep)]">
         <span>Dương lịch: {pad2(profile.day)}/{pad2(profile.month)}/{profile.year}</span>

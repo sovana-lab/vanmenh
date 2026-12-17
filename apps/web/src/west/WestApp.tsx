@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import './west.css';
+import { EAST_STUDIO_PATH, navigateApp } from '../lib/router';
+import { readStoredTheme } from '../lib/theme';
+import { loadSavedProfiles, type BirthProfileState } from '../lib/urlState';
 import { handleRovingTabKeyDown } from '../lib/useDialogA11y';
 import {
   BODY_GLYPHS,
@@ -544,9 +547,82 @@ export interface WestAppProps {
   onSwitchToEast: () => void;
 }
 
+interface EastLocationCoords {
+  latitudeDeg: number;
+  longitudeDeg: number;
+  timezone: string;
+  tzOffsetMinutes: number;
+}
+
+const EAST_VIETNAM_COORDS: ReadonlyArray<{ keywords: readonly string[]; coords: EastLocationCoords }> = [
+  { keywords: ['ho chi minh', 'tp hcm', 'tphcm', 'sai gon', 'saigon', 'gia dinh'], coords: { latitudeDeg: 10.8231, longitudeDeg: 106.6297, timezone: 'Asia/Ho_Chi_Minh', tzOffsetMinutes: 420 } },
+  { keywords: ['da nang', 'danang'], coords: { latitudeDeg: 16.0544, longitudeDeg: 108.2022, timezone: 'Asia/Ho_Chi_Minh', tzOffsetMinutes: 420 } },
+  { keywords: ['hai phong', 'haiphong'], coords: { latitudeDeg: 20.8449, longitudeDeg: 106.6881, timezone: 'Asia/Ho_Chi_Minh', tzOffsetMinutes: 420 } },
+  { keywords: ['can tho', 'cantho'], coords: { latitudeDeg: 10.0452, longitudeDeg: 105.7469, timezone: 'Asia/Ho_Chi_Minh', tzOffsetMinutes: 420 } },
+  { keywords: ['hue', 'thua thien'], coords: { latitudeDeg: 16.4637, longitudeDeg: 107.5909, timezone: 'Asia/Ho_Chi_Minh', tzOffsetMinutes: 420 } },
+  { keywords: ['thai binh', 'hung yen'], coords: { latitudeDeg: 20.4461, longitudeDeg: 106.3422, timezone: 'Asia/Ho_Chi_Minh', tzOffsetMinutes: 420 } },
+  { keywords: ['nha trang', 'khanh hoa'], coords: { latitudeDeg: 12.2388, longitudeDeg: 109.1967, timezone: 'Asia/Ho_Chi_Minh', tzOffsetMinutes: 420 } },
+  { keywords: ['da lat', 'lam dong'], coords: { latitudeDeg: 11.9404, longitudeDeg: 108.4583, timezone: 'Asia/Ho_Chi_Minh', tzOffsetMinutes: 420 } },
+  { keywords: ['vinh', 'nghe an'], coords: { latitudeDeg: 18.6796, longitudeDeg: 105.6813, timezone: 'Asia/Ho_Chi_Minh', tzOffsetMinutes: 420 } },
+  { keywords: ['thanh hoa'], coords: { latitudeDeg: 19.8067, longitudeDeg: 105.7852, timezone: 'Asia/Ho_Chi_Minh', tzOffsetMinutes: 420 } },
+  { keywords: ['ha noi', 'hanoi', 'ha tay'], coords: { latitudeDeg: 21.0278, longitudeDeg: 105.8342, timezone: 'Asia/Ho_Chi_Minh', tzOffsetMinutes: 420 } },
+];
+
+function normalizeLocationKey(raw: string): string {
+  return raw
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/gi, 'd')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+}
+
+function resolveEastProfileCoords(location: string): EastLocationCoords {
+  const key = normalizeLocationKey(location);
+  if (key) {
+    for (const preset of WEST_CITY_PRESETS) {
+      if (key.includes(normalizeLocationKey(preset.label.split(',')[0] ?? preset.id))) {
+        return {
+          latitudeDeg: preset.latitudeDeg,
+          longitudeDeg: preset.longitudeDeg,
+          timezone: preset.timezone,
+          tzOffsetMinutes: preset.tzOffsetMinutes,
+        };
+      }
+    }
+    for (const entry of EAST_VIETNAM_COORDS) {
+      if (entry.keywords.some((kw) => key.includes(kw))) {
+        return entry.coords;
+      }
+    }
+  }
+  return {
+    latitudeDeg: 21.0278,
+    longitudeDeg: 105.8342,
+    timezone: 'Asia/Ho_Chi_Minh',
+    tzOffsetMinutes: 420,
+  };
+}
+
+function pad2Num(value: number): string {
+  return String(Math.max(0, Math.floor(value))).padStart(2, '0');
+}
+
 export function WestApp({ onSwitchToEast }: WestAppProps) {
   const [lang, setLang] = useState<WestLang>('en');
-  const [westTheme, setWestTheme] = useState<'observatory' | 'almanac'>('observatory');
+  const [westTheme, setWestTheme] = useState<'observatory' | 'almanac'>(() =>
+    readStoredTheme() === 'hoang-giay' ? 'almanac' : 'observatory',
+  );
+  const [savedEastProfiles] = useState<BirthProfileState[]>(() =>
+    loadSavedProfiles().filter(
+      (p) => p.hasBirthDate !== false && Number.isFinite(p.year) && p.year >= 1800 && p.month >= 1 && p.day >= 1,
+    ),
+  );
+  const [selectedEastProfileId, setSelectedEastProfileId] = useState<string>(
+    () => savedEastProfiles[0]?.id ?? '',
+  );
+  const [importedEastNote, setImportedEastNote] = useState<string | null>(null);
   const [mode, setMode] = useState<WestMode>('natal');
   const [tableTab, setTableTab] = useState<WestTableTab>('planets');
   const [selectedBodyId, setSelectedBodyId] = useState<string | null>(null);
@@ -1101,15 +1177,21 @@ export function WestApp({ onSwitchToEast }: WestAppProps) {
               data-testid="world-switcher"
             >
               <a
-                href="/"
+                href={EAST_STUDIO_PATH}
                 data-testid="world-switch-east"
+                aria-label={
+                  lang === 'vi'
+                    ? 'Quay lại Tử Vi & Bát Tự Phương Đông'
+                    : 'Return to East Tử Vi & BaZi Studio'
+                }
                 className="west-world-link"
                 onClick={(e) => {
                   e.preventDefault();
                   onSwitchToEast();
+                  navigateApp(EAST_STUDIO_PATH, true);
                 }}
               >
-                {lang === 'vi' ? 'Đông · VI' : 'East · VI'}
+                {lang === 'vi' ? '← Tử Vi & Bát Tự Phương Đông' : '← East · Tử Vi & BaZi'}
               </a>
               <a
                 href="/en/west"
@@ -1195,15 +1277,116 @@ export function WestApp({ onSwitchToEast }: WestAppProps) {
           className="west-card"
           aria-label={lang === 'vi' ? 'Tham số bản đồ sao' : 'Chart parameters'}
         >
-          <p className="west-kicker">
-            {mode === 'synastry'
-              ? lang === 'vi'
-                ? 'Lá Số A · Tọa Độ Chính'
-                : 'Chart A · Primary Natal Coordinates'
-              : lang === 'vi'
-                ? 'Tọa Độ Sinh & Hệ Thống Nhà'
-                : 'Natal Coordinates & System'}
-          </p>
+          <div
+            style={{
+              display: 'flex',
+              flexWrap: 'wrap',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '0.6rem',
+              marginBottom: '0.65rem',
+            }}
+          >
+            <p className="west-kicker" style={{ margin: 0 }}>
+              {mode === 'synastry'
+                ? lang === 'vi'
+                  ? 'Lá Số A · Tọa Độ Chính'
+                  : 'Chart A · Primary Natal Coordinates'
+                : lang === 'vi'
+                  ? 'Tọa Độ Sinh & Hệ Thống Nhà'
+                  : 'Natal Coordinates & System'}
+            </p>
+            {savedEastProfiles.length > 0 && (
+              <div
+                data-testid="west-import-east-profile-bar"
+                style={{
+                  display: 'flex',
+                  flexWrap: 'wrap',
+                  alignItems: 'center',
+                  gap: '0.5rem',
+                }}
+              >
+                {savedEastProfiles.length > 1 && (
+                  <select
+                    aria-label={lang === 'vi' ? 'Chọn hồ sơ Tử Vi đã lưu' : 'Select saved Tử Vi profile'}
+                    data-testid="west-east-profile-select"
+                    className="west-select"
+                    style={{ minHeight: '44px', maxWidth: '220px' }}
+                    value={selectedEastProfileId}
+                    onChange={(e) => setSelectedEastProfileId(e.target.value)}
+                  >
+                    {savedEastProfiles.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {(p.fullName?.trim() || 'Hồ sơ Tử Vi')} ({pad2Num(p.day)}/{pad2Num(p.month)}/{p.year})
+                      </option>
+                    ))}
+                  </select>
+                )}
+                <button
+                  type="button"
+                  className="west-btn"
+                  data-testid="west-import-east-profile-btn"
+                  style={{ minHeight: '44px' }}
+                  onClick={() => {
+                    const target =
+                      savedEastProfiles.find((p) => p.id === selectedEastProfileId) ??
+                      savedEastProfiles[0];
+                    if (!target) return;
+                    const dateStr = `${target.year}-${pad2Num(target.month)}-${pad2Num(target.day)}`;
+                    const timeStr =
+                      target.hasBirthTime !== false
+                        ? `${pad2Num(target.hour)}:${pad2Num(target.minute)}`
+                        : '12:00';
+                    const coords = resolveEastProfileCoords(target.birthLocation);
+                    const resolvedOffset =
+                      resolveIanaOffsetMinutes(dateStr, timeStr, coords.timezone) ??
+                      coords.tzOffsetMinutes;
+                    const nextProfectionYear =
+                      target.targetYear >= 1800 && target.targetYear <= 2200
+                        ? target.targetYear
+                        : getDefaultProfectionYear();
+                    const profileLabel = target.fullName?.trim() || target.birthLocation || 'Hồ sơ Tử Vi';
+                    updatePersonA({
+                      name: profileLabel,
+                      date: dateStr,
+                      time: timeStr,
+                      latitudeDeg: coords.latitudeDeg,
+                      longitudeDeg: coords.longitudeDeg,
+                      timezone: coords.timezone,
+                      tzOffsetMinutes: undefined,
+                      profectionYear: nextProfectionYear,
+                    });
+                    setDraftsA({
+                      tzOffsetMinutes: String(resolvedOffset),
+                      latitudeDeg: String(coords.latitudeDeg),
+                      longitudeDeg: String(coords.longitudeDeg),
+                      profectionYear: String(nextProfectionYear),
+                    });
+                    setImportedEastNote(
+                      lang === 'vi'
+                        ? `Đã nạp từ Tử Vi: ${profileLabel} (${dateStr} ${timeStr})`
+                        : `Loaded from Tử Vi: ${profileLabel} (${dateStr} ${timeStr})`,
+                    );
+                  }}
+                >
+                  {lang === 'vi' ? 'Nạp hồ sơ từ Tử Vi' : 'Nạp hồ sơ từ Tử Vi (Load East Profile)'}
+                </button>
+              </div>
+            )}
+          </div>
+          {importedEastNote && (
+            <p
+              role="status"
+              data-testid="west-import-east-profile-status"
+              style={{
+                margin: '0 0 0.65rem',
+                fontSize: '0.8rem',
+                color: 'var(--west-emerald)',
+              }}
+            >
+              {importedEastNote}
+            </p>
+          )}
           <div className="west-form-grid">
             <label className="west-field">
               <span className="west-label">{lang === 'vi' ? 'Tên lá số' : 'Chart Name'}</span>

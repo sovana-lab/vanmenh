@@ -499,7 +499,7 @@ describe('EastApp — Demo Chart Flow, Landing Callbacks, Standalone Tools & Liv
     // Switch to hoi-chuyen-gia -> ExpertQaTab
     fireEvent.click(screen.getByTestId('studio-tools-menu-btn'));
     fireEvent.click(await screen.findByTestId('studio-tool-item-hoi-chuyen-gia'));
-    expect(await screen.findByText(/Hỏi Chuyên Gia/i, {}, { timeout: 5000 })).toBeTruthy();
+    expect((await screen.findAllByText(/Hỏi Chuyên Gia/i, {}, { timeout: 5000 })).length).toBeGreaterThanOrEqual(1);
 
     // Open Share dialog from StudioShell utility menu while bundle is active
     fireEvent.click(screen.getByTestId('studio-utility-menu-btn'));

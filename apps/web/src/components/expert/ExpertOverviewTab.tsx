@@ -289,27 +289,242 @@ export function ExpertOverviewTab({
     ? `${annualYearCanChi} · ${annualNominalAge} tuổi Âm`
     : annualYearCanChi || (hasNominalAge ? `${annualNominalAge} tuổi Âm` : null);
 
+  const monthlyWaveChartNode =
+    monthlyWave.length > 0 ? (
+      <div
+        data-testid="annual-monthly-wave-chart"
+        className="my-4 min-w-0 max-w-full rounded-xl border border-[var(--border-fine)] bg-[var(--bg-surface)] p-3.5 sm:p-4"
+      >
+        <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
+          <p className="m-0 text-xs font-semibold uppercase tracking-wider text-[var(--astral-gold-ink)]">
+            Biểu đồ sóng vận khí 12 tháng âm lịch ({report.targetYear})
+          </p>
+          <span className="text-xs text-[var(--ink-muted)]">
+            Chạm từng tháng để xem chi tiết
+          </span>
+        </div>
+
+        <div className="my-2 w-full min-w-0 max-w-full overflow-x-clip">
+          <svg
+            viewBox={`0 0 ${WAVE_SVG_W} ${WAVE_SVG_H}`}
+            role="group"
+            aria-label={`Biểu đồ sóng vận hạn 12 tháng âm lịch năm ${report.targetYear}`}
+            style={{ width: '100%', maxWidth: '100%', height: 'auto', display: 'block' }}
+          >
+            <defs>
+              <linearGradient id="vmWaveGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="var(--ink-deep)" stopOpacity="0.12" />
+                <stop offset="100%" stopColor="var(--ink-deep)" stopOpacity="0.01" />
+              </linearGradient>
+            </defs>
+            <line
+              x1={WAVE_PAD_X}
+              y1={WAVE_SVG_H / 2}
+              x2={WAVE_SVG_W - WAVE_PAD_X}
+              y2={WAVE_SVG_H / 2}
+              stroke="var(--border-fine)"
+              strokeDasharray="4 4"
+            />
+            {areaPath && <path d={areaPath} fill="url(#vmWaveGrad)" />}
+            <polyline fill="none" stroke="var(--ink-deep)" strokeWidth="2" points={polylinePts} />
+            {wavePoints.map(({ x, y, entry }, idx) => {
+              const isSelected = entry.lunarMonth === activeMonthEntry?.lunarMonth;
+              const dotFill =
+                entry.tag === 'DINH_LOC'
+                  ? 'var(--jade-ink)'
+                  : entry.tag === 'DAY_HAN'
+                    ? 'var(--vermilion-ink)'
+                    : 'var(--ink-deep)';
+              return (
+                <g
+                  key={entry.lunarMonth}
+                  role="button"
+                  tabIndex={isSelected ? 0 : -1}
+                  aria-pressed={isSelected}
+                  aria-label={`Tháng ${entry.lunarMonth} Âm lịch: ${entry.score}/100`}
+                  className="cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring-ink)]"
+                  onClick={() => setSelectedMonth(entry.lunarMonth)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      setSelectedMonth(entry.lunarMonth);
+                      return;
+                    }
+                    if (wavePoints.length <= 1) return;
+                    let nextIdx: number | null = null;
+                    if (e.key === 'ArrowRight') nextIdx = (idx + 1) % wavePoints.length;
+                    else if (e.key === 'ArrowLeft') nextIdx = (idx - 1 + wavePoints.length) % wavePoints.length;
+                    else if (e.key === 'Home') nextIdx = 0;
+                    else if (e.key === 'End') nextIdx = wavePoints.length - 1;
+                    if (nextIdx === null) return;
+                    e.preventDefault();
+                    const nextEntry = wavePoints[nextIdx]?.entry;
+                    if (!nextEntry) return;
+                    setSelectedMonth(nextEntry.lunarMonth);
+                    const dots = e.currentTarget
+                      .closest('svg')
+                      ?.querySelectorAll<SVGGElement>('[role="button"]');
+                    dots?.[nextIdx]?.focus({ preventScroll: false });
+                  }}
+                >
+                  <circle
+                    cx={x}
+                    cy={y}
+                    r={isSelected ? 7.5 : 5}
+                    fill={dotFill}
+                    stroke="var(--bg-surface)"
+                    strokeWidth="2"
+                  />
+                  <text
+                    x={x}
+                    y={WAVE_SVG_H - 6}
+                    textAnchor="middle"
+                    fontSize="11"
+                    fontWeight={isSelected ? '700' : '500'}
+                    fill="var(--ink-secondary)"
+                  >
+                    T{entry.lunarMonth}
+                  </text>
+                  {(entry.tag === 'DINH_LOC' || entry.tag === 'DAY_HAN' || isSelected) && (
+                    <text
+                      x={x}
+                      y={Math.max(13, y - 10)}
+                      textAnchor="middle"
+                      fontSize="10.5"
+                      fontWeight="700"
+                      fill={dotFill}
+                    >
+                      {entry.score}
+                    </text>
+                  )}
+                </g>
+              );
+            })}
+          </svg>
+        </div>
+
+        <div className="mb-3 flex flex-wrap gap-1.5" role="group" aria-label={`Chọn nhanh tháng âm lịch năm ${report.targetYear}`}>
+          {monthlyWave.map((m) => {
+            const active = m.lunarMonth === selectedMonth;
+            return (
+              <button
+                key={m.lunarMonth}
+                type="button"
+                aria-pressed={active}
+                className={
+                  active
+                    ? 'inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-[var(--ink-deep)] bg-[var(--ink-deep)] px-2.5 text-xs font-semibold text-[var(--bg-surface)] cursor-pointer'
+                    : 'inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-[var(--border-fine)] bg-[var(--bg-canvas)] px-2.5 text-xs font-medium text-[var(--ink-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--ink-deep)] cursor-pointer'
+                }
+                onClick={() => setSelectedMonth(m.lunarMonth)}
+              >
+                T{m.lunarMonth}
+                {m.tag === 'DINH_LOC' ? ' ★' : m.tag === 'DAY_HAN' ? ' !' : ''}
+              </button>
+            );
+          })}
+        </div>
+
+        {activeMonthEntry && (
+          <div className="rounded-xl bg-[var(--bg-recessed)] p-3.5 sm:p-4">
+            <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
+              <strong className="inline-flex items-center gap-1.5 text-[15px] text-[var(--ink-deep)]">
+                <CalendarRange size={16} aria-hidden="true" className="shrink-0" />
+                <span>
+                  {isPlain ? formatPlainLunarMonthLabel(activeMonthEntry.lunarMonth) : activeMonthEntry.headlineVi}
+                </span>
+              </strong>
+              <span
+                className="text-xs font-bold"
+                style={{
+                  color:
+                    activeMonthEntry.tag === 'DINH_LOC'
+                      ? 'var(--jade-ink)'
+                      : activeMonthEntry.tag === 'DAY_HAN'
+                        ? 'var(--vermilion-ink)'
+                        : 'var(--ink-secondary)',
+                }}
+              >
+                {activeMonthEntry.score}/100 ·{' '}
+                {activeMonthEntry.tag === 'DINH_LOC'
+                  ? 'Đỉnh Lộc'
+                  : activeMonthEntry.tag === 'DAY_HAN'
+                    ? 'Đáy Hạn (Cần thủ)'
+                    : activeMonthEntry.tag === 'THUAN'
+                      ? 'Thuận lợi'
+                      : 'Bình ổn'}
+              </span>
+            </div>
+
+            {isPlain ? (
+              <>
+                {(activeMonthEntry.plainSummaryVi || activeMonthEntry.nenLamVi[0]) && (
+                  <p className="vm-reading-prose mb-2 text-[14px]">
+                    <GlossaryText
+                      text={activeMonthEntry.plainSummaryVi || activeMonthEntry.nenLamVi[0] || ''}
+                      enabled
+                    />
+                  </p>
+                )}
+                <div className="space-y-0.5 border-t border-[var(--border-fine)] pt-2 text-xs text-[var(--ink-secondary)]">
+                  {activeMonthEntry.nenLamVi[0] && (
+                    <div>
+                      <strong className="text-[var(--jade-ink)]">Nên:</strong> {activeMonthEntry.nenLamVi[0]}
+                    </div>
+                  )}
+                  {activeMonthEntry.canTranhVi[0] && (
+                    <div>
+                      <strong className="text-[var(--vermilion-ink)]">Tránh:</strong> {activeMonthEntry.canTranhVi[0]}
+                    </div>
+                  )}
+                </div>
+              </>
+            ) : (
+              <>
+                {activeMonthEntry.expertDetailVi && (
+                  <p className="vm-reading-prose mb-2.5 text-[14px]">
+                    {activeMonthEntry.expertDetailVi}
+                  </p>
+                )}
+                {activeMonthEntry.sihuaTags.length > 0 && (
+                  <div className="mb-1 flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-[var(--border-fine)] pt-2 text-xs text-[var(--ink-secondary)]">
+                    {activeMonthEntry.sihuaTags.map((t, idx) => (
+                      <span key={t} className="inline-flex items-center gap-2">
+                        {idx > 0 && <span aria-hidden="true" className="text-[var(--ink-muted)]">·</span>}
+                        <span>{t}</span>
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+        )}
+      </div>
+    ) : null;
+
   const annualSectionNode = (
     <section
       id="vm-annual-focus-section"
       data-testid="annual-focus-section"
-      className="border-b border-[var(--border-fine)] pb-6"
+      className="min-w-0 max-w-full border-b border-[var(--border-fine)] pb-6"
       aria-labelledby="wave-heading"
       style={{ scrollMarginTop: '112px' }}
     >
-      <div data-testid="annual-monthly-elevated-section">
+      <div data-testid="annual-monthly-elevated-section" className="min-w-0 max-w-full">
         <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
           <div className="min-w-0">
-            <p className="mb-1 text-xs font-semibold uppercase tracking-wider text-[var(--vermilion-ink)]">
-              {isPlain
-                ? 'Xem theo năm'
-                : `LƯU NIÊN × 12 LƯU NGUYỆT (${report.targetYear})`}
+            <p
+              data-testid="annual-editorial-kicker"
+              className="m-0 mb-1 text-[12.5px] font-semibold uppercase tracking-[0.1em] text-[var(--astral-gold-ink)]"
+            >
+              VẬN HẠN THEO NĂM &amp; 12 LƯU NGUYỆT
             </p>
-            <h2 id="wave-heading" className="vm-expert-h2 mb-1">
+            <h1 id="wave-heading" className="vm-plain-heading m-0 mb-1">
               {isPlain
                 ? `Năm ${report.targetYear} có gì đáng chú ý?`
                 : `Nhịp Lên Xuống & Việc Nên / Tránh Đủ 12 Tháng (${report.targetYear})`}
-            </h2>
+            </h1>
           </div>
           {(annualHeaderMeta || isCustomTargetYear) && (
             <div
@@ -343,9 +558,9 @@ export function ExpertOverviewTab({
           <div
             aria-label="Chọn nhanh từng năm xem vận hạn"
             data-testid="annual-year-quick-switcher"
-            className="mb-4 flex flex-wrap items-center gap-1.5"
+            className="mb-4 flex flex-wrap items-center gap-1.5 rounded-xl border border-[var(--border-fine)] bg-[var(--bg-recessed)]/65 px-3 py-2"
           >
-            <span className="mr-1 text-xs font-medium text-[var(--ink-muted)]">Xem từng năm:</span>
+            <span className="mr-1 text-xs font-semibold text-[var(--ink-secondary)]">Xem từng năm:</span>
             {quickYears.map((yr) => {
               const isSelected = yr === report.targetYear;
               return (
@@ -370,7 +585,7 @@ export function ExpertOverviewTab({
                 type="button"
                 data-testid="annual-reset-current-year-btn"
                 onClick={() => onChangeTargetYear(currentCalendarYear)}
-                className="inline-flex min-h-[44px] items-center rounded-md border border-[var(--border-strong)] bg-[var(--bg-recessed)] px-3 text-xs font-semibold text-[var(--ink-deep)] transition-colors hover:bg-[var(--bg-surface)] cursor-pointer"
+                className="inline-flex min-h-[44px] items-center rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-xs font-semibold text-[var(--ink-deep)] transition-colors hover:bg-[var(--bg-canvas)] cursor-pointer"
               >
                 Về năm {currentCalendarYear}
               </button>
@@ -465,173 +680,14 @@ export function ExpertOverviewTab({
                 </article>
               ))}
             </div>
+
+            {/* Interactive 12-Month Wave Chart — also visible in Plain mode */}
+            {monthlyWaveChartNode}
           </>
         ) : (
           <>
             {/* Expert Mode: SVG 12-Month Wave + Interactive Month Picker + Active Month Detail */}
-            <div className="my-3 overflow-x-auto">
-              <svg
-                viewBox={`0 0 ${WAVE_SVG_W} ${WAVE_SVG_H}`}
-                role="group"
-                aria-label={`Biểu đồ sóng vận hạn 12 tháng âm lịch năm ${report.targetYear}`}
-                style={{ width: '100%', minWidth: '320px', height: 'auto', display: 'block' }}
-              >
-                <defs>
-                  <linearGradient id="vmWaveGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="var(--ink-deep)" stopOpacity="0.12" />
-                    <stop offset="100%" stopColor="var(--ink-deep)" stopOpacity="0.01" />
-                  </linearGradient>
-                </defs>
-                <line x1={WAVE_PAD_X} y1={WAVE_SVG_H / 2} x2={WAVE_SVG_W - WAVE_PAD_X} y2={WAVE_SVG_H / 2} stroke="var(--border-fine)" strokeDasharray="4 4" />
-                {areaPath && <path d={areaPath} fill="url(#vmWaveGrad)" />}
-                <polyline fill="none" stroke="var(--ink-deep)" strokeWidth="2" points={polylinePts} />
-                {wavePoints.map(({ x, y, entry }, idx) => {
-                  const isSelected = entry.lunarMonth === activeMonthEntry?.lunarMonth;
-                  const dotFill =
-                    entry.tag === 'DINH_LOC'
-                      ? 'var(--jade-ink)'
-                      : entry.tag === 'DAY_HAN'
-                        ? 'var(--vermilion-ink)'
-                        : 'var(--ink-deep)';
-                  return (
-                    <g
-                      key={entry.lunarMonth}
-                      role="button"
-                      tabIndex={isSelected ? 0 : -1}
-                      aria-pressed={isSelected}
-                      aria-label={`Tháng ${entry.lunarMonth} Âm lịch: ${entry.score}/100`}
-                      className="cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring-ink)]"
-                      onClick={() => setSelectedMonth(entry.lunarMonth)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault();
-                          setSelectedMonth(entry.lunarMonth);
-                          return;
-                        }
-                        if (wavePoints.length <= 1) return;
-                        let nextIdx: number | null = null;
-                        if (e.key === 'ArrowRight') nextIdx = (idx + 1) % wavePoints.length;
-                        else if (e.key === 'ArrowLeft') nextIdx = (idx - 1 + wavePoints.length) % wavePoints.length;
-                        else if (e.key === 'Home') nextIdx = 0;
-                        else if (e.key === 'End') nextIdx = wavePoints.length - 1;
-                        if (nextIdx === null) return;
-                        e.preventDefault();
-                        const nextEntry = wavePoints[nextIdx]?.entry;
-                        if (!nextEntry) return;
-                        setSelectedMonth(nextEntry.lunarMonth);
-                        const dots = e.currentTarget
-                          .closest('svg')
-                          ?.querySelectorAll<SVGGElement>('[role="button"]');
-                        dots?.[nextIdx]?.focus({ preventScroll: false });
-                      }}
-                    >
-                      <circle
-                        cx={x}
-                        cy={y}
-                        r={isSelected ? 7.5 : 5}
-                        fill={dotFill}
-                        stroke="var(--bg-surface)"
-                        strokeWidth="2"
-                      />
-                      <text
-                        x={x}
-                        y={WAVE_SVG_H - 6}
-                        textAnchor="middle"
-                        fontSize="11"
-                        fontWeight={isSelected ? '700' : '500'}
-                        fill="var(--ink-secondary)"
-                      >
-                        T{entry.lunarMonth}
-                      </text>
-                      {(entry.tag === 'DINH_LOC' || entry.tag === 'DAY_HAN' || isSelected) && (
-                        <text
-                          x={x}
-                          y={Math.max(13, y - 10)}
-                          textAnchor="middle"
-                          fontSize="10.5"
-                          fontWeight="700"
-                          fill={dotFill}
-                        >
-                          {entry.score}
-                        </text>
-                      )}
-                    </g>
-                  );
-                })}
-              </svg>
-            </div>
-
-            <div className="mb-4 flex flex-wrap gap-1.5">
-              {monthlyWave.map((m) => {
-                const active = m.lunarMonth === selectedMonth;
-                return (
-                  <button
-                    key={m.lunarMonth}
-                    type="button"
-                    aria-pressed={active}
-                    className={
-                      active
-                        ? 'inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-[var(--ink-deep)] bg-[var(--ink-deep)] px-3 text-xs font-semibold text-[var(--bg-surface)] cursor-pointer'
-                        : 'inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-[var(--border-fine)] bg-[var(--bg-surface)] px-3 text-xs font-medium text-[var(--ink-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--ink-deep)] cursor-pointer'
-                    }
-                    onClick={() => setSelectedMonth(m.lunarMonth)}
-                  >
-                    T{m.lunarMonth}
-                    {m.tag === 'DINH_LOC' ? ' ★' : m.tag === 'DAY_HAN' ? ' !' : ''}
-                  </button>
-                );
-              })}
-            </div>
-
-            {activeMonthEntry && (
-              <div className="rounded-xl bg-[var(--bg-recessed)] p-4 sm:p-5">
-                <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
-                  <strong className="inline-flex items-center gap-1.5 text-base text-[var(--ink-deep)]">
-                    <CalendarRange size={16} aria-hidden="true" />
-                    <span>{activeMonthEntry.headlineVi}</span>
-                  </strong>
-                  <span
-                    className="text-xs font-bold"
-                    style={{
-                      color:
-                        activeMonthEntry.tag === 'DINH_LOC'
-                          ? 'var(--jade-ink)'
-                          : activeMonthEntry.tag === 'DAY_HAN'
-                            ? 'var(--vermilion-ink)'
-                            : 'var(--ink-secondary)',
-                    }}
-                  >
-                    {activeMonthEntry.score}/100 ·{' '}
-                    {activeMonthEntry.tag === 'DINH_LOC'
-                      ? 'Đỉnh Lộc'
-                      : activeMonthEntry.tag === 'DAY_HAN'
-                        ? 'Đáy Hạn (Cần thủ)'
-                        : activeMonthEntry.tag === 'THUAN'
-                          ? 'Thuận lợi'
-                          : 'Bình ổn'}
-                  </span>
-                </div>
-
-                {activeMonthEntry.expertDetailVi && (
-                  <p className="vm-reading-prose mb-2.5 text-[14px]">
-                    {activeMonthEntry.expertDetailVi}
-                  </p>
-                )}
-
-                {activeMonthEntry.sihuaTags.length > 0 && (
-                  <div className="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-[var(--border-fine)] pt-2 text-xs text-[var(--ink-secondary)]">
-                    {activeMonthEntry.sihuaTags.map((t, idx) => (
-                      <span key={t} className="inline-flex items-center gap-2">
-                        {idx > 0 && <span aria-hidden="true" className="text-[var(--ink-muted)]">·</span>}
-                        <span>{t}</span>
-                      </span>
-                    ))}
-                  </div>
-                )}
-
-
-              </div>
-            )}
+            {monthlyWaveChartNode}
 
             {/* Full Lưu Niên × 12 Lưu Nguyệt Interactive Matrix (Expert Mode) */}
             <div className="mt-4">
@@ -730,8 +786,7 @@ export function ExpertOverviewTab({
   );
 
   return (
-    <div className="vm-workspace-column flex w-full min-w-0 flex-col gap-6">
-      <h1 className="sr-only">Tổng quan vận hạn năm {report.targetYear}</h1>
+    <div className="vm-workspace-column flex w-full min-w-0 max-w-full flex-col gap-6 overflow-x-clip">
       {annualSectionNode}
 
       {/* Compact True Solar Time & Astronomy Transparency Strip — hairline inline metadata */}
