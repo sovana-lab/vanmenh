@@ -2,35 +2,25 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Check, MessageSquareHeart, Send, Star, X } from 'lucide-react';
 import { cn } from '../lib/cn';
 import { useDialogA11y } from '../lib/useDialogA11y';
+import {
+  consumePendingFeedbackDetail,
+  FEEDBACK_EVENT,
+  FEEDBACK_STAR_LABELS,
+  registerFeedbackListener,
+  type FeedbackCategory,
+  type FeedbackChartContext,
+  type OpenFeedbackDetail,
+} from './feedbackBus';
 
-export type FeedbackCategory = 'chart_mismatch' | 'bug' | 'ux' | 'feature' | 'praise' | 'other';
-
-export interface FeedbackChartContext {
-  timeMode?: string;
-  activeSilo?: string;
-  calendarMode?: string;
-  leapMonthPolicy?: string;
-}
-
-export interface OpenFeedbackDetail {
-  rating?: number;
-  category?: FeedbackCategory;
-}
-
-const FEEDBACK_EVENT = 'vm:open-feedback';
-
-export function openFeedbackModal(detail?: OpenFeedbackDetail): void {
-  if (typeof window === 'undefined') return;
-  window.dispatchEvent(new CustomEvent<OpenFeedbackDetail>(FEEDBACK_EVENT, { detail: detail ?? {} }));
-}
-
-const STAR_LABELS: Record<number, string> = {
-  1: 'Chưa đúng lắm',
-  2: 'Cần cải thiện',
-  3: 'Ổn, có thể tốt hơn',
-  4: 'Khá chuẩn & hữu ích',
-  5: 'Rất chuẩn & hữu ích!',
-};
+export {
+  FEEDBACK_EVENT,
+  InlineStarRatingBar,
+  openFeedbackModal,
+  type FeedbackCategory,
+  type FeedbackChartContext,
+  type InlineStarRatingBarProps,
+  type OpenFeedbackDetail,
+} from './feedbackBus';
 
 const CATEGORIES: readonly { id: FeedbackCategory; label: string }[] = [
   { id: 'chart_mismatch', label: 'Sai lá số / giờ sinh' },
@@ -39,91 +29,6 @@ const CATEGORIES: readonly { id: FeedbackCategory; label: string }[] = [
   { id: 'feature', label: 'Đề xuất tính năng' },
   { id: 'praise', label: 'Khen ngợi / Khác' },
 ];
-
-export interface InlineStarRatingBarProps {
-  chartContext?: FeedbackChartContext | null;
-  className?: string;
-}
-
-export function InlineStarRatingBar({ chartContext, className }: InlineStarRatingBarProps) {
-  const [hovered, setHovered] = useState(0);
-  const [quickSent, setQuickSent] = useState<number | null>(null);
-
-  const handleStarClick = (star: number) => {
-    setQuickSent(star);
-    openFeedbackModal({
-      rating: star,
-      category: star <= 2 ? 'chart_mismatch' : star >= 4 ? 'praise' : 'ux',
-    });
-  };
-
-  return (
-    <section
-      aria-label="Đánh giá độ khớp lá số và góp ý nhanh"
-      data-testid="inline-star-rating-bar"
-      className={cn(
-        'vm-print-hide print:hidden flex flex-wrap items-center justify-between gap-2 rounded-md border border-[var(--border-fine)] bg-[var(--bg-recessed)]/50 px-3 py-2 text-[13px] text-[var(--ink-secondary)]',
-        className,
-      )}
-    >
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="font-medium text-[var(--ink-deep)]">
-          Lá số có khớp với thực tế của bạn không?
-        </span>
-        <div
-          role="group"
-          aria-label="Chọn số sao từ 1 đến 5"
-          className="inline-flex items-center gap-0.5"
-          onMouseLeave={() => setHovered(0)}
-        >
-          {[1, 2, 3, 4, 5].map((star) => {
-            const filled = star <= (hovered || quickSent || 0);
-            return (
-              <button
-                key={star}
-                type="button"
-                data-testid={`inline-star-${star}`}
-                aria-label={`Đánh giá ${star} sao — ${STAR_LABELS[star]}`}
-                onMouseEnter={() => setHovered(star)}
-                onClick={() => handleStarClick(star)}
-                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xs transition-transform hover:scale-110 cursor-pointer"
-              >
-                <Star
-                  size={18}
-                  className={cn(
-                    'transition-colors',
-                    filled
-                      ? 'fill-amber-500 text-amber-500'
-                      : 'text-[var(--ink-muted)] hover:text-amber-500',
-                  )}
-                />
-              </button>
-            );
-          })}
-        </div>
-        {(hovered > 0 || quickSent !== null) && (
-          <span className="text-sm font-medium text-[var(--ink-muted)]">
-            {STAR_LABELS[hovered || quickSent || 5]}
-          </span>
-        )}
-      </div>
-
-      <button
-        type="button"
-        data-testid="inline-report-bug-btn"
-        onClick={() =>
-          openFeedbackModal({
-            category: chartContext ? 'chart_mismatch' : 'bug',
-          })
-        }
-        className="inline-flex min-h-[44px] items-center gap-1.5 rounded-sm border border-transparent bg-transparent px-2 text-[13px] font-medium text-[var(--ink-secondary)] hover:bg-[var(--bg-surface)] hover:text-[var(--ink-deep)] cursor-pointer"
-      >
-        <MessageSquareHeart size={14} aria-hidden="true" />
-        <span>Báo lỗi / Góp ý trực tiếp</span>
-      </button>
-    </section>
-  );
-}
 
 export interface FeedbackWidgetProps {
   chartContext?: FeedbackChartContext | null;
@@ -217,8 +122,7 @@ export function FeedbackWidget({ chartContext, showFloatingButton }: FeedbackWid
   }, [showFloatingButton]);
 
   useEffect(() => {
-    const onOpen = (ev: Event) => {
-      const detail = (ev as CustomEvent<OpenFeedbackDetail>).detail ?? {};
+    const applyOpenDetail = (detail: OpenFeedbackDetail) => {
       if (detail.rating) setRating(detail.rating);
       if (detail.category) setCategory(detail.category);
       setSubmittedRef(null);
@@ -226,8 +130,20 @@ export function FeedbackWidget({ chartContext, showFloatingButton }: FeedbackWid
       setIncludeChartContext(false);
       setOpen(true);
     };
+    const onOpen = (ev: Event) => {
+      const detail = (ev as CustomEvent<OpenFeedbackDetail>).detail ?? {};
+      applyOpenDetail(detail);
+    };
+    const unregister = registerFeedbackListener();
     window.addEventListener(FEEDBACK_EVENT, onOpen);
-    return () => window.removeEventListener(FEEDBACK_EVENT, onOpen);
+    const pending = consumePendingFeedbackDetail();
+    if (pending) {
+      applyOpenDetail(pending);
+    }
+    return () => {
+      window.removeEventListener(FEEDBACK_EVENT, onOpen);
+      unregister();
+    };
   }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -391,7 +307,7 @@ export function FeedbackWidget({ chartContext, showFloatingButton }: FeedbackWid
                           type="button"
                           data-testid={`modal-star-${star}`}
                           aria-pressed={rating === star}
-                          aria-label={`${star} sao — ${STAR_LABELS[star]}`}
+                          aria-label={`${star} sao — ${FEEDBACK_STAR_LABELS[star]}`}
                           onMouseEnter={() => setHoverRating(star)}
                           onClick={() => setRating(star)}
                           className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)]/60 transition-transform hover:scale-105 cursor-pointer"
@@ -407,7 +323,7 @@ export function FeedbackWidget({ chartContext, showFloatingButton }: FeedbackWid
                     })}
                     {(hoverRating > 0 || rating > 0) && (
                       <span className="ml-1 text-[13px] font-medium text-[var(--ink-secondary)]">
-                        {STAR_LABELS[hoverRating || rating]}
+                        {FEEDBACK_STAR_LABELS[hoverRating || rating]}
                       </span>
                     )}
                   </div>
@@ -522,3 +438,5 @@ export function FeedbackWidget({ chartContext, showFloatingButton }: FeedbackWid
     </>
   );
 }
+
+export default FeedbackWidget;

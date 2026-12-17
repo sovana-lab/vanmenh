@@ -1,6 +1,10 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { Check } from 'lucide-react';
-import { FeedbackWidget, type FeedbackChartContext } from '../components/FeedbackWidget';
+import {
+  FEEDBACK_EVENT,
+  hasPendingFeedbackDetail,
+  type FeedbackChartContext,
+} from '../components/feedbackBus';
 import {
   deleteProfileFromStorage,
   mapPrimaryTabToRealm,
@@ -36,6 +40,9 @@ const HanVietGlossaryDrawer = lazy(() =>
   import('../components/studio/HanVietGlossaryDrawer').then((m) => ({
     default: m.HanVietGlossaryDrawer,
   })),
+);
+const FeedbackWidget = lazy(() =>
+  import('../components/FeedbackWidget').then((m) => ({ default: m.FeedbackWidget })),
 );
 
 export interface EastModalsLayerProps {
@@ -123,6 +130,49 @@ export function EastModalsLayer({
   onCopyTextDossier,
   onCommitProfileDialog,
 }: EastModalsLayerProps) {
+  const [feedbackMounted, setFeedbackMounted] = useState<boolean>(() => hasPendingFeedbackDetail());
+
+  useEffect(() => {
+    if (feedbackMounted || typeof window === 'undefined') return;
+    const mountNow = () => setFeedbackMounted(true);
+    if (hasPendingFeedbackDetail()) {
+      setFeedbackMounted(true);
+      return;
+    }
+    window.addEventListener(FEEDBACK_EVENT, mountNow);
+
+    // Only idle-mount FeedbackWidget when no in-page footer trigger exists
+    // (so landing `/` and studio `/vi/east` never eagerly download the 23 KB modal chunk,
+    // while views without a footer button still get the desktop floating trigger on idle).
+    const hasFooterTrigger =
+      typeof document !== 'undefined' &&
+      Boolean(document.querySelector('[data-testid="footer-feedback-link"]'));
+    let idleHandle: number | null = null;
+    let timeoutHandle: number | null = null;
+    if (!hasFooterTrigger) {
+      const win = window as Window & {
+        requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+        cancelIdleCallback?: (id: number) => void;
+      };
+      if (typeof win.requestIdleCallback === 'function') {
+        idleHandle = win.requestIdleCallback(mountNow, { timeout: 1500 });
+      } else {
+        timeoutHandle = window.setTimeout(mountNow, 300);
+      }
+    }
+
+    return () => {
+      window.removeEventListener(FEEDBACK_EVENT, mountNow);
+      const win = window as Window & { cancelIdleCallback?: (id: number) => void };
+      if (idleHandle !== null && typeof win.cancelIdleCallback === 'function') {
+        win.cancelIdleCallback(idleHandle);
+      }
+      if (timeoutHandle !== null) {
+        window.clearTimeout(timeoutHandle);
+      }
+    };
+  }, [feedbackMounted, route]);
+
   return (
     <>
       {route === 'studio' && hasCast && bundle && hasRealBirthDate && (
@@ -252,7 +302,11 @@ export function EastModalsLayer({
           />
         )}
       </Suspense>
-      <FeedbackWidget chartContext={feedbackChartContext} />
+      {feedbackMounted && (
+        <Suspense fallback={null}>
+          <FeedbackWidget chartContext={feedbackChartContext} />
+        </Suspense>
+      )}
     </>
   );
 }
