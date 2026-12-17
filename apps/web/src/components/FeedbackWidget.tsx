@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Check, MessageSquareHeart, Send, Star, X } from 'lucide-react';
 import { cn } from '../lib/cn';
+import { useDialogA11y } from '../lib/useDialogA11y';
 
 export type FeedbackCategory = 'chart_mismatch' | 'bug' | 'ux' | 'feature' | 'praise' | 'other';
 
@@ -147,6 +148,10 @@ export function FeedbackWidget({ chartContext, showFloatingButton }: FeedbackWid
   const [submitting, setSubmitting] = useState(false);
   const [errorText, setErrorText] = useState<string | null>(null);
   const [submittedRef, setSubmittedRef] = useState<string | null>(null);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  const handleClose = useCallback(() => setOpen(false), []);
+
+  useDialogA11y(open, handleClose, dialogRef);
 
   useEffect(() => {
     if (showFloatingButton !== undefined) {
@@ -160,18 +165,37 @@ export function FeedbackWidget({ chartContext, showFloatingButton }: FeedbackWid
     };
     syncInPageTrigger();
     if (typeof MutationObserver === 'undefined') return;
-    let rafId = 0;
-    const observer = new MutationObserver(() => {
-      if (rafId !== 0) return;
-      rafId = window.requestAnimationFrame(() => {
-        rafId = 0;
+    const observeRoot = document.getElementById('root') ?? document.body;
+    if (!observeRoot) return;
+    let debounceTimer: number | null = null;
+    const hasElementMutation = (records: MutationRecord[]): boolean => {
+      for (const record of records) {
+        for (let i = 0; i < record.addedNodes.length; i += 1) {
+          if (record.addedNodes[i]?.nodeType === 1) return true;
+        }
+        for (let i = 0; i < record.removedNodes.length; i += 1) {
+          if (record.removedNodes[i]?.nodeType === 1) return true;
+        }
+      }
+      return false;
+    };
+    const observer = new MutationObserver((records) => {
+      if (!hasElementMutation(records)) return;
+      if (debounceTimer !== null) {
+        window.clearTimeout(debounceTimer);
+      }
+      debounceTimer = window.setTimeout(() => {
+        debounceTimer = null;
         syncInPageTrigger();
-      });
+      }, 150);
     });
-    observer.observe(document.body, { childList: true, subtree: true });
+    observer.observe(observeRoot, { childList: true, subtree: true });
     return () => {
       observer.disconnect();
-      if (rafId !== 0) window.cancelAnimationFrame(rafId);
+      if (debounceTimer !== null) {
+        window.clearTimeout(debounceTimer);
+        debounceTimer = null;
+      }
     };
   }, [showFloatingButton]);
 
@@ -188,15 +212,6 @@ export function FeedbackWidget({ chartContext, showFloatingButton }: FeedbackWid
     window.addEventListener(FEEDBACK_EVENT, onOpen);
     return () => window.removeEventListener(FEEDBACK_EVENT, onOpen);
   }, []);
-
-  useEffect(() => {
-    if (!open) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false);
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [open]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -275,13 +290,15 @@ export function FeedbackWidget({ chartContext, showFloatingButton }: FeedbackWid
 
       {open && (
         <div
+          ref={dialogRef}
+          tabIndex={-1}
           role="dialog"
           aria-modal="true"
           aria-labelledby="vm-feedback-title"
           data-testid="feedback-modal"
-          className="vm-print-hide print:hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/45 p-0 sm:p-4"
+          className="vm-print-hide print:hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/45 p-0 sm:p-4 focus:outline-none"
           onClick={(e) => {
-            if (e.target === e.currentTarget) setOpen(false);
+            if (e.target === e.currentTarget) handleClose();
           }}
         >
           <div className="w-full max-w-[460px] rounded-t-2xl sm:rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] p-5 text-[var(--ink-deep)] shadow-2xl max-h-[90vh] overflow-y-auto">

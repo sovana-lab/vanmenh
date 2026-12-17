@@ -46,7 +46,7 @@ class SacredAudioEngine {
   private enabled = false;
   private prefs: SacredAudioPrefs = readStoredSacredAudioPrefs();
   private scene: AudioSceneId = 'sanctuary';
-  private ducked = false;
+  private duckSources = new Set<string>();
 
   // Dual-Deck HTMLAudio player state (lazy-initialized on enable)
   private deckA: HTMLAudioElement | null = null;
@@ -166,7 +166,7 @@ class SacredAudioEngine {
     if (!this.enabled || !this.prefs.bgmEnabled) return 0;
     const base = clampVolume(this.prefs.bgmVolume);
     if (base <= 0.005) return 0;
-    const duckFactor = this.ducked ? DUCK_MULTIPLIER : 1;
+    const duckFactor = this.duckSources.size > 0 ? DUCK_MULTIPLIER : 1;
     return clampVolume(base * BGM_HEADROOM * duckFactor);
   }
 
@@ -551,7 +551,7 @@ class SacredAudioEngine {
   }
 
   public isDucked(): boolean {
-    return this.ducked;
+    return this.duckSources.size > 0;
   }
 
   private getActivePreset(): SoundscapePreset {
@@ -598,9 +598,16 @@ class SacredAudioEngine {
     this.emitChange();
   }
 
-  public setDucked(nextDucked: boolean): void {
-    if (this.ducked === nextDucked) return;
-    this.ducked = nextDucked;
+  public setDucked(nextDucked: boolean, sourceId = 'default'): void {
+    const token = sourceId || 'default';
+    const wasDucked = this.duckSources.size > 0;
+    if (nextDucked) {
+      this.duckSources.add(token);
+    } else {
+      this.duckSources.delete(token);
+    }
+    const nowDucked = this.duckSources.size > 0;
+    if (wasDucked === nowDucked) return;
     if (this.enabled && this.deckPlaying) {
       this.rampActiveDeckVolume(false);
     }

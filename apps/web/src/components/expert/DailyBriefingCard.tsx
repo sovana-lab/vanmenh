@@ -43,10 +43,34 @@ export function DailyBriefingCard({
   const [speechUnsupported, setSpeechUnsupported] = useState(false);
   const allowCloudVoiceRef = useRef(false);
   const activeChartShaRef = useRef(bundle.chartSha256);
-  const mountedRef = useRef(true);
+  const isMountedRef = useRef(true);
+  const ttsAbortRef = useRef<AbortController | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const audioUrlRef = useRef<string | null>(null);
   const speechPlayerRef = useRef<ChunkedSpeechPlayer | null>(null);
+
+  const abortTts = () => {
+    if (ttsAbortRef.current) {
+      ttsAbortRef.current.abort();
+      ttsAbortRef.current = null;
+    }
+  };
+
+  const releaseCloudAudio = (revokeUrl: boolean) => {
+    if (audioRef.current) {
+      audioRef.current.onended = null;
+      audioRef.current.onerror = null;
+      audioRef.current.pause();
+      audioRef.current.currentTime = 0;
+      if (revokeUrl) {
+        audioRef.current.src = '';
+      }
+    }
+    if (revokeUrl && audioUrlRef.current) {
+      URL.revokeObjectURL(audioUrlRef.current);
+      audioUrlRef.current = null;
+    }
+  };
 
   const ensureSpeechPlayer = () => {
     if (!speechPlayerRef.current) {
@@ -87,45 +111,41 @@ export function DailyBriefingCard({
   };
 
   const stopSpeech = () => {
+    abortTts();
+    setLoadingAudio(false);
     if (audioRef.current) {
       audioRef.current.pause();
       audioRef.current.currentTime = 0;
     }
     speechPlayerRef.current?.stop();
+    sacredAudio.setDucked(false, 'daily-briefing');
     setSpeechState('idle');
     setSpeechMode(null);
     setSpeechProgress({ current: 0, total: 0, percent: 0 });
   };
 
   useEffect(() => {
-    sacredAudio.setDucked(speechState === 'playing');
+    sacredAudio.setDucked(speechState === 'playing', 'daily-briefing');
   }, [speechState]);
 
   useEffect(() => {
     activeChartShaRef.current = bundle.chartSha256;
+    abortTts();
+    setLoadingAudio(false);
     stopSpeech();
+    releaseCloudAudio(true);
     setShowVoicePrivacyBanner(false);
     setSpeechUnsupported(false);
-    if (audioUrlRef.current) {
-      URL.revokeObjectURL(audioUrlRef.current);
-      audioUrlRef.current = null;
-    }
   }, [bundle.chartSha256]);
 
   useEffect(() => {
-    mountedRef.current = true;
+    isMountedRef.current = true;
     return () => {
-      mountedRef.current = false;
-      sacredAudio.setDucked(false);
+      isMountedRef.current = false;
+      abortTts();
+      sacredAudio.setDucked(false, 'daily-briefing');
       speechPlayerRef.current?.dispose();
-      if (audioRef.current) {
-        audioRef.current.pause();
-        audioRef.current.currentTime = 0;
-      }
-      if (audioUrlRef.current) {
-        URL.revokeObjectURL(audioUrlRef.current);
-        audioUrlRef.current = null;
-      }
+      releaseCloudAudio(true);
     };
   }, []);
 
@@ -155,12 +175,18 @@ export function DailyBriefingCard({
     const nextAllowed = !allowCloudVoiceRef.current;
     allowCloudVoiceRef.current = nextAllowed;
     setAllowCloudVoice(nextAllowed);
-    if (
-      !nextAllowed &&
-      speechState !== 'idle' &&
-      (speechMode === 'cloud' || voiceStatus !== 'local-available')
-    ) {
-      stopSpeech();
+    if (!nextAllowed) {
+      abortTts();
+      setLoadingAudio(false);
+      if (
+        speechState !== 'idle' &&
+        (speechMode === 'cloud' || voiceStatus !== 'local-available')
+      ) {
+        stopSpeech();
+        releaseCloudAudio(true);
+      } else if (audioUrlRef.current) {
+        releaseCloudAudio(true);
+      }
     }
   };
 
@@ -181,8 +207,20 @@ export function DailyBriefingCard({
 
     if (speechState === 'paused') {
       if (speechMode === 'cloud' && audioRef.current) {
-        await audioRef.current.play();
-        setSpeechState('playing');
+        try {
+          await audioRef.current.play();
+          if (!isMountedRef.current || !allowCloudVoiceRef.current) {
+            audioRef.current.pause();
+            return;
+          }
+          setSpeechState('playing');
+        } catch {
+          if (!isMountedRef.current) return;
+          sacredAudio.setDucked(false, 'daily-briefing');
+          setSpeechState('idle');
+          setSpeechMode(null);
+          setSpeechProgress({ current: 0, total: 0, percent: 0 });
+        }
         return;
       }
       if (speechMode === 'browser' && speechPlayerRef.current) {
@@ -199,14 +237,25 @@ export function DailyBriefingCard({
     }
 
     const requestChartSha = bundle.chartSha256;
+    abortTts();
+    const controller = new AbortController();
+    ttsAbortRef.current = controller;
+    const { signal } = controller;
+
     setLoadingAudio(true);
     try {
       const resp = await fetch(`${getWorkerBaseUrl()}/ai/tts`, {
         method: 'POST',
+        signal,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ text: briefing.speechScriptVi, voice: 'nam-minh' }),
       });
-      if (!mountedRef.current || !allowCloudVoiceRef.current || activeChartShaRef.current !== requestChartSha) {
+      if (
+        signal.aborted ||
+        !isMountedRef.current ||
+        !allowCloudVoiceRef.current ||
+        activeChartShaRef.current !== requestChartSha
+      ) {
         return;
       }
       if (!resp.ok || !(resp.headers.get('Content-Type') || '').includes('audio')) {
@@ -214,7 +263,12 @@ export function DailyBriefingCard({
         return;
       }
       const blob = await resp.blob();
-      if (!mountedRef.current || !allowCloudVoiceRef.current || activeChartShaRef.current !== requestChartSha) {
+      if (
+        signal.aborted ||
+        !isMountedRef.current ||
+        !allowCloudVoiceRef.current ||
+        activeChartShaRef.current !== requestChartSha
+      ) {
         return;
       }
       if (audioUrlRef.current) URL.revokeObjectURL(audioUrlRef.current);
@@ -222,30 +276,56 @@ export function DailyBriefingCard({
       audioUrlRef.current = url;
       const audio = audioRef.current ?? new Audio();
       audioRef.current = audio;
+      audio.onended = null;
+      audio.onerror = null;
       audio.src = url;
       audio.onended = () => {
+        sacredAudio.setDucked(false, 'daily-briefing');
+        if (!isMountedRef.current) return;
         setSpeechState('idle');
         setSpeechMode(null);
+        setSpeechProgress({ current: 0, total: 0, percent: 0 });
       };
       audio.onerror = () => {
-        if (mountedRef.current && allowCloudVoiceRef.current && activeChartShaRef.current === requestChartSha) {
+        sacredAudio.setDucked(false, 'daily-briefing');
+        if (!isMountedRef.current) return;
+        setSpeechState('idle');
+        setSpeechMode(null);
+        setSpeechProgress({ current: 0, total: 0, percent: 0 });
+        if (allowCloudVoiceRef.current && activeChartShaRef.current === requestChartSha) {
           speakBrowser(true);
         }
       };
       await audio.play();
-      if (!mountedRef.current || !allowCloudVoiceRef.current || activeChartShaRef.current !== requestChartSha) {
+      if (
+        signal.aborted ||
+        !isMountedRef.current ||
+        !allowCloudVoiceRef.current ||
+        activeChartShaRef.current !== requestChartSha
+      ) {
         audio.pause();
+        sacredAudio.setDucked(false, 'daily-briefing');
         return;
       }
       setShowVoicePrivacyBanner(false);
       setSpeechMode('cloud');
       setSpeechState('playing');
-    } catch {
-      if (mountedRef.current && allowCloudVoiceRef.current && activeChartShaRef.current === requestChartSha) {
+    } catch (err) {
+      if (
+        signal.aborted ||
+        !isMountedRef.current ||
+        (err instanceof Error && err.name === 'AbortError')
+      ) {
+        return;
+      }
+      if (allowCloudVoiceRef.current && activeChartShaRef.current === requestChartSha) {
         speakBrowser(true);
       }
     } finally {
-      if (mountedRef.current) {
+      if (ttsAbortRef.current === controller) {
+        ttsAbortRef.current = null;
+      }
+      if (!signal.aborted && isMountedRef.current) {
         setLoadingAudio(false);
       }
     }

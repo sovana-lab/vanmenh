@@ -6,6 +6,7 @@ import { GlossaryText } from '../ui/GlossaryText';
 import { TermHelpPopover } from '../ui/term-help-popover';
 import { buildPalaceEverydayCues } from '../../lib/everydaySymbolism';
 import { collectDisplayMinorStars, getStarElement, SHA_STAR_NAMES } from '../../lib/starMetadata';
+import { isRestrictedMedicalChip } from '../../lib/textDossier';
 import type {
   FiveElementVi,
   WebExpertPalaceScore,
@@ -209,6 +210,7 @@ export function PalaceDetailContent({
 
   const excludedSilo = sheet.silo === 'nam-phai' ? 'toan-thu' : 'nam-phai';
   const matchingChips = provenanceChips.filter((chip) => {
+    if (isRestrictedMedicalChip(chip)) return false;
     if (chip.silo === excludedSilo) return false;
     const mappedDomains = PALACE_TO_DOMAINS[palace.palaceName];
     if (mappedDomains && chip.domain && mappedDomains.includes(chip.domain)) {

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, Check, Copy, ExternalLink, Globe, Terminal } from 'lucide-react';
 import { copyTextWithFallback } from '../lib/clipboard';
 import { cn } from '../lib/cn';
@@ -348,6 +348,19 @@ export function AgentsGuidePage({ onBack }: AgentsGuidePageProps) {
   const [activeRemoteClient, setActiveRemoteClient] = useState<RemoteClientId>('claude');
   const [activeLocalClient, setActiveLocalClient] = useState<LocalClientId>('claude');
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const copyTimerRef = useRef<number | null>(null);
+  const isMountedRef = useRef(true);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+        copyTimerRef.current = null;
+      }
+    };
+  }, []);
 
   const selectedRemote =
     REMOTE_MCP_CLIENTS.find((c) => c.id === activeRemoteClient) ?? REMOTE_MCP_CLIENTS[0];
@@ -356,9 +369,16 @@ export function AgentsGuidePage({ onBack }: AgentsGuidePageProps) {
 
   const handleCopy = async (key: string, text: string) => {
     await copyTextWithFallback(text);
+    if (!isMountedRef.current) return;
     setCopiedKey(key);
-    window.setTimeout(() => {
-      setCopiedKey((prev) => (prev === key ? null : prev));
+    if (copyTimerRef.current !== null) {
+      window.clearTimeout(copyTimerRef.current);
+    }
+    copyTimerRef.current = window.setTimeout(() => {
+      copyTimerRef.current = null;
+      if (isMountedRef.current) {
+        setCopiedKey((prev) => (prev === key ? null : prev));
+      }
     }, 2200);
   };
 

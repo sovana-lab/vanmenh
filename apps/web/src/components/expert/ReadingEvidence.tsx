@@ -1,3 +1,4 @@
+import { isRestrictedMedicalChip, isRestrictedMedicalConflict } from '../../lib/textDossier';
 import type { WebFullBundle, WebProvenanceChip } from '../../types/viewModels';
 
 const topics: Record<string, string> = {
@@ -11,30 +12,36 @@ const schools: Record<string, string> = {
 };
 
 export function groupedEvidence(bundle: WebFullBundle) {
-  const chips = new Map((bundle.allProvenanceChips ?? []).map(c => [c.nodeId, c]));
+  const chips = new Map(
+    (bundle.allProvenanceChips ?? [])
+      .filter(c => !isRestrictedMedicalChip(c))
+      .map(c => [c.nodeId, c]),
+  );
   const active = bundle.activeSheet.silo;
-  return (bundle.conflicts ?? []).map(conflict => {
-    function resolve(ids: string[], polarity: WebProvenanceChip['polarity']) {
-      return [...new Set(ids)].flatMap(id => {
-        const chip = chips.get(id);
-        return chip && chip.classicalStatus !== 'disputed' && chip.classicalStatus !== 'unreachable' && chip.domain === conflict.domain && chip.polarity === polarity ? [chip] : [];
-      }).sort((a,b) => Number(b.silo === active) - Number(a.silo === active));
-    }
-    const positive = resolve(conflict.positiveNodeIds, 'CAT');
-    const negative = resolve(conflict.negativeNodeIds, 'HUNG');
-    const both = positive.some(x => x.silo === active) && negative.some(x => x.silo === active);
-    const message = !positive.length || !negative.length
-      ? 'Chưa đủ dữ kiện cho cả hai phía. Tạm giữ kết luận mở.'
-      : both ? 'Ngay trong trường phái đang xem có cả thuận lợi và trở ngại. Cần xét điều kiện của từng nhận định.'
-      : 'Xem riêng từng nguồn. Không dùng nhận định từ một hệ khác để phủ định kết luận của hệ đang chọn.';
-    return { ...conflict, positive, negative, message };
-  });
+  return (bundle.conflicts ?? [])
+    .filter(conflict => !isRestrictedMedicalConflict(conflict))
+    .map(conflict => {
+      function resolve(ids: string[], polarity: WebProvenanceChip['polarity']) {
+        return [...new Set(ids)].flatMap(id => {
+          const chip = chips.get(id);
+          return chip && chip.classicalStatus !== 'disputed' && chip.classicalStatus !== 'unreachable' && chip.domain === conflict.domain && chip.polarity === polarity ? [chip] : [];
+        }).sort((a,b) => Number(b.silo === active) - Number(a.silo === active));
+      }
+      const positive = resolve(conflict.positiveNodeIds, 'CAT');
+      const negative = resolve(conflict.negativeNodeIds, 'HUNG');
+      const both = positive.some(x => x.silo === active) && negative.some(x => x.silo === active);
+      const message = !positive.length || !negative.length
+        ? 'Chưa đủ dữ kiện cho cả hai phía. Tạm giữ kết luận mở.'
+        : both ? 'Ngay trong trường phái đang xem có cả thuận lợi và trở ngại. Cần xét điều kiện của từng nhận định.'
+        : 'Xem riêng từng nguồn. Không dùng nhận định từ một hệ khác để phủ định kết luận của hệ đang chọn.';
+      return { ...conflict, positive, negative, message };
+    });
 }
 
 export function ReadingEvidence({bundle}: {bundle: WebFullBundle}) {
   const groups = groupedEvidence(bundle);
   const variants = [...new Map((bundle.allProvenanceChips ?? [])
-    .filter(c => c.classicalStatus === 'disputed' && c.domain !== 'tat_ach' && c.claimVi)
+    .filter(c => c.classicalStatus === 'disputed' && c.domain !== 'tat_ach' && !isRestrictedMedicalChip(c) && c.claimVi)
     .map(c => [c.claimVi, c])).values()];
   if (!groups.length && !variants.length) return null;
   return <details className="my-4 leading-relaxed">
@@ -56,7 +63,7 @@ export function ReadingEvidence({bundle}: {bundle: WebFullBundle}) {
         {items.map(c => <details key={c.nodeId}>
           <summary className="cursor-pointer py-3">{c.classicalStatus === 'editorial_synthesis' && 'Diễn giải · '}{schools[c.silo] ?? c.silo} · {c.classicalSource || 'Chưa rõ nguồn'}</summary>
           <p>{c.premisesSummaryVi}</p>
-          {c.classicalSource && c.premisesSummaryVi && g.domain !== 'tat_ach' && <p>{c.claimVi}</p>}
+          {c.classicalSource && c.premisesSummaryVi && g.domain !== 'tat_ach' && !isRestrictedMedicalChip(c) && <p>{c.claimVi}</p>}
         </details>)}
       </section>)}
     </details>)}
