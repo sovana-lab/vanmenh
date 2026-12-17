@@ -267,7 +267,25 @@ describe('Gen-12 MCP 49.8 Multi-School Silo Depth, Phi Tinh, Resources, Prompts 
             expect(serializedSc, `${chart.label} BP parenthesized/labeled brightness tag`).not.toMatch(
               ZIWEI_BRIGHTNESS_TAG_RE,
             );
-            expect(res.contentText, `${chart.label} BP MD brightness`).not.toMatch(ZIWEI_BRIGHTNESS_WORD_RE);
+            expect(res.contentText, `${chart.label} BP MD brightness tag`).not.toMatch(
+              ZIWEI_BRIGHTNESS_TAG_RE,
+            );
+            const nonBaziMdLines = res.contentText
+              .split(/\r?\n/)
+              .filter((line) => !line.trimStart().startsWith('- **Bát Tự'))
+              .map((line) => {
+                if (!line.trimStart().startsWith('|')) return line;
+                const cols = line.split('|');
+                // Strip the Bát Tự Cross-Check column (index 3) before checking Zi Wei brightness terms
+                if (cols.length >= 6) {
+                  return [...cols.slice(0, 3), ...cols.slice(4)].join('|');
+                }
+                return line;
+              })
+              .join('\n');
+            expect(nonBaziMdLines, `${chart.label} BP non-BaZi MD brightness`).not.toMatch(
+              ZIWEI_BRIGHTNESS_WORD_RE,
+            );
             for (const [slug, topic] of Object.entries(topics)) {
               for (const claim of topic.claims) {
                 if (claim.system === 'tuvi-bac-phai') {
@@ -709,7 +727,7 @@ describe('Gen-12 MCP 49.8 Multi-School Silo Depth, Phi Tinh, Resources, Prompts 
       }
     });
 
-    it('prompts/get preserves backwards-compatible default text when activeSilo is omitted and tailors instructions + vanmenh://rules/* hints per silo (with safe fallback on invalid activeSilo)', async () => {
+    it('prompts/get preserves backwards-compatible default text when activeSilo is omitted and tailors instructions + vanmenh://rules/* hints per silo (rejecting invalid activeSilo with -32602)', async () => {
       type PromptGetRes = {
         result?: {
           description: string;
@@ -807,27 +825,22 @@ describe('Gen-12 MCP 49.8 Multi-School Silo Depth, Phi Tinh, Resources, Prompts 
         }
       }
 
-      // 3. Invalid activeSilo falls back safely to nam-phai
-      const invalidRead = await callMcpRpc<PromptGetRes>(
-        'prompts/get',
-        { name: 'read_full_chart_vi', arguments: { ...baseBirthArgs, activeSilo: 'invalid-school-xyz' } },
-        rpcId++,
-      );
-      expect(invalidRead.status).toBe(200);
-      expect(invalidRead.parsed.error).toBeUndefined();
-      expect(invalidRead.parsed.result?.messages[0]?.content.text ?? '').toContain('activeSilo: "nam-phai"');
-
-      const invalidAnnual = await callMcpRpc<PromptGetRes>(
-        'prompts/get',
-        {
-          name: 'annual_timing_review',
-          arguments: { date: '1993-05-14', time: '09:30', activeSilo: 'unknown-school' },
-        },
-        rpcId++,
-      );
-      expect(invalidAnnual.status).toBe(200);
-      expect(invalidAnnual.parsed.error).toBeUndefined();
-      expect(invalidAnnual.parsed.result?.messages[0]?.content.text ?? '').toContain('activeSilo: "nam-phai"');
+      // 3. Invalid activeSilo rejects with JSON-RPC -32602
+      for (const [promptName, badSilo, extraArgs] of [
+        ['read_full_chart_vi', 'invalid-school-xyz', baseBirthArgs],
+        ['annual_timing_review', 'unknown-school', { date: '1993-05-14', time: '09:30' }],
+        ['read_full_chart_vi', 'BOGUS_SILO', baseBirthArgs],
+        ['annual_timing_review', 'BOGUS_SILO', { date: '1993-05-14', time: '09:30' }],
+      ] as const) {
+        const invalidRes = await callMcpRpc<PromptGetRes>(
+          'prompts/get',
+          { name: promptName, arguments: { ...extraArgs, activeSilo: badSilo } },
+          rpcId++,
+        );
+        expect(invalidRes.status, `${promptName}(${badSilo}) HTTP 200`).toBe(200);
+        expect(invalidRes.parsed.result, `${promptName}(${badSilo}) no result`).toBeUndefined();
+        expect(invalidRes.parsed.error?.code, `${promptName}(${badSilo}) -32602`).toBe(-32602);
+      }
     });
   });
 
@@ -1014,6 +1027,648 @@ describe('Gen-12 MCP 49.8 Multi-School Silo Depth, Phi Tinh, Resources, Prompts 
       expect(String(mcpNonHealth.structuredContent?.starAnalysis ?? '')).toContain(
         `Ứng tượng đời thường dễ nhận ra tại cung ${expectedPalace}:`,
       );
+    });
+  });
+
+  describe('Suite 6: Gen-14E Judge #4 P1 + P2 Regression Suite', () => {
+    const P2_1_CORRUPTION_RE =
+      /hệ\s+hệ\s+phái\s+khác|phái\s+hệ\s+phái\s+khác|Lưu\s*Niên\s*(?:\/|–|—|-)\s*Lưu\s*Niên/iu;
+    const BP_CORE_MINOR_STARS = new Set(['Tả Phù', 'Tả Phụ', 'Hữu Bật', 'Văn Xương', 'Văn Khúc']);
+    const TOAN_THU_NO_BRIGHTNESS_STARS = new Set(['Địa Không', 'Địa Kiếp', 'Lộc Tồn']);
+
+    it('P1-1 & P2-1: compact 5-topic get_grounded_reading on toan-thu and bac-phai-phi-tinh retains >360-char clean prose, Cách Cục/Đại Hạn/Lưu Niên/practical prose, <=26,000 B, and zero P2-1 duplication', async () => {
+      let rpcId = 800;
+      for (const chart of SYNTHETIC_CHARTS) {
+        for (const activeSilo of ['toan-thu', 'bac-phai-phi-tinh'] as const) {
+          resetRateLimitStore();
+          const res = await callMcpToolHttp(
+            'get_grounded_reading',
+            {
+              name: chart.name,
+              date: chart.date,
+              time: chart.time,
+              gender: chart.gender,
+              location: chart.location,
+              targetYear: chart.targetYear,
+              activeSilo,
+              topics: ['all'],
+            },
+            rpcId++,
+          );
+
+          expect(res.status).toBe(200);
+          expect(res.isError, res.contentText).toBe(false);
+          expect(res.wireBytes, `${chart.label}:${activeSilo} wireBytes <= 26000`).toBeLessThanOrEqual(26_000);
+
+          const sc = res.structuredContent!;
+          const serializedSc = JSON.stringify(sc);
+          expect(serializedSc, `${chart.label}:${activeSilo} JSON P2-1`).not.toMatch(P2_1_CORRUPTION_RE);
+          expect(res.contentText, `${chart.label}:${activeSilo} MD P2-1`).not.toMatch(P2_1_CORRUPTION_RE);
+
+          const topics = sc.topics as Record<
+            string,
+            {
+              claims: Array<{ explanationVi: string }>;
+              crossCheck: { practicalShiftVi?: string } | null;
+            }
+          >;
+
+          const allExplanations: string[] = [];
+          for (const topicSlug of GROUNDED_READING_TOPICS) {
+            const expl = topics[topicSlug]?.claims?.[0]?.explanationVi ?? '';
+            expect(
+              expl.length,
+              `${chart.label}:${activeSilo}:${topicSlug} explanationVi.length > 360`,
+            ).toBeGreaterThan(360);
+            expect(expl.endsWith('…'), `${chart.label}:${activeSilo}:${topicSlug} no …`).toBe(false);
+            expect(expl.endsWith('...'), `${chart.label}:${activeSilo}:${topicSlug} no ...`).toBe(false);
+            allExplanations.push(expl);
+          }
+
+          const combinedChartProse = allExplanations.join('\n');
+          expect(
+            combinedChartProse,
+            `${chart.label}:${activeSilo} retains Cách Cục / Phi Hóa prose`,
+          ).toMatch(/Cách\s+cục|cách\s|Phi\s+Hóa|Lai\s+Nhân|Tứ\s+Hóa/iu);
+          expect(
+            topics['theo-nam']?.claims?.[0]?.explanationVi ?? '',
+            `${chart.label}:${activeSilo}:theo-nam retains Đại Hạn/Đại Vận`,
+          ).toMatch(/Đại\s+(?:Hạn|Vận)/iu);
+          expect(
+            topics['theo-nam']?.claims?.[0]?.explanationVi ?? '',
+            `${chart.label}:${activeSilo}:theo-nam retains Lưu Niên`,
+          ).toMatch(/Lưu\s+Niên/iu);
+          for (const topicSlug of GROUNDED_READING_TOPICS) {
+            const expl = topics[topicSlug]?.claims?.[0]?.explanationVi ?? '';
+            expect(
+              expl,
+              `${chart.label}:${activeSilo}:${topicSlug} retains practical implication prose`,
+            ).toMatch(/nên|cần|lưu ý|ưu tiên|giữ|hướng|tránh|chủ động|thực tế/iu);
+          }
+        }
+      }
+    }, 30_000);
+
+    it('P1-2 & P2-1: cast_ziwei_bazi_chart and inspect_ziwei_detail enforce school purity, minor-star filtering, zero brightness bleed, and <8,000 B wire size across toan-thu and bac-phai-phi-tinh', async () => {
+      const chart = SYNTHETIC_CHARTS[0]!;
+      let rpcId = 840;
+
+      // 1. cast_ziwei_bazi_chart across all synthetic charts for both non-Nam-Phái silos
+      for (const candidate of SYNTHETIC_CHARTS) {
+        for (const activeSilo of ['toan-thu', 'bac-phai-phi-tinh'] as const) {
+          resetRateLimitStore();
+          const castRes = await callMcpToolHttp(
+            'cast_ziwei_bazi_chart',
+            {
+              name: candidate.name,
+              date: candidate.date,
+              time: candidate.time,
+              gender: candidate.gender,
+              location: candidate.location,
+              targetYear: candidate.targetYear,
+              activeSilo,
+            },
+            rpcId++,
+          );
+
+          expect(castRes.status).toBe(200);
+          expect(castRes.isError, castRes.contentText).toBe(false);
+          expect(castRes.wireBytes, `${candidate.label}:${activeSilo} cast wireBytes < 8000`).toBeLessThan(8_000);
+
+          const sc = castRes.structuredContent!;
+          const serializedSc = JSON.stringify(sc);
+          expect(serializedSc).not.toContain('Hệ thống đối chiếu Nam Phái');
+          expect(serializedSc).not.toMatch(P2_1_CORRUPTION_RE);
+          expect(castRes.contentText).not.toMatch(P2_1_CORRUPTION_RE);
+
+          const expectedSystem = activeSilo === 'toan-thu' ? 'tuvi-toan-thu' : 'tuvi-bac-phai';
+          const gr = sc.groundedReadings as Record<
+            string,
+            {
+              mode: string;
+              verified: boolean;
+              hourKnown: boolean;
+              abstentionVi?: string;
+              claims: Array<{ system: string; summaryVi: string }>;
+            }
+          >;
+          for (const topicSlug of GROUNDED_READING_TOPICS) {
+            const entry = gr[topicSlug]!;
+            expect(entry.mode).toBe('school_chapters');
+            expect(entry.verified).toBe(true);
+            expect(entry.hourKnown).toBe(true);
+            expect(entry.abstentionVi).toBeUndefined();
+            expect(entry.claims[0]?.system).toBe(expectedSystem);
+            expect(entry.claims[0]?.summaryVi.length).toBeGreaterThan(10);
+          }
+
+          const ziwei = sc.ziwei as {
+            patterns: unknown[];
+            palaces: Array<{ majorStars: string[]; tuanTriet?: unknown }>;
+          };
+          if (activeSilo === 'bac-phai-phi-tinh') {
+            expect(ziwei.patterns).toEqual([]);
+            for (const p of ziwei.palaces) {
+              expect(p.tuanTriet).toBeUndefined();
+              for (const starLabel of p.majorStars) {
+                expect(starLabel).not.toMatch(ZIWEI_BRIGHTNESS_TAG_RE);
+                expect(starLabel).not.toMatch(ZIWEI_BRIGHTNESS_WORD_RE);
+                expect(starLabel).not.toMatch(/\(\s*\)/);
+              }
+            }
+            expect(castRes.contentText).not.toMatch(ZIWEI_BRIGHTNESS_TAG_RE);
+            expect(castRes.contentText).not.toMatch(/\(\s*\)/);
+          }
+        }
+      }
+
+      // 2. inspect_ziwei_detail with include: ['palace:Mệnh', 'minor_stars'] for BOTH compact: true and compact: false
+      for (const compact of [true, false] as const) {
+        // 2a. bac-phai-phi-tinh
+        resetRateLimitStore();
+        const bpInspect = await callMcpToolHttp(
+          'inspect_ziwei_detail',
+          {
+            name: chart.name,
+            date: chart.date,
+            time: chart.time,
+            gender: chart.gender,
+            location: chart.location,
+            targetYear: chart.targetYear,
+            activeSilo: 'bac-phai-phi-tinh',
+            include: ['palace:Mệnh', 'minor_stars'],
+            compact,
+          },
+          rpcId++,
+        );
+        expect(bpInspect.status).toBe(200);
+        expect(bpInspect.isError, bpInspect.contentText).toBe(false);
+        const bpSc = bpInspect.structuredContent!;
+        expect(JSON.stringify(bpSc)).not.toMatch(P2_1_CORRUPTION_RE);
+        expect(bpInspect.contentText).not.toMatch(P2_1_CORRUPTION_RE);
+        expect(bpInspect.contentText).not.toMatch(ZIWEI_BRIGHTNESS_TAG_RE);
+        expect(bpInspect.contentText).not.toMatch(/\(\s*\)/);
+
+        const bpPalaces = bpSc.palaces as Array<Record<string, unknown>>;
+        expect(bpPalaces).toHaveLength(1);
+        const menhPal = bpPalaces[0]!;
+        for (const forbiddenKey of [
+          'trangSinhStar',
+          'thaiTueStar',
+          'bacSyStar',
+          'tuanTrung',
+          'trietLo',
+          'tamKhongTypes',
+          'tuLinhPresent',
+        ] as const) {
+          expect(forbiddenKey in menhPal, `BP palace:Mệnh must omit ${forbiddenKey}`).toBe(false);
+        }
+        for (const listKey of ['majorStars', 'borrowedMajorStars', 'minorStars'] as const) {
+          const stars = menhPal[listKey] as Array<Record<string, unknown>>;
+          for (const star of stars) {
+            expect('brightness' in star, `BP ${listKey}.${String(star.name)} must omit brightness`).toBe(false);
+            if (listKey === 'minorStars') {
+              expect(BP_CORE_MINOR_STARS.has(String(star.name))).toBe(true);
+            }
+          }
+        }
+
+        const bpMinorRows = bpSc.minorStarsByPalace as Array<Record<string, unknown>>;
+        expect(bpMinorRows).toHaveLength(12);
+        let bpMinorTotal = 0;
+        for (const row of bpMinorRows) {
+          for (const forbiddenKey of ['trangSinhStar', 'thaiTueStar', 'bacSyStar'] as const) {
+            expect(forbiddenKey in row, `BP minorStarsByPalace must omit ${forbiddenKey}`).toBe(false);
+          }
+          const stars = row.minorStars as unknown[];
+          bpMinorTotal += stars.length;
+          for (const s of stars) {
+            if (typeof s === 'string') {
+              const starName = s.split(':')[0]!.replace(/\([^)]*\)/g, '').trim();
+              expect(BP_CORE_MINOR_STARS.has(starName), `unexpected BP minor star ${s}`).toBe(true);
+              expect(s).not.toMatch(ZIWEI_BRIGHTNESS_TAG_RE);
+              expect(s).not.toMatch(/\(\s*\)/);
+            } else {
+              const obj = s as Record<string, unknown>;
+              expect(BP_CORE_MINOR_STARS.has(String(obj.name))).toBe(true);
+              expect('brightness' in obj, `BP minorStars[${String(obj.name)}] must omit brightness`).toBe(false);
+            }
+          }
+        }
+        expect(bpMinorTotal, `BP total minor stars across 12 palaces (compact=${String(compact)})`).toBe(4);
+
+        // Verify Requested Palaces Markdown Major Stars column has no brightness word
+        for (const line of bpInspect.contentText.split(/\r?\n/)) {
+          if (line.startsWith('| **Mệnh**')) {
+            const cols = line.split('|');
+            expect(cols[3] ?? '').not.toMatch(ZIWEI_BRIGHTNESS_WORD_RE);
+            expect(cols[3] ?? '').not.toMatch(/\(\s*\)/);
+          }
+        }
+
+        // 2b. toan-thu
+        resetRateLimitStore();
+        const ttInspect = await callMcpToolHttp(
+          'inspect_ziwei_detail',
+          {
+            name: chart.name,
+            date: chart.date,
+            time: chart.time,
+            gender: chart.gender,
+            location: chart.location,
+            targetYear: chart.targetYear,
+            activeSilo: 'toan-thu',
+            include: ['palace:Mệnh', 'minor_stars'],
+            compact,
+          },
+          rpcId++,
+        );
+        expect(ttInspect.status).toBe(200);
+        expect(ttInspect.isError, ttInspect.contentText).toBe(false);
+        expect(ttInspect.contentText).not.toMatch(
+          /(?:Địa\s+Không|Địa\s+Kiếp|Lộc\s+Tồn)\s*\(/iu,
+        );
+
+        const ttSc = ttInspect.structuredContent!;
+        const ttPalaces = ttSc.palaces as Array<{
+          minorStars: Array<{ name: string; brightness?: string | null }>;
+        }>;
+        for (const s of ttPalaces[0]!.minorStars) {
+          if (TOAN_THU_NO_BRIGHTNESS_STARS.has(s.name)) {
+            expect(s.brightness ?? null, `TT palace minor star ${s.name} no brightness`).toBeNull();
+          }
+        }
+
+        const ttMinorRows = ttSc.minorStarsByPalace as Array<{ minorStars: unknown[] }>;
+        const seenNoBright = new Set<string>();
+        for (const row of ttMinorRows) {
+          for (const s of row.minorStars) {
+            if (typeof s === 'string') {
+              const baseName = s.split(':')[0]!.split('(')[0]!.trim();
+              if (TOAN_THU_NO_BRIGHTNESS_STARS.has(baseName)) {
+                seenNoBright.add(baseName);
+                expect(s, `TT compact minor star ${baseName} must have no (...) brightness`).not.toMatch(
+                  /\([^)]*\)/,
+                );
+              }
+            } else {
+              const obj = s as { name: string; brightness?: string | null };
+              if (TOAN_THU_NO_BRIGHTNESS_STARS.has(obj.name)) {
+                seenNoBright.add(obj.name);
+                expect(obj.brightness ?? null, `TT minor star ${obj.name} no brightness`).toBeNull();
+              }
+            }
+          }
+        }
+        expect(seenNoBright.size, 'Expected Địa Không, Địa Kiếp, Lộc Tồn across 12 palaces').toBe(3);
+      }
+    });
+
+    it('P1-3: toan-thu get_grounded_reading loads KB rules (kbRulesLoaded: true), emits real cung_huong/khac_huong verdicts, and non-empty comparisonSummaryVi in both compact and full modes', async () => {
+      let rpcId = 870;
+      const observedVerdicts = new Set<string>();
+      for (const chart of SYNTHETIC_CHARTS) {
+        for (const compact of [true, false] as const) {
+          resetRateLimitStore();
+          const res = await callMcpToolHttp(
+            'get_grounded_reading',
+            {
+              name: chart.name,
+              date: chart.date,
+              time: chart.time,
+              gender: chart.gender,
+              location: chart.location,
+              targetYear: chart.targetYear,
+              activeSilo: 'toan-thu',
+              topics: ['all'],
+              compact,
+            },
+            rpcId++,
+          );
+          expect(res.status).toBe(200);
+          expect(res.isError, res.contentText).toBe(false);
+
+          const sc = res.structuredContent!;
+          const ver = sc.verification as { kbRulesLoaded?: boolean };
+          expect(ver.kbRulesLoaded, `${chart.label} compact=${String(compact)} kbRulesLoaded`).toBe(true);
+
+          const topics = sc.topics as Record<
+            string,
+            { verdict: string; crossCheck: { comparisonSummaryVi?: string } | null }
+          >;
+          const verdicts = GROUNDED_READING_TOPICS.map((slug) => topics[slug]?.verdict ?? '');
+          for (const v of verdicts) observedVerdicts.add(v);
+
+          // 1993-m-danang has genuinely neutral BaZi direction across topics (matching Web);
+          // decisive-BaZi charts (1995-f-hanoi, 1988-m-hcm, 1991-m-hue) must emit real verdicts.
+          if (chart.label !== '1993-m-danang') {
+            expect(
+              verdicts.some((v) => v === 'cung_huong' || v === 'khac_huong'),
+              `${chart.label} compact=${String(compact)} must emit real verdicts, got ${JSON.stringify(verdicts)}`,
+            ).toBe(true);
+            expect(verdicts.every((v) => v === 'thieu_can_cu')).toBe(false);
+          }
+
+          for (const slug of GROUNDED_READING_TOPICS) {
+            const comp = topics[slug]?.crossCheck?.comparisonSummaryVi;
+            expect(
+              typeof comp === 'string' && comp.trim().length > 0,
+              `${chart.label} compact=${String(compact)} ${slug} non-empty comparisonSummaryVi`,
+            ).toBe(true);
+          }
+        }
+      }
+      expect(observedVerdicts.has('cung_huong')).toBe(true);
+      expect(observedVerdicts.has('khac_huong')).toBe(true);
+    }, 30_000);
+
+    it('P2-2: prompts/get enforces -32602 validation across invalid activeSilo/mode/years and strips backticks/quotes via safeArg', async () => {
+      type PromptGetRes = {
+        result?: {
+          description: string;
+          messages: Array<{ role: string; content: { type: string; text: string } }>;
+        };
+        error?: { code: number; message: string };
+      };
+
+      const invalidCases: Array<{ label: string; name: string; arguments: Record<string, unknown> }> = [
+        {
+          label: 'read_full_chart_vi BOGUS_SILO',
+          name: 'read_full_chart_vi',
+          arguments: { date: '1993-05-14', time: '09:30', activeSilo: 'BOGUS_SILO' },
+        },
+        {
+          label: 'annual_timing_review BOGUS_SILO',
+          name: 'annual_timing_review',
+          arguments: { date: '1993-05-14', time: '09:30', activeSilo: 'BOGUS_SILO' },
+        },
+        {
+          label: 'compare_relationship_hopban BOGUS_SILO',
+          name: 'compare_relationship_hopban',
+          arguments: { activeSilo: 'BOGUS_SILO' },
+        },
+        {
+          label: 'compare_relationship_hopban BOGUS_MODE',
+          name: 'compare_relationship_hopban',
+          arguments: { mode: 'BOGUS_MODE' },
+        },
+        {
+          label: 'compare_relationship_hopban targetYear abc',
+          name: 'compare_relationship_hopban',
+          arguments: { targetYear: 'abc' },
+        },
+        {
+          label: 'western_vedic_timing targetYear abc',
+          name: 'western_vedic_timing',
+          arguments: { date: '1993-05-14', time: '09:30', targetYear: 'abc' },
+        },
+        {
+          label: 'annual_timing_review startYear bad',
+          name: 'annual_timing_review',
+          arguments: { date: '1993-05-14', time: '09:30', startYear: 'bad' },
+        },
+        {
+          label: 'annual_timing_review endYear xyz',
+          name: 'annual_timing_review',
+          arguments: { date: '1993-05-14', time: '09:30', startYear: '2026', endYear: 'xyz' },
+        },
+        {
+          label: 'annual_timing_review endYear < startYear',
+          name: 'annual_timing_review',
+          arguments: { date: '1993-05-14', time: '09:30', startYear: '2030', endYear: '2026' },
+        },
+      ];
+
+      let rpcId = 900;
+      for (const tc of invalidCases) {
+        const res = await callMcpRpc<PromptGetRes>(
+          'prompts/get',
+          { name: tc.name, arguments: tc.arguments },
+          rpcId++,
+        );
+        expect(res.status, `${tc.label} HTTP 200`).toBe(200);
+        expect(res.parsed.result, `${tc.label} no result`).toBeUndefined();
+        expect(res.parsed.error?.code, `${tc.label} -32602`).toBe(-32602);
+      }
+
+      const safeRes = await callMcpRpc<PromptGetRes>(
+        'prompts/get',
+        {
+          name: 'read_full_chart_vi',
+          arguments: {
+            date: '1993-05-14',
+            time: '09:30',
+            gender: 'male',
+            location: 'Hà `Nội"test',
+          },
+        },
+        rpcId++,
+      );
+      expect(safeRes.status).toBe(200);
+      expect(safeRes.parsed.error).toBeUndefined();
+      const safeText = safeRes.parsed.result?.messages[0]?.content.text ?? '';
+      expect(safeText).toContain('nơi sinh Hà Nộitest');
+      expect(safeText).not.toContain('Hà `Nội');
+      expect(safeText).not.toContain('Nội"test');
+    });
+
+    it('P2-3: 3-topic subset [nghe-nghiep, tai-dien, phu-the] hoists nghe-nghiep into baziOverviewVi and omits its baziTopicVerdictVi across all 3 silos', async () => {
+      const chart = SYNTHETIC_CHARTS[0]!;
+      let rpcId = 930;
+
+      for (const activeSilo of ['nam-phai', 'toan-thu', 'bac-phai-phi-tinh'] as const) {
+        resetRateLimitStore();
+        const res = await callMcpToolHttp(
+          'get_grounded_reading',
+          {
+            name: chart.name,
+            date: chart.date,
+            time: chart.time,
+            gender: chart.gender,
+            location: chart.location,
+            targetYear: chart.targetYear,
+            activeSilo,
+            topics: ['nghe-nghiep', 'tai-dien', 'phu-the'],
+          },
+          rpcId++,
+        );
+        expect(res.status).toBe(200);
+        expect(res.isError, res.contentText).toBe(false);
+
+        const sc = res.structuredContent!;
+        expect(typeof sc.baziOverviewVi).toBe('string');
+        expect((sc.baziOverviewVi as string).trim().length).toBeGreaterThan(20);
+
+        const topics = sc.topics as Record<
+          string,
+          { crossCheck: { baziTopicVerdictVi?: string } | null }
+        >;
+        expect(topics['nghe-nghiep']?.crossCheck?.baziTopicVerdictVi).toBeUndefined();
+        for (const keptSlug of ['tai-dien', 'phu-the'] as const) {
+          const v = topics[keptSlug]?.crossCheck?.baziTopicVerdictVi;
+          expect(
+            typeof v === 'string' && v.trim().length > 0,
+            `${activeSilo}:${keptSlug} keeps baziTopicVerdictVi`,
+          ).toBe(true);
+        }
+      }
+    });
+
+    it('P2-4: get_grounded_reading Markdown renders Bát Tự Overview, Bát Tự Điều Hậu, per-topic verdicts in full-hour mode, and Date-Only 3-Pillar Notes without TT-TU-HOA / BP-PHI-LNC leakage', async () => {
+      const chart = SYNTHETIC_CHARTS[0]!;
+      let rpcId = 940;
+      let sawFullDieuHau = false;
+
+      // Full-hour mode (5-topic compact default) across all 3 silos
+      for (const activeSilo of ['nam-phai', 'toan-thu', 'bac-phai-phi-tinh'] as const) {
+        resetRateLimitStore();
+        const res = await callMcpToolHttp(
+          'get_grounded_reading',
+          {
+            name: chart.name,
+            date: chart.date,
+            time: chart.time,
+            gender: chart.gender,
+            location: chart.location,
+            targetYear: chart.targetYear,
+            activeSilo,
+            topics: ['all'],
+          },
+          rpcId++,
+        );
+        expect(res.status).toBe(200);
+        expect(res.isError, res.contentText).toBe(false);
+
+        const sc = res.structuredContent!;
+        expect(res.contentText).toContain('- **Bát Tự Overview:** ');
+        if (typeof sc.baziDieuHauNoteVi === 'string' && sc.baziDieuHauNoteVi.trim().length > 0) {
+          sawFullDieuHau = true;
+          expect(res.contentText).toContain('- **Bát Tự Điều Hậu:** ');
+        }
+
+        const topics = sc.topics as Record<
+          string,
+          { crossCheck: { baziTopicVerdictVi?: string } | null }
+        >;
+        for (const slug of ['nghe-nghiep', 'tai-dien', 'phu-the', 'theo-nam'] as const) {
+          const verdictVi = topics[slug]?.crossCheck?.baziTopicVerdictVi?.trim();
+          expect(typeof verdictVi === 'string' && verdictVi.length > 0).toBe(true);
+          expect(res.contentText).toContain(verdictVi!.replace(/\|/g, '/'));
+        }
+      }
+      expect(sawFullDieuHau).toBe(true);
+
+      // date_only mode across toan-thu and bac-phai-phi-tinh
+      let sawDateOnlyDieuHau = false;
+      for (const activeSilo of ['toan-thu', 'bac-phai-phi-tinh'] as const) {
+        resetRateLimitStore();
+        const dateOnlyRes = await callMcpToolHttp(
+          'get_grounded_reading',
+          {
+            name: chart.name,
+            date: chart.date,
+            gender: chart.gender,
+            location: chart.location,
+            targetYear: chart.targetYear,
+            activeSilo,
+            topics: ['all'],
+          },
+          rpcId++,
+        );
+        expect(dateOnlyRes.status).toBe(200);
+        expect(dateOnlyRes.isError, dateOnlyRes.contentText).toBe(false);
+
+        const sc = dateOnlyRes.structuredContent!;
+        expect(sc.readingMode).toBe('date_only');
+        expect(dateOnlyRes.contentText).toContain('## Date-Only 3-Pillar Notes');
+        if (typeof sc.baziDieuHauNoteVi === 'string' && sc.baziDieuHauNoteVi.trim().length > 0) {
+          sawDateOnlyDieuHau = true;
+          expect(dateOnlyRes.contentText).toContain('- **Bát Tự Điều Hậu:** ');
+        }
+        expect(dateOnlyRes.contentText).not.toContain('TT-TU-HOA');
+        expect(dateOnlyRes.contentText).not.toContain('BP-PHI-LNC');
+        const uris = sc.resourceUris as string[];
+        expect(uris.some((u) => u.includes('TT-TU-HOA') || u.includes('BP-PHI-LNC'))).toBe(false);
+      }
+      expect(sawDateOnlyDieuHau).toBe(true);
+    });
+
+    it('P2-5: sweep_years omits tieuHanPalaceBranch and tieuHanPalaceName for bac-phai-phi-tinh while preserving both for nam-phai and toan-thu', async () => {
+      const chart = SYNTHETIC_CHARTS[0]!;
+      let rpcId = 960;
+
+      for (const activeSilo of ['nam-phai', 'toan-thu', 'bac-phai-phi-tinh'] as const) {
+        resetRateLimitStore();
+        const res = await callMcpToolHttp(
+          'sweep_years',
+          {
+            name: chart.name,
+            date: chart.date,
+            time: chart.time,
+            gender: chart.gender,
+            location: chart.location,
+            startYear: 2025,
+            endYear: 2027,
+            activeSilo,
+          },
+          rpcId++,
+        );
+        expect(res.status).toBe(200);
+        expect(res.isError, res.contentText).toBe(false);
+
+        const years = res.structuredContent?.years as Array<{
+          year: number;
+          ziwei: Record<string, unknown>;
+        }>;
+        expect(years).toHaveLength(3);
+        for (const row of years) {
+          expect(typeof row.ziwei.luuNienPalaceName).toBe('string');
+          if (activeSilo === 'bac-phai-phi-tinh') {
+            expect('tieuHanPalaceBranch' in row.ziwei).toBe(false);
+            expect('tieuHanPalaceName' in row.ziwei).toBe(false);
+          } else {
+            expect(typeof row.ziwei.tieuHanPalaceBranch).toBe('number');
+            expect(typeof row.ziwei.tieuHanPalaceName).toBe('string');
+            expect((row.ziwei.tieuHanPalaceName as string).length).toBeGreaterThan(0);
+          }
+        }
+      }
+    });
+
+    it('P2-6: resources/read rejects all school-prefixed/excerpt/underscore blocked IDs with -32602 (never -32002)', async () => {
+      const p26BlockedIds = [
+        'TT-II.13.3.46',
+        'BP-II.13.3.46',
+        'DTS-II.13.3.46',
+        'EX-TT-II.13.3.46',
+        'TT-III.3.2.16',
+        'TT-III.3.2.17',
+        'TT-III.3.2.18',
+        'TT-3.2.16',
+        'EX-TT-II.11.1',
+        'TT-II.11.2',
+        'TT_II.11.1',
+        'BP-II.11.1',
+        'DTS-II.11',
+      ] as const;
+
+      let rpcId = 970;
+      for (const id of p26BlockedIds) {
+        for (const kind of ['rules', 'excerpts'] as const) {
+          resetRateLimitStore();
+          const uri = `vanmenh://${kind}/${id}`;
+          const res = await readMcpResourceHttp(uri, rpcId++);
+          expect(res.status, `${uri} HTTP 200`).toBe(200);
+          expect(res.parsed.result, `${uri} must not return result`).toBeUndefined();
+          expect(res.parsed.error?.code, `${uri} must return -32602 (not -32002)`).toBe(-32602);
+        }
+      }
+
+      // Contrast check: genuine unknown non-blocked ID still returns -32002
+      resetRateLimitStore();
+      const missingRes = await readMcpResourceHttp('vanmenh://rules/TT-NONEXISTENT-999', rpcId++);
+      expect(missingRes.status).toBe(200);
+      expect(missingRes.parsed.error?.code).toBe(-32002);
     });
   });
 });

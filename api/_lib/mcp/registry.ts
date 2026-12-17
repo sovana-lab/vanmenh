@@ -1006,13 +1006,118 @@ function currentUtc7Year(): number {
   return new Date(Date.now() + 7 * 3600_000).getUTCFullYear();
 }
 
+type PromptSilo = 'nam-phai' | 'toan-thu' | 'bac-phai-phi-tinh';
+type PromptHopBanMode = 'HON_NHAN' | 'HOP_TAC' | 'CHA_ME_CON_CAI';
+
 function safeArg(args: Record<string, unknown> | undefined, key: string, fallback: string): string {
   const raw = args?.[key];
-  if (typeof raw === 'string' && raw.trim()) {
-    return raw.replace(/[\u0000-\u001F\u007F-\u009F]/gu, '').trim().slice(0, 64);
+  if (typeof raw === 'string') {
+    const cleaned = raw
+      .replace(/[\u0000-\u001F\u007F-\u009F]/gu, '')
+      .replace(/[`"'\\]/gu, '')
+      .trim()
+      .slice(0, 64);
+    return cleaned || fallback;
   }
   if (typeof raw === 'number' && Number.isFinite(raw)) return String(raw);
   return fallback;
+}
+
+function parsePromptSiloArg(
+  args: Record<string, unknown> | undefined,
+  defaultIfMissing: PromptSilo,
+): { ok: true; value: PromptSilo } | { ok: false; message: string };
+function parsePromptSiloArg(
+  args: Record<string, unknown> | undefined,
+  defaultIfMissing?: PromptSilo,
+): { ok: true; value: PromptSilo | undefined } | { ok: false; message: string };
+function parsePromptSiloArg(
+  args: Record<string, unknown> | undefined,
+  defaultIfMissing?: PromptSilo,
+): { ok: true; value: PromptSilo | undefined } | { ok: false; message: string } {
+  const raw = [args?.activeSilo, args?.school, args?.silo].find(
+    (v) => v !== undefined && v !== null && (typeof v !== 'string' || v.trim().length > 0),
+  );
+  if (raw === undefined) {
+    return { ok: true, value: defaultIfMissing };
+  }
+  if (typeof raw !== 'string') {
+    return {
+      ok: false,
+      message: "Invalid 'activeSilo'. Allowed: 'nam-phai', 'toan-thu', 'bac-phai-phi-tinh'.",
+    };
+  }
+  const normalized = raw.trim().toLowerCase();
+  if (
+    normalized !== 'nam-phai' &&
+    normalized !== 'toan-thu' &&
+    normalized !== 'bac-phai-phi-tinh'
+  ) {
+    return {
+      ok: false,
+      message: "Invalid 'activeSilo'. Allowed: 'nam-phai', 'toan-thu', 'bac-phai-phi-tinh'.",
+    };
+  }
+  return { ok: true, value: normalized };
+}
+
+function parsePromptHopBanModeArg(
+  args: Record<string, unknown> | undefined,
+): { ok: true; value: PromptHopBanMode } | { ok: false; message: string } {
+  const raw = args?.mode;
+  if (raw === undefined || raw === null || (typeof raw === 'string' && raw.trim() === '')) {
+    return { ok: true, value: 'HON_NHAN' };
+  }
+  if (typeof raw !== 'string') {
+    return {
+      ok: false,
+      message: "Invalid 'mode'. Allowed: 'HON_NHAN', 'HOP_TAC', 'CHA_ME_CON_CAI'.",
+    };
+  }
+  const trimmed = raw.trim();
+  if (trimmed !== 'HON_NHAN' && trimmed !== 'HOP_TAC' && trimmed !== 'CHA_ME_CON_CAI') {
+    return {
+      ok: false,
+      message: "Invalid 'mode'. Allowed: 'HON_NHAN', 'HOP_TAC', 'CHA_ME_CON_CAI'.",
+    };
+  }
+  return { ok: true, value: trimmed };
+}
+
+function parsePromptYearArg(
+  args: Record<string, unknown> | undefined,
+  key: string,
+  fallback: number,
+): { ok: true; value: number } | { ok: false; message: string } {
+  const raw = args?.[key];
+  if (raw === undefined || raw === null) {
+    return { ok: true, value: fallback };
+  }
+  if (typeof raw === 'number') {
+    if (Number.isInteger(raw) && raw >= 1900 && raw <= 2100) {
+      return { ok: true, value: raw };
+    }
+    return {
+      ok: false,
+      message: `Invalid '${key}'. Must be a 4-digit integer year in [1900, 2100].`,
+    };
+  }
+  if (typeof raw === 'string') {
+    const trimmed = raw.trim();
+    if (!trimmed) {
+      return { ok: true, value: fallback };
+    }
+    if (/^\d{4}$/.test(trimmed)) {
+      const num = Number(trimmed);
+      if (num >= 1900 && num <= 2100) {
+        return { ok: true, value: num };
+      }
+    }
+  }
+  return {
+    ok: false,
+    message: `Invalid '${key}'. Must be a 4-digit integer year in [1900, 2100].`,
+  };
 }
 
 export function getPromptMessages(
@@ -1026,16 +1131,16 @@ export function getPromptMessages(
 
   switch (name) {
     case 'read_full_chart_vi': {
+      const siloRes = parsePromptSiloArg(args);
+      if (!siloRes.ok) return siloRes;
+      const activeSilo = siloRes.value;
       const date = safeArg(args, 'date', '<YYYY-MM-DD>');
       const time = safeArg(args, 'time', '<HH:MM>');
       const gender = safeArg(args, 'gender', 'male');
       const location = safeArg(args, 'location', 'Hà Nội');
       const timeMode = safeArg(args, 'timeMode', 'civil');
-      const rawSilo =
-        safeArg(args, 'activeSilo', '') || safeArg(args, 'school', '') || safeArg(args, 'silo', '');
-      const normalizedSilo = rawSilo.toLowerCase();
 
-      if (!normalizedSilo) {
+      if (!activeSilo) {
         return {
           ok: true,
           description: def.description,
@@ -1057,11 +1162,6 @@ export function getPromptMessages(
           ],
         };
       }
-
-      const activeSilo =
-        normalizedSilo === 'toan-thu' || normalizedSilo === 'bac-phai-phi-tinh' || normalizedSilo === 'nam-phai'
-          ? normalizedSilo
-          : 'nam-phai';
 
       if (activeSilo === 'toan-thu') {
         return {
@@ -1157,9 +1257,15 @@ export function getPromptMessages(
     }
 
     case 'compare_relationship_hopban': {
-      const mode = safeArg(args, 'mode', 'HON_NHAN');
-      const activeSilo = safeArg(args, 'activeSilo', 'nam-phai');
-      const targetYear = safeArg(args, 'targetYear', String(currentUtc7Year()));
+      const modeRes = parsePromptHopBanModeArg(args);
+      if (!modeRes.ok) return modeRes;
+      const siloRes = parsePromptSiloArg(args, 'nam-phai');
+      if (!siloRes.ok) return siloRes;
+      const targetYearRes = parsePromptYearArg(args, 'targetYear', currentUtc7Year());
+      if (!targetYearRes.ok) return targetYearRes;
+      const mode = modeRes.value;
+      const activeSilo = siloRes.value;
+      const targetYear = targetYearRes.value;
       return {
         ok: true,
         description: def.description,
@@ -1182,19 +1288,25 @@ export function getPromptMessages(
 
     case 'annual_timing_review': {
       const nowYear = currentUtc7Year();
+      const startRes = parsePromptYearArg(args, 'startYear', nowYear);
+      if (!startRes.ok) return startRes;
+      const startYear = startRes.value;
+      const endRes = parsePromptYearArg(args, 'endYear', Math.min(2100, startYear + 4));
+      if (!endRes.ok) return endRes;
+      const endYear = endRes.value;
+      if (endYear < startYear) {
+        return {
+          ok: false,
+          message: `Invalid 'endYear' (${endYear}): must be greater than or equal to 'startYear' (${startYear}).`,
+        };
+      }
+      const siloRes = parsePromptSiloArg(args);
+      if (!siloRes.ok) return siloRes;
+      const activeSilo = siloRes.value;
       const date = safeArg(args, 'date', '<YYYY-MM-DD>');
       const time = safeArg(args, 'time', '<HH:MM>');
-      const startYear = safeArg(args, 'startYear', String(nowYear));
-      const parsedStart = Number(startYear);
-      const defaultEnd = Number.isInteger(parsedStart)
-        ? String(Math.min(2100, parsedStart + 4))
-        : String(Math.min(2100, nowYear + 4));
-      const endYear = safeArg(args, 'endYear', defaultEnd);
-      const rawSilo =
-        safeArg(args, 'activeSilo', '') || safeArg(args, 'school', '') || safeArg(args, 'silo', '');
-      const normalizedSilo = rawSilo.toLowerCase();
 
-      if (!normalizedSilo) {
+      if (!activeSilo) {
         return {
           ok: true,
           description: def.description,
@@ -1215,11 +1327,6 @@ export function getPromptMessages(
           ],
         };
       }
-
-      const activeSilo =
-        normalizedSilo === 'toan-thu' || normalizedSilo === 'bac-phai-phi-tinh' || normalizedSilo === 'nam-phai'
-          ? normalizedSilo
-          : 'nam-phai';
 
       if (activeSilo === 'toan-thu') {
         return {
@@ -1288,14 +1395,14 @@ export function getPromptMessages(
 
     case 'western_vedic_timing': {
       const nowYear = currentUtc7Year();
+      const yearRes = parsePromptYearArg(args, 'targetYear', nowYear);
+      if (!yearRes.ok) return yearRes;
       const date = safeArg(args, 'date', '<YYYY-MM-DD>');
       const time = safeArg(args, 'time', '<HH:MM>');
       const location = safeArg(args, 'location', 'Hà Nội');
       const rawDateArg = safeArg(args, 'transitDate', '') || safeArg(args, 'targetDate', '');
-      const rawYearArg = safeArg(args, 'targetYear', '');
       const ymdFromArg = /^(\d{4}-\d{2}-\d{2})/.exec(rawDateArg)?.[1] ?? '';
-      const validYearArg = /^\d{4}$/.test(rawYearArg) ? rawYearArg : '';
-      const targetYear = ymdFromArg ? ymdFromArg.slice(0, 4) : (validYearArg || String(nowYear));
+      const targetYear = ymdFromArg ? ymdFromArg.slice(0, 4) : String(yearRes.value);
       const targetDate = ymdFromArg || `${targetYear}-06-15`;
       const targetUtcIso = `${targetDate}T12:00:00Z`;
       const ayanamsa = safeArg(args, 'ayanamsa', 'sidereal_lahiri');
