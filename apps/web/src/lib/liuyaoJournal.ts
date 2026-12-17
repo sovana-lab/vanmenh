@@ -5,6 +5,8 @@ export const MAX_JOURNAL_BYTES = 512 * 1024; // 512 KB
 export const MAX_JOURNAL_ENTRIES = 100;
 export const MAX_QUESTION_LEN = 300;
 export const MAX_NOTE_LEN = 2000;
+const MAX_FOCUS_RELATIVE_LEN = 60;
+const MAX_CREATED_AT_MS = 4_102_444_800_000;
 
 export type LiuyaoOutcomeStatus = 'PENDING' | 'MATCHED' | 'PARTIAL' | 'DIVERGED';
 
@@ -20,6 +22,7 @@ export type LiuyaoLinesTuple = readonly [
 export interface LiuyaoJournalEntry {
   id: string;
   createdAt: string;
+  createdAtMs?: number;
   updatedAt: string;
   question: string;
   castMethod: 'mai-hoa' | 'manual-lines';
@@ -28,9 +31,24 @@ export interface LiuyaoJournalEntry {
   transformedNameVi: string | null;
   primaryHouseVi: string;
   inquiryTimeLabelVi: string;
+  focusRelative?: string;
   movingLines: number[];
   outcomeStatus: LiuyaoOutcomeStatus;
   outcomeNote: string;
+}
+
+export function resolveJournalEntryCreatedAtMs(
+  entry: Pick<LiuyaoJournalEntry, 'createdAt' | 'createdAtMs'>,
+): number | null {
+  if (
+    typeof entry.createdAtMs === 'number' &&
+    Number.isFinite(entry.createdAtMs) &&
+    entry.createdAtMs > 0
+  ) {
+    return entry.createdAtMs;
+  }
+  const parsed = Date.parse(entry.createdAt);
+  return Number.isFinite(parsed) ? parsed : null;
 }
 
 export interface LiuyaoJournalExportV1 {
@@ -245,14 +263,43 @@ function validateImportedItem(
     };
   }
 
-  // Validate timestamps
-  const createdAt = normalizeIsoTimestamp(raw.createdAt, nowIso);
+  // Validate timestamps (optional createdAtMs validated before createdAt fallback)
+  let createdAtMs: number | undefined;
+  if (raw.createdAtMs !== undefined && raw.createdAtMs !== null) {
+    if (
+      typeof raw.createdAtMs !== 'number' ||
+      !Number.isFinite(raw.createdAtMs) ||
+      !Number.isInteger(raw.createdAtMs) ||
+      raw.createdAtMs <= 0 ||
+      raw.createdAtMs > MAX_CREATED_AT_MS
+    ) {
+      return { ok: false, error: `Bản ghi #${idx + 1} có thời gian createdAtMs không hợp lệ.` };
+    }
+    createdAtMs = raw.createdAtMs;
+  }
+  const fallbackCreatedIso = createdAtMs !== undefined ? new Date(createdAtMs).toISOString() : nowIso;
+  const createdAt = normalizeIsoTimestamp(raw.createdAt, fallbackCreatedIso);
   if (!createdAt) {
     return { ok: false, error: `Bản ghi #${idx + 1} có thời gian createdAt không hợp lệ.` };
+  }
+  if (createdAtMs === undefined) {
+    const parsedCreatedAt = Date.parse(createdAt);
+    if (Number.isFinite(parsedCreatedAt) && parsedCreatedAt > 0) {
+      createdAtMs = parsedCreatedAt;
+    }
   }
   const updatedAt = normalizeIsoTimestamp(raw.updatedAt, createdAt);
   if (!updatedAt) {
     return { ok: false, error: `Bản ghi #${idx + 1} có thời gian updatedAt không hợp lệ.` };
+  }
+
+  let focusRelative: string | undefined;
+  if (raw.focusRelative !== undefined && raw.focusRelative !== null) {
+    const focusCheck = validateSafeString(raw.focusRelative, 'focusRelative', MAX_FOCUS_RELATIVE_LEN);
+    if (!focusCheck.ok) return focusCheck;
+    if (focusCheck.value) {
+      focusRelative = focusCheck.value;
+    }
   }
 
   // Validate optional metadata fields
@@ -309,6 +356,7 @@ function validateImportedItem(
   const entry: LiuyaoJournalEntry = {
     id,
     createdAt,
+    ...(createdAtMs !== undefined ? { createdAtMs } : {}),
     updatedAt,
     question,
     castMethod,
@@ -317,6 +365,7 @@ function validateImportedItem(
     transformedNameVi,
     primaryHouseVi: houseCheck.value || 'Lục Hào',
     inquiryTimeLabelVi: timeLabelCheck.value || createdAt.slice(0, 16).replace('T', ' '),
+    ...(focusRelative ? { focusRelative } : {}),
     movingLines,
     outcomeStatus,
     outcomeNote,
@@ -411,8 +460,16 @@ export function createJournalEntryFromCast(
   liuyao: WebLiuyaoViewModel,
   castMode: 'mai-hoa' | 'coin-cast',
   questionRaw: string,
+  options?: { createdAtMs?: number; focusRelative?: string },
 ): LiuyaoJournalEntry {
-  const nowIso = new Date().toISOString();
+  const rawOptMs = options?.createdAtMs;
+  const truncatedOptMs =
+    typeof rawOptMs === 'number' && Number.isFinite(rawOptMs) ? Math.trunc(rawOptMs) : NaN;
+  const castMs =
+    Number.isInteger(truncatedOptMs) && truncatedOptMs > 0 && truncatedOptMs <= MAX_CREATED_AT_MS
+      ? truncatedOptMs
+      : Date.now();
+  const createdAt = new Date(castMs).toISOString();
   const rawLines = liuyao.linesBottomToTop.map((ln) => ln.rawVal);
   const lines: LiuyaoLinesTuple =
     rawLines.length === 6
@@ -427,12 +484,24 @@ export function createJournalEntryFromCast(
       : [7, 7, 7, 7, 7, 7];
 
   const cleanQ = sanitizeLocalTextInput(questionRaw, MAX_QUESTION_LEN);
+  const optFocus =
+    typeof options?.focusRelative === 'string'
+      ? sanitizeLocalTextInput(options.focusRelative, MAX_FOCUS_RELATIVE_LEN)
+      : '';
+  const fallbackFocus =
+    typeof liuyao.dungThan?.relativeVi === 'string'
+      ? sanitizeLocalTextInput(liuyao.dungThan.relativeVi, MAX_FOCUS_RELATIVE_LEN)
+      : '';
+  const candidateFocus = optFocus || fallbackFocus;
+  const focusRelative =
+    candidateFocus && !hasUnsafeJournalText(candidateFocus) ? candidateFocus : '';
   const randSuffix = Math.random().toString(16).slice(2, 8);
 
   return {
     id: `ly-${Date.now()}-${randSuffix}`,
-    createdAt: nowIso,
-    updatedAt: nowIso,
+    createdAt,
+    createdAtMs: castMs,
+    updatedAt: createdAt,
     question: cleanQ || `Gieo quẻ ${liuyao.primaryNameVi}`,
     castMethod: castMode === 'coin-cast' ? 'manual-lines' : liuyao.castMethod,
     lines,
@@ -440,6 +509,7 @@ export function createJournalEntryFromCast(
     transformedNameVi: liuyao.transformedNameVi ? liuyao.transformedNameVi.slice(0, 80) : null,
     primaryHouseVi: liuyao.primaryHouseVi.slice(0, 80),
     inquiryTimeLabelVi: liuyao.inquiryTimeLabelVi.slice(0, 140),
+    ...(focusRelative ? { focusRelative } : {}),
     movingLines: deriveMovingLines(lines),
     outcomeStatus: 'PENDING',
     outcomeNote: '',
@@ -458,7 +528,14 @@ export function mergeJournalEntries(
     byId.set(item.id, item);
   }
   return Array.from(byId.values())
-    .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
+    .sort((a, b) => {
+      const bMs = resolveJournalEntryCreatedAtMs(b);
+      const aMs = resolveJournalEntryCreatedAtMs(a);
+      if (aMs === null && bMs === null) return 0;
+      if (aMs === null) return 1;
+      if (bMs === null) return -1;
+      return bMs - aMs;
+    })
     .slice(0, MAX_JOURNAL_ENTRIES);
 }
 

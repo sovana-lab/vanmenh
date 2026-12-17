@@ -89,6 +89,7 @@ export interface WestNatalRequest {
   houseSystem?: WestHouseSystem;
   zodiac?: WestZodiacMode;
   profectionYear?: number;
+  profectionDate?: string;
 }
 
 export interface WestTransitsRequest {
@@ -359,18 +360,107 @@ export function computeJcsSha256(payloadWithoutHash: Record<string, unknown>): s
   return sha256Canonical(payloadWithoutHash);
 }
 
+function parseStrictGregorianDate(value: string): { year: number; month: number; day: number } | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value.trim());
+  if (!match) return null;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  if (year < 1800 || year > 2200 || month < 1 || month > 12 || day < 1 || day > 31) {
+    return null;
+  }
+  const utc = new Date(Date.UTC(year, month - 1, day));
+  if (
+    utc.getUTCFullYear() !== year ||
+    utc.getUTCMonth() !== month - 1 ||
+    utc.getUTCDate() !== day
+  ) {
+    return null;
+  }
+  return { year, month, day };
+}
+
+/**
+ * Computes completed whole-year age for Annual Profections, accounting for
+ * whether the native's birthday has already occurred in the reference year.
+ */
+export function computeCompletedProfectionAge(
+  birthDate: string,
+  opts: {
+    profectionDate?: string | undefined;
+    profectionYear?: number | undefined;
+    nowDate?: Date | undefined;
+  } = {},
+): number {
+  const birth = parseStrictGregorianDate(birthDate);
+  if (!birth) return 0;
+
+  if (opts.profectionDate !== undefined) {
+    const ref = parseStrictGregorianDate(opts.profectionDate);
+    if (!ref) {
+      throw new Error('profectionDate must be a valid YYYY-MM-DD date.');
+    }
+    const hadBirthday = ref.month > birth.month || (ref.month === birth.month && ref.day >= birth.day);
+    return Math.max(0, ref.year - birth.year - (hadBirthday ? 0 : 1));
+  }
+
+  const now = opts.nowDate ?? new Date();
+  if (opts.profectionYear !== undefined) {
+    if (opts.profectionYear === now.getUTCFullYear()) {
+      const nM = now.getUTCMonth() + 1;
+      const nD = now.getUTCDate();
+      const hadBirthday = nM > birth.month || (nM === birth.month && nD >= birth.day);
+      return Math.max(0, opts.profectionYear - birth.year - (hadBirthday ? 0 : 1));
+    }
+    return Math.max(0, opts.profectionYear - birth.year);
+  }
+
+  const nY = now.getUTCFullYear();
+  const nM = now.getUTCMonth() + 1;
+  const nD = now.getUTCDate();
+  const hadBirthday = nM > birth.month || (nM === birth.month && nD >= birth.day);
+  return Math.max(0, nY - birth.year - (hadBirthday ? 0 : 1));
+}
+
 export function validateWestNatalRequest(
   raw: unknown,
   label = 'natal',
 ): { ok: true; data: WestNatalRequest } | { ok: false; message: string } {
-  return vanmenhWasm('west.validateNatal', { raw: raw ?? null, label });
+  const result = vanmenhWasm<
+    { ok: true; data: WestNatalRequest } | { ok: false; message: string }
+  >('west.validateNatal', { raw: raw ?? null, label });
+  if (!result.ok) return result;
+
+  if (raw !== null && typeof raw === 'object' && !Array.isArray(raw)) {
+    const rawProfDate = (raw as Record<string, unknown>).profectionDate;
+    if (rawProfDate !== undefined && rawProfDate !== null) {
+      if (typeof rawProfDate !== 'string' || !parseStrictGregorianDate(rawProfDate)) {
+        return { ok: false, message: 'profectionDate must be a valid YYYY-MM-DD date.' };
+      }
+      return {
+        ok: true,
+        data: { ...result.data, profectionDate: rawProfDate.trim() },
+      };
+    }
+  }
+  return result;
 }
 
 function toRustBirthAndOptions(req: WestNatalRequest): {
   birth: Record<string, unknown>;
   options: Record<string, unknown>;
 } {
-  return vanmenhWasm('west.toRustBirthAndOptions', req);
+  const out = vanmenhWasm<{
+    birth: Record<string, unknown>;
+    options: Record<string, unknown>;
+  }>('west.toRustBirthAndOptions', req);
+  // WASM castWesternNatal rejects profectionTargetAge > 130 (matching west.toRustBirthAndOptions cap).
+  const completedAge = computeCompletedProfectionAge(req.date, {
+    ...(req.profectionDate !== undefined ? { profectionDate: req.profectionDate } : {}),
+    ...(req.profectionYear !== undefined ? { profectionYear: req.profectionYear } : {}),
+  });
+  (out.options as Record<string, unknown>).profectionTargetAge = Math.min(130, completedAge);
+  return out;
 }
 
 export function computeWestNatal(req: WestNatalRequest): WestNatalResponse {
@@ -445,14 +535,27 @@ export function computeWestVedic(req: WestVedicRequest): JyotishChartResponse {
   const payload = toRustBirthAndOptions({ ...req, zodiac: 'sidereal', houseSystem: 'whole_sign' });
   const ayanamsa: JyotishAyanamsa =
     req.ayanamsa && VALID_JYOTISH_AYANAMSA.has(req.ayanamsa) ? req.ayanamsa : 'sidereal_lahiri';
-  let targetUtcIso: string | undefined;
-  if (req.targetUtcIso) {
+  const birthUtcIso = typeof payload.birth.utcIso === 'string' ? payload.birth.utcIso : undefined;
+  const birthMs = birthUtcIso ? Date.parse(birthUtcIso) : NaN;
+
+  let requestedMs: number;
+  if (req.targetUtcIso !== undefined) {
     const parsed = Date.parse(req.targetUtcIso);
     if (!Number.isFinite(parsed)) {
       throw new Error('targetUtcIso must be a valid ISO-8601 UTC timestamp.');
     }
-    targetUtcIso = new Date(parsed).toISOString();
+    requestedMs = parsed;
+  } else {
+    requestedMs = Date.now();
   }
+
+  let targetUtcIso: string | undefined;
+  if (Number.isFinite(birthMs) && requestedMs < birthMs) {
+    targetUtcIso = new Date(birthMs).toISOString();
+  } else if (req.targetUtcIso !== undefined) {
+    targetUtcIso = new Date(requestedMs).toISOString();
+  }
+
   return JSON.parse(
     getWestWasmEngine().compileJyotishChart(
       JSON.stringify({

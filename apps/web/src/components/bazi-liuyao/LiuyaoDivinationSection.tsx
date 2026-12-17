@@ -1,7 +1,11 @@
 import { Suspense, useState, type ComponentType } from 'react';
 import { ArrowRight, ChevronDown, ChevronUp, Clock } from 'lucide-react';
 import { sacredAudio } from '../../lib/sacredAudio';
-import type { LiuyaoLineValue, WebLiuyaoViewModel } from '../../types/viewModels';
+import type {
+  LiuyaoLineValue,
+  WebLiuyaoLineViewModel,
+  WebLiuyaoViewModel,
+} from '../../types/viewModels';
 import { LiuyaoCoinRitual3D } from '../LiuyaoCoinRitual3D';
 import type { LiuyaoJournalPanelProps } from '../LiuyaoJournalPanel';
 import {
@@ -28,6 +32,143 @@ export interface LiuyaoDivinationSectionProps {
   JournalComponent: ComponentType<LiuyaoJournalPanelProps>;
 }
 
+function formatTuanKhongVi(kind?: string): string | null {
+  const tk = (kind ?? '').trim();
+  if (!tk || tk === 'NONE') return null;
+  if (tk === 'CHAN_KHONG' || /chân không/i.test(tk)) return 'Chân Không';
+  if (tk === 'GIA_KHONG' || /giả không/i.test(tk)) return 'Giả Không';
+  return null;
+}
+
+function formatNguyetPhaVi(status?: string): string | null {
+  const np = (status ?? '').trim();
+  if (!np || np === 'NONE') return null;
+  if (np === 'NGUYET_PHA_BROKEN' || /^nguyệt phá$/i.test(np)) return 'Nguyệt Phá';
+  if (np === 'NGUYET_PHA_RESCUED' || /nguyệt phá.*hữu cứu/i.test(np)) return 'Nguyệt Phá hữu cứu';
+  return null;
+}
+
+function summarizeLineForDungThan(
+  ln: WebLiuyaoLineViewModel,
+  includePhucThan = true,
+): string {
+  const details: string[] = [];
+
+  if (ln.isMoving) {
+    const transformPart = ln.transformedRelativeVi
+      ? `động hóa ${ln.transformedRelativeVi}${ln.transformedBranchVi ? ` (${ln.transformedBranchVi})` : ''}`
+      : 'đang động';
+    const tagsPart =
+      ln.transformationTags && ln.transformationTags.length > 0
+        ? ` [${ln.transformationTags.join(', ')}]`
+        : '';
+    details.push(`${transformPart}${tagsPart}`);
+  } else if (ln.isAmDong) {
+    details.push('Ám Động');
+  } else {
+    details.push('tĩnh');
+  }
+
+  if (ln.seasonStrength?.trim()) details.push(`vượng suy: ${ln.seasonStrength.trim()}`);
+  if (ln.monthStage4Vi?.trim()) details.push(`Nguyệt: ${ln.monthStage4Vi.trim()}`);
+  if (ln.dayStage4Vi?.trim()) details.push(`Nhật: ${ln.dayStage4Vi.trim()}`);
+
+  const tuanKhongVi = formatTuanKhongVi(ln.tuanKhongKind);
+  if (tuanKhongVi) details.push(tuanKhongVi);
+
+  const nguyetPhaVi = formatNguyetPhaVi(ln.nguyetPhaStatus);
+  if (nguyetPhaVi) details.push(nguyetPhaVi);
+
+  if (ln.isNhatPha) details.push('Nhật Phá');
+  if (ln.isDongTan) details.push('Động Tán');
+  if (includePhucThan && ln.phucThanVi?.trim()) {
+    details.push(`ẩn Phục Thần: ${ln.phucThanVi.trim()}`);
+  }
+
+  return details.join('; ');
+}
+
+/** Synthesizes dynamic Dụng Thần state from line diagnostics for practical Lục Hào interpretation. */
+function buildDungThanSynthesisVi(liuyao: WebLiuyaoViewModel): string | null {
+  const dt = liuyao.dungThan;
+  if (!dt) return null;
+
+  const lineByNum = new Map(liuyao.linesBottomToTop.map((ln) => [ln.lineNumber, ln]));
+  const targetNums: number[] = [];
+  if (typeof dt.primaryLine === 'number' && lineByNum.has(dt.primaryLine)) {
+    targetNums.push(dt.primaryLine);
+  }
+  if (Array.isArray(dt.lineNumbers)) {
+    for (const num of dt.lineNumbers) {
+      if (lineByNum.has(num) && !targetNums.includes(num)) {
+        targetNums.push(num);
+      }
+    }
+  }
+
+  let matchedLines = targetNums
+    .map((num) => lineByNum.get(num))
+    .filter((ln): ln is WebLiuyaoLineViewModel => Boolean(ln));
+
+  if (matchedLines.length === 0) {
+    if (dt.effectiveTargetVi === 'Thế') {
+      matchedLines = liuyao.linesBottomToTop.filter((ln) => ln.isThe);
+    } else if (dt.effectiveTargetVi === 'Ứng') {
+      matchedLines = liuyao.linesBottomToTop.filter((ln) => ln.isUng);
+    }
+  }
+  if (matchedLines.length === 0 && dt.relativeVi) {
+    matchedLines = liuyao.linesBottomToTop.filter((ln) => ln.relativeVi === dt.relativeVi);
+  }
+
+  if (matchedLines.length === 0) {
+    const phucHostLine = dt.relativeVi
+      ? liuyao.linesBottomToTop.find(
+          (ln) => typeof ln.phucThanVi === 'string' && ln.phucThanVi.includes(dt.relativeVi),
+        )
+      : undefined;
+    if (phucHostLine) {
+      const hostDiag = summarizeLineForDungThan(phucHostLine, false);
+      return normalizeLiuyaoPunctuation(
+        `${dt.relativeVi} (${dt.elementVi}) ẩn phục (${phucHostLine.phucThanVi ?? ''}) dưới Hào ${phucHostLine.lineNumber} (${phucHostLine.relativeVi} · ${phucHostLine.branchVi}${hostDiag ? `; ${hostDiag}` : ''}).`,
+      );
+    }
+    const sourceNote =
+      dt.source === 'NHAT_NGUYET'
+        ? ` — xét theo Nhật/Nguyệt (${liuyao.nhatThanBranchVi} / ${liuyao.nguyetPhaBranchVi})`
+        : ' — hiện không lên quẻ';
+    return normalizeLiuyaoPunctuation(`${dt.relativeVi} (${dt.elementVi})${sourceNote}.`);
+  }
+
+  const primary = matchedLines[0]!;
+  if (
+    dt.source === 'PHUC_THAN' &&
+    primary.relativeVi !== dt.relativeVi &&
+    typeof primary.phucThanVi === 'string' &&
+    primary.phucThanVi.includes(dt.relativeVi)
+  ) {
+    const hostDiag = summarizeLineForDungThan(primary, false);
+    return normalizeLiuyaoPunctuation(
+      `${dt.relativeVi} (${dt.elementVi}) ẩn phục (${primary.phucThanVi}) dưới Hào ${primary.lineNumber} (${primary.relativeVi} · ${primary.branchVi}${hostDiag ? `; ${hostDiag}` : ''}).`,
+    );
+  }
+
+  const posTag = primary.isThe ? ' · Thế' : primary.isUng ? ' · Ứng' : '';
+  const luongHienNote =
+    matchedLines.length > 1
+      ? ` (lưỡng hiện tại Hào ${matchedLines.map((ln) => ln.lineNumber).join(', ')})`
+      : '';
+  const primarySummary = summarizeLineForDungThan(primary);
+  const secondaryNotes = matchedLines
+    .slice(1)
+    .map((ln) => `Hào ${ln.lineNumber}: ${summarizeLineForDungThan(ln)}`);
+  const tail = secondaryNotes.length > 0 ? `; ${secondaryNotes.join('; ')}` : '';
+
+  return normalizeLiuyaoPunctuation(
+    `${primary.relativeVi} (${primary.elementVi}) tại Hào ${primary.lineNumber} (${primary.stemVi} ${primary.branchVi}${posTag})${luongHienNote} — ${primarySummary}${tail}.`,
+  );
+}
+
 export function LiuyaoDivinationSection({
   liuyao,
   castMode,
@@ -44,6 +185,9 @@ export function LiuyaoDivinationSection({
   JournalComponent,
 }: LiuyaoDivinationSectionProps) {
   const verdict = buildPlainLiuyaoVerdict(liuyao, inquiryTopic.trim());
+  const dungThanSynthesis = buildDungThanSynthesisVi(liuyao);
+  const zhouyiModern = liuyao.zhouyiClassic?.primary.modernInterpretationVi?.trim();
+  const zhouyiAdvice = liuyao.zhouyiClassic?.primary.actionableAdviceVi?.trim();
   const [coinSessionProgress, setCoinSessionProgress] = useState(0);
 
   const handleReplay = onReplayLiuyaoLines
@@ -170,7 +314,7 @@ export function LiuyaoDivinationSection({
           }}
         />
 
-        {/* Clean 3-Line Plain-Vietnamese Hexagram Verdict Summary */}
+        {/* Dynamic Lục Hào Verdict + Separate Classical Zhouyi Reference */}
         <div className="vm-liuyao-verdict" aria-label="Tóm tắt ý nghĩa quẻ Chu Dịch">
           {coinSessionProgress > 0 && coinSessionProgress < 6 && (
             <p
@@ -187,21 +331,44 @@ export function LiuyaoDivinationSection({
               <strong>Việc đang hỏi:</strong> {inquiryTopic.trim()}
             </p>
           )}
-          <p className="vm-liuyao-verdict-row">
-            <strong>Tên quẻ:</strong> {verdict.titleLine}
-          </p>
-          <p className="vm-liuyao-verdict-row">
-            <strong>Bản chất thời vận:</strong>{' '}
-            {normalizeLiuyaoPunctuation(
-              liuyao.zhouyiClassic?.primary.modernInterpretationVi || verdict.natureLine,
+          <div data-testid="liuyao-dynamic-verdict" className="flex flex-col gap-1.5">
+            <p className="vm-liuyao-verdict-row">
+              <strong>Tên quẻ:</strong> {verdict.titleLine}
+            </p>
+            <p className="vm-liuyao-verdict-row">
+              <strong>Luận động Lục Hào:</strong> {normalizeLiuyaoPunctuation(verdict.natureLine)}
+            </p>
+            {dungThanSynthesis && (
+              <p data-testid="liuyao-dungthan-synthesis" className="vm-liuyao-verdict-row">
+                <strong>Dụng Thần thực chiến:</strong> {dungThanSynthesis}
+              </p>
             )}
-          </p>
-          <p className="vm-liuyao-verdict-row">
-            <strong>Gợi ý hành động:</strong>{' '}
-            {normalizeLiuyaoPunctuation(
-              liuyao.zhouyiClassic?.primary.actionableAdviceVi || verdict.actionLine,
-            )}
-          </p>
+            <p className="vm-liuyao-verdict-row">
+              <strong>Gợi ý hành động (Lục Hào):</strong>{' '}
+              {normalizeLiuyaoPunctuation(verdict.actionLine)}
+            </p>
+          </div>
+          {(zhouyiModern || zhouyiAdvice) && (
+            <div
+              data-testid="liuyao-zhouyi-ref"
+              className="mt-1.5 flex flex-col gap-1 border-t border-dashed border-[var(--border-fine)] pt-2"
+            >
+              <p className="vm-liuyao-verdict-row">
+                <strong>Tham chiếu Chu Dịch (Quẻ gốc):</strong>
+              </p>
+              {zhouyiModern && (
+                <p className="vm-liuyao-verdict-row">
+                  {normalizeLiuyaoPunctuation(zhouyiModern)}
+                </p>
+              )}
+              {zhouyiAdvice && (
+                <p className="vm-liuyao-verdict-row">
+                  <strong>Lời khuyên Kinh Dịch:</strong>{' '}
+                  {normalizeLiuyaoPunctuation(zhouyiAdvice)}
+                </p>
+              )}
+            </div>
+          )}
           {liuyao.dungThan && (
             <div
               style={{
