@@ -165,7 +165,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 36px;
+  min-height: 44px;
   padding: 0 0.65rem;
   border-radius: 6px;
   font-size: 0.78rem;
@@ -192,7 +192,7 @@
   align-items: center;
   justify-content: center;
   gap: 0.4rem;
-  min-height: 40px;
+  min-height: 44px;
   padding: 0.4rem 0.85rem;
   border-radius: 8px;
   border: 1px solid var(--west-border);
@@ -251,7 +251,7 @@
 }
 
 .west-tab {
-  min-height: 40px;
+  min-height: 44px;
   padding: 0.4rem 0.95rem;
   border-radius: 7px;
   border: 1px solid transparent;
@@ -267,6 +267,21 @@
   background: var(--west-gold-soft);
   border-color: var(--west-border-strong);
   color: var(--west-gold-ink);
+}
+
+.west-tab:focus-visible,
+.west-btn:focus-visible,
+.west-chip:focus-visible,
+.west-world-link:focus-visible {
+  outline: 2px solid var(--west-gold);
+  outline-offset: 2px;
+}
+
+.west-mode-tabpanel {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+  min-width: 0;
 }
 
 .west-card {
@@ -317,7 +332,7 @@
 
 .west-input,
 .west-select {
-  min-height: 42px;
+  min-height: 44px;
   width: 100%;
   min-width: 0;
   border-radius: 8px;
@@ -346,7 +361,7 @@
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
-  min-height: 34px;
+  min-height: 44px;
   padding: 0.25rem 0.65rem;
   border-radius: 999px;
   border: 1px solid var(--west-border);
@@ -473,6 +488,40 @@
   background: color-mix(in srgb, var(--west-gold-soft) 55%, transparent);
 }
 
+.west-table tbody tr.west-planet-row:focus-visible {
+  outline: 2px solid var(--west-gold);
+  outline-offset: -2px;
+}
+
+.west-table tbody tr.west-planet-row.is-selected {
+  background: var(--west-gold-soft);
+}
+
+.west-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.35rem;
+  border-radius: 12px;
+  border: 1px dashed var(--west-border-strong);
+  background: var(--west-bg-recessed);
+  padding: 0.95rem 1.05rem;
+  color: var(--west-ink-secondary);
+  font-size: 0.88rem;
+}
+
+.west-empty-state strong {
+  color: var(--west-ink);
+  font-size: 0.94rem;
+}
+
+.west-empty-cell {
+  padding: 1rem 0.75rem;
+  text-align: center;
+  color: var(--west-ink-secondary);
+  font-size: 0.86rem;
+}
+
 .west-mono {
   font-family: var(--west-font-mono);
   font-variant-numeric: tabular-nums;
@@ -566,4 +615,60 @@ html[data-reading-size='xl'] .west-app .west-form-grid {
 
 html[data-reading-size='xl'] .west-app .west-telemetry-grid {
   grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+}
+
+@media (max-width: 1023px) {
+  .west-header {
+    backdrop-filter: none;
+    background: var(--west-bg-elevated);
+  }
+}
+
+@media (max-width: 639px) {
+  .west-header-inner {
+    padding: 0.35rem 0.65rem;
+    gap: 0.35rem;
+  }
+
+  .west-astrolabe-mark {
+    width: 26px;
+    height: 26px;
+    font-size: 0.85rem;
+  }
+
+  .west-brand-title {
+    font-size: 0.92rem;
+    white-space: nowrap;
+  }
+
+  .west-brand-sub {
+    display: none;
+  }
+
+  .west-preview-pill {
+    display: none;
+  }
+
+  .west-header-controls {
+    gap: 0.3rem;
+  }
+
+  .west-world-link {
+    min-height: 44px;
+    padding: 0 0.45rem;
+    font-size: 0.74rem;
+  }
+
+  .west-btn {
+    min-height: 44px;
+    padding: 0.3rem 0.55rem;
+    font-size: 0.76rem;
+  }
+
+  .west-chip,
+  .west-tab,
+  .west-input,
+  .west-select {
+    min-height: 44px;
+  }
 }

@@ -289,9 +289,8 @@ export function TrachNhatTab({ profile }: TrachNhatTabProps) {
     TRACH_NHAT_ACTIVITIES.find((item) => item.slug === activity)?.label ?? 'Tổng quát';
 
   return (
-    <div
+    <section
       className="vm-workspace-column vm-tn-root min-w-0 max-w-full"
-      role="tabpanel"
       aria-labelledby="trach-nhat-heading"
     >
       {/* Compact Editorial Header & 2-Row Filter Toolbar */}
@@ -555,7 +554,7 @@ export function TrachNhatTab({ profile }: TrachNhatTabProps) {
                       currentSpanDays >= 1 &&
                       currentSpanDays <= MAX_SPAN_DAYS && (
                         <span
-                          className="hidden md:inline-flex items-center justify-center rounded-lg border border-dashed border-hairline bg-recessed px-3 text-[13px] font-mono font-medium tabular-nums text-ink-secondary whitespace-nowrap shrink-0"
+                          className="col-span-2 sm:col-span-1 inline-flex items-center justify-center rounded-lg border border-dashed border-hairline bg-recessed px-3 py-1.5 text-[13px] font-mono font-medium tabular-nums text-ink-secondary whitespace-nowrap shrink-0"
                           data-testid="trach-nhat-span-summary"
                         >
                           {currentSpanDays} ngày
@@ -565,7 +564,7 @@ export function TrachNhatTab({ profile }: TrachNhatTabProps) {
                 </div>
               )}
 
-              <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2 w-full sm:w-auto min-w-0">
+              <div className="flex flex-wrap items-center justify-between md:justify-end gap-2 w-full md:w-auto min-w-0">
                 <label
                   className={`inline-flex items-center gap-2 min-h-[44px] rounded-lg px-2 py-1 text-[13px] text-ink-secondary ${
                     hasValidBirthDate ? 'cursor-pointer hover:text-ink' : 'cursor-not-allowed opacity-75'
@@ -589,8 +588,7 @@ export function TrachNhatTab({ profile }: TrachNhatTabProps) {
 
                 <button
                   type="submit"
-                  className="vm-btn vm-btn-primary vm-tn-submit-btn"
-                  style={{ width: 'auto' }}
+                  className="vm-btn vm-btn-primary vm-tn-submit-btn w-full md:w-auto"
                   disabled={loading}
                 >
                   {loading ? (
@@ -632,9 +630,10 @@ export function TrachNhatTab({ profile }: TrachNhatTabProps) {
       {/* Top Auspicious Days — Surfaced Directly Below the 2-Row Toolbar (Above the Fold) */}
       {report && Array.isArray(report.topDays) && report.topDays.length > 0 && report.days.length > 1 && (
         <section
-          className="vm-expert-card min-w-0"
+          className={`vm-expert-card min-w-0 transition-opacity ${loading ? 'opacity-65' : 'opacity-100'}`}
           style={{ paddingTop: '0.85rem', paddingBottom: '1rem' }}
           aria-labelledby="trach-nhat-top-heading"
+          aria-busy={loading}
           data-testid="trach-nhat-top-section"
         >
           <div className="vm-tn-section-head" style={{ marginBottom: '0.65rem' }}>
@@ -663,12 +662,12 @@ export function TrachNhatTab({ profile }: TrachNhatTabProps) {
                   onClick={() => handleFocusDay(day.date)}
                   data-testid={`trach-nhat-top-card-${day.date}`}
                 >
-                  <div className="vm-tn-top-card-head">
+                  <div className="vm-tn-top-card-head flex-wrap min-w-0">
                     <span className="vm-tn-rank text-[13px] tabular-nums" style={{ fontSize: '13px' }}>
                       #{idx + 1}
                     </span>
                     <span
-                      className={`vm-tn-tier-badge text-[13px] tabular-nums ${tierToneClass(day.tierVi)}`}
+                      className={`vm-tn-tier-badge max-w-full text-[13px] tabular-nums ${tierToneClass(day.tierVi)}`}
                       style={{ fontSize: '13px' }}
                     >
                       {day.score}/100 · {day.tierVi}
@@ -740,7 +739,11 @@ export function TrachNhatTab({ profile }: TrachNhatTabProps) {
               : report.days;
 
         return (
-        <section className="vm-expert-card min-w-0" aria-labelledby="trach-nhat-days-heading">
+        <section
+          className="vm-expert-card min-w-0"
+          aria-labelledby="trach-nhat-days-heading"
+          aria-busy={loading}
+        >
           <div className="vm-tn-section-head">
             <div>
               <p className="vm-kicker-label">BẢNG CHẤM ĐIỂM CHI TIẾT</p>
@@ -810,7 +813,11 @@ export function TrachNhatTab({ profile }: TrachNhatTabProps) {
               </p>
             </div>
           ) : (
-            <div className="vm-tn-days-list">
+            <div
+              className={`vm-tn-days-list transition-opacity ${loading ? 'opacity-60' : 'opacity-100'}`}
+              aria-busy={loading}
+              data-testid="trach-nhat-days-list"
+            >
               {filteredDays.map((day) => (
                 <TrachNhatDayCard
                   key={day.date}
@@ -822,7 +829,7 @@ export function TrachNhatTab({ profile }: TrachNhatTabProps) {
           )}
 
           <div className="vm-tn-audit-bar">
-            <div className="vm-tn-audit-info">
+            <div className="vm-tn-audit-info flex-wrap min-w-0">
               <ShieldCheck size={16} aria-hidden="true" />
               <span>
                 Mã kiểm chứng tất định:{' '}
@@ -847,7 +854,7 @@ export function TrachNhatTab({ profile }: TrachNhatTabProps) {
         </section>
         );
       })()}
-    </div>
+    </section>
   );
 }
 
@@ -865,7 +872,7 @@ function TrachNhatDayCard({
       data-testid={`trach-nhat-day-${day.date}`}
     >
       <div className="vm-tn-day-head">
-        <div className="vm-tn-day-title-col">
+        <div className="vm-tn-day-title-col min-w-0">
           <div className="vm-tn-day-dates">
             <strong className="vm-tn-solar-date font-mono tabular-nums">{formatViDisplayDate(day.date)}</strong>
             <span className="vm-tn-lunar-date">{day.lunarDate.labelVi}</span>
@@ -876,15 +883,15 @@ function TrachNhatDayCard({
           </div>
         </div>
 
-        <div className="vm-tn-score-col">
+        <div className="vm-tn-score-col flex-wrap min-w-0">
           <span
-            className={`vm-tn-tier-badge text-[13px] tabular-nums ${tierToneClass(day.tierVi)}`}
+            className={`vm-tn-tier-badge max-w-full text-[13px] tabular-nums ${tierToneClass(day.tierVi)}`}
             style={{ fontSize: '13px' }}
           >
             {day.score}/100 · {day.tierVi}
           </span>
           <span
-            className={`vm-tn-hd-pill text-[13px] ${day.hoangDaoDay ? 'is-cat' : 'is-hung'}`}
+            className={`vm-tn-hd-pill max-w-full text-[13px] ${day.hoangDaoDay ? 'is-cat' : 'is-hung'}`}
             style={{ fontSize: '13px' }}
           >
             {day.hoangDaoDay ? 'Ngày Hoàng Đạo' : 'Ngày Hắc Đạo'} ({day.hoangDaoGodVi})
@@ -895,7 +902,7 @@ function TrachNhatDayCard({
       {/* 12 Trực & 28 Tú Summary */}
       <div className="vm-tn-pillars-grid">
         <div className="vm-tn-pillar-box">
-          <div className="flex items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
             <span className="vm-tn-pillar-kicker text-[13px]" style={{ fontSize: '13px' }}>
               12 Trực (Kiến Trừ)
             </span>
@@ -911,7 +918,7 @@ function TrachNhatDayCard({
         </div>
 
         <div className="vm-tn-pillar-box">
-          <div className="flex items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
             <span className="vm-tn-pillar-kicker text-[13px]" style={{ fontSize: '13px' }}>
               28 Tú (Nhị Thập Bát Tú)
             </span>
@@ -930,7 +937,7 @@ function TrachNhatDayCard({
 
       {/* 6 Hoàng Đạo Hours */}
       <div className="vm-tn-hours-block">
-        <div className="vm-tn-hours-label">
+        <div className="vm-tn-hours-label flex-wrap min-w-0">
           <Clock size={14} aria-hidden="true" />
           <span>6 Giờ Hoàng Đạo trong ngày</span>
           <TermHelpPopover term="6 Giờ Hoàng Đạo trong ngày">
@@ -943,7 +950,7 @@ function TrachNhatDayCard({
               key={`${day.date}-${slot.branchIndex}`}
               className={`vm-tn-hour-chip ${slot.isPersonalClash ? 'is-clash' : ''}`}
             >
-              <div className="vm-tn-hour-top">
+              <div className="vm-tn-hour-top flex-wrap min-w-0">
                 <strong>Giờ {slot.branchVi}</strong>
                 <span className="tabular-nums">{slot.timeRange}</span>
               </div>
@@ -963,7 +970,7 @@ function TrachNhatDayCard({
         <div className="vm-tn-reasons-grid">
           {day.auspiciousReasons.length > 0 && (
             <div className="vm-tn-reason-col is-cat">
-              <div className="vm-tn-reason-head">
+              <div className="vm-tn-reason-head flex-wrap">
                 <CheckCircle2 size={14} aria-hidden="true" />
                 <span>Điểm cát lợi ({day.auspiciousReasons.length})</span>
               </div>
@@ -977,7 +984,7 @@ function TrachNhatDayCard({
 
           {day.clashReasons.length > 0 && (
             <div className="vm-tn-reason-col is-hung">
-              <div className="vm-tn-reason-head">
+              <div className="vm-tn-reason-head flex-wrap">
                 <AlertTriangle size={14} aria-hidden="true" />
                 <span>Lưu ý &amp; xung khắc ({day.clashReasons.length})</span>
               </div>
