@@ -30,6 +30,7 @@ export interface LiuyaoJournalPanelProps {
   liuyao: WebLiuyaoViewModel;
   castMode: 'mai-hoa' | 'coin-cast';
   inquiryTopic: string;
+  focusRelative?: string | null;
   onReplayEntry?: (
     lines: readonly LiuyaoLineValue[],
     question: string,
@@ -82,6 +83,7 @@ export function LiuyaoJournalPanel({
   liuyao,
   castMode,
   inquiryTopic,
+  focusRelative,
   onReplayEntry,
 }: LiuyaoJournalPanelProps) {
   const [entries, setEntries] = useState<LiuyaoJournalEntry[]>(() => loadLiuyaoJournal());
@@ -137,7 +139,12 @@ export function LiuyaoJournalPanel({
       setStatusMsg(null);
       return;
     }
-    const entry = createJournalEntryFromCast(liuyao, castMode, cleanedQuestion);
+    const entry = createJournalEntryFromCast(
+      liuyao,
+      castMode,
+      cleanedQuestion,
+      focusRelative ? { focusRelative } : undefined,
+    );
     const next = [entry, ...entries].slice(0, MAX_JOURNAL_ENTRIES);
     const nextDrafts = new Map(noteDrafts);
     nextDrafts.set(entry.id, '');

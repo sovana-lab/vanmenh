@@ -7,6 +7,7 @@ import type {
   ChapterAiEnhancementRequestPayload,
   LateZiPolicy,
   LeapMonthPolicy,
+  LiuyaoFocusRelative,
   LiuyaoLineValue,
   LocationCandidate,
   LunarDateViewModel,
@@ -104,6 +105,7 @@ export interface CalendarConvertResponse {
 export interface ChartBundleRequest {
   birthInput: BirthInputPayload;
   customCoinLines?: readonly LiuyaoLineValue[] | null;
+  focusRelative?: LiuyaoFocusRelative | null;
   inquiryNowMs?: number;
   rectAnswers?: readonly RectificationAnswerInput[];
   rectStatus?: WebRectificationViewModel['status'] | null;
@@ -270,7 +272,12 @@ export async function fetchChartBundle(
 ): Promise<WebFullBundle> {
   const turnstileToken = await getTurnstileToken('chart_bundle', signal);
   const includeXray = req.includeXray ?? isXrayQueryEnabled();
-  const payload: ChartBundleRequest = includeXray ? { ...req, includeXray: true } : req;
+  const { focusRelative, ...restReq } = req;
+  const basePayload: ChartBundleRequest = {
+    ...restReq,
+    ...(focusRelative ? { focusRelative } : {}),
+  };
+  const payload: ChartBundleRequest = includeXray ? { ...basePayload, includeXray: true } : basePayload;
   return requestJson('/api/chart/bundle', {
     method: 'POST',
     headers: {

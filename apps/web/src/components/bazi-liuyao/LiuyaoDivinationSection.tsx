@@ -1,9 +1,17 @@
 import { Suspense, useState, type ComponentType } from 'react';
 import { ArrowRight, ChevronDown, ChevronUp, Clock } from 'lucide-react';
+import {
+  LIUYAO_FOCUS_OPTIONS,
+  isValidLiuyaoFocusRelative,
+  useLiuyaoFocusContext,
+} from '../../lib/liuyaoFocusContext';
 import { sacredAudio } from '../../lib/sacredAudio';
 import type {
+  LiuyaoFocusRelative,
   LiuyaoLineValue,
   WebLiuyaoLineViewModel,
+  WebLiuyaoPhucThanDetails,
+  WebLiuyaoRoleDynamics,
   WebLiuyaoViewModel,
 } from '../../types/viewModels';
 import { LiuyaoCoinRitual3D } from '../LiuyaoCoinRitual3D';
@@ -32,7 +40,36 @@ export interface LiuyaoDivinationSectionProps {
     lines: readonly LiuyaoLineValue[],
     meta?: { createdAtMs?: number; focusRelative?: string },
   ) => void;
+  focusRelative?: LiuyaoFocusRelative | null;
+  onChangeFocusRelative?: (next: LiuyaoFocusRelative | null) => void;
   JournalComponent: ComponentType<LiuyaoJournalPanelProps>;
+}
+
+function formatPhiPhucFlagsVi(pt: WebLiuyaoPhucThanDetails): string[] {
+  const tags: string[] = [];
+  if (pt.phiSinhPhuc) tags.push('Phi sinh Phục');
+  if (pt.phiKhacPhuc) tags.push('Phi khắc Phục');
+  if (pt.phucKhacPhi) tags.push('Phục khắc Phi');
+  if (pt.phiBlocksPhuc) tags.push('Phi đè Phục');
+  return tags;
+}
+
+function formatRoleLineText(role: WebLiuyaoRoleDynamics): string {
+  if (role.lines.length === 0) {
+    return role.source === 'NHAT_NGUYET' ? 'Không lên quẻ · xét Nhật/Nguyệt' : 'Không lên quẻ';
+  }
+  return role.lines
+    .map((slot) => {
+      const bits = [`Hào ${slot.lineNumber} (${slot.branchVi})`];
+      if (slot.seasonStrength) bits.push(slot.seasonStrength);
+      bits.push(slot.stateVi);
+      if (slot.hoaTienThoai === 'HOA_TIEN') bits.push('Hóa Tiến');
+      if (slot.hoaTienThoai === 'HOA_THOAI') bits.push('Hóa Thoái');
+      if (slot.hoiDau === 'HOI_DAU_SINH') bits.push('Hồi Đầu Sinh');
+      if (slot.hoiDau === 'HOI_DAU_KHAC') bits.push('Hồi Đầu Khắc');
+      return bits.join(' · ');
+    })
+    .join('; ');
 }
 
 function formatTuanKhongVi(kind?: string): string | null {
@@ -185,13 +222,44 @@ export function LiuyaoDivinationSection({
   onCastMaiHoa,
   onCastThreeCoins,
   onReplayLiuyaoLines,
+  focusRelative,
+  onChangeFocusRelative,
   JournalComponent,
 }: LiuyaoDivinationSectionProps) {
+  const focusCtx = useLiuyaoFocusContext();
+  const [localFocusRelative, setLocalFocusRelative] = useState<LiuyaoFocusRelative | null>(null);
+  const isControlledFocus = focusRelative !== undefined || focusCtx !== null;
+  const activeFocusRelative =
+    focusRelative !== undefined
+      ? focusRelative
+      : focusCtx !== null
+        ? focusCtx.focusRelative
+        : localFocusRelative;
+  const handleSelectFocusRelative = (raw: string) => {
+    const next: LiuyaoFocusRelative | null = isValidLiuyaoFocusRelative(raw) ? raw : null;
+    if (!isControlledFocus) {
+      setLocalFocusRelative(next);
+    }
+    if (onChangeFocusRelative) {
+      onChangeFocusRelative(next);
+    } else if (focusCtx) {
+      focusCtx.onChangeFocusRelative(next);
+    }
+  };
+
   const verdict = buildPlainLiuyaoVerdict(liuyao, inquiryTopic.trim());
   const dungThanSynthesis = buildDungThanSynthesisVi(liuyao);
   const zhouyiModern = liuyao.zhouyiClassic?.primary.modernInterpretationVi?.trim();
   const zhouyiAdvice = liuyao.zhouyiClassic?.primary.actionableAdviceVi?.trim();
   const [coinSessionProgress, setCoinSessionProgress] = useState(0);
+
+  const phucLines = liuyao.linesBottomToTop.filter(
+    (ln): ln is WebLiuyaoLineViewModel & { phucThanDetails: WebLiuyaoPhucThanDetails } =>
+      Boolean(ln.phucThanDetails),
+  );
+  const dynamics = liuyao.dungThanDynamics;
+  const tamHopPrimary = liuyao.tamHopCuc?.hasTamHop ? liuyao.tamHopCuc.primary : null;
+  const ungKy = liuyao.ungKy;
 
   const handleReplay = onReplayLiuyaoLines
     ? (
@@ -201,6 +269,11 @@ export function LiuyaoDivinationSection({
       ) => {
         setCoinSessionProgress(0);
         onChangeInquiryTopic(question);
+        if (!isControlledFocus) {
+          setLocalFocusRelative(
+            isValidLiuyaoFocusRelative(meta?.focusRelative) ? meta.focusRelative : null,
+          );
+        }
         onReplayLiuyaoLines(lines, meta);
         onOpenDetailTable();
       }
@@ -257,6 +330,13 @@ export function LiuyaoDivinationSection({
                 ? 'Quẻ Mai Hoa theo thời khắc hiện tại · 6/6 hào'
                 : 'Quẻ gieo 3 đồng xu · 6/6 hào'}
             </span>
+            <span
+              data-testid="liuyao-moving-taxonomy-badge"
+              className="vm-badge"
+              style={{ fontSize: '0.75rem' }}
+            >
+              {verdict.movingTaxonomy.badgeVi}
+            </span>
           </div>
           <p
             className="mono"
@@ -298,6 +378,28 @@ export function LiuyaoDivinationSection({
             onChange={(e) => onChangeInquiryTopic(e.target.value)}
             style={{ marginTop: '0.3rem', width: '100%' }}
           />
+        </div>
+
+        {/* Classical Dụng Thần (focusRelative) Target Selector */}
+        <div data-testid="liuyao-focus-relative-wrap" className="w-full min-w-0">
+          <label className="vm-label" htmlFor="liuyao-focus-relative-select">
+            <span>Chọn Dụng Thần theo mục đích hỏi việc</span>
+          </label>
+          <select
+            id="liuyao-focus-relative-select"
+            data-testid="liuyao-focus-relative-select"
+            aria-label="Chọn Dụng Thần Lục Hào"
+            className="vm-select w-full min-h-[44px] max-w-full"
+            style={{ marginTop: '0.3rem', minHeight: '44px' }}
+            value={activeFocusRelative ?? ''}
+            onChange={(e) => handleSelectFocusRelative(e.target.value)}
+          >
+            {LIUYAO_FOCUS_OPTIONS.map((opt) => (
+              <option key={opt.value || 'auto'} value={opt.value}>
+                {opt.labelVi}
+              </option>
+            ))}
+          </select>
         </div>
 
         {/* Interactive 3D Bronze Coin Toss Ritual & Instant Cast */}
@@ -376,21 +478,22 @@ export function LiuyaoDivinationSection({
               )}
             </div>
           )}
-          {liuyao.dungThan && (
+          {(liuyao.dungThan || (liuyao.hexagramDiagnostics?.summaryTags?.length ?? 0) > 0) && (
             <div
+              data-testid="liuyao-hexagram-diagnostics"
+              className="flex flex-wrap gap-1.5 min-w-0"
               style={{
-                display: 'flex',
-                flexWrap: 'wrap',
-                gap: '0.4rem',
                 marginTop: '0.45rem',
                 paddingTop: '0.45rem',
                 borderTop: '1px dashed var(--border-fine)',
               }}
-              aria-label="Hệ quy chiếu Dụng Thần Lục Hào"
+              aria-label="Hệ quy chiếu Dụng Thần và chẩn đoán cấu trúc quẻ Lục Hào"
             >
-              <span className={`vm-badge elem-pill-${liuyao.dungThan.elementVi}`}>
-                Dụng Thần: {liuyao.dungThan.relativeVi} ({liuyao.dungThan.elementVi})
-              </span>
+              {liuyao.dungThan && (
+                <span className={`vm-badge elem-pill-${liuyao.dungThan.elementVi}`}>
+                  Dụng Thần: {liuyao.dungThan.relativeVi} ({liuyao.dungThan.elementVi})
+                </span>
+              )}
               {liuyao.nguyenThan && (
                 <span className="vm-badge vm-badge-consensus">
                   Nguyên Thần: {liuyao.nguyenThan.relativeVi} ({liuyao.nguyenThan.elementVi})
@@ -407,10 +510,176 @@ export function LiuyaoDivinationSection({
                 </span>
               )}
               {liuyao.hexagramDiagnostics?.summaryTags?.map((tag) => (
-                <span key={`diag-${tag}`} className="vm-badge">
+                <span
+                  key={`diag-${tag}`}
+                  data-testid={`liuyao-diag-tag-${tag}`}
+                  className="vm-badge"
+                >
                   {LIUYAO_SUMMARY_TAG_LABEL[tag] ?? tag}
                 </span>
               ))}
+            </div>
+          )}
+
+          {/* Tam Hợp Cục Classical Three-Harmony Bureau */}
+          {tamHopPrimary && (
+            <div
+              data-testid="liuyao-tam-hop-cuc"
+              className="mt-2 min-w-0 rounded-md border border-[var(--astral-gold-border)] bg-[var(--bg-recessed)] p-2.5 text-xs text-[var(--ink-secondary)] break-words"
+            >
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className={`vm-badge elem-pill-${tamHopPrimary.elementVi}`}>
+                  Tam Hợp Cục: {tamHopPrimary.trioLabelVi} · {tamHopPrimary.bureauNameVi}
+                </span>
+                <span className="vm-badge vm-badge-gold">{tamHopPrimary.labelVi}</span>
+              </div>
+              <p className="m-0 mt-1.5 leading-relaxed">{tamHopPrimary.summaryVi}</p>
+            </div>
+          )}
+
+          {/* Enriched Dụng / Nguyên / Kỵ / Cừu Thần Line-Level Diagnostics & Interactions */}
+          {dynamics && (
+            <div
+              data-testid="liuyao-dungthan-dynamics"
+              className="mt-2 min-w-0 border-t border-dashed border-[var(--border-fine)] pt-2.5 text-xs"
+            >
+              <p className="m-0 mb-1.5 font-semibold text-[var(--ink-deep)]">
+                Chi tiết vị thế Dụng · Nguyên · Kỵ · Cừu Thần
+              </p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 min-w-0">
+                {[dynamics.dungThan, dynamics.nguyenThan, dynamics.kyThan, dynamics.cuuThan].map(
+                  (role) => (
+                    <div
+                      key={role.role}
+                      data-testid={`liuyao-role-${role.role.toLowerCase()}`}
+                      className="min-w-0 rounded border border-[var(--border-fine)] bg-[var(--bg-canvas)] px-2.5 py-1.5 break-words"
+                    >
+                      <div className="font-semibold text-[var(--ink-deep)]">
+                        {role.roleLabelVi}: {role.relativeVi} ({role.elementVi})
+                      </div>
+                      <div className="mt-0.5 text-[var(--ink-secondary)]">
+                        {formatRoleLineText(role)}
+                      </div>
+                    </div>
+                  ),
+                )}
+              </div>
+              {dynamics.interactions.length > 0 && (
+                <div
+                  data-testid="liuyao-classical-interactions"
+                  className="mt-2 flex flex-col gap-1.5 min-w-0"
+                >
+                  {dynamics.interactions.map((inter) => (
+                    <div
+                      key={`${inter.code}-${inter.labelVi}`}
+                      className="min-w-0 rounded border border-[var(--border-fine)] bg-[var(--bg-recessed)] px-2.5 py-1.5 break-words"
+                    >
+                      <span
+                        className={`vm-badge mr-1.5 ${
+                          inter.polarity === 'CAT'
+                            ? 'vm-badge-consensus'
+                            : inter.polarity === 'HUNG'
+                              ? 'vm-badge-vermilion'
+                              : 'vm-badge-gold'
+                        }`}
+                      >
+                        {inter.labelVi}
+                      </span>
+                      <span className="text-[var(--ink-secondary)]">{inter.detailVi}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Structured Phục Thần (Hữu Dụng vs Vô Dụng + Phi–Phục reasons) */}
+          {phucLines.length > 0 && (
+            <div
+              data-testid="liuyao-phuc-than-details"
+              className="mt-2 min-w-0 border-t border-dashed border-[var(--border-fine)] pt-2.5 text-xs"
+            >
+              <p className="m-0 mb-1.5 font-semibold text-[var(--ink-deep)]">
+                Chẩn đoán Phục Thần &amp; Phi Thần
+              </p>
+              <div className="flex flex-col gap-1.5 min-w-0">
+                {phucLines.map((ln) => {
+                  const pt = ln.phucThanDetails;
+                  const phiFlags = formatPhiPhucFlagsVi(pt);
+                  return (
+                    <div
+                      key={`phuc-detail-${ln.lineNumber}`}
+                      data-testid={`liuyao-phuc-line-${ln.lineNumber}`}
+                      className="min-w-0 rounded border border-[var(--border-fine)] bg-[var(--bg-canvas)] p-2 break-words"
+                    >
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <strong className="text-[var(--ink-deep)]">
+                          Phục Thần {pt.missingRelativeVi} ({pt.stemVi} {pt.branchVi} · {pt.elementVi})
+                        </strong>
+                        <span className="text-[var(--ink-muted)]">
+                          ẩn dưới Hào {ln.lineNumber} ({pt.phiThanRelativeVi} · {pt.phiThanBranchVi})
+                        </span>
+                        <span
+                          className={`vm-badge ${
+                            pt.status === 'HUU_DUNG'
+                              ? 'vm-badge-consensus'
+                              : 'vm-badge-vermilion'
+                          }`}
+                        >
+                          {pt.status === 'HUU_DUNG' ? 'Hữu Dụng' : 'Vô Dụng'}
+                        </span>
+                        {phiFlags.map((flag) => (
+                          <span key={flag} className="vm-badge vm-badge-gold">
+                            {flag}
+                          </span>
+                        ))}
+                      </div>
+                      {pt.reasonsVi.length > 0 && (
+                        <ul className="m-0 mt-1 pl-4 text-[var(--ink-secondary)] leading-relaxed">
+                          {pt.reasonsVi.map((reason, rIdx) => (
+                            <li key={`${ln.lineNumber}-r-${rIdx}`}>{reason}</li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* Ứng Kỳ Deterministic Timing Cues Card */}
+          {ungKy && ungKy.cues.length > 0 && (
+            <div
+              data-testid="liuyao-ung-ky-card"
+              className="mt-2 min-w-0 rounded-md border border-[var(--border-fine)] bg-[var(--bg-canvas)] p-2.5 text-xs break-words"
+              aria-label="Ứng Kỳ tham chiếu nhịp thời gian Lục Hào"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-1.5">
+                <strong className="text-[var(--ink-deep)]">
+                  Ứng Kỳ tham chiếu (nhịp thời gian theo cơ chế quẻ)
+                </strong>
+                {ungKy.keyBranchesVi.length > 0 && (
+                  <div className="flex flex-wrap gap-1">
+                    {ungKy.keyBranchesVi.map((br) => (
+                      <span key={`ungky-br-${br}`} className="vm-badge vm-badge-gold">
+                        Chi {br}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+              <ul className="m-0 mt-1.5 flex flex-col gap-1.5 pl-4 text-[var(--ink-secondary)] leading-relaxed">
+                {ungKy.cues.map((cue, idx) => (
+                  <li key={`${cue.mechanism}-${cue.lineNumber ?? 'all'}-${idx}`}>
+                    <strong className="text-[var(--ink-deep)]">{cue.conditionLabelVi}:</strong>{' '}
+                    {cue.explanationVi}
+                  </li>
+                ))}
+              </ul>
+              <p className="m-0 mt-1.5 text-[11px] text-[var(--ink-muted)] leading-relaxed">
+                {ungKy.methodologyNoteVi}
+              </p>
             </div>
           )}
         </div>
@@ -455,6 +724,7 @@ export function LiuyaoDivinationSection({
             liuyao={liuyao}
             castMode={castMode}
             inquiryTopic={inquiryTopic}
+            focusRelative={activeFocusRelative}
             onReplayEntry={handleReplay}
           />
         </Suspense>

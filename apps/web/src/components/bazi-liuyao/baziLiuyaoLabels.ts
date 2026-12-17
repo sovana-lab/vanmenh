@@ -53,6 +53,78 @@ export const LIUYAO_SUMMARY_TAG_LABEL: Record<string, string> = {
   TINH_QUAI: 'Quẻ Tĩnh',
 };
 
+export type LiuyaoMovingTaxonomyCode =
+  | 'TINH_QUAI'
+  | 'DOC_PHAT'
+  | 'LUONG_HAO_DONG'
+  | 'TAM_HAO_DONG'
+  | 'LOAN_DONG'
+  | 'TOAN_DONG';
+
+export interface LiuyaoMovingTaxonomy {
+  readonly code: LiuyaoMovingTaxonomyCode;
+  readonly count: number;
+  readonly labelVi: string;
+  readonly badgeVi: string;
+  readonly shortDescVi: string;
+}
+
+export function classifyMovingLineTaxonomy(movingCount: number): LiuyaoMovingTaxonomy {
+  const count = Math.max(0, Math.min(6, Math.trunc(movingCount)));
+  if (count === 0) {
+    return {
+      code: 'TINH_QUAI',
+      count: 0,
+      labelVi: 'Tĩnh Quái',
+      badgeVi: 'Tĩnh Quái · 0 hào động',
+      shortDescVi: 'Thế quẻ ổn định, không có hào động',
+    };
+  }
+  if (count === 1) {
+    return {
+      code: 'DOC_PHAT',
+      count: 1,
+      labelVi: 'Độc Phát',
+      badgeVi: 'Độc Phát · 1 hào động',
+      shortDescVi: '1 hào động chuyên chú — điểm chuyển hóa sắc nét',
+    };
+  }
+  if (count === 2) {
+    return {
+      code: 'LUONG_HAO_DONG',
+      count: 2,
+      labelVi: 'Lưỡng Hào Động',
+      badgeVi: 'Lưỡng Hào Động · 2 hào động',
+      shortDescVi: '2 hào cùng chuyển động tạo thế tương tác hai tuyến',
+    };
+  }
+  if (count === 3) {
+    return {
+      code: 'TAM_HAO_DONG',
+      count: 3,
+      labelVi: 'Tam Hào Động',
+      badgeVi: 'Tam Hào Động · 3 hào động (khả năng Tam Hợp)',
+      shortDescVi: '3 hào cùng động, cần xét khả năng kết Tam Hợp Cục',
+    };
+  }
+  if (count === 4 || count === 5) {
+    return {
+      code: 'LOAN_DONG',
+      count,
+      labelVi: 'Loạn Động',
+      badgeVi: `Loạn Động · ${count} hào động`,
+      shortDescVi: 'Nhiều biến số đan xen, cần giữ trục Dụng Thần và quẻ biến',
+    };
+  }
+  return {
+    code: 'TOAN_DONG',
+    count: 6,
+    labelVi: 'Toàn Động',
+    badgeVi: 'Toàn Động · 6/6 hào động',
+    shortDescVi: 'Toàn bộ 6 hào chuyển biến, đổi cục diện từ gốc sang quẻ biến',
+  };
+}
+
 export function normalizeLiuyaoPunctuation(text: string): string {
   return text.replace(/\)\.\s*—/g, ') —').replace(/([^.])\.\.$/g, '$1.');
 }
@@ -61,8 +133,10 @@ export function buildPlainLiuyaoVerdict(liuyao: WebLiuyaoViewModel, topic: strin
   titleLine: string;
   natureLine: string;
   actionLine: string;
+  movingTaxonomy: LiuyaoMovingTaxonomy;
 } {
   const movingLines = liuyao.linesBottomToTop.filter((ln) => ln.isMoving);
+  const movingTaxonomy = classifyMovingLineTaxonomy(movingLines.length);
   const theLine = liuyao.linesBottomToTop.find((ln) => ln.isThe);
   const ungLine = liuyao.linesBottomToTop.find((ln) => ln.isUng);
 
@@ -77,27 +151,50 @@ export function buildPlainLiuyaoVerdict(liuyao: WebLiuyaoViewModel, topic: strin
 
   const theDesc = theLine ? `${theLine.relativeVi} (hành ${theLine.elementVi})` : 'bản thân người hỏi';
   const ungDesc = ungLine ? `${ungLine.relativeVi} (hành ${ungLine.elementVi})` : 'hoàn cảnh bên ngoài';
+  const transformedLabel = liuyao.transformedNameVi ?? liuyao.primaryNameVi;
 
   let natureLine: string;
   let actionLine: string;
 
   if (movingLines.length === 0) {
-    natureLine = `Cục diện đang ổn định, ít biến cố đột ngột; vị thế của bạn nghiêng về ${theDesc} đối ứng với ${ungDesc}.`;
+    natureLine = `Tĩnh Quái (0 hào động): cục diện đang ổn định, ít biến cố đột ngột; vị thế của bạn nghiêng về ${theDesc} đối ứng với ${ungDesc}.`;
     actionLine = topic
       ? `Với việc "${topic}", nên giữ nhịp đều, củng cố nền tảng sẵn có thay vì đổi hướng gấp.`
       : 'Nên giữ nhịp ổn định, ưu tiên hoàn thiện việc đang làm trước khi mở thêm cam kết mới.';
-  } else if (movingLines.length <= 2) {
+  } else if (movingLines.length === 1) {
+    const ln = movingLines[0]!;
+    natureLine = `Độc Phát (1 hào động chuyên chú tại Hào ${ln.lineNumber} · ${ln.relativeVi} ${ln.branchVi}): lực chuyển hóa dồn vào một điểm then chốt, đưa sự việc sang nhịp ${transformedLabel} quanh trục ${theDesc}.`;
+    actionLine = topic
+      ? `Với việc "${topic}", có thể tập trung xử lý đúng nút thắt tại Hào ${ln.lineNumber} theo từng bước có kiểm chứng, đồng thời đối chiếu tín hiệu từ ${ungDesc}.`
+      : `Thuận lợi để dồn lực tháo gỡ đúng một trọng điểm (Hào ${ln.lineNumber}) thay vì dàn trải; đối chiếu rõ điều kiện từ phía ${ungDesc}.`;
+  } else if (movingLines.length === 2) {
     const movingNums = movingLines.map((ln) => `Hào ${ln.lineNumber}`).join(' & ');
-    natureLine = `Có chuyển nhịp tập trung tại ${movingNums}, báo hiệu sự việc đang bước sang giai đoạn ${liuyao.transformedNameVi ?? 'mới'} với trọng tâm quanh ${theDesc}.`;
+    natureLine = `Lưỡng Hào Động (${movingNums}): hai tuyến lực cùng chuyển nhịp, báo hiệu sự việc bước sang giai đoạn ${transformedLabel} với trọng tâm quanh ${theDesc}.`;
     actionLine = topic
-      ? `Với việc "${topic}", có thể chủ động tiến từng bước có kiểm chứng, đặc biệt chú ý yếu tố ${ungDesc}.`
-      : `Thuận lợi để chủ động gỡ nút thắt then chốt; nên đối chiếu rõ ràng điều kiện từ phía ${ungDesc} trước khi chốt.`;
+      ? `Với việc "${topic}", nên cân bằng đồng thời cả hai yếu tố đang động và tiến từng bước có kiểm chứng, chú ý phản ứng từ phía ${ungDesc}.`
+      : `Thuận lợi để chủ động phối hợp hai đầu mối then chốt; nên đối chiếu rõ ràng điều kiện từ phía ${ungDesc} trước khi chốt.`;
+  } else if (movingLines.length === 3) {
+    const movingNums = movingLines.map((ln) => `Hào ${ln.lineNumber}`).join(', ');
+    const tamHopPrimary = liuyao.tamHopCuc?.primary;
+    const tamHopNote = tamHopPrimary
+      ? ` — hình thành ${tamHopPrimary.trioLabelVi} (${tamHopPrimary.bureauNameVi})`
+      : ' — có khả năng kết Tam Hợp Cục';
+    natureLine = `Tam Hào Động (${movingNums}${tamHopNote}): bối cảnh chuyển nhịp mạnh theo liên kết ba hào, kết cục nghiêng rõ về quẻ biến ${transformedLabel}.`;
+    actionLine = topic
+      ? `Với việc "${topic}", nên quan sát thế liên kết giữa các bên và lực của quẻ biến ${transformedLabel}, chia mốc quyết định theo từng chặng.`
+      : `Nên đánh giá tổng lực liên kết (Tam Hợp / sinh khắc quanh Dụng Thần) thay vì xem rời từng hào trước khi chốt bước lớn.`;
+  } else if (movingLines.length <= 5) {
+    const movingNums = movingLines.map((ln) => `Hào ${ln.lineNumber}`).join(', ');
+    natureLine = `Loạn Động (${movingLines.length} hào động tại ${movingNums}): nhiều biến số cùng dịch chuyển và đan xen, kết cục nghiêng mạnh về xu hướng quẻ biến ${transformedLabel}.`;
+    actionLine = topic
+      ? `Với việc "${topic}", chưa nên đặt cược toàn lực trong một lần khi nhiều biến số đang động; hãy giữ trục Dụng Thần và chừa đường lùi an toàn.`
+      : 'Tránh quyết định nóng vội trong thế Loạn Động; hãy bám sát Dụng Thần, quan sát thêm nhịp thực tế và giữ biên an toàn.';
   } else {
-    natureLine = `Có ${movingLines.length} hào cùng chuyển động — bối cảnh biến hóa nhanh, kết cục nghiêng mạnh về xu hướng của quẻ biến ${liuyao.transformedNameVi ?? liuyao.primaryNameVi}.`;
+    natureLine = `Toàn Động (6/6 hào đều động): toàn bộ cục diện đang đảo chiều và tái cấu trúc từ gốc sang quẻ biến ${transformedLabel}; cần lấy quẻ biến và trục Thế/Ứng làm trọng tâm.`;
     actionLine = topic
-      ? `Với việc "${topic}", chưa nên đặt cược toàn lực trong một lần; hãy chia nhỏ quyết định và chừa đường lùi an toàn.`
-      : 'Tránh quyết định nóng vội khi nhiều biến số đang dịch chuyển; hãy quan sát thêm nhịp thực tế và giữ biên an toàn.';
+      ? `Với việc "${topic}", hãy coi đây là giai đoạn chuyển pha hoàn toàn sang trạng thái mới (${transformedLabel}), rà soát lại toàn bộ giả định cũ trước khi cam kết.`
+      : `Bối cảnh Toàn Động báo hiệu bước ngoặt toàn diện sang ${transformedLabel}; ưu tiên thích ứng cấu trúc mới thay vì níu giữ khuôn cũ.`;
   }
 
-  return { titleLine, natureLine, actionLine };
+  return { titleLine, natureLine, actionLine, movingTaxonomy };
 }

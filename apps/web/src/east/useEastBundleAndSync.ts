@@ -19,6 +19,7 @@ import {
   type ToolSubTabId,
 } from '../lib/urlState';
 import type {
+  LiuyaoFocusRelative,
   LiuyaoLineValue,
   WebFullBundle,
   WebRectificationViewModel,
@@ -47,6 +48,7 @@ export interface UseEastBundleAndSyncParams {
   toolSubTab: ToolSubTabId;
   inquiryNowMs: number;
   customCoinLines: readonly LiuyaoLineValue[] | null;
+  focusRelative?: LiuyaoFocusRelative | null;
   rectification: WebRectificationViewModel | null;
   rectAnswers: RectificationAnswerInput[];
   effectiveRectStatus: RectStatusOverride;
@@ -70,6 +72,7 @@ export function useEastBundleAndSync({
   toolSubTab,
   inquiryNowMs,
   customCoinLines,
+  focusRelative = null,
   rectification,
   effectiveRectStatus,
   shareMaskName,
@@ -83,7 +86,7 @@ export function useEastBundleAndSync({
   const [retrySeed, setRetrySeed] = useState<number>(0);
 
   const currentIdentityKey = JSON.stringify({
-    ...toBirthInputPayload(profile), inquiryNowMs, customCoinLines, effectiveRectStatus,
+    ...toBirthInputPayload(profile), inquiryNowMs, customCoinLines, focusRelative: focusRelative ?? null, effectiveRectStatus,
     hasBirthDate: hasRealBirthDate, hasBirthTime: profile.hasBirthTime,
   });
   const shouldFetchBundle = route === 'studio' && hasCast &&
@@ -146,6 +149,7 @@ export function useEastBundleAndSync({
           birthInput: toBirthInputPayload(profile),
           inquiryNowMs,
           ...(customCoinLines ? { customCoinLines } : {}),
+          ...(focusRelative ? { focusRelative } : {}),
           rectStatus: effectiveRectStatus,
         },
         ctrl.signal,
@@ -184,6 +188,7 @@ export function useEastBundleAndSync({
     shouldFetchBundle,
     inquiryNowMs,
     customCoinLines,
+    focusRelative,
     effectiveRectStatus,
     retrySeed,
     hasRealBirthDate,

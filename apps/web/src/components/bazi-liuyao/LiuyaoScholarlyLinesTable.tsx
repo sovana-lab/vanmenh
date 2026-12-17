@@ -130,8 +130,19 @@ export function LiuyaoScholarlyLinesTable({
                   {ln.relativeVi} · {ln.stemVi} {ln.branchVi} ({ln.elementVi})
                 </span>
                 {ln.phucThanVi && (
-                  <span className="font-code text-[11px] text-[var(--ink-muted)]">
-                    Phục: {ln.phucThanVi}
+                  <span className="inline-flex flex-wrap items-center gap-1 font-code text-[11px] text-[var(--ink-muted)]">
+                    <span>Phục: {ln.phucThanVi}</span>
+                    {ln.phucThanDetails && (
+                      <span
+                        className={`vm-badge ${
+                          ln.phucThanDetails.status === 'HUU_DUNG'
+                            ? 'vm-badge-consensus'
+                            : 'vm-badge-vermilion'
+                        }`}
+                      >
+                        {ln.phucThanDetails.status === 'HUU_DUNG' ? 'Hữu Dụng' : 'Vô Dụng'}
+                      </span>
+                    )}
                   </span>
                 )}
               </div>
@@ -203,7 +214,24 @@ export function LiuyaoScholarlyLinesTable({
                   </td>
                   <td style={{ padding: '0.48rem 0.45rem', color: 'var(--ink-muted)' }}>{ln.sixBeastVi}</td>
                   <td className="mono" style={{ padding: '0.48rem 0.45rem', fontSize: '0.75rem', color: 'var(--ink-muted)' }}>
-                    {ln.phucThanVi ?? '—'}
+                    {ln.phucThanVi ? (
+                      <div className="flex flex-wrap items-center gap-1">
+                        <span>{ln.phucThanVi}</span>
+                        {ln.phucThanDetails && (
+                          <span
+                            className={`vm-badge ${
+                              ln.phucThanDetails.status === 'HUU_DUNG'
+                                ? 'vm-badge-consensus'
+                                : 'vm-badge-vermilion'
+                            }`}
+                          >
+                            {ln.phucThanDetails.status === 'HUU_DUNG' ? 'Hữu Dụng' : 'Vô Dụng'}
+                          </span>
+                        )}
+                      </div>
+                    ) : (
+                      '—'
+                    )}
                   </td>
                   <td className="mono" style={{ padding: '0.48rem 0.45rem', fontWeight: 700 }}>
                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>

@@ -2,9 +2,15 @@ import { lazy, useEffect, useState, type ComponentType } from 'react';
 import { Coins, Columns3 } from 'lucide-react';
 import { m, useReducedMotion } from 'motion/react';
 import { ensureClassicalCjkFont } from '../lib/loadClassicalCjkFont';
+import { useLiuyaoFocusContext } from '../lib/liuyaoFocusContext';
 import { sacredAudio } from '../lib/sacredAudio';
 import { handleRovingTabKeyDown } from '../lib/useDialogA11y';
-import type { LiuyaoLineValue, WebBaziViewModel, WebLiuyaoViewModel } from '../types/viewModels';
+import type {
+  LiuyaoFocusRelative,
+  LiuyaoLineValue,
+  WebBaziViewModel,
+  WebLiuyaoViewModel,
+} from '../types/viewModels';
 import type { LiuyaoJournalPanelProps } from './LiuyaoJournalPanel';
 import {
   BaziFourPillarsSection,
@@ -53,6 +59,8 @@ export interface BaziLiuyaoPanelProps {
     lines: readonly LiuyaoLineValue[],
     meta?: { createdAtMs?: number; focusRelative?: string },
   ) => void;
+  focusRelative?: LiuyaoFocusRelative | null;
+  onChangeFocusRelative?: (next: LiuyaoFocusRelative | null) => void;
   showScholarlyXRay?: boolean;
   defaultLiuyaoOpen?: boolean;
   hasBirthDate?: boolean;
@@ -73,6 +81,8 @@ export function BaziLiuyaoPanel({
   onCastMaiHoa = NOOP,
   onCastThreeCoins = NOOP,
   onReplayLiuyaoLines,
+  focusRelative,
+  onChangeFocusRelative,
   showScholarlyXRay = false,
   defaultLiuyaoOpen = false,
   hasBirthDate = true,
@@ -84,6 +94,9 @@ export function BaziLiuyaoPanel({
   revealDetailTrigger = 0,
 }: BaziLiuyaoPanelProps) {
   const shouldReduceMotion = Boolean(useReducedMotion());
+  const focusCtx = useLiuyaoFocusContext();
+  const effectiveFocusRelative = focusRelative !== undefined ? focusRelative : (focusCtx?.focusRelative ?? null);
+  const effectiveOnChangeFocusRelative = onChangeFocusRelative ?? focusCtx?.onChangeFocusRelative;
   const [internalSection, setInternalSection] = useState<'gieo-que' | 'bat-tu'>(
     defaultLiuyaoOpen ? 'gieo-que' : hasBirthDate ? 'bat-tu' : 'gieo-que',
   );
@@ -253,6 +266,8 @@ export function BaziLiuyaoPanel({
           onCastMaiHoa={onCastMaiHoa}
           onCastThreeCoins={onCastThreeCoins}
           onReplayLiuyaoLines={onReplayLiuyaoLines}
+          focusRelative={effectiveFocusRelative}
+          onChangeFocusRelative={effectiveOnChangeFocusRelative}
           JournalComponent={JournalComponent}
         />
       )}
