@@ -14,6 +14,7 @@ import {
   type ChartIR,
   type Gender,
   type ZiweiChartIR,
+  type ZiweiDinhTapHitIR,
   type ZiweiPalaceIR,
   type ZiweiSilo,
 } from 'sovana-kernel';
@@ -136,6 +137,27 @@ function findStarPalace(sheet: ZiweiChartIR, starName: string): ZiweiPalaceIR | 
 function makeArticleCode(seedObj: unknown): string {
   const hash = sha256Canonical(seedObj).slice(0, 8).toUpperCase();
   return `VM-${hash}`;
+}
+
+const QA_ORGAN_DISEASE_CLAIM_RE =
+  /tim mạch|thị lực|sức khỏe mắt|huyết áp|phẫu thuật|tiểu phẫu|khám mắt|khám sức khỏe định kỳ|sức khỏe di truyền|di truyền|đột quỵ|tai biến|ung thư|tiểu đường|viêm loét|xương khớp|hô hấp|tiêu hóa|thần kinh|trầm cảm|mất ngủ mãn tính|suy nhược cơ thể|chẩn đoán|điều trị|đường huyết|dạ dày|thận thủy|gan thận|gan mật|phòng bệnh sớm|phổi/i;
+
+const QA_II11_CITATION_RE = /(?:II\.11|\b11\.[12](?:\.\d+)?\b)/i;
+
+function isFilteredQaDinhTapHit(hit: ZiweiDinhTapHitIR): boolean {
+  const fields = [
+    hit.nameVi,
+    hit.classicalNote,
+    hit.detailVi,
+    hit.adviceVi,
+    hit.palaceName,
+    hit.hanziOriginal,
+  ];
+  return fields.some(
+    (field) =>
+      typeof field === 'string' &&
+      (QA_ORGAN_DISEASE_CLAIM_RE.test(field) || QA_II11_CITATION_RE.test(field)),
+  );
 }
 
 export interface ExpertAskContextResult {
@@ -658,12 +680,15 @@ export function computeServerExpertAskWithContext(
 
   const dinhTapActive = isHealthTopic
     ? []
-    : dinhTap.activeHits.slice(0, 1).map<ExpertCitation>((h) => ({
-        kind: 'dinh_tap',
-        sourceVi: `Định Tập · ${h.classicalNote}`,
-        quoteVi: `${h.nameVi} (${h.palaceName}, tuổi ${h.startAge}–${h.endAge}): ${h.detailVi}`,
-        ...(h.hanziOriginal ? { hanziOriginal: h.hanziOriginal } : {}),
-      }));
+    : dinhTap.activeHits
+        .filter((h) => !isFilteredQaDinhTapHit(h))
+        .slice(0, 1)
+        .map<ExpertCitation>((h) => ({
+          kind: 'dinh_tap',
+          sourceVi: `Định Tập · ${h.classicalNote}`,
+          quoteVi: `${h.nameVi} (${h.palaceName}, tuổi ${h.startAge}–${h.endAge}): ${h.detailVi}`,
+          ...(h.hanziOriginal ? { hanziOriginal: h.hanziOriginal } : {}),
+        }));
 
   const classicalCitations = collectClassicalCitations({
     domains: meta.kbDomains,

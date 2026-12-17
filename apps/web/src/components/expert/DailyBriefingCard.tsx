@@ -75,6 +75,7 @@ export function DailyBriefingCard({
   const ensureSpeechPlayer = () => {
     if (!speechPlayerRef.current) {
       speechPlayerRef.current = new ChunkedSpeechPlayer({
+        duckSourceId: 'daily-briefing-browser',
         onStateChange: (nextState) => {
           setSpeechState(nextState);
           if (nextState === 'idle') {
@@ -207,15 +208,22 @@ export function DailyBriefingCard({
 
     if (speechState === 'paused') {
       if (speechMode === 'cloud' && audioRef.current) {
+        const resumeChartSha = activeChartShaRef.current;
+        const audio = audioRef.current;
         try {
-          await audioRef.current.play();
-          if (!isMountedRef.current || !allowCloudVoiceRef.current) {
-            audioRef.current.pause();
+          await audio.play();
+          if (
+            !isMountedRef.current ||
+            !allowCloudVoiceRef.current ||
+            activeChartShaRef.current !== resumeChartSha
+          ) {
+            audio.pause();
+            sacredAudio.setDucked(false, 'daily-briefing');
             return;
           }
           setSpeechState('playing');
         } catch {
-          if (!isMountedRef.current) return;
+          if (!isMountedRef.current || activeChartShaRef.current !== resumeChartSha) return;
           sacredAudio.setDucked(false, 'daily-briefing');
           setSpeechState('idle');
           setSpeechMode(null);
@@ -241,6 +249,13 @@ export function DailyBriefingCard({
     const controller = new AbortController();
     ttsAbortRef.current = controller;
     const { signal } = controller;
+    let timedOut = false;
+    const timeoutId = setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, 15_000);
+    const clearAbortTimer = () => clearTimeout(timeoutId);
+    signal.addEventListener('abort', clearAbortTimer, { once: true });
 
     setLoadingAudio(true);
     try {
@@ -288,6 +303,14 @@ export function DailyBriefingCard({
       };
       audio.onerror = () => {
         sacredAudio.setDucked(false, 'daily-briefing');
+        if (audioUrlRef.current === url) {
+          URL.revokeObjectURL(url);
+          audioUrlRef.current = null;
+        }
+        if (audioRef.current === audio) {
+          audio.onerror = null;
+          audio.src = '';
+        }
         if (!isMountedRef.current) return;
         setSpeechState('idle');
         setSpeechMode(null);
@@ -312,9 +335,8 @@ export function DailyBriefingCard({
       setSpeechState('playing');
     } catch (err) {
       if (
-        signal.aborted ||
         !isMountedRef.current ||
-        (err instanceof Error && err.name === 'AbortError')
+        (!timedOut && (signal.aborted || (err instanceof Error && err.name === 'AbortError')))
       ) {
         return;
       }
@@ -322,10 +344,13 @@ export function DailyBriefingCard({
         speakBrowser(true);
       }
     } finally {
-      if (ttsAbortRef.current === controller) {
+      clearAbortTimer();
+      signal.removeEventListener('abort', clearAbortTimer);
+      const isLatest = ttsAbortRef.current === controller;
+      if (isLatest) {
         ttsAbortRef.current = null;
       }
-      if (!signal.aborted && isMountedRef.current) {
+      if (isMountedRef.current && (isLatest || !signal.aborted)) {
         setLoadingAudio(false);
       }
     }

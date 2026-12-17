@@ -252,6 +252,7 @@ export function AiThaySoCard({
   const ensureSpeechPlayer = () => {
     if (!speechPlayerRef.current) {
       speechPlayerRef.current = new ChunkedSpeechPlayer({
+        duckSourceId: 'ai-thay-so-browser',
         onStateChange: (nextState) => {
           setTtsState(nextState);
           if (nextState === 'idle') {
@@ -399,17 +400,27 @@ export function AiThaySoCard({
   }, []);
 
   const handleSynthesize = async () => {
+    const requestChartSha = bundle.chartSha256;
     abortSynthesize();
     const controller = new AbortController();
     synthesizeAbortRef.current = controller;
     const { signal } = controller;
+    let timedOut = false;
+    const timeoutId = setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, 15_000);
+    const clearAbortTimer = () => clearTimeout(timeoutId);
+    signal.addEventListener('abort', clearAbortTimer, { once: true });
 
     stopAudio();
     setAiLoading(true);
     setAiError(null);
     try {
       const turnstileToken = await getTurnstileToken('ai_synthesize', signal);
-      if (signal.aborted || !isMountedRef.current) return;
+      if (signal.aborted || !isMountedRef.current || activeChartShaRef.current !== requestChartSha) {
+        return;
+      }
 
       const resp = await fetch(`${getWorkerBaseUrl()}/ai/synthesize`, {
         method: 'POST',
@@ -425,7 +436,9 @@ export function AiThaySoCard({
           tone,
         }),
       });
-      if (signal.aborted || !isMountedRef.current) return;
+      if (signal.aborted || !isMountedRef.current || activeChartShaRef.current !== requestChartSha) {
+        return;
+      }
 
       const data = (await resp.json()) as {
         ok?: boolean;
@@ -433,7 +446,9 @@ export function AiThaySoCard({
         speechText?: string;
         error?: string;
       };
-      if (signal.aborted || !isMountedRef.current) return;
+      if (signal.aborted || !isMountedRef.current || activeChartShaRef.current !== requestChartSha) {
+        return;
+      }
 
       if (!resp.ok || !data.ok || !data.readingMarkdown) {
         throw new Error(data.error || 'Hệ thống luận giải đang bận, vui lòng thử lại sau.');
@@ -442,18 +457,27 @@ export function AiThaySoCard({
       setAiSpeechText(data.speechText || data.readingMarkdown);
     } catch (err) {
       if (
-        signal.aborted ||
         !isMountedRef.current ||
-        (err instanceof Error && err.name === 'AbortError')
+        activeChartShaRef.current !== requestChartSha ||
+        (!timedOut && (signal.aborted || (err instanceof Error && err.name === 'AbortError')))
       ) {
         return;
       }
-      setAiError(err instanceof Error ? err.message : 'Không thể kết nối lúc này.');
+      setAiError(
+        timedOut
+          ? 'Kết nối luận giải quá thời gian chờ, vui lòng thử lại sau.'
+          : err instanceof Error
+            ? err.message
+            : 'Không thể kết nối lúc này.',
+      );
     } finally {
-      if (synthesizeAbortRef.current === controller) {
+      clearAbortTimer();
+      signal.removeEventListener('abort', clearAbortTimer);
+      const isLatest = synthesizeAbortRef.current === controller;
+      if (isLatest) {
         synthesizeAbortRef.current = null;
       }
-      if (!signal.aborted && isMountedRef.current) {
+      if (isMountedRef.current && (isLatest || !signal.aborted)) {
         setAiLoading(false);
       }
     }
@@ -486,17 +510,31 @@ export function AiThaySoCard({
 
     if (ttsState === 'paused') {
       if (ttsMode === 'cloud' && audioRef.current) {
+        const resumeChartSha = activeChartShaRef.current;
+        const resumeVoice = activeVoiceRef.current;
+        const audio = audioRef.current;
         try {
-          await audioRef.current.play();
-          if (!isMountedRef.current || !allowCloudVoiceRef.current) {
-            audioRef.current.pause();
+          await audio.play();
+          if (
+            !isMountedRef.current ||
+            !allowCloudVoiceRef.current ||
+            activeChartShaRef.current !== resumeChartSha ||
+            activeVoiceRef.current !== resumeVoice
+          ) {
+            audio.pause();
             sacredAudio.setDucked(false, 'ai-thay-so');
             return;
           }
           sacredAudio.setDucked(true, 'ai-thay-so');
           setTtsState('playing');
         } catch {
-          if (!isMountedRef.current) return;
+          if (
+            !isMountedRef.current ||
+            activeChartShaRef.current !== resumeChartSha ||
+            activeVoiceRef.current !== resumeVoice
+          ) {
+            return;
+          }
           sacredAudio.setDucked(false, 'ai-thay-so');
           setTtsState('idle');
           setTtsMode(null);
@@ -538,6 +576,13 @@ export function AiThaySoCard({
     const controller = new AbortController();
     ttsAbortRef.current = controller;
     const { signal } = controller;
+    let timedOut = false;
+    const timeoutId = setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, 15_000);
+    const clearAbortTimer = () => clearTimeout(timeoutId);
+    signal.addEventListener('abort', clearAbortTimer, { once: true });
 
     setTtsLoading(true);
     try {
@@ -592,6 +637,14 @@ export function AiThaySoCard({
       };
       audio.onerror = () => {
         sacredAudio.setDucked(false, 'ai-thay-so');
+        if (audioUrlRef.current === url) {
+          URL.revokeObjectURL(url);
+          audioUrlRef.current = null;
+        }
+        if (audioRef.current === audio) {
+          audio.onerror = null;
+          audio.src = '';
+        }
         if (!isMountedRef.current) return;
         setTtsState('idle');
         setTtsMode(null);
@@ -623,9 +676,8 @@ export function AiThaySoCard({
       sacredAudio.setDucked(true, 'ai-thay-so');
     } catch (err) {
       if (
-        signal.aborted ||
         !isMountedRef.current ||
-        (err instanceof Error && err.name === 'AbortError')
+        (!timedOut && (signal.aborted || (err instanceof Error && err.name === 'AbortError')))
       ) {
         return;
       }
@@ -635,13 +687,22 @@ export function AiThaySoCard({
         activeVoiceRef.current === requestVoice &&
         !speakWithBrowserFallback(textToSpeak, true)
       ) {
-        setAiError(err instanceof Error ? err.message : 'Giọng đọc Thầy Số tạm thời chưa sẵn sàng.');
+        setAiError(
+          timedOut
+            ? 'Kết nối giọng đọc quá thời gian chờ, vui lòng thử lại sau.'
+            : err instanceof Error
+              ? err.message
+              : 'Giọng đọc Thầy Số tạm thời chưa sẵn sàng.',
+        );
       }
     } finally {
-      if (ttsAbortRef.current === controller) {
+      clearAbortTimer();
+      signal.removeEventListener('abort', clearAbortTimer);
+      const isLatest = ttsAbortRef.current === controller;
+      if (isLatest) {
         ttsAbortRef.current = null;
       }
-      if (!signal.aborted && isMountedRef.current) {
+      if (isMountedRef.current && (isLatest || !signal.aborted)) {
         setTtsLoading(false);
       }
     }

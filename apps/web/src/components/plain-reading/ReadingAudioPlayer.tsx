@@ -212,6 +212,7 @@ export function ReadingAudioPlayer({
   const getPlayer = (): ChunkedSpeechPlayer => {
     if (!playerRef.current) {
       playerRef.current = new ChunkedSpeechPlayer({
+        duckSourceId: 'reading-player',
         onStateChange: (nextState) => {
           playerStateRef.current = nextState;
           setPlayerState(nextState);
