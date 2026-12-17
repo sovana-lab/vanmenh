@@ -101,6 +101,7 @@ import {
   countWordsVi,
   isBareLeadInStub,
   sanitizeConsumerProse,
+  splitIntoReadableParagraphs,
   stripInternalCorpusMarkers,
   stripRepeatedDisclaimers,
   type BacPhaiChuyenKyChain,
@@ -815,7 +816,22 @@ function synthesizeBacPhaiRulesForChapter(
     : [];
   const lnSelfNamed =
     lnSelfHits.length > 0
-      ? lnSelfHits.map((st) => formatNamedSelfTransformPhrase(st, allFlights, allPalaces)).join(', ')
+      ? lnSelfHits
+          .map((st) => {
+            const base = formatNamedSelfTransformPhrase(st, allFlights, allPalaces);
+            if (st.kind === 'huong_tam') {
+              const dir = formatHuongTamDirectionVi(
+                st.palaceName,
+                st.branchIndex,
+                st.transform,
+                allPalaces,
+                palaceAgeByBranch,
+              );
+              if (dir) return `${base} — ${dir}`;
+            }
+            return base;
+          })
+          .join(', ')
       : undefined;
 
   if (chapterId === 'ban-than' && ln) {
@@ -3412,7 +3428,21 @@ function polishEditorialVietnameseVi(
     }
   }
 
-  return normalizeBrightnessEnumsInText(sanitizeConsumerProse(out), ctx.silo);
+  let finalized = normalizeBrightnessEnumsInText(sanitizeConsumerProse(out), ctx.silo);
+  if (ctx.silo === 'toan-thu') {
+    if (ctx.isBaziText) {
+      finalized = finalized
+        .replace(/(?<![\p{L}\p{N}])Đại\s+[Vv]ận\s+Bát\s+Tự(?![\p{L}\p{N}])/gu, 'trụ vận Bát Tự')
+        .replace(/(?<![\p{L}\p{N}])Đại\s+[Vv]ận(?![\p{L}\p{N}])/gu, 'đại vận');
+    } else {
+      finalized = finalized
+        .replace(/(?<![\p{L}\p{N}])Đại\s+[Vv]ận\s+Bát\s+Tự(?![\p{L}\p{N}])/gu, 'trụ vận Bát Tự')
+        .replace(/(?<![\p{L}\p{N}])đại\s+vận\s+Bát\s+Tự(?![\p{L}\p{N}])/gu, 'trụ vận Bát Tự')
+        .replace(/(?<![\p{L}\p{N}])Đại\s+[Vv]ận(?![\p{L}\p{N}])/gu, 'Đại Hạn')
+        .replace(/(?<![\p{L}\p{N}])đại\s+vận(?![\p{L}\p{N}])/gu, 'đại hạn');
+    }
+  }
+  return finalized;
 }
 
 // ---------------------------------------------------------------------------
@@ -3525,6 +3555,33 @@ function enforceBacPhaiProsePurity(
               const pal = allPalaces.find((p) => p.palaceName === palName);
               const oppTag = resolveOppTagForPalace(pal);
               return oppTag ? `${prefix} — ${oppTag}` : full;
+            },
+          );
+        }
+        if (!/đối cung/i.test(next) && /Hướng Tâm\s+Tự Hóa/i.test(next)) {
+          // Case C: "<Star> Hướng Tâm Tự Hóa <Hóa>" without explicit "tại <Palace>" (e.g. "ngay trên trục Thể")
+          next = next.replace(
+            /((?:Tử Vi|Thiên Cơ|Thái Dương|Vũ Khúc|Thiên Đồng|Liêm Trinh|Thiên Phủ|Thái Âm|Tham Lang|Cự Môn|Thiên Tướng|Thiên Lương|Thất Sát|Phá Quân|Tả Phụ|Tả Phù|Hữu Bật|Văn Xương|Văn Khúc)\s+Hướng Tâm\s+Tự Hóa\s+(Lộc|Quyền|Khoa|Kỵ))/i,
+            (full, prefix: string, hoaShort: string) => {
+              const starMatch = prefix.match(/^(Tử Vi|Thiên Cơ|Thái Dương|Vũ Khúc|Thiên Đồng|Liêm Trinh|Thiên Phủ|Thái Âm|Tham Lang|Cự Môn|Thiên Tướng|Thiên Lương|Thất Sát|Phá Quân|Tả Phụ|Tả Phù|Hữu Bật|Văn Xương|Văn Khúc)/i);
+              const normStar = starMatch?.[1] === 'Tả Phù' ? 'Tả Phụ' : starMatch?.[1];
+              const hostPal = normStar
+                ? allPalaces.find(
+                    (p) =>
+                      p.majorStars.some((s) => s.name === normStar) ||
+                      p.minorStars.some((s) => s.name === normStar),
+                  )
+                : undefined;
+              const dir = hostPal
+                ? formatHuongTamDirectionVi(
+                    hostPal.palaceName,
+                    hostPal.branchIndex,
+                    `Hóa ${hoaShort}`,
+                    allPalaces,
+                    palaceAgeByBranch,
+                  )
+                : undefined;
+              return dir ? `${prefix} — ${dir}` : full;
             },
           );
         }
@@ -4467,9 +4524,18 @@ function polishComposedChapter(params: {
         });
         const kyNotes: string[] = [];
         if (primarySelfKy) {
-          kyNotes.push(
-            `${formatNamedSelfTransformPhrase(primarySelfKy, bacPhaiContext.outboundFlights ?? [], allPalaces)} tại ${primaryPal.palaceName}`,
-          );
+          const baseKy = formatNamedSelfTransformPhrase(primarySelfKy, bacPhaiContext.outboundFlights ?? [], allPalaces);
+          const dirKy =
+            primarySelfKy.kind === 'huong_tam'
+              ? formatHuongTamDirectionVi(
+                  primaryPal.palaceName,
+                  primaryPal.branchIndex,
+                  primarySelfKy.transform,
+                  allPalaces,
+                  palaceAgeByBranch,
+                )
+              : undefined;
+          kyNotes.push(dirKy ? `${baseKy} (${dirKy}) tại ${primaryPal.palaceName}` : `${baseKy} tại ${primaryPal.palaceName}`);
         }
         if (menhInboundKy) {
           kyNotes.push(`Mệnh phi ${menhInboundKy.starName} Hóa Kỵ nhập ${primaryPal.palaceName}`);
@@ -5060,10 +5126,20 @@ function polishComposedChapter(params: {
   // 6. Toàn Thư: surface authentic Q.1 Cách Cục & Ch 2 Văn Xương/Văn Khúc Quan Lộc + Ch 6 Lưu Nguyệt precision & paragraph break
   if (silo === 'toan-thu' && sections && sections.length >= 1) {
     if (chapter.id === 'theo-nam' && sections[2]) {
-      const refinedCh6Tim = sections[2]!.bodyVi.replace(
+      let refinedCh6Tim = sections[2]!.bodyVi.replace(
         /;\s*theo\s+Lưu\s+Nguyệt\s+(\d{4}):/gi,
         '.\n\nXét nhịp bốn mùa theo chi lưu nguyệt năm $1 (quy chiếu theo địa chi cung vị, phân biệt với phép an Đẩu Quân từng tháng):',
       );
+      if (refinedCh6Tim === sections[2]!.bodyVi && !/nhịp bốn mùa theo chi lưu nguyệt/i.test(refinedCh6Tim)) {
+        refinedCh6Tim = refinedCh6Tim.replace(
+          /(^|[.!?]\s+|\n+)Lưu\s+Nguyệt\s+(\d{4}):/gi,
+          (_m, prefix: string, yr: string) => {
+            const cleanPrefix = prefix.trimEnd();
+            const sep = cleanPrefix ? `${cleanPrefix}\n\n` : '';
+            return `${sep}Xét nhịp bốn mùa theo chi lưu nguyệt năm ${yr} (quy chiếu theo địa chi cung vị, phân biệt với phép an Đẩu Quân từng tháng):`;
+          },
+        );
+      }
       if (refinedCh6Tim !== sections[2]!.bodyVi) {
         sections = sections.map((sec, idx) =>
           idx === 2 ? { ...sec, bodyVi: refinedCh6Tim } : sec,
@@ -5151,12 +5227,21 @@ function polishComposedChapter(params: {
         sections = sections.map((sec, idx) =>
           idx === 0 ? { ...sec, bodyVi: polishText(nextCoreBody) } : sec,
         );
-      } else if (silo === 'toan-thu' && /gợi nguồn thu gắn với chuyên môn lập luận/i.test(sections[0]!.bodyVi)) {
+      } else if (silo === 'toan-thu' && !/phép tá tinh/i.test(sections[0]!.bodyVi)) {
         // Enrich Toàn Thư VCD Tài Bạch with authentic tá tinh + Tam Phương Quan – Mệnh cổ quyết phrasing
-        const nextTtCore = sections[0]!.bodyVi.replace(
+        let nextTtCore = sections[0]!.bodyVi.replace(
           /Đối cung đưa bộ sao mượn chiếu ([^—]+)—\s*ở thế sáng ([^,]+?)(?:\s+nên\s+[^,]+)?,\s*gợi nguồn thu gắn với chuyên môn lập luận và xử lý thông tin;\s*minh bạch thỏa thuận giúp giảm tranh cãi\./i,
           'Theo phép tá tinh trong Toàn Thư, đối cung Phúc Đức đưa bộ $1 ở thế sáng $2 chiếu về giữ gốc, phối cùng hai cánh Tam Phương Quan Lộc – Mệnh giúp đường tài lộc phát bền qua tư duy mưu lược, chuẩn mực chuyên môn và minh bạch khế ước.',
         );
+        if (nextTtCore === sections[0]!.bodyVi && oppPal && oppStarsLabel) {
+          const taTinhSent = `Theo phép tá tinh trong Toàn Thư, đối cung ${oppPal.palaceName} đưa bộ ${oppStarsLabel} chiếu về giữ gốc, phối cùng hai cánh Tam Phương Quan Lộc – Mệnh giúp đường tài lộc phát bền qua tư duy mưu lược, chuẩn mực chuyên môn và minh bạch khế ước.`;
+          const coreSents = splitSentencesVi(sections[0]!.bodyVi);
+          if (coreSents.length > 0) {
+            nextTtCore = [coreSents[0]!, taTinhSent, ...coreSents.slice(1)].join(' ').trim();
+          } else {
+            nextTtCore = `${sections[0]!.bodyVi} ${taTinhSent}`.trim();
+          }
+        }
         if (nextTtCore !== sections[0]!.bodyVi) {
           sections = sections.map((sec, idx) =>
             idx === 0 ? { ...sec, bodyVi: polishText(nextTtCore) } : sec,
@@ -5236,6 +5321,57 @@ function polishComposedChapter(params: {
           idx === 1 ? { ...sec, bodyVi: polishText(`${sec.bodyVi} ${xkSentence}`.trim()) } : sec,
         );
       }
+    }
+  }
+
+  // 7b. Post-polish Advice-Star Grounding invariant: EVERY star cited in `guidanceBulletsVi`
+  //     MUST be explicitly introduced in `sections` text (prevents fallbackPool bullets from citing
+  //     stars trimmed out of sections!).
+  if (guidanceBulletsVi && guidanceBulletsVi.length > 0 && sections && sections.length > 0) {
+    const sectionsTextAll = sections
+      .map((s) => `${s.headingVi} ${s.bodyVi} ${(s.highlightsVi ?? []).join(' ')}`)
+      .join('\n');
+    const starCheckRe =
+      /(?<![\p{L}\p{N}])(?:Tử Vi|Thiên Cơ|Thái Dương|Vũ Khúc|Thiên Đồng|Liêm Trinh|Thiên Phủ|Thái Âm|Tham Lang|Cự Môn|Thiên Tướng|Thiên Lương|Thất Sát|Phá Quân|Văn Xương|Văn Khúc|Tả Phụ|Tả Phù|Hữu Bật|Thiên Khôi|Thiên Việt|Lộc Tồn|Thiên Mã|Kình Dương|Đà La|Hỏa Tinh|Linh Tinh|Địa Không|Địa Kiếp|Thiên Hình|Thiên Riêu|Thiên Diêu|Đào Hoa|Hồng Loan|Thiên Hỷ|Thiên Hỉ|Cô Thần|Quả Tú|Thiên Không|Tuần Trung|Triệt Lộ|Hóa Lộc|Hóa Quyền|Hóa Khoa|Hóa Kỵ|Long Trì|Phượng Các|Giải Thần|Thiên Giải|Địa Giải|Thiên Đức|Nguyệt Đức|Thiên Quan|Thiên Phúc|Tam Thai|Bát Tọa|Ân Quang|Thiên Quý|Thai Phụ|Phong Cáo|Quốc Ấn|Đường Phù|Hoa Cái|Thanh Long|Tang Môn|Bạch Hổ|Thiên Khốc|Thiên Hư|Đại Hao|Tiểu Hao|Lưu Hà|Tuế Phá|Phá Toái|Kiếp Sát|Phục Binh|Tướng Quân|Đẩu Quân|Thiên La|Địa Võng|Thiên Thương|Thiên Sứ)(?![\p{L}\p{N}])/gu;
+    const isBulletGrounded = (bullet: string): boolean => {
+      const stars = bullet.match(starCheckRe);
+      if (!stars) return true;
+      return stars.every((st) => sectionsTextAll.includes(st));
+    };
+    const needsGroundingFix = guidanceBulletsVi.some((b) => !isBulletGrounded(b));
+    if (needsGroundingFix) {
+      const safeFallbackPool = buildChartBoundGuidancePool({
+        chapterId: chapter.id,
+        palaces: [chapterPalaces[0]!].filter(Boolean),
+        allPalaces,
+        primaryPalaceLabel,
+        silo,
+        timing,
+        chartMeta,
+        bazi,
+        bacPhaiContext,
+        targetYear,
+      })
+        .map((fb) => polishText(fb))
+        .filter((fb) => isBulletGrounded(fb));
+      guidanceBulletsVi = guidanceBulletsVi.map((b, idx) => {
+        if (isBulletGrounded(b)) return b;
+        // First try stripping ungrounded secondary palace splice ("nối mạch ...", "cùng hậu phương ...", "song hành ...")
+        const stripped = polishText(
+          b
+            .replace(/\s+(?:nối mạch|cùng hậu phương|song hành)\s+[^.,;]+?\([^)]+\)/gi, '')
+            .replace(/\s{2,}/g, ' ')
+            .trim(),
+        );
+        if (stripped && isBulletGrounded(stripped)) return stripped;
+        const picked = safeFallbackPool.find(
+          (fb) =>
+            !guidanceBulletsVi!.some(
+              (other, oi) => oi !== idx && areConsecutiveAdviceDuplicate(other, fb),
+            ),
+        );
+        return picked ?? stripped;
+      });
     }
   }
 
@@ -5757,7 +5893,12 @@ function buildChartGroundedHero(
     timing.daiHanStartAge !== undefined &&
     timing.daiHanEndAge !== undefined
   ) {
-    const subDhTerm = input.silo === 'toan-thu' ? 'Đại Hạn' : 'Đại Vận';
+    const subDhTerm =
+      input.silo === 'toan-thu'
+        ? 'Đại Hạn'
+        : input.silo === 'bac-phai-phi-tinh'
+          ? 'Đại Vận'
+          : 'Đại vận';
     subtitleParts.push(
       `${subDhTerm} ${timing.daiHanStartAge}–${timing.daiHanEndAge} tuổi Âm tại ${timing.daiHanPalaceName}`,
     );
@@ -6878,13 +7019,16 @@ export function buildReadingDocumentV2(input: ReadingDocumentBuilderInput): Read
     }),
   );
 
-  // Keep total reading document high-signal within the 4,000-word ceiling without mid-sentence truncation,
+  // Keep total reading document high-signal within the visible word ceiling without mid-sentence truncation,
   // preserving core star theses, BaZi blocks, Tứ Hóa Đại Hạn/Lưu Niên clauses, and every star cited in guidanceBulletsVi.
-  const DOCUMENT_WORD_CAP = 3985;
-  const CORE_CHAPTER_WORD_CAP = 850;
+  // Nam Phái & Toàn Thư reserve ~460w for HERO + chapter/section headings so fullVisibleWords stays <= 3,950 (cap chapter sum <= 3,470).
+  const DOCUMENT_WORD_CAP = input.silo === 'bac-phai-phi-tinh' ? 3950 : 3435;
+  const CORE_CHAPTER_WORD_CAP = input.silo === 'bac-phai-phi-tinh' ? 840 : 785;
   const TAT_ACH_WORD_CAP = 540;
   const chapterCapOf = (ch: ChapterDocumentV2): number =>
     ch.id === 'tat-ach' ? TAT_ACH_WORD_CAP : CORE_CHAPTER_WORD_CAP;
+  const chapterFloorOf = (ch: ChapterDocumentV2): number =>
+    ch.id === 'tat-ach' ? 395 : 515;
   const hasOverCapChapter = (list: readonly ChapterDocumentV2[]): boolean =>
     list.some((ch) => ch.wordCount > chapterCapOf(ch));
 
@@ -6893,7 +7037,7 @@ export function buildReadingDocumentV2(input: ReadingDocumentBuilderInput): Read
     ...(ch.sections ? { sections: ch.sections.map((s) => ({ ...s })) } : {}),
   }));
   const isProtectedBudgetSentence = (ch: ChapterDocumentV2, candidateSentence: string, remainingChapterText: string): boolean => {
-    if (/Tứ Hóa\s+(?:Lưu Niên|Đại Hạn|Đại Vận)|Mũi Phi Hóa|nhịp bốn mùa theo chi lưu nguyệt|Khoa giải Kỵ|Hữu Bật[^.\n]*đồng tọa|Tả Phụ[^.\n]*đồng tọa/i.test(candidateSentence)) return true;
+    if (/Tứ Hóa\s+(?:Lưu Niên|Đại Hạn|Đại Vận)|Mũi Phi Hóa|nhịp bốn mùa theo chi lưu nguyệt|Lưu Nguyệt|Lưu Động Tinh|Lưu Lộc Tồn|Lưu Thiên Mã|Lưu Kình Dương|ngược lại\s+nếu|Khoa giải Kỵ|Hữu Bật[^.\n]*đồng tọa|Tả Phụ[^.\n]*đồng tọa|Lưu Niên nhập cung|Tiểu Hạn đi qua cung|phép tá tinh|Vô Chính Diệu|mượn chiếu|Ngọ[–-]Ngọ|Hợi[–-]Mão[–-]Mùi|Quan[–-]Sát hỗn tạp|Phù Ức|Điều Hậu|Nhật Nguyệt đồng cung|Liêm Sát Mùi|nữ mệnh|Song Lộc/i.test(candidateSentence)) return true;
     if (ch.id === 'tat-ach' && /Tiểu Hạn|Phi Hóa|Tự Hóa|Lưu Niên\s+\d{4}/i.test(candidateSentence)) return true;
     if (ch.id === 'tai-dien' && /chủ thể Phi Tứ Hóa|trục đối ứng 1[–-]7|phép tá tinh/i.test(candidateSentence)) return true;
     const targetYearStr = String(input.targetYear);
@@ -6937,9 +7081,9 @@ export function buildReadingDocumentV2(input: ReadingDocumentBuilderInput): Read
       return true;
     }
     const starPatternSource =
-      '\\b(?:Tử Vi|Thiên Cơ|Thái Dương|Vũ Khúc|Thiên Đồng|Liêm Trinh|Thiên Phủ|Thái Âm|Tham Lang|Cự Môn|Thiên Tướng|Thiên Lương|Thất Sát|Phá Quân|Văn Xương|Văn Khúc|Tả Phụ|Tả Phù|Hữu Bật|Thiên Khôi|Thiên Việt|Lộc Tồn|Thiên Mã|Kình Dương|Đà La|Hỏa Tinh|Linh Tinh|Địa Không|Địa Kiếp|Thiên Hình|Thiên Riêu|Thiên Diêu|Đào Hoa|Hồng Loan|Thiên Hỷ|Thiên Hỉ|Cô Thần|Quả Tú|Thiên Không|Tuần Trung|Triệt Lộ|Hóa Lộc|Hóa Quyền|Hóa Khoa|Hóa Kỵ|Long Trì|Phượng Các|Giải Thần|Thiên Giải|Địa Giải|Thiên Đức|Nguyệt Đức|Thiên Quan|Thiên Phúc|Tam Thai|Bát Tọa|Ân Quang|Thiên Quý|Thai Phụ|Phong Cáo|Quốc Ấn|Đường Phù|Hoa Cái|Thanh Long|Tang Môn|Bạch Hổ|Thiên Khốc|Thiên Hư|Đại Hao|Tiểu Hao|Lưu Hà|Tuế Phá|Phá Toái|Kiếp Sát|Phục Binh|Tướng Quân|Đẩu Quân|Thiên La|Địa Võng|Thiên Thương|Thiên Sứ)\\b';
-    const starRegexGlobal = new RegExp(starPatternSource, 'g');
-    const starRegexTest = new RegExp(starPatternSource);
+      '(?<![\\p{L}\\p{N}])(?:Tử Vi|Thiên Cơ|Thái Dương|Vũ Khúc|Thiên Đồng|Liêm Trinh|Thiên Phủ|Thái Âm|Tham Lang|Cự Môn|Thiên Tướng|Thiên Lương|Thất Sát|Phá Quân|Văn Xương|Văn Khúc|Tả Phụ|Tả Phù|Hữu Bật|Thiên Khôi|Thiên Việt|Lộc Tồn|Thiên Mã|Kình Dương|Đà La|Hỏa Tinh|Linh Tinh|Địa Không|Địa Kiếp|Thiên Hình|Thiên Riêu|Thiên Diêu|Đào Hoa|Hồng Loan|Thiên Hỷ|Thiên Hỉ|Cô Thần|Quả Tú|Thiên Không|Tuần Trung|Triệt Lộ|Hóa Lộc|Hóa Quyền|Hóa Khoa|Hóa Kỵ|Long Trì|Phượng Các|Giải Thần|Thiên Giải|Địa Giải|Thiên Đức|Nguyệt Đức|Thiên Quan|Thiên Phúc|Tam Thai|Bát Tọa|Ân Quang|Thiên Quý|Thai Phụ|Phong Cáo|Quốc Ấn|Đường Phù|Hoa Cái|Thanh Long|Tang Môn|Bạch Hổ|Thiên Khốc|Thiên Hư|Đại Hao|Tiểu Hao|Lưu Hà|Tuế Phá|Phá Toái|Kiếp Sát|Phục Binh|Tướng Quân|Đẩu Quân|Thiên La|Địa Võng|Thiên Thương|Thiên Sứ)(?![\\p{L}\\p{N}])';
+    const starRegexGlobal = new RegExp(starPatternSource, 'gu');
+    const starRegexTest = new RegExp(starPatternSource, 'u');
     const adviceText = (ch.guidanceBulletsVi ?? []).join(' ');
     if (adviceText) {
       // Preserve any sentence that is the sole introduction of a star mentioned in Hàm ý thực tế
@@ -6960,7 +7104,7 @@ export function buildReadingDocumentV2(input: ReadingDocumentBuilderInput): Read
   };
 
   let totalDocWords = chapters.reduce((sum, ch) => sum + ch.wordCount, 0);
-  for (let guard = 0; guard < 60 && (totalDocWords > DOCUMENT_WORD_CAP || hasOverCapChapter(chapters)); guard++) {
+  for (let guard = 0; guard < 90 && (totalDocWords > DOCUMENT_WORD_CAP || hasOverCapChapter(chapters)); guard++) {
     const pickTrimCandidate = (relaxed: boolean): { ci: number; si: number; sj: number } | undefined => {
       let bestChIdx = -1;
       let bestSecIdx = -1;
@@ -6991,6 +7135,7 @@ export function buildReadingDocumentV2(input: ReadingDocumentBuilderInput): Read
               )
               .join(' ');
             if (isProtectedBudgetSentence(ch, cand, remainingChapterText)) continue;
+            if (!overOwnCap && ch.wordCount - countWordsVi(cand) < chapterFloorOf(ch)) continue;
             const score =
               secWords +
               (overOwnCap ? 5000 + (ch.wordCount - chapterCapOf(ch)) : 0) +
@@ -7010,12 +7155,483 @@ export function buildReadingDocumentV2(input: ReadingDocumentBuilderInput): Read
     };
 
     const pick = pickTrimCandidate(false) ?? pickTrimCandidate(true);
-    if (!pick) break;
+    if (!pick) {
+      // Secondary safe compaction when all section sentences are protected: trim non-anchor lead/highlights/practical/comparison!
+      let secondaryTrimmed = false;
+      const targetOrder = chapters
+        .map((ch, idx) => ({ ch, idx, excess: ch.wordCount - chapterCapOf(ch) }))
+        .filter((x) => (x.excess > 0 || (totalDocWords > DOCUMENT_WORD_CAP && x.ch.wordCount > chapterFloorOf(x.ch) + 15)))
+        .sort((a, b) => (b.excess > 0 ? 10000 + b.excess : b.ch.wordCount) - (a.excess > 0 ? 10000 + a.excess : a.ch.wordCount));
+
+      const applyChapterUpdate = (ci: number, updated: ChapterDocumentV2): boolean => {
+        const nextWc = computeChapterWordCount({
+          leadParagraphVi: updated.leadParagraphVi,
+          sections: updated.sections,
+          baziBlock: updated.baziBlock,
+          practicalImplicationVi: updated.practicalImplicationVi,
+          guidanceBulletsVi: updated.guidanceBulletsVi,
+          culturalScopeNoteVi: updated.culturalScopeNoteVi,
+          abstentionVi: updated.abstentionVi,
+        });
+        if (nextWc >= chapters[ci]!.wordCount) return false;
+        if (chapters[ci]!.wordCount <= chapterCapOf(chapters[ci]!) && nextWc < chapterFloorOf(chapters[ci]!)) return false;
+        chapters[ci] = {
+          ...updated,
+          wordCount: nextWc,
+          readingMinutes: computeReadingMinutes(nextWc),
+        };
+        totalDocWords = chapters.reduce((sum, item) => sum + item.wordCount, 0);
+        return true;
+      };
+
+      for (const { ch, idx } of targetOrder) {
+        // Tier A: Drop non-anchor highlights beyond 2
+        const interSec = ch.sections?.[1];
+        if (interSec?.highlightsVi && interSec.highlightsVi.length > 2) {
+          const dropHIdx = interSec.highlightsVi.findIndex(
+            (h, hi) => hi >= 2 && !/Tiểu Hạn|Tứ thế|Song Lộc/i.test(h),
+          );
+          if (dropHIdx >= 2) {
+            const nextHl = interSec.highlightsVi.filter((_, hi) => hi !== dropHIdx);
+            const nextSecs = ch.sections!.map((s, si) => (si === 1 ? { ...s, highlightsVi: nextHl } : s));
+            const nextSecText = nextSecs.map((s) => `${s.headingVi} ${s.bodyVi} ${(s.highlightsVi ?? []).join(' ')}`).join(' ');
+            const advText = (ch.guidanceBulletsVi ?? []).join(' ');
+            const starReU = new RegExp(
+              '(?<![\\p{L}\\p{N}])(?:Tử Vi|Thiên Cơ|Thái Dương|Vũ Khúc|Thiên Đồng|Liêm Trinh|Thiên Phủ|Thái Âm|Tham Lang|Cự Môn|Thiên Tướng|Thiên Lương|Thất Sát|Phá Quân|Văn Xương|Văn Khúc|Tả Phụ|Hữu Bật|Thiên Khôi|Thiên Việt|Lộc Tồn|Thiên Mã|Kình Dương|Đà La|Hỏa Tinh|Linh Tinh|Địa Không|Địa Kiếp|Thiên Hình|Thiên Riêu|Đào Hoa|Hồng Loan|Thiên Hỷ|Cô Thần|Quả Tú|Thiên Không|Tuần Trung|Triệt Lộ|Hóa Lộc|Hóa Quyền|Hóa Khoa|Hóa Kỵ|Đại Hao|Tiểu Hao)(?![\\p{L}\\p{N}])',
+              'gu',
+            );
+            const advStars = [...new Set(advText.match(starReU) ?? [])];
+            if (advStars.every((st) => nextSecText.includes(st))) {
+              if (applyChapterUpdate(idx, { ...ch, sections: nextSecs })) {
+                secondaryTrimmed = true;
+                break;
+              }
+            }
+          }
+        }
+        // Tier B: Drop trailing non-VCD / non-anchor sentence from leadParagraphVi (never trim Ch 5 tat-ach disclaimer lead!)
+        const leadSents = splitSentencesVi(ch.leadParagraphVi);
+        if (ch.id !== 'tat-ach' && leadSents.length >= 2) {
+          const tail = leadSents[leadSents.length - 1]!;
+          if (!/Vô Chính Diệu|mượn chiếu|không tính như chính tinh cư trực tiếp|Phụ Mẫu|Lưu Niên|Đại Vận|Đại Hạn|nữ mệnh|Song Lộc|Cùng hướng|Khác hướng/i.test(tail)) {
+            const nextLead = leadSents.slice(0, -1).join(' ').trim();
+            if (nextLead.length >= 40 && applyChapterUpdate(idx, { ...ch, leadParagraphVi: nextLead })) {
+              secondaryTrimmed = true;
+              break;
+            }
+          }
+        }
+        // Tier C: Drop trailing sentence from practicalImplicationVi when remaining sentences still retain all key anchors
+        const pracSents = splitSentencesVi(ch.practicalImplicationVi);
+        if (pracSents.length >= 2) {
+          const tail = pracSents[pracSents.length - 1]!;
+          const leadPrac = pracSents.slice(0, -1).join(' ').trim();
+          const pracAnchors: readonly RegExp[] = [
+            /2026/,
+            /Đại Hạn|Đại Vận/i,
+            /Lưu Niên/i,
+            /Lục Nội/i,
+            /Khoa/i,
+            /Hóa Kỵ/i,
+            /nữ mệnh/i,
+            /Song Lộc/i,
+            /từ đối cung|Hướng Tâm/i,
+          ];
+          const tailSafeToDrop = pracAnchors.every((re) => !re.test(tail) || re.test(leadPrac));
+          if (tailSafeToDrop && leadPrac.length >= 35 && applyChapterUpdate(idx, { ...ch, practicalImplicationVi: leadPrac })) {
+            secondaryTrimmed = true;
+            break;
+          }
+        }
+        // Tier D: Compact verbose baziBlock.comparisonSummaryVi / practicalShiftVi (NEVER drop summaryVi anchors or dieuHauNoteVi!)
+        if (ch.baziBlock?.comparisonSummaryVi && countWordsVi(ch.baziBlock.comparisonSummaryVi) > 22) {
+          const cSents = splitSentencesVi(ch.baziBlock.comparisonSummaryVi);
+          let nextComp = cSents.length >= 2 ? cSents[0]!.trim() : '';
+          if (!nextComp) {
+            const cut = ch.baziBlock.comparisonSummaryVi.replace(/\s*(?:—|;)\s*[^.!?]{14,}\.?$/, '.').trim();
+            if (cut !== ch.baziBlock.comparisonSummaryVi && countWordsVi(cut) >= 14 && (cut.match(/\(/g) ?? []).length === (cut.match(/\)/g) ?? []).length) nextComp = cut;
+          }
+          if (nextComp && countWordsVi(nextComp) < countWordsVi(ch.baziBlock.comparisonSummaryVi) && applyChapterUpdate(idx, { ...ch, baziBlock: { ...ch.baziBlock, comparisonSummaryVi: nextComp } })) {
+            secondaryTrimmed = true;
+            break;
+          }
+        }
+        if (ch.baziBlock?.practicalShiftVi && countWordsVi(ch.baziBlock.practicalShiftVi) > 26) {
+          const pSents = splitSentencesVi(ch.baziBlock.practicalShiftVi);
+          let nextShift = pSents.length >= 2 ? pSents[0]!.trim() : '';
+          if (!nextShift) {
+            const cut = ch.baziBlock.practicalShiftVi.replace(/,\s*(?:trong khi|thay vì|nhằm|để tránh)[^.!?]{14,}\.?$/i, '.').trim();
+            if (cut !== ch.baziBlock.practicalShiftVi && countWordsVi(cut) >= 14 && (cut.match(/\(/g) ?? []).length === (cut.match(/\)/g) ?? []).length) nextShift = cut;
+          }
+          if (nextShift && countWordsVi(nextShift) < countWordsVi(ch.baziBlock.practicalShiftVi) && applyChapterUpdate(idx, { ...ch, baziBlock: { ...ch.baziBlock, practicalShiftVi: nextShift } })) {
+            secondaryTrimmed = true;
+            break;
+          }
+        }
+        // Tier E: Compact verbose guidanceBulletsVi (> 22w) & highlightsVi (> 20w) preserving all stars & anchors
+        if (ch.guidanceBulletsVi && ch.guidanceBulletsVi.length >= 2) {
+          const sortedBIdx = ch.guidanceBulletsVi
+            .map((b, bi) => ({ b, bi, w: countWordsVi(b) }))
+            .filter((x) => x.w > 22 && !/từ đối cung|Hướng Tâm|nữ mệnh|Song Lộc/i.test(x.b))
+            .sort((a, b) => b.w - a.w);
+          let bulletCompacted = false;
+          for (const { b, bi } of sortedBIdx) {
+            const cut = b
+              .replace(/,\s*(?:để|nhằm|giúp|vừa|tránh|thay vì|đồng thời|song song)[^.!?]{10,}\.?$/i, '.')
+              .replace(/\s+(?:để|nhằm)\s+[^.,;!?]{14,}\.?$/i, '.');
+            if (cut !== b && countWordsVi(cut) >= 12 && countWordsVi(cut) < countWordsVi(b) && (cut.match(/\(/g) ?? []).length === (cut.match(/\)/g) ?? []).length) {
+              const nextBullets = ch.guidanceBulletsVi.map((item, j) => (j === bi ? cut : item));
+              if (applyChapterUpdate(idx, { ...ch, guidanceBulletsVi: nextBullets })) {
+                bulletCompacted = true;
+                break;
+              }
+            }
+          }
+          if (bulletCompacted) {
+            secondaryTrimmed = true;
+            break;
+          }
+        }
+        // Tier F: Compact non-anchor sentence in baziBlock.summaryVi ONLY when chapter is over cap or doc over cap (strictly protects all causal bridges!)
+        if (ch.baziBlock?.summaryVi && countWordsVi(ch.baziBlock.summaryVi) > 85) {
+          const bSents = splitSentencesVi(ch.baziBlock.summaryVi);
+          const dvLabel = resolvedTiming?.activeBaziDaiVan?.labelVi;
+          const baziAnchorRe =
+            /Dụng Thần|Hỷ Thần|Kỵ Thần|Phù Ức|Điều Hậu|không mâu thuẫn|không triệt tiêu|không đối nghịch|bổ trợ|bổ sung|Hợi[–-]Mão[–-]Mùi|tam hợp[^.\n]*Mộc|Thân Nhược|tiêu hao|rút lực|Ngọ[–-]Ngọ|tự hình|Quan[–-]Sát hỗn tạp|thông quan|Bính Ngọ|2026/i;
+          const dropBIdx = bSents.findIndex(
+            (s, si) =>
+              si > 0 &&
+              !baziAnchorRe.test(s) &&
+              !(dvLabel && s.includes(dvLabel)),
+          );
+          if (dropBIdx > 0) {
+            const nextSum = bSents.filter((_, si) => si !== dropBIdx).join(' ').trim();
+            if (nextSum.length >= 40 && applyChapterUpdate(idx, { ...ch, baziBlock: { ...ch.baziBlock, summaryVi: nextSum } })) {
+              secondaryTrimmed = true;
+              break;
+            }
+          }
+        }
+        // Tier G: When a chapter is STILL strictly over its own word cap (> 785w), allow trimming a second-pass non-protected section sentence (even if section has 2 sentences)
+        if (ch.wordCount > chapterCapOf(ch) && ch.sections) {
+          let deepTrimmed = false;
+          for (let si = 0; si < ch.sections.length && !deepTrimmed; si++) {
+            const sec = ch.sections[si]!;
+            const sents = splitSentencesVi(sec.bodyVi);
+            if (sents.length < 2) continue;
+            for (let sj = sents.length - 1; sj >= 1; sj--) {
+              const cand = sents[sj]!;
+              const remSec = sents.filter((_, k) => k !== sj).join(' ');
+              const remText = ch.sections
+                .map((s, k) => (k === si ? `${remSec} ${(s.highlightsVi ?? []).join(' ')}` : `${s.bodyVi} ${(s.highlightsVi ?? []).join(' ')}`))
+                .join(' ');
+              if (isProtectedBudgetSentence(ch, cand, remText)) continue;
+              const nextBody = sec.bodyVi
+                .split(/\n{2,}/)
+                .map((para) => {
+                  const ps = splitSentencesVi(para);
+                  const idxP = ps.findIndex((p) => p === cand);
+                  return idxP >= 0 ? ps.filter((_, k) => k !== idxP).join(' ').trim() : para;
+                })
+                .filter(Boolean)
+                .join('\n\n');
+              if (nextBody && nextBody !== sec.bodyVi) {
+                const nextSecs = ch.sections.map((s, k) => (k === si ? { ...s, bodyVi: nextBody } : s));
+                if (applyChapterUpdate(idx, { ...ch, sections: nextSecs })) {
+                  deepTrimmed = true;
+                  break;
+                }
+              }
+            }
+          }
+          if (deepTrimmed) {
+            secondaryTrimmed = true;
+            break;
+          }
+        }
+        // Tier H: Over-cap / doc-budget safety valve — trim non-essential trailing clause in practicalImplicationVi or overlong core/interactions sentence
+        // while strictly verifying every anchor token & advice star remains present in the chapter!
+        if (
+          (ch.wordCount > chapterCapOf(ch) ||
+            (totalDocWords > DOCUMENT_WORD_CAP &&
+              (ch.id === 'tat-ach' ? ch.wordCount > 415 : ch.wordCount > chapterFloorOf(ch) + 30))) &&
+          ch.sections
+        ) {
+          const collectChapterAllText = (c: ChapterDocumentV2): string =>
+            [
+              c.leadParagraphVi,
+              ...(c.sections ?? []).flatMap((s) => [s.bodyVi, ...(s.highlightsVi ?? [])]),
+              c.baziBlock?.summaryVi ?? '',
+              c.baziBlock?.comparisonSummaryVi ?? '',
+              c.baziBlock?.practicalShiftVi ?? '',
+              c.practicalImplicationVi,
+              ...(c.guidanceBulletsVi ?? []),
+            ].join(' ');
+          const beforeText = collectChapterAllText(ch);
+          const criticalAnchorRes: readonly RegExp[] = [
+            /Tứ Hóa Đại Hạn/i,
+            /Tứ Hóa Lưu Niên/i,
+            /Lưu Lộc Tồn/i,
+            /Lưu Thiên Mã/i,
+            /Lưu Kình Dương/i,
+            /Lưu Nguyệt/i,
+            /nhịp bốn mùa theo chi lưu nguyệt/i,
+            /ngược lại\s+nếu/i,
+            /Khoa giải Kỵ/i,
+            /Song Lộc/i,
+            /Vô Chính Diệu/i,
+            /không tính như chính tinh cư trực tiếp/i,
+            /phép tá tinh/i,
+            /nữ mệnh/i,
+            /Nhật Nguyệt đồng cung/i,
+            /Liêm Sát Mùi/i,
+            /Ngọ[–-]Ngọ/i,
+            /Tý[–-]Ngọ|Ngọ[–-]Tý/i,
+            /Hợi[–-]Mão[–-]Mùi|tam hợp[^.\n]*Mộc/i,
+            /Quan[–-]Sát hỗn tạp/i,
+            /(?:Dụng Thần|thông quan)[^.\n]*Hỏa|Hỏa[^.\n]*(?:Dụng Thần|thông quan)/i,
+            /Phù Ức/i,
+            /Điều Hậu/i,
+            /Lưu Niên nhập cung/i,
+            /Tiểu Hạn đi qua cung/i,
+            /Văn Khúc/i,
+            /Văn Xương/i,
+            /Xét riêng cung Điền Trạch/i,
+            new RegExp(String(input.targetYear)),
+            /Đại Vận/,
+            /Đại Hạn/,
+            /Tam Phương Tứ Chính|đối cung|tam hợp/i,
+            /Thân cư|Cung Thân/i,
+            /Sát Phá Tham|Tử Phủ Vũ Tướng|Cơ Nguyệt Đồng Lương|Cự Nhật|Tử Tướng đồng cung/i,
+            /Dụng Thần/i,
+            /Hỷ Thần/i,
+            /Kỵ Thần/i,
+            /bổ trợ|song song|hai lớp|không triệt tiêu|không đối nghịch|không mâu thuẫn/i,
+            /Thân Nhược|tiêu hao|rút lực|hao tiết/i,
+            /Bính Ngọ/i,
+          ];
+          const activeAnchors = criticalAnchorRes.filter((re) => re.test(beforeText));
+          const dvLab = resolvedTiming?.activeBaziDaiVan?.labelVi;
+          const allAnchorsKept = (candCh: ChapterDocumentV2): boolean => {
+            const after = collectChapterAllText(candCh);
+            if (!activeAnchors.every((re) => re.test(after))) return false;
+            if (dvLab && beforeText.includes(dvLab) && !after.includes(dvLab)) return false;
+            const adv = (candCh.guidanceBulletsVi ?? []).join(' ');
+            const secAll = (candCh.sections ?? []).map((s) => `${s.headingVi} ${s.bodyVi} ${(s.highlightsVi ?? []).join(' ')}`).join(' ');
+            const stRe = /(?<![\p{L}\p{N}])(?:Tử Vi|Thiên Cơ|Thái Dương|Vũ Khúc|Thiên Đồng|Liêm Trinh|Thiên Phủ|Thái Âm|Tham Lang|Cự Môn|Thiên Tướng|Thiên Lương|Thất Sát|Phá Quân|Văn Xương|Văn Khúc|Tả Phụ|Tả Phù|Hữu Bật|Thiên Khôi|Thiên Việt|Lộc Tồn|Thiên Mã|Kình Dương|Đà La|Hỏa Tinh|Linh Tinh|Địa Không|Địa Kiếp|Thiên Hình|Thiên Riêu|Thiên Diêu|Đào Hoa|Hồng Loan|Thiên Hỷ|Thiên Hỉ|Cô Thần|Quả Tú|Thiên Không|Tuần Trung|Triệt Lộ|Hóa Lộc|Hóa Quyền|Hóa Khoa|Hóa Kỵ|Long Trì|Phượng Các|Giải Thần|Thiên Giải|Địa Giải|Thiên Đức|Nguyệt Đức|Thiên Quan|Thiên Phúc|Tam Thai|Bát Tọa|Ân Quang|Thiên Quý|Thai Phụ|Phong Cáo|Quốc Ấn|Đường Phù|Hoa Cái|Thanh Long|Tang Môn|Bạch Hổ|Thiên Khốc|Thiên Hư|Đại Hao|Tiểu Hao|Lưu Hà|Tuế Phá|Phá Toái|Kiếp Sát|Phục Binh|Tướng Quân|Đẩu Quân|Thiên La|Địa Võng|Thiên Thương|Thiên Sứ)(?![\p{L}\p{N}])/gu;
+            const advStars = [...new Set(adv.match(stRe) ?? [])];
+            return advStars.every((st) => secAll.includes(st));
+          };
+          const hasBalancedParens = (s: string): boolean => {
+            let depth = 0;
+            for (let i = 0; i < s.length; i++) {
+              if (s[i] === '(') depth++;
+              else if (s[i] === ')') {
+                depth--;
+                if (depth < 0) return false;
+              }
+            }
+            return depth === 0;
+          };
+          // H1: Trim trailing clause of verbose practicalImplicationVi (> 28w) or guidanceBulletsVi (> 20w)
+          if (countWordsVi(ch.practicalImplicationVi) > 26) {
+            const pCut = ch.practicalImplicationVi
+              .replace(/;\s*[^.!?]{12,}\.?$/, '.')
+              .replace(/,\s*(?:để|nhằm|giúp|qua đó|song song|đồng thời|thay vì|tránh|giữ|vừa)[^.!?]{10,}\.?$/i, '.')
+              .replace(/\s+(?:để|nhằm|và\s+tránh|và\s+giữ|và\s+chừa)\s+[^.,;!?]{10,}\.?$/i, '.');
+            if (pCut !== ch.practicalImplicationVi && hasBalancedParens(pCut) && countWordsVi(pCut) >= 14) {
+              const candCh = { ...ch, practicalImplicationVi: pCut };
+              if (allAnchorsKept(candCh) && applyChapterUpdate(idx, candCh)) {
+                secondaryTrimmed = true;
+                break;
+              }
+            }
+          }
+          if (ch.guidanceBulletsVi && ch.guidanceBulletsVi.length >= 2) {
+            let h1bDone = false;
+            const byLen = ch.guidanceBulletsVi
+              .map((b, bi) => ({ b, bi, w: countWordsVi(b) }))
+              .filter((x) => x.w > 18)
+              .sort((a, b) => b.w - a.w);
+            for (const { b, bi } of byLen) {
+              const bCut = b
+                .replace(/;\s*[^.!?]{10,}\.?$/, '.')
+                .replace(/,\s*(?:vừa|thay vì|tránh|giữ|đồng thời|song song|qua đó|ưu tiên|nhắc|bám sát|tập trung)[^.!?]{10,}\.?$/i, '.')
+                .replace(/\s+(?:để|nhằm|giúp|và\s+tránh|và\s+giữ)\s+[^.,;!?]{12,}\.?$/i, '.');
+              if (bCut !== b && hasBalancedParens(bCut) && countWordsVi(bCut) >= 12 && countWordsVi(bCut) < countWordsVi(b)) {
+                const candBullets = ch.guidanceBulletsVi.map((item, k) => (k === bi ? bCut : item));
+                const candCh = { ...ch, guidanceBulletsVi: candBullets };
+                if (allAnchorsKept(candCh) && applyChapterUpdate(idx, candCh)) {
+                  h1bDone = true;
+                  break;
+                }
+              }
+            }
+            if (h1bDone) {
+              secondaryTrimmed = true;
+              break;
+            }
+          }
+          // H2: Trim verbose secondary sentence in core/interactions that isn't uniquely carrying any critical anchor
+          let h2Done = false;
+          for (const si of [0, 1]) {
+            const sec = ch.sections[si];
+            if (!sec || h2Done) continue;
+            const sents = splitSentencesVi(sec.bodyVi);
+            if (sents.length < 2) continue;
+            for (let sj = sents.length - 1; sj >= 1; sj--) {
+              const candSent = sents[sj]!;
+              const nextBody = sec.bodyVi
+                .split(/\n{2,}/)
+                .map((para) => {
+                  const ps = splitSentencesVi(para);
+                  const idxP = ps.findIndex((p) => p === candSent);
+                  return idxP >= 0 ? ps.filter((_, k) => k !== idxP).join(' ').trim() : para;
+                })
+                .filter(Boolean)
+                .join('\n\n');
+              if (!nextBody || nextBody === sec.bodyVi) continue;
+              const nextSecs = ch.sections.map((s, k) => (k === si ? { ...s, bodyVi: nextBody } : s));
+              const candCh = { ...ch, sections: nextSecs };
+              if (allAnchorsKept(candCh) && applyChapterUpdate(idx, candCh)) {
+                h2Done = true;
+                break;
+              }
+            }
+          }
+          if (h2Done) {
+            secondaryTrimmed = true;
+            break;
+          }
+          // H3: Anchor-safe clause compaction on verbose highlights (>16w), baziBlock comparison/shift (>18w), or verbose non-flip/non-Tứ-Hóa section sentences (>30w)
+          let h3Done = false;
+          // H3a: Compact verbose highlights (>14w)
+          const h3Inter = ch.sections[1];
+          if (!h3Done && h3Inter?.highlightsVi && h3Inter.highlightsVi.length > 0) {
+            for (let hi = 0; hi < h3Inter.highlightsVi.length; hi++) {
+              const h = h3Inter.highlightsVi[hi]!;
+              if (countWordsVi(h) <= 14 || /Tứ thế|Tiểu Hạn|Song Lộc/i.test(h)) continue;
+              const hCut = h
+                .replace(/;\s*[^.!?]{8,}\.?$/, '.')
+                .replace(/,\s*(?:giúp|tạo|khiến|nên|để|nhằm|vừa|song|nhưng|cùng)[^.!?]{8,}\.?$/i, '.');
+              if (hCut !== h && hasBalancedParens(hCut) && countWordsVi(hCut) >= 9 && countWordsVi(hCut) < countWordsVi(h)) {
+                const nextSecs = ch.sections.map((s, k) =>
+                  k === 1 ? { ...s, highlightsVi: h3Inter.highlightsVi!.map((x, j) => (j === hi ? hCut : x)) } : s,
+                );
+                const candCh = { ...ch, sections: nextSecs };
+                if (allAnchorsKept(candCh) && applyChapterUpdate(idx, candCh)) {
+                  h3Done = true;
+                  break;
+                }
+              }
+            }
+          }
+          // H3b: Compact verbose baziBlock.comparisonSummaryVi / practicalShiftVi (>16w)
+          if (!h3Done && ch.baziBlock) {
+            for (const field of ['comparisonSummaryVi', 'practicalShiftVi'] as const) {
+              const val = ch.baziBlock[field];
+              if (!val || countWordsVi(val) <= 16) continue;
+              const vCut = val
+                .replace(/\s*(?:—|;)\s*[^.!?]{10,}\.?$/, '.')
+                .replace(/,\s*(?:thay vì|trong khi|nhằm|để|giúp|nên|tránh|kết hợp|qua đó|đồng thời|song song|ưu tiên|bám sát|giữ)[^.!?]{10,}\.?$/i, '.')
+                .replace(/\s+(?:và\s+phân\s+bổ|và\s+bám\s+sát|và\s+tránh|và\s+giữ)\s+[^.!?]{10,}\.?$/i, '.');
+              if (vCut !== val && hasBalancedParens(vCut) && countWordsVi(vCut) >= 11 && countWordsVi(vCut) < countWordsVi(val)) {
+                const candCh = { ...ch, baziBlock: { ...ch.baziBlock, [field]: vCut } };
+                if (allAnchorsKept(candCh) && applyChapterUpdate(idx, candCh)) {
+                  h3Done = true;
+                  break;
+                }
+              }
+            }
+          }
+          // H3c: Compact trailing subordinate clause on verbose (>24w) section sentences (never touching flip rules, Tứ Hóa, Lưu Động Tinh, Lưu Nguyệt, VCD borrowed note, Thân cư, Tam Hợp, or phép tá tinh!)
+          if (!h3Done) {
+            const h3ProtectedSentRe =
+              /ngược lại\s+nếu|Tứ Hóa|Lưu Động Tinh|Lưu Lộc Tồn|Lưu Nguyệt|nhịp bốn mùa|phép tá tinh|không tính như chính tinh cư trực tiếp|Lưu Niên nhập cung|Tiểu Hạn đi qua cung|Khi\s+Đại|Trước\s+sức\s+ép|Thân cư|Cung Thân|tam hợp|Tam Phương/i;
+            for (const si of [0, 1, 2]) {
+              const sec = ch.sections[si];
+              if (!sec || h3Done) continue;
+              const paras = sec.bodyVi.split(/\n{2,}/);
+              for (let pi = 0; pi < paras.length && !h3Done; pi++) {
+                const pSents = splitSentencesVi(paras[pi]!);
+                for (let sj = pSents.length - 1; sj >= 0 && !h3Done; sj--) {
+                  const s = pSents[sj]!;
+                  if (countWordsVi(s) <= 24 || h3ProtectedSentRe.test(s)) continue;
+                  const sCut = s
+                    .replace(/;\s*(?:đồng thời|song song|riêng|còn|nhờ vậy|qua đó)[^.!?]{10,}\.?$/i, '.')
+                    .replace(/,\s*(?:giúp|tạo|khiến|qua đó|nhằm|để|nên|tránh|thay vì|đồng thời|vì vậy|còn|riêng|gợi|mở|giữ|làm|mang)[^.!?]{10,}\.?$/i, '.');
+                  if (sCut !== s && hasBalancedParens(sCut) && countWordsVi(sCut) >= 13 && countWordsVi(sCut) < countWordsVi(s)) {
+                    const nextPara = pSents.map((x, k) => (k === sj ? sCut : x)).join(' ').trim();
+                    const nextBody = paras.map((p, k) => (k === pi ? nextPara : p)).join('\n\n');
+                    const nextSecs = ch.sections.map((secItem, k) => (k === si ? { ...secItem, bodyVi: nextBody } : secItem));
+                    const candCh = { ...ch, sections: nextSecs };
+                    if (allAnchorsKept(candCh) && applyChapterUpdate(idx, candCh)) {
+                      h3Done = true;
+                      break;
+                    }
+                  }
+                }
+              }
+            }
+          }
+          // H3d: Compact verbose trailing clause inside baziBlock.summaryVi (> 68w) while strictly preserving ALL Bát Tự causal bridges!
+          if (!h3Done && ch.baziBlock?.summaryVi && countWordsVi(ch.baziBlock.summaryVi) > 68) {
+            const bParas = ch.baziBlock.summaryVi.split(/\n{2,}/);
+            for (let pi = bParas.length - 1; pi >= 0 && !h3Done; pi--) {
+              const bSents = splitSentencesVi(bParas[pi]!);
+              for (let sj = bSents.length - 1; sj >= 0 && !h3Done; sj--) {
+                const s = bSents[sj]!;
+                if (countWordsVi(s) <= 22) continue;
+                const sCut = s
+                  .replace(/;\s*[^.!?]{10,}\.?$/, '.')
+                  .replace(/,\s*(?:đồng thời|song song|nên|cần|giúp|khiến|tạo|tránh|ưu tiên|để|nhằm)[^.!?]{10,}\.?$/i, '.');
+                if (sCut !== s && hasBalancedParens(sCut) && countWordsVi(sCut) >= 12 && countWordsVi(sCut) < countWordsVi(s)) {
+                  const nextPara = bSents.map((x, k) => (k === sj ? sCut : x)).join(' ').trim();
+                  const nextSum = bParas.map((p, k) => (k === pi ? nextPara : p)).join('\n\n');
+                  const candCh = { ...ch, baziBlock: { ...ch.baziBlock, summaryVi: nextSum } };
+                  if (allAnchorsKept(candCh) && applyChapterUpdate(idx, candCh)) {
+                    h3Done = true;
+                    break;
+                  }
+                }
+              }
+            }
+          }
+          if (h3Done) {
+            secondaryTrimmed = true;
+            break;
+          }
+        }
+      }
+      if (!secondaryTrimmed) break;
+      continue;
+    }
     const ch = chapters[pick.ci]!;
     const secs = [...ch.sections!];
     const targetSec = secs[pick.si]!;
     const sents = splitSentencesVi(targetSec.bodyVi);
-    const trimmedBody = sents.filter((_, idx) => idx !== pick.sj).join(' ').trim();
+    const removedSent = sents[pick.sj]!;
+    // Preserve explicit paragraph breaks (\n\n) instead of flattening sections into mega-paragraphs!
+    const rawParas = targetSec.bodyVi.split(/\n{2,}/);
+    let removedOnce = false;
+    const rebuiltParas = rawParas
+      .map((para) => {
+        if (removedOnce) return para;
+        const pSents = splitSentencesVi(para);
+        const idxInPara = pSents.findIndex((s) => s === removedSent);
+        if (idxInPara < 0) return para;
+        removedOnce = true;
+        return pSents.filter((_, idx) => idx !== idxInPara).join(' ').trim();
+      })
+      .filter(Boolean);
+    const trimmedBody = (
+      removedOnce
+        ? rebuiltParas.join('\n\n')
+        : sents.filter((_, idx) => idx !== pick.sj).join(' ').trim()
+    )
+      .split(/\n{2,}/)
+      .map((p) => (countWordsVi(p) > 105 ? splitIntoReadableParagraphs(p, 85) : p))
+      .join('\n\n');
     if (!trimmedBody) break;
     secs[pick.si] = { ...targetSec, bodyVi: trimmedBody };
     const nextWordCount = computeChapterWordCount({
@@ -7034,6 +7650,33 @@ export function buildReadingDocumentV2(input: ReadingDocumentBuilderInput): Read
       readingMinutes: computeReadingMinutes(nextWordCount),
     };
     totalDocWords = chapters.reduce((sum, item) => sum + item.wordCount, 0);
+  }
+
+  // Final paragraph-length hygiene across Nam Phái & Toàn Thư: guarantee zero section/Bát Tự mega-paragraphs > 110w!
+  if (input.silo !== 'bac-phai-phi-tinh') {
+    for (let ci = 0; ci < chapters.length; ci++) {
+      const ch = chapters[ci]!;
+      const normParas = (text: string): string =>
+        text
+          .split(/\n{2,}/)
+          .map((p) => (countWordsVi(p) > 105 ? splitIntoReadableParagraphs(p, 85) : p))
+          .join('\n\n');
+      const nextSections = ch.sections?.map((sec) => ({
+        ...sec,
+        bodyVi: normParas(sec.bodyVi),
+      }));
+      const nextBazi = ch.baziBlock
+        ? {
+            ...ch.baziBlock,
+            summaryVi: normParas(ch.baziBlock.summaryVi),
+          }
+        : undefined;
+      chapters[ci] = {
+        ...ch,
+        ...(nextSections ? { sections: nextSections } : {}),
+        ...(nextBazi ? { baziBlock: nextBazi } : {}),
+      };
+    }
   }
 
   const heroInput: ReadingDocumentBuilderInput = {
