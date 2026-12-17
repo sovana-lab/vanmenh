@@ -50,13 +50,17 @@ describe('candidate birth time comparison from synthetic WASM charts', () => {
     expect(phuThe.first.cungChi).toBe(palaceChi(early, 'Phu Thê'));
     expect(phuThe.second.cungChi).toBe(palaceChi(late, 'Phu Thê'));
 
-    expect(quanLoc.first.evidence).toEqual([]);
+    const rule840 = quanLoc.first.evidence.find((e) => e.section === 'II.8.40' || e.section === '8.40');
+    expect(rule840).toBeTruthy();
+    expect(rule840?.term).toContain('Thiên Hình');
+    expect(rule840?.condition).toMatch(/Dậu/);
+    expect(rule840?.source).toMatch(/8\.40/);
     const rule822 = quanLoc.second.evidence.find((e) => e.section === 'II.8.22' || e.section === '8.22');
     expect(rule822).toBeTruthy();
     expect(rule822?.term).toContain('Thiên Mã');
     expect(rule822?.condition).toMatch(/Tỵ/);
     expect(rule822?.source).toMatch(/8\.22/);
-    expect(quanLoc.evidenceStatus).toBe('missing');
+    expect(quanLoc.evidenceStatus).toBe('differs');
 
     expect(phuThe.first.evidence.some((e) => e.section === 'II.14.3' || e.section === '14.3')).toBe(true);
     expect(phuThe.second.evidence.some((e) => e.section === 'II.14.25' || e.section === '14.25')).toBe(true);

@@ -619,7 +619,7 @@ export const KHAC_UNG_TABLE: Readonly<Record<string, KhacUngSpec>> = {
       'Hung cách: giấy tờ hoặc lời nói dễ bị kìm kẹp, quan chức dễ mất vị — cần kiểm tra kỹ điều khoản.',
   },
   'Đinh+Nhâm': {
-    nameVi: 'Ngũ Thần Hổ Hợp',
+    nameVi: 'Ngũ Thần Hỗ Hợp',
     polarity: 'cat',
     scoreDelta: 6,
     meaningVi:

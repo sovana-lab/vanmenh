@@ -1,16 +1,17 @@
 import type { NormalizedBirthTemporal } from 'sovana-geo-time';
-import type {
-  BaziChartIR,
-  BaziStrengthClass,
-  Gender,
-  SihuaTransform,
-  ZiweiChartIR,
-  ZiweiMultiLayerSihuaIR,
-  ZiweiPalaceIR,
-  ZiweiSihuaPlacementIR,
-  ZiweiSilo,
-  ZiweiStarIR,
-  ZiweiStructuredPatternIR,
+import {
+  castZiweiChart,
+  type BaziChartIR,
+  type BaziStrengthClass,
+  type Gender,
+  type SihuaTransform,
+  type ZiweiChartIR,
+  type ZiweiMultiLayerSihuaIR,
+  type ZiweiPalaceIR,
+  type ZiweiSihuaPlacementIR,
+  type ZiweiSilo,
+  type ZiweiStarIR,
+  type ZiweiStructuredPatternIR,
 } from 'sovana-kernel';
 import {
   CAT_AUX_STARS,
@@ -628,13 +629,16 @@ export function computeExpertPalaceScores(
     const satPenalty = clampInt(localSatOnlyArr[b]! + comboSatPenalty, -32, 0);
 
     const isVcd = isVcdArr[b]!;
+    const isPhuThe = palace.palaceName === 'Phu Thê';
     const lucSatSeated = seatedByBranch[b]!.filter((s) => LUC_SAT_STARS.has(s.name));
     const lucSatCount = lucSatSeated.length;
     const hasHamMajor = !isVcd && palace.majorStars.some((s) => isHam(s.brightness));
     const hasBrightMajor =
       !isVcd && !hasHamMajor && palace.majorStars.some((s) => isBright(s.brightness));
     const hasLocMa = hasStar(b, 'Lộc Tồn') || hasStar(b, 'Thiên Mã');
-    const isProtective = hasHamMajor || lucSatCount >= 2;
+    // Classical Tân Biên / Toàn Thư: Tuần Trung & Triệt Lộ on Phu Thê obstruct marital ease
+    // and never manufacture a protective score bonus on dim or sát-heavy marriage palaces.
+    const isProtective = !isPhuThe && (hasHamMajor || lucSatCount >= 2);
     const isModerating = !isProtective && (hasBrightMajor || hasLocMa);
 
     let tuanTrietAdj = 0;
@@ -693,11 +697,25 @@ export function computeExpertPalaceScores(
     const tamPhuongGiapAdj = clampInt(tamPhuongPart + giapPart, -14, 14);
 
     const majorBase = majorBaseArr[b]!;
-    const score = clampInt(
+    const hasNatalKy = selfTransforms.has('Hóa Kỵ');
+    const hasDirectKhongKiep = hasStar(b, 'Địa Không') || hasStar(b, 'Địa Kiếp');
+    const hasKhongKiepPair =
+      hasDirectKhongKiep && tpHasStar('Địa Không') && tpHasStar('Địa Kiếp');
+    const rawScore = clampInt(
       Math.round(58 + majorBase + catBonus + satPenalty + tuanTrietAdj + tamPhuongGiapAdj),
       25,
       98,
     );
+    // Classical Cát trung tàng Sát & Không Kiếp ceilings:
+    // - Direct Không/Kiếp or Hóa Kỵ on Phu Thê caps bright clusters below "Đại Cát" (>= 82).
+    // - Vô Chính Diệu struck by full Không–Kiếp Tam Phương hội chiếu cannot inflate into "Thuận Lợi" (>= 70).
+    let score = rawScore;
+    if (isPhuThe && (hasDirectKhongKiep || hasNatalKy)) {
+      score = Math.min(score, 74);
+    }
+    if (isVcd && hasKhongKiepPair && palace.palaceName !== 'Tật Ách') {
+      score = Math.min(score, 64);
+    }
     const tierVi: ExpertScoreTierVi = scoreTierFromNumber(score);
 
     // Breakdown factorsVi (always include majorBase, omit 0-value non-major items)
@@ -835,7 +853,6 @@ export function computeExpertPalaceScores(
     for (const s of lucSatSeated) {
       if (!satStars.includes(s.name)) satStars.push(s.name);
     }
-    const hasNatalKy = selfTransforms.has('Hóa Kỵ');
     if (hasNatalKy && !satStars.includes('Hóa Kỵ')) satStars.push('Hóa Kỵ');
     for (const s of seatedByBranch[b]!) {
       if (SECONDARY_SAT_STARS.has(s.name) && !satStars.includes(s.name)) satStars.push(s.name);
@@ -891,8 +908,10 @@ export function computeExpertPalaceScores(
       score,
     });
 
+    const isBrightPhuTheHeavySat = isPhuThe && hasBrightMajor && lucSatSeated.length >= 2;
     const catTrungTangSatHits =
-      score >= 70 && palace.palaceName !== 'Tật Ách' && (hasNatalKy || lucSatSeated.length > 0)
+      palace.palaceName !== 'Tật Ách' &&
+      ((score >= 70 && (hasNatalKy || lucSatSeated.length > 0)) || isBrightPhuTheHeavySat)
         ? [...(hasNatalKy ? ['Hóa Kỵ'] : []), ...lucSatSeated.map((s) => s.name)]
         : [];
 
@@ -960,12 +979,31 @@ export function computePastThreeYears(
   targetYear: number,
   silo: ZiweiSilo,
 ): ExpertPastYearCheck[] {
-  return vanmenhWasm('scoring.pastThreeYears', {
+  const baseChecks = vanmenhWasm<ExpertPastYearCheck[]>('scoring.pastThreeYears', {
     temporal,
     gender,
     birthYear,
     targetYear,
     silo,
+  });
+  const targetNominalAge = Math.max(1, targetYear - birthYear + 1);
+  return baseChecks.map((check) => {
+    const yearSheet = castZiweiChart(temporal, gender, silo, check.year);
+    const calibrated = computeExpertPalaceScores(yearSheet, {
+      targetYear: check.year,
+      nominalAge: targetNominalAge,
+    });
+    const matched = calibrated.find((s) => s.palaceName === check.luuNienPalaceName);
+    if (!matched) return check;
+    const natalScore = matched.score;
+    const annualDelta = matched.annualDelta ?? 0;
+    const annualScore = matched.annualScore ?? natalScore;
+    return {
+      ...check,
+      natalScore,
+      annualDelta,
+      annualScore,
+    };
   });
 }
 

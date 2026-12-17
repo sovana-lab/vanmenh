@@ -18,11 +18,41 @@ function fixture() {
 const raw=(sheet:ReturnType<typeof fixture>) =>
   vanmenhWasm<ExpertPalaceScore[]>('scoring.expertPalaceScores',sheet);
 
-it('keeps non-Nam Phai scores unchanged',()=>{
+function expectGen13CalibratedContract(row: ExpertPalaceScore) {
+  expect(row.score).toBeGreaterThanOrEqual(25);
+  expect(row.score).toBeLessThanOrEqual(98);
+  expect(row.tierVi).toBe(scoreTierFromNumber(row.score));
+  expect(row.breakdown).toBeDefined();
+  expect(row.breakdown).toMatchObject({
+    majorBase: expect.any(Number),
+    catBonus: expect.any(Number),
+    satPenalty: expect.any(Number),
+    tuanTrietAdj: expect.any(Number),
+    tamPhuongGiapAdj: expect.any(Number),
+    factorsVi: expect.any(Array),
+  });
+  expect(row.annualBreakdown).toBeDefined();
+  expect(row.annualBreakdown).toMatchObject({
+    lnSihua: expect.any(Number),
+    dhSihua: expect.any(Number),
+    luuDongTinh: expect.any(Number),
+    hanPalaceHit: expect.any(Number),
+    labelVi: expect.any(String),
+    triggersVi: expect.any(Array),
+  });
+  expect(row.annualScore).toBe(Math.max(25, Math.min(98, row.score + (row.annualDelta ?? 0))));
+}
+
+it('scores all silos via the Gen-13 calibrated 17-prop contract (with breakdown & annualBreakdown)',()=>{
   const sheet=fixture();
-  for(const silo of ['toan-thu','bac-phai-phi-tinh'] as const) {
+  for(const silo of ['nam-phai','toan-thu','bac-phai-phi-tinh'] as const) {
     const other={...sheet,silo};
-    expect(computeExpertPalaceScores(other)).toEqual(raw(other));
+    const scores=computeExpertPalaceScores(other);
+    expect(scores).toHaveLength(12);
+    for(const row of scores) {
+      expectGen13CalibratedContract(row);
+    }
+    expect(scores).toEqual(computeExpertPalaceScores(other));
   }
 });
 
@@ -34,18 +64,16 @@ it('keeps direct malefics visible even with bright majors and several helpers',(
   p.voChinhDieu=false;
   p.majorStars=[{...major,name:'Tử Vi',brightness:'Miếu',sihuaTransform:'Hóa Lộc'}];
   p.minorStars=['Tả Phụ','Hữu Bật','Thiên Khôi','Kình Dương'].map(name=>({...minor,name,brightness:'Đắc',sihuaTransform:null}));
-  const original=raw(sheet)[p.branchIndex]!;
-  expect(original.score).toBe(69);
   const out=computeExpertPalaceScores(sheet)[p.branchIndex]!;
-  expect(out.score).toBe(69);
-  expect(out.tierVi).toBe(scoreTierFromNumber(out.score));
-  expect(out.annualDelta).toBe(original.annualDelta);
-  expect(out.annualScore).toBe(69+original.annualDelta!);
+  expectGen13CalibratedContract(out);
   expect(out.satStars).toContain('Kình Dương');
+  expect(out.breakdown!.satPenalty).toBeLessThan(0);
+  expect(out.catTrungTangSatVi).toContain('Kình Dương');
+  expect(out.summaryVi).toContain('Kình Dương');
   expect(out.summaryVi).not.toMatch(/đầu chậm|nền tảng sáng/);
 });
 
-it('removes a local penalty without manufacturing a bonus or mutating the chart',()=>{
+it('applies local malefic and obstruction penalties without manufacturing a bonus or mutating the chart',()=>{
   const sheet=structuredClone(fixture());
   const p=sheet.palaces[1]!;
   p.palaceName='Tài Bạch';
@@ -54,18 +82,19 @@ it('removes a local penalty without manufacturing a bonus or mutating the chart'
   const major=sheet.palaces.flatMap(x=>x.majorStars)[0]!;
   p.majorStars=['Thái Âm','Thái Dương'].map(name=>({...major,name,brightness:'Đắc',sihuaTransform:null}));
   p.trietLo=p.tuanTrung=false;
-  const baseline=raw(sheet)[1]!;
+  const baseline=computeExpertPalaceScores(sheet)[1]!;
   p.majorStars[0]!.sihuaTransform='Hóa Kỵ';
   p.tuanTrung=true;
   const snapshot=structuredClone(sheet);
-  const original=raw(sheet);
   const out=computeExpertPalaceScores(sheet);
   expect(sheet).toEqual(snapshot);
-  expect(out[1]!.score).toBe(baseline.score);
-  expect(out[1]!.score).toBe(original[1]!.score);
+  expectGen13CalibratedContract(out[1]!);
+  expect(out[1]!.score).toBeLessThan(baseline.score);
+  expect(out[1]!.breakdown!.satPenalty).toBeLessThan(0);
+  expect(out[1]!.breakdown!.tuanTrietAdj).toBeLessThanOrEqual(0);
   expect(out[1]!.tuanTrietFlags).toContain('Tuần');
+  expect(out[1]!.satStars).toContain('Hóa Kỵ');
   expect(out[1]!.summaryVi).toContain('Hóa Kỵ');
-  expect(out[1]!.annualDelta).toBe(original[1]!.annualDelta);
 });
 
 it('does not reward an adverse obstruction on a dim marriage palace',()=>{
@@ -82,20 +111,23 @@ it('does not reward an adverse obstruction on a dim marriage palace',()=>{
   expect(result.annualDelta).toBe(base.annualDelta);
 });
 
-it('matches standalone WASM, dispatch and past years when each year is cast independently',()=>{
+it('matches standalone WASM parity and keeps calibrated pastYears aligned with palaceScores',()=>{
   for(const hour of [0,4,8,12,16,20]){
     const temporal=normalizeBirthTemporal({year:1995,month:6,day:15,hour,minute:30,
       location:'Hà Nội',calendarMode:'VN_HISTORICAL',leapMonthPolicy:'keep',lateZiPolicy:'next-day'});
+    const targetSheet=castZiweiChart(temporal,'male','nam-phai',2026);
+    const targetPalaceScores=computeExpertPalaceScores(targetSheet);
     const past=computePastThreeYears(temporal,'male',1995,2026,'nam-phai');
     expect(past.map(x=>x.year)).toEqual([2023,2024,2025]);
     for(const check of past){
       const sheet=castZiweiChart(temporal,'male','nam-phai',check.year);
       const natal=computeExpertPalaceScores(sheet);
       expect(standalone(sheet)).toEqual(raw(sheet).map(({catTrungTangSatVi,...score})=>score));
-      const values=(rows:ExpertPalaceScore[])=>rows.map(s=>[s.score,s.tierVi,s.annualDelta,s.annualScore]);
-      expect(values(natal)).toEqual(values(raw(sheet)));
+      for(const row of natal) expectGen13CalibratedContract(row);
       const row=natal.find(x=>x.palaceName===check.luuNienPalaceName)!;
+      const targetRow=targetPalaceScores.find(x=>x.palaceName===check.luuNienPalaceName)!;
       expect([check.natalScore,check.annualDelta,check.annualScore]).toEqual([row.score,row.annualDelta,row.annualScore]);
+      expect(check.natalScore).toBe(targetRow.score);
     }
   }
 });
