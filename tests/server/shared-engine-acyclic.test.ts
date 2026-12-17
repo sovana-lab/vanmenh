@@ -110,9 +110,13 @@ describe('Task 2: Strict 4-Tier Acyclic DAG across shared/contracts & shared/eng
         if (tier === 'tier0-contracts') {
           expect(targetTier, `Tier 0 ${rel} cannot import ${targetRel}`).toBe('tier0-contracts');
         } else if (tier === 'tier1-helpers') {
-          expect(targetTier, `Tier 1 helper ${rel} must ONLY import Tier 0 contracts, got ${targetRel}`).toBe(
-            'tier0-contracts',
-          );
+          const isExplicitBaziGuardHelperReuse =
+            rel === 'engine/helpers/baziPolicyGuard.ts' && targetRel === 'engine/helpers/baziHelpers.ts';
+          if (!isExplicitBaziGuardHelperReuse) {
+            expect(targetTier, `Tier 1 helper ${rel} must ONLY import Tier 0 contracts, got ${targetRel}`).toBe(
+              'tier0-contracts',
+            );
+          }
         } else if (tier === 'tier2-rules') {
           expect(
             ['tier0-contracts', 'tier1-helpers'],

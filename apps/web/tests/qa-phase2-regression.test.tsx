@@ -73,7 +73,7 @@ describe('Phase 2 QA & Security Regressions', () => {
     expect(badges).not.toContain('Triệt');
   });
 
-  it('BaziLiuyaoPanel hides Không vong by default on 4 Pillar & Đại Vận cards and reveals it when showScholarlyXRay=true', () => {
+  it('BaziLiuyaoPanel displays Không vong on valid 4 Pillar & Đại Vận cards by default while keeping masked unknown-hour Không vong hidden until showScholarlyXRay=true', () => {
     const bundle = createMockBundle('saigon-1968');
 
     const { container, rerender } = render(
@@ -90,9 +90,10 @@ describe('Phase 2 QA & Security Regressions', () => {
       </LazyMotion>,
     );
 
-    expect(container.textContent).not.toContain('Không vong:');
+    expect(container.textContent).toContain(`Không vong: ${bundle.bazi.pillars[0]!.tuanKhongVi}`);
+    expect(container.textContent).toContain(`Không vong: ${bundle.bazi.daiVanList[0]!.tuanKhongVi}`);
 
-    // Invariant-only masked hour pillar also hides Không vong by default
+    // Invariant-only masked hour pillar omits Không vong: — by default while valid 3 pillars show it
     rerender(
       <LazyMotion features={domAnimation} strict>
         <MotionConfig reducedMotion="always">
@@ -107,9 +108,11 @@ describe('Phase 2 QA & Security Regressions', () => {
         </MotionConfig>
       </LazyMotion>,
     );
-    expect(container.textContent).not.toContain('Không vong:');
+    expect(container.textContent).toContain(`Không vong: ${bundle.bazi.pillars[0]!.tuanKhongVi}`);
+    const maskedHourDefault = screen.getByTestId('bazi-masked-hour-pillar');
+    expect(maskedHourDefault.textContent).not.toContain('Không vong:');
 
-    // Enabled scholarly X-ray reveals Không vong on pillars
+    // Enabled scholarly X-ray reveals Không vong: — on the masked hour pillar too
     rerender(
       <LazyMotion features={domAnimation} strict>
         <MotionConfig reducedMotion="always">
@@ -119,12 +122,14 @@ describe('Phase 2 QA & Security Regressions', () => {
             castMode="mai-hoa"
             onCastMaiHoa={() => {}}
             onCastThreeCoins={() => {}}
+            isInvariantOnly={true}
             showScholarlyXRay={true}
           />
         </MotionConfig>
       </LazyMotion>,
     );
-    expect(container.textContent).toContain('Không vong:');
+    const maskedHourXray = screen.getByTestId('bazi-masked-hour-pillar');
+    expect(maskedHourXray.textContent).toContain('Không vong: —');
   });
 
   it('ChartToolbar closes the Tùy chỉnh popover whenever Share, Poster, Print, or XRay action is triggered', () => {

@@ -10,6 +10,7 @@ import {
   BRANCHES_VI,
   STEMS_VI,
   floorMod,
+  normalizeBirthTemporal,
   sha256Canonical,
   type NormalizedBirthTemporal,
 } from 'sovana-geo-time';
@@ -58,10 +59,12 @@ import {
 } from './rectification.js';
 import { BRANCH_ELEMENTS, STEM_ELEMENTS, getStarElement, type FiveElementVi } from './starMetadata.js';
 import {
+  buildBaziThreePillarBoundaryNoteVi,
   buildExpertReport,
   buildInvariantExpertReport,
   cleanClassicalSource,
 } from './expertSynthesis.js';
+import { resolveEffectiveBaziDungThan } from '../../shared/engine/helpers/baziPolicyGuard.js';
 import { computeAnnualTransitSummary } from './expertScoring.js';
 import { computeNumerologyAndConvergence } from './numerology.js';
 import type { ValidatedBirthInput, ValidatedChartBundleRequest } from './validation.js';
@@ -333,26 +336,85 @@ function mapBaziViewModel(b: BaziChartIR) {
         ? 'Thân Nhược'
         : 'Trung Hòa Cân Bằng';
 
+  const pillars = [
+    mapBaziPillar('Năm', b.yearPillar),
+    mapBaziPillar('Tháng', b.monthPillar),
+    mapBaziPillar('Ngày', b.dayPillar),
+    mapBaziPillar('Giờ', b.hourPillar),
+  ];
+  const dayMasterElement = (STEM_ELEMENTS[b.dayMasterStemIndex] ?? 'Thổ') as FiveElementVi;
+  const effective = resolveEffectiveBaziDungThan({
+    dayMasterStemVi: b.dayMasterStemVi,
+    dayMasterElement,
+    strengthClass: b.strengthClass,
+    pillars,
+    phuUcDungThan: b.phuUcDungThan,
+    dungThanSynthesis: b.dungThanSynthesis,
+    strengthBreakdown: b.strengthBreakdown as unknown as Record<string, unknown>,
+  });
+
+  const normalizedDungThanSynthesis = b.dungThanSynthesis
+    ? {
+        ...b.dungThanSynthesis,
+        priorityMode: (effective.priorityMode ??
+          b.dungThanSynthesis.priorityMode) as BaziChartIR['dungThanSynthesis']['priorityMode'],
+        dungThanElementVi: effective.dungThanElementVi ?? b.dungThanSynthesis.dungThanElementVi,
+        hyThanElementVi: effective.hyThanElementVi ?? b.dungThanSynthesis.hyThanElementVi,
+        kyThanElementsVi:
+          effective.kyThanElementsVi.length > 0
+            ? [...effective.kyThanElementsVi]
+            : b.dungThanSynthesis.kyThanElementsVi,
+        specialPattern:
+          effective.specialPattern as BaziChartIR['dungThanSynthesis']['specialPattern'],
+        benhDuocSummaryVi: effective.benhDuocSummaryVi || b.dungThanSynthesis.benhDuocSummaryVi,
+      }
+    : b.dungThanSynthesis;
+
+  const normalizedPhuUcDungThan = b.phuUcDungThan
+    ? {
+        ...b.phuUcDungThan,
+        method: (effective.method ??
+          b.phuUcDungThan.method) as BaziChartIR['phuUcDungThan']['method'],
+        dungThanElementVi: effective.dungThanElementVi ?? b.phuUcDungThan.dungThanElementVi,
+        hyThanElementVi: effective.hyThanElementVi ?? b.phuUcDungThan.hyThanElementVi,
+        kyThanElementsVi:
+          effective.kyThanElementsVi.length > 0
+            ? [...effective.kyThanElementsVi]
+            : b.phuUcDungThan.kyThanElementsVi,
+        summaryVi:
+          effective.wasDowngradedFromFalseTong ||
+          effective.isTrueTongCach ||
+          (effective.wasHyThanReconciled &&
+            b.phuUcDungThan.hyThanElementVi !== effective.hyThanElementVi)
+            ? effective.benhDuocSummaryVi || b.phuUcDungThan.summaryVi
+            : b.phuUcDungThan.summaryVi,
+      }
+    : b.phuUcDungThan;
+
+  const normalizedStrengthBreakdown =
+    b.strengthBreakdown && effective.wasDowngradedFromFalseTong
+      ? {
+          ...b.strengthBreakdown,
+          specialPattern: 'NONE' as BaziChartIR['strengthBreakdown']['specialPattern'],
+          specialPatternLabelVi: 'Bình thường (Chính Cách)',
+        }
+      : b.strengthBreakdown;
+
   return {
     dayMasterStemVi: b.dayMasterStemVi,
-    dayMasterElement: (STEM_ELEMENTS[b.dayMasterStemIndex] ?? 'Thổ') as FiveElementVi,
+    dayMasterElement,
     dayMasterScoreBps: b.dayMasterScoreBps,
     strengthClass: b.strengthClass,
     strengthLabelVi,
-    pillars: [
-      mapBaziPillar('Năm', b.yearPillar),
-      mapBaziPillar('Tháng', b.monthPillar),
-      mapBaziPillar('Ngày', b.dayPillar),
-      mapBaziPillar('Giờ', b.hourPillar),
-    ],
+    pillars,
     dieuHauSummaryVi: b.dieuHau.summaryVi,
     dieuHauGodsVi: b.dieuHau.primaryGodStemsVi,
     climateAuditNoteVi: b.climateAuditNote,
     daiVanStartAge: b.daiVanStartAgeYears,
     daiVanStartDetail: b.daiVanStartDetail,
-    phuUcDungThan: b.phuUcDungThan,
-    dungThanSynthesis: b.dungThanSynthesis,
-    strengthBreakdown: b.strengthBreakdown,
+    phuUcDungThan: normalizedPhuUcDungThan,
+    dungThanSynthesis: normalizedDungThanSynthesis,
+    strengthBreakdown: normalizedStrengthBreakdown,
     interactions: b.interactions,
     luuNien: b.luuNien,
     luuNguyet: b.luuNguyet,
@@ -360,6 +422,7 @@ function mapBaziViewModel(b: BaziChartIR) {
     mingGong: b.mingGong,
     thanSat: b.thanSat,
     daiVanList: b.daiVan.map((dv) => ({
+      index: dv.index,
       startAge: dv.startAge,
       endAge: dv.endAge,
       startYear: dv.startYear,
@@ -370,6 +433,7 @@ function mapBaziViewModel(b: BaziChartIR) {
       elementVi: dv.elementVi,
       truongSinhVi: dv.truongSinhVi,
       tuanKhongVi: dv.tuanKhongVi.join('·'),
+      isCurrent: b.luuNien?.activeDaiVanIndex === dv.index,
     })),
   };
 }
@@ -604,6 +668,16 @@ function sanitizeConflicts(conflicts: readonly ParaconsistentConflict[]): Paraco
 
 type MappedZiweiSheet = ReturnType<typeof mapZiweiSheet> | ReturnType<typeof buildMaskedZiweiSheet>;
 const UNKNOWN_HOUR_STRENGTH_LABEL_VI = 'Chưa xác định (thiếu giờ sinh)';
+type BaziBoundaryGuard = {
+  isSolarTermDayAmbiguity: boolean;
+  termGapMin: number | null;
+  isLapXuanDivergent: boolean;
+  lunarYearPillarVi: string;
+  baziYearPillarVi: string;
+  termNameVi: string | undefined;
+  nextTermNameVi: string | undefined;
+};
+
 type MappedBaziView = Omit<
   ReturnType<typeof mapBaziViewModel>,
   | 'pillars'
@@ -620,6 +694,7 @@ type MappedBaziView = Omit<
   dungThanSynthesis?: ReturnType<typeof mapBaziViewModel>['dungThanSynthesis'] | undefined;
   strengthBreakdown?: ReturnType<typeof mapBaziViewModel>['strengthBreakdown'] | undefined;
   mingGong?: ReturnType<typeof mapBaziViewModel>['mingGong'] | undefined;
+  boundaryGuard?: BaziBoundaryGuard | undefined;
   pillars: Array<
     Omit<ReturnType<typeof mapBaziPillar>, 'stemElement' | 'branchElement' | 'trangSinhVi'> & {
       stemElement: FiveElementVi | '—';
@@ -1520,7 +1595,54 @@ export function computeServerChartBundle(
     shichenBranchVi: BRANCHES_VI[civilBranch]!,
     isDivergentFromSolar: civilBranch !== baseTemporal.trueSolarTime.shichenBranch,
   };
-  const wireTemporal = isInvariantIntersection
+  const termGapSec = effectiveTemporal.solarTerm?.minSecondsToTermBoundary ?? Infinity;
+  const isLapXuanDivergent =
+    effectiveTemporal.pillars.lunarYearPillar.labelVi !==
+    effectiveTemporal.pillars.baziYearPillar.labelVi;
+  let crossesSolarTermOnBirthDay = false;
+  if (termGapSec <= 172_800) {
+    const boundaryDayLocation =
+      baseTemporal.location.canonicalName || input.birthLocation || 'Hà Nội';
+    const dayStartTemporal = normalizeBirthTemporal({
+      year: canonicalInput.year,
+      month: canonicalInput.month,
+      day: canonicalInput.day,
+      hour: 0,
+      minute: 0,
+      location: boundaryDayLocation,
+      calendarMode: input.calendarMode,
+      leapMonthPolicy: input.leapMonthPolicy,
+      lateZiPolicy: input.lateZiPolicy,
+    });
+    const dayEndTemporal = normalizeBirthTemporal({
+      year: canonicalInput.year,
+      month: canonicalInput.month,
+      day: canonicalInput.day,
+      hour: 23,
+      minute: 59,
+      location: boundaryDayLocation,
+      calendarMode: input.calendarMode,
+      leapMonthPolicy: input.leapMonthPolicy,
+      lateZiPolicy: input.lateZiPolicy,
+    });
+    crossesSolarTermOnBirthDay =
+      dayStartTemporal.pillars.baziYearPillar.labelVi !==
+        dayEndTemporal.pillars.baziYearPillar.labelVi ||
+      dayStartTemporal.pillars.baziMonthPillar.labelVi !==
+        dayEndTemporal.pillars.baziMonthPillar.labelVi;
+  }
+  const isSolarTermDayAmbiguity =
+    termGapSec <= 86_400 || isLapXuanDivergent || crossesSolarTermOnBirthDay;
+  const boundaryGuard: BaziBoundaryGuard = {
+    isSolarTermDayAmbiguity,
+    termGapMin: Number.isFinite(termGapSec) ? Math.round(termGapSec / 60) : null,
+    isLapXuanDivergent,
+    lunarYearPillarVi: effectiveTemporal.pillars.lunarYearPillar.labelVi,
+    baziYearPillarVi: effectiveTemporal.pillars.baziYearPillar.labelVi,
+    termNameVi: effectiveTemporal.solarTerm?.termNameVi,
+    nextTermNameVi: effectiveTemporal.solarTerm?.nextTermNameVi,
+  };
+  const rawWireTemporal = isInvariantIntersection
     ? maskTemporalForInvariant(effectiveTemporal, input)
     : {
         ...effectiveTemporal,
@@ -1532,6 +1654,13 @@ export function computeServerChartBundle(
         timeMode: input.timeMode,
         ...(canonicalInput.hourCertaintyMode === 'EXACT_TIME' ? { civilTime: civilTimeMeta } : {}),
       };
+  const wireTemporal = {
+    ...rawWireTemporal,
+    uncertainty: {
+      ...rawWireTemporal.uncertainty,
+      isSolarTermDayAmbiguity,
+    },
+  };
 
   const includeAltSilos = req.includeAltSilos ?? true;
   const includeXray = req.includeXray ?? true;
@@ -1628,6 +1757,7 @@ export function computeServerChartBundle(
   const wireBazi: MappedBaziView = isInvariantIntersection
     ? {
         ...baziVm,
+        boundaryGuard,
         dayMasterScoreBps: null,
         strengthClass: null,
         strengthLabelVi: UNKNOWN_HOUR_STRENGTH_LABEL_VI,
@@ -1652,7 +1782,10 @@ export function computeServerChartBundle(
             : p,
         ),
       }
-    : baziVm;
+    : {
+        ...baziVm,
+        boundaryGuard,
+      };
 
   const liuyaoVm = mapLiuyaoViewModel(liuyaoIr, inquiry.inquiryTimeLabelVi);
 
@@ -1684,6 +1817,10 @@ export function computeServerChartBundle(
         targetYear: input.targetYear,
         birthYear: effectiveTemporal.lunarActive.lunarYear || input.year,
         bazi: invariantBazi!,
+        isSolarTermDayAmbiguity,
+        ...(effectiveTemporal.solarTerm?.termNameVi
+          ? { solarTermNameVi: effectiveTemporal.solarTerm.termNameVi }
+          : {}),
       })
     : buildExpertReport({
         input,
@@ -1714,7 +1851,15 @@ export function computeServerChartBundle(
                   `Nhật Chủ (trụ Ngày): ${wireBazi.dayMasterStemVi} thuộc hành ${wireBazi.dayMasterElement} — chưa xác định cường độ Nhật Chủ và Dụng Thần Phù Ức vì thiếu trụ Giờ.`,
                   wireBazi.dieuHauSummaryVi ||
                     'Cân bằng nếp sinh hoạt theo mùa giúp duy trì sức bền ổn định.',
-                  `Ba trụ Năm – Tháng – Ngày (${wireBazi.pillars[0]!.stemVi} ${wireBazi.pillars[0]!.branchVi} · ${wireBazi.pillars[1]!.stemVi} ${wireBazi.pillars[1]!.branchVi} · ${wireBazi.pillars[2]!.stemVi} ${wireBazi.pillars[2]!.branchVi}) hoàn toàn bất biến, không phụ thuộc giờ sinh.`,
+                  buildBaziThreePillarBoundaryNoteVi({
+                    yearPillarLabel: `${wireBazi.pillars[0]!.stemVi} ${wireBazi.pillars[0]!.branchVi}`,
+                    monthPillarLabel: `${wireBazi.pillars[1]!.stemVi} ${wireBazi.pillars[1]!.branchVi}`,
+                    dayPillarLabel: `${wireBazi.pillars[2]!.stemVi} ${wireBazi.pillars[2]!.branchVi}`,
+                    isSolarTermDayAmbiguity,
+                    ...(effectiveTemporal.solarTerm?.termNameVi
+                      ? { solarTermNameVi: effectiveTemporal.solarTerm.termNameVi }
+                      : {}),
+                  }),
                 ],
               },
             }
@@ -1785,8 +1930,14 @@ export function computeServerChartBundle(
       dayMasterStemVi: wireBazi.dayMasterStemVi,
       dayMasterElement: wireBazi.dayMasterElement,
       strengthLabelVi: wireBazi.strengthLabelVi,
-      dungThanElementVi: (wireBazi.phuUcDungThan?.dungThanElementVi as FiveElementVi | undefined) ?? null,
-      hyThanElementVi: (wireBazi.phuUcDungThan?.hyThanElementVi as FiveElementVi | undefined) ?? null,
+      dungThanElementVi: isInvariantIntersection
+        ? null
+        : ((wireBazi.dungThanSynthesis?.dungThanElementVi ??
+            wireBazi.phuUcDungThan?.dungThanElementVi) as FiveElementVi | undefined) ?? null,
+      hyThanElementVi: isInvariantIntersection
+        ? null
+        : ((wireBazi.dungThanSynthesis?.hyThanElementVi ??
+            wireBazi.phuUcDungThan?.hyThanElementVi) as FiveElementVi | undefined) ?? null,
     },
   });
 

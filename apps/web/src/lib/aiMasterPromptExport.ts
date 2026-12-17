@@ -29,6 +29,7 @@ interface CompactionConfig {
   maxTuHoaPalaces: number;
   maxPhiFlights: number;
   maxRoleChars: number;
+  baziMode: 'full' | 'compact' | 'omit';
 }
 
 const COMPACTION_LEVELS: readonly CompactionConfig[] = [
@@ -43,6 +44,7 @@ const COMPACTION_LEVELS: readonly CompactionConfig[] = [
     maxTuHoaPalaces: 12,
     maxPhiFlights: 10,
     maxRoleChars: 140,
+    baziMode: 'full',
   },
   {
     includeCoords: false,
@@ -55,6 +57,7 @@ const COMPACTION_LEVELS: readonly CompactionConfig[] = [
     maxTuHoaPalaces: 8,
     maxPhiFlights: 6,
     maxRoleChars: 100,
+    baziMode: 'full',
   },
   {
     includeCoords: false,
@@ -67,6 +70,7 @@ const COMPACTION_LEVELS: readonly CompactionConfig[] = [
     maxTuHoaPalaces: 6,
     maxPhiFlights: 4,
     maxRoleChars: 72,
+    baziMode: 'full',
   },
   {
     includeCoords: false,
@@ -79,6 +83,7 @@ const COMPACTION_LEVELS: readonly CompactionConfig[] = [
     maxTuHoaPalaces: 4,
     maxPhiFlights: 3,
     maxRoleChars: 56,
+    baziMode: 'compact',
   },
   {
     includeCoords: false,
@@ -91,6 +96,20 @@ const COMPACTION_LEVELS: readonly CompactionConfig[] = [
     maxTuHoaPalaces: 3,
     maxPhiFlights: 2,
     maxRoleChars: 40,
+    baziMode: 'compact',
+  },
+  {
+    includeCoords: false,
+    includeBorrowed: false,
+    includeBrightness: false,
+    includeDaiHanSihua: false,
+    includeLuuNienPalaces: false,
+    compactTable: true,
+    compactInstructions: true,
+    maxTuHoaPalaces: 3,
+    maxPhiFlights: 2,
+    maxRoleChars: 40,
+    baziMode: 'omit',
   },
 ];
 
@@ -523,6 +542,121 @@ function renderPromptVariant(
       tuHoaLine,
       `- **Phi Lộc–Kỵ:** ${phiLocKyText}`,
     );
+  }
+
+  if (cfg.baziMode !== 'omit') {
+    const bazi = bundle.bazi;
+    const isHourMasked = Boolean(
+      activeSheet.isInvariantMasked ||
+        bundle.effectiveShichenBranch === null ||
+        !bazi.pillars[3] ||
+        bazi.pillars[3].stemVi === 'Chưa rõ' ||
+        /chưa khóa/i.test(bazi.pillars[3].branchVi),
+    );
+    const visiblePillars = isHourMasked ? bazi.pillars.slice(0, 3) : bazi.pillars;
+    const pillarsText = visiblePillars
+      .map((p) => `${cleanInline(p.roleVi)}: ${cleanInline(p.stemVi)} ${cleanInline(p.branchVi)}`)
+      .join(' · ');
+    const effectiveScoreBps =
+      bazi.strengthBreakdown?.effectiveDayMasterScoreBps ?? bazi.dayMasterScoreBps;
+    const scoreText =
+      !isHourMasked && typeof effectiveScoreBps === 'number' && Number.isFinite(effectiveScoreBps)
+        ? ` ${(effectiveScoreBps / 100).toFixed(1)}%`
+        : '';
+    const strengthPart =
+      !isHourMasked && bazi.strengthLabelVi
+        ? ` · ${cleanInline(bazi.strengthLabelVi)}${scoreText}`
+        : isHourMasked
+          ? ' · 3 trụ theo ngày'
+          : '';
+
+    const effectiveDungThan = bazi.dungThanSynthesis?.dungThanElementVi
+      ? bazi.dungThanSynthesis
+      : (bazi.phuUcDungThan ?? bazi.dungThanSynthesis);
+
+    const activeDvIdx = bazi.luuNien?.activeDaiVanIndex ?? null;
+    const activeDv = !isHourMasked
+      ? (bazi.daiVanList.find((dv) => dv.isCurrent === true) ??
+         (activeDvIdx != null
+           ? (bazi.daiVanList.find((dv) => dv.index === activeDvIdx) ??
+              (activeDvIdx >= 1 ? bazi.daiVanList[activeDvIdx - 1] : undefined))
+           : undefined))
+      : undefined;
+
+    const lunarY = cleanInline(temporal.pillars.lunarYearPillar.labelVi);
+    const baziY = cleanInline(temporal.pillars.baziYearPillar.labelVi);
+    const isNearTerm = Boolean(
+      temporal.solarTerm.minSecondsToTermBoundary <= 86_400 ||
+        temporal.uncertainty.isSolarTermDayAmbiguity ||
+        bazi.boundaryGuard?.isSolarTermDayAmbiguity,
+    );
+    const isLapXuanDiff = Boolean(
+      bazi.boundaryGuard?.isLapXuanDivergent ||
+        (lunarY && baziY && !lunarY.includes('—') && !baziY.includes('—') && lunarY !== baziY),
+    );
+    const termFlags: string[] = [];
+    if (isNearTerm) termFlags.push('cận chuyển tiết <=24h');
+    if (isLapXuanDiff) termFlags.push(`lệch Lập Xuân ${lunarY}/${baziY}`);
+
+    const baziLines: string[] = [
+      '',
+      '### Bát Tự & Thần Số Học',
+      `- **Tứ Trụ (${isHourMasked ? '3 trụ' : '4 trụ'}):** ${pillarsText} · Nhật Chủ ${cleanInline(
+        bazi.dayMasterStemVi,
+      )} (${cleanInline(bazi.dayMasterElement)}${strengthPart})`,
+    ];
+
+    if (!isHourMasked && effectiveDungThan) {
+      const kyText =
+        effectiveDungThan.kyThanElementsVi.length > 0
+          ? ` · Kỵ ${effectiveDungThan.kyThanElementsVi.map(cleanInline).join(', ')}`
+          : '';
+      baziLines.push(
+        `- **Dụng/Hỷ/Kỵ Thần:** Dụng ${cleanInline(effectiveDungThan.dungThanElementVi)} · Hỷ ${cleanInline(
+          effectiveDungThan.hyThanElementVi,
+        )}${kyText}`,
+      );
+    }
+
+    const dvLabel = activeDv
+      ? `ĐV ${cleanInline(activeDv.labelVi)} (${activeDv.startAge}–${activeDv.endAge}t${
+          !maskIdentity && activeDv.startYear != null && activeDv.endYear != null
+            ? ` · ${activeDv.startYear}–${activeDv.endYear}`
+            : ''
+        })`
+      : '';
+    const lnLabel = bazi.luuNien
+      ? `LN ${bazi.luuNien.targetYear}: ${cleanInline(bazi.luuNien.pillar.labelVi)} (${cleanInline(
+          bazi.luuNien.stemTenGod,
+        )})`
+      : '';
+    if (dvLabel || lnLabel) {
+      baziLines.push(`- **Đại Vận & Lưu Niên Bát Tự:** ${[dvLabel, lnLabel].filter(Boolean).join(' · ')}`);
+    }
+
+    baziLines.push(
+      `- **Tiết Khí:** ${cleanInline(temporal.solarTerm.termNameVi)}${
+        termFlags.length > 0 ? ` (${termFlags.join(' · ')})` : ''
+      }`,
+    );
+
+    if (bundle.numerology) {
+      const num = bundle.numerology;
+      const pyText = num.personalYearMaster
+        ? `${num.personalYearMaster}/${num.personalYear}`
+        : String(num.personalYear);
+      if (cfg.baziMode === 'full') {
+        baziLines.push(
+          `- **Thần Số Học:** Chủ đạo ${num.lifePath} · Sứ mệnh ${num.expression ?? '—'} · Linh hồn ${num.soulUrge ?? '—'} · Nhân cách ${num.personality ?? '—'} · Năm cá nhân ${pyText}`,
+        );
+      } else {
+        baziLines.push(
+          `- **Thần Số:** Chủ đạo ${num.lifePath} · Sứ mệnh ${num.expression ?? '—'} · Linh hồn ${num.soulUrge ?? '—'} · Nhân cách ${num.personality ?? '—'} · Năm cá nhân ${pyText}`,
+        );
+      }
+    }
+
+    sections.push(...baziLines);
   }
 
   const phiTinhStepClause = isPhiTinh

@@ -1,6 +1,11 @@
 import type { ChapterDocumentV2 } from '../../../../shared/contracts/index.js';
 import { collectDisplayMinorStars, getStarElement, SHA_STAR_NAMES } from '../lib/starMetadata';
 import {
+  classifyThanSatAnchorNotesUi,
+  detectBaziPhucNgamPhanNgamUi,
+  resolveActiveDaiVanCanChi,
+} from './bazi-liuyao/BaziFourPillarsSection';
+import {
   describeBirthHour,
   describeTemporalBirth,
   isRestrictedMedicalChip,
@@ -64,6 +69,30 @@ function splitNonEmptyParagraphs(text: string): string[] {
     .map((p) => p.trim())
     .filter(Boolean);
 }
+
+const PRINT_INTERACTION_LABEL: Readonly<Record<string, string>> = {
+  NGU_HOP: 'Ngũ Hợp',
+  THIEN_CAN_XUNG: 'Thiên Can Xung',
+  LUC_HOP: 'Lục Hợp',
+  LUC_XUNG: 'Lục Xung',
+  TAM_HOP: 'Tam Hợp',
+  BAN_TAM_HOP: 'Bán Tam Hợp',
+  TAM_HOI: 'Tam Hội',
+  TAM_HINH: 'Tam Hình',
+  TU_HINH: 'Tự Hình',
+  TUONG_HINH: 'Tương Hình',
+  BAN_HINH: 'Bán Hình',
+  TAM_HINH_DU_BO: 'Tam Hình Đủ Bộ',
+  LUC_HAI: 'Lục Hại',
+  TUONG_PHA: 'Tương Phá',
+};
+
+const PRINT_PILLAR_POS_LABEL: Readonly<Record<string, string>> = {
+  year: 'Năm',
+  month: 'Tháng',
+  day: 'Ngày',
+  hour: 'Giờ',
+};
 
 function normalizeNonEmptyItems(items?: readonly string[] | undefined): string[] {
   if (!items || items.length === 0) return [];
@@ -319,6 +348,74 @@ export function PrintFullDossier({ profile, bundle }: PrintFullDossierProps) {
     !isInvariantOnly && doc?.mode === 'full_6_chapters' && doc.chapters.length > 0
       ? doc.chapters
       : null;
+
+  const invariantBranchByPos: Record<'year' | 'month' | 'day', string> = {
+    year: bazi.pillars[0]?.branchVi ?? '',
+    month: bazi.pillars[1]?.branchVi ?? '',
+    day: bazi.pillars[2]?.branchVi ?? '',
+  };
+  const visibleThanSat = (bazi.thanSat ?? []).flatMap((ts) => {
+    if (!isInvariantOnly) return [ts];
+    const invPositions = ts.pillarPositions.filter(
+      (pos): pos is 'year' | 'month' | 'day' => pos !== 'hour',
+    );
+    if (invPositions.length === 0) return [];
+    const invBranches = Array.from(
+      new Set(invPositions.map((pos) => invariantBranchByPos[pos]).filter(Boolean)),
+    );
+    return [{ ...ts, pillarPositions: invPositions, branchesVi: invBranches }];
+  });
+  const printGuardPillars = isInvariantOnly
+    ? bazi.pillars.filter((p) => p.roleVi !== 'Giờ')
+    : bazi.pillars;
+  const thanSatNotes = classifyThanSatAnchorNotesUi(
+    visibleThanSat,
+    printGuardPillars,
+    bazi.dayMasterStemVi,
+  );
+
+  const activePrintDaiVan = !isInvariantOnly
+    ? (bazi.daiVanList.find((dv) => dv.isCurrent === true) ??
+       (bazi.luuNien?.activeDaiVanIndex != null
+         ? (bazi.daiVanList.find((dv) => dv.index === bazi.luuNien!.activeDaiVanIndex) ??
+            (bazi.luuNien.activeDaiVanIndex >= 1
+              ? bazi.daiVanList[bazi.luuNien.activeDaiVanIndex - 1]
+              : undefined))
+         : undefined))
+    : undefined;
+  const activePrintDaiVanCanChi = !isInvariantOnly
+    ? resolveActiveDaiVanCanChi(bazi, activePrintDaiVan)
+    : null;
+  const luuNienPhucPhan = bazi.luuNien
+    ? detectBaziPhucNgamPhanNgamUi(
+        printGuardPillars,
+        bazi.luuNien.pillar.stemVi,
+        bazi.luuNien.pillar.branchVi,
+        activePrintDaiVanCanChi,
+      )
+    : null;
+  const printLnStemInts = (bazi.luuNien?.interactions?.stemInteractions ?? []).filter(
+    (si) => !isInvariantOnly || !si.positions.includes('hour'),
+  );
+  const printLnBranchInts = (bazi.luuNien?.interactions?.branchInteractions ?? []).filter(
+    (bi) => !isInvariantOnly || !bi.positions.includes('hour'),
+  );
+  const printLnSummaryFallback =
+    printLnStemInts.length === 0 && printLnBranchInts.length === 0
+      ? (bazi.luuNien?.interactions?.summaryTags ?? [])
+      : [];
+  const printLnLabels = [
+    ...(luuNienPhucPhan?.labelsVi ?? []),
+    ...printLnStemInts.map(
+      (si) =>
+        `${PRINT_INTERACTION_LABEL[si.kind] ?? si.kind}: ${si.stemsVi.join('–')}${si.resultElementVi ? ` (${si.resultElementVi})` : ''}`,
+    ),
+    ...printLnBranchInts.map(
+      (bi) =>
+        `${PRINT_INTERACTION_LABEL[bi.kind] ?? bi.kind}: ${bi.branchesVi.join('–')}${bi.resultElementVi ? ` → ${bi.resultElementVi}` : ''}`,
+    ),
+    ...printLnSummaryFallback.map((tag) => PRINT_INTERACTION_LABEL[tag] ?? tag),
+  ];
 
   return (
     <aside
@@ -596,6 +693,30 @@ export function PrintFullDossier({ profile, bundle }: PrintFullDossierProps) {
               {bazi.daiVanList
                 .map((dv) => `${dv.startAge}–${dv.endAge}t: ${dv.labelVi} (${dv.tenGodVi})`)
                 .join(' · ')}
+            </p>
+          )}
+          {bazi.luuNien && (
+            <p data-testid="print-bazi-luu-nien">
+              <strong>Lưu Niên Bát Tự ({bazi.luuNien.targetYear}):</strong>{' '}
+              {bazi.luuNien.pillar.labelVi} ({bazi.luuNien.stemTenGod} · {bazi.luuNien.napAmVi} ·{' '}
+              {bazi.luuNien.truongSinhVi})
+              {printLnLabels.length > 0 ? ` — ${printLnLabels.join(' · ')}` : ''}
+            </p>
+          )}
+          {visibleThanSat.length > 0 && (
+            <p data-testid="print-bazi-than-sat">
+              <strong>{isInvariantOnly ? 'Thần Sát (3 trụ theo ngày):' : 'Thần Sát Bát Tự:'}</strong>{' '}
+              {visibleThanSat
+                .map((ts, idx) => {
+                  const note = thanSatNotes[idx];
+                  const posLabel = ts.pillarPositions
+                    .map((pos) => PRINT_PILLAR_POS_LABEL[pos] ?? pos)
+                    .join(', ');
+                  const footnote =
+                    note?.isYinYangBlade && note.classicalNoteVi ? ` [${note.classicalNoteVi}]` : '';
+                  return `${ts.nameVi} — Trụ ${posLabel} (${ts.branchesVi.join(', ')})${note?.anchorVi ? ` · ${note.anchorVi}` : ''}${footnote}`;
+                })
+                .join(' ; ')}
             </p>
           )}
           {isInvariantOnly && (

@@ -42,6 +42,7 @@ import type {
   ExpertSuggestedQuestion,
 } from './expertTypes.js';
 import type { ValidatedBirthInput } from './validation.js';
+import { resolveEffectiveBaziDungThan } from '../../shared/engine/helpers/baziPolicyGuard.js';
 
 export interface StarPlainProfile {
   archetypeShort: string;
@@ -395,6 +396,82 @@ function isFilteredZiweiTatAchNode(
   );
 }
 
+export interface EffectiveBaziAssessment extends BaziStrengthAssessment {
+  isTrueTongCach: boolean;
+  wasDowngradedFromFalseTong: boolean;
+  wasHyThanReconciled: boolean;
+  downgradeCaveatVi: string | null;
+}
+
+export function resolveEffectiveBaziAssessment(bazi: BaziChartIR): EffectiveBaziAssessment {
+  const rawEval = assessBaziStrengthConsistency(bazi);
+  const effective = resolveEffectiveBaziDungThan({
+    dayMasterStemVi: bazi.dayMasterStemVi,
+    dayMasterElement: bazi.dayMasterElementVi,
+    strengthClass: bazi.strengthClass,
+    yearPillar: bazi.yearPillar,
+    monthPillar: bazi.monthPillar,
+    dayPillar: bazi.dayPillar,
+    hourPillar: bazi.hourPillar,
+    phuUcDungThan: bazi.phuUcDungThan,
+    dungThanSynthesis: bazi.dungThanSynthesis,
+    strengthBreakdown: bazi.strengthBreakdown as unknown as Record<string, unknown>,
+  });
+  return {
+    ...rawEval,
+    priorityMode: effective.priorityMode ?? rawEval.priorityMode,
+    specialPattern: effective.specialPattern,
+    specialPatternLabelVi: effective.specialPatternLabelVi,
+    dungThanElementVi: effective.dungThanElementVi ?? rawEval.dungThanElementVi,
+    hyThanElementVi: effective.hyThanElementVi ?? rawEval.hyThanElementVi,
+    kyThanElementsVi: [...effective.kyThanElementsVi],
+    benhDuocSummaryVi: effective.benhDuocSummaryVi || rawEval.benhDuocSummaryVi,
+    isTrueTongCach: effective.isTrueTongCach,
+    wasDowngradedFromFalseTong: effective.wasDowngradedFromFalseTong,
+    wasHyThanReconciled: effective.wasHyThanReconciled,
+    downgradeCaveatVi: effective.downgradeCaveatVi,
+  };
+}
+
+function isRuleConsistentWithEffectiveBazi(
+  rule: { id?: string; silo?: string; claimVi?: string; when?: unknown },
+  baziEval: EffectiveBaziAssessment,
+): boolean {
+  if (!isRuleConsistentWithBaziStrength(rule, baziEval.effectiveStrengthClass)) {
+    return false;
+  }
+  if (baziEval.isTrueTongCach && rule.silo === 'bazi') {
+    const claim = rule.claimVi ?? '';
+    const explicitlyAddressesTong = /Tòng/i.test(claim) || /TONG/i.test(rule.id ?? '');
+    if (!explicitlyAddressesTong) {
+      const whenJson = JSON.stringify(rule.when ?? '');
+      if (
+        whenJson.includes('THAN_NHUOC') ||
+        /Thân\s+Nhược|phò\s+Nhật\s+Chủ|Ấn.*Tỷ\s+trợ\s+thân/i.test(claim)
+      ) {
+        return false;
+      }
+    }
+  }
+  return true;
+}
+
+export function buildBaziThreePillarBoundaryNoteVi(params: {
+  yearPillarLabel: string;
+  monthPillarLabel: string;
+  dayPillarLabel: string;
+  isSolarTermDayAmbiguity?: boolean;
+  solarTermNameVi?: string;
+}): string {
+  const { yearPillarLabel, monthPillarLabel, dayPillarLabel, isSolarTermDayAmbiguity, solarTermNameVi } = params;
+  const pillarsChain = `${yearPillarLabel} · ${monthPillarLabel} · ${dayPillarLabel}`;
+  if (isSolarTermDayAmbiguity) {
+    const termTag = solarTermNameVi ? `${solarTermNameVi} / Lập Xuân` : 'Tiết Khí / Lập Xuân';
+    return `Ba trụ Năm – Tháng – Ngày (${pillarsChain}) đang tạm tính tại 12:00: ngày sinh chạm hoặc cách mốc giao tiết ${termTag} trong vòng 24 giờ nên Trụ Năm/Trụ Tháng phụ thuộc giờ sinh thực tế, còn Trụ Ngày chuyển từ 23:00 (Giờ Tý muộn).`;
+  }
+  return `Ba trụ Năm – Tháng – Ngày (${pillarsChain}) tạm tính tại 12:00 ổn định trong khung 00:00–22:59, riêng khung 23:00–23:59 (Giờ Tý muộn) sẽ chuyển Trụ Ngày sang ngày kế tiếp.`;
+}
+
 export function collectTechnicalSynthesisNotes(params: {
   domains: readonly string[];
   solverReport: SolverReportIR;
@@ -404,7 +481,7 @@ export function collectTechnicalSynthesisNotes(params: {
 }): TechnicalSynthesisNote[] {
   const maxCount = params.maxCount ?? 4;
   const domainSet = new Set(params.domains);
-  const baziEval = params.bazi ? assessBaziStrengthConsistency(params.bazi) : null;
+  const baziEval = params.bazi ? resolveEffectiveBaziAssessment(params.bazi) : null;
   const out: TechnicalSynthesisNote[] = [];
   const seen = new Set<string>();
 
@@ -415,7 +492,7 @@ export function collectTechnicalSynthesisNotes(params: {
     const dom = String(node.domain || rule.domain || '');
     if (!domainSet.has(dom)) continue;
     if (isFilteredZiweiTatAchNode(node, rule)) continue;
-    if (baziEval && !isRuleConsistentWithBaziStrength(rule, baziEval.effectiveStrengthClass)) {
+    if (baziEval && !isRuleConsistentWithEffectiveBazi(rule, baziEval)) {
       continue;
     }
     const rawNote = node.claimVi || rule.claimVi;
@@ -450,7 +527,7 @@ export function collectClassicalCitations(params: {
   const maxPatterns = maxCount >= 2 ? 1 : maxCount;
   const domainSet = new Set(params.domains);
   const palaceSet = new Set(params.palaceNames);
-  const baziEval = params.bazi ? assessBaziStrengthConsistency(params.bazi) : null;
+  const baziEval = params.bazi ? resolveEffectiveBaziAssessment(params.bazi) : null;
   const out: ExpertCitation[] = [];
   const seenQuotes = new Set<string>();
 
@@ -501,7 +578,7 @@ export function collectClassicalCitations(params: {
       if (!rule) return false;
       // Strict citation separation: ONLY verified classical rules with hanziOriginal/classicalQuoteVi
       if (!isVerifiedClassicalRule(rule)) return false;
-      if (baziEval && !isRuleConsistentWithBaziStrength(rule, baziEval.effectiveStrengthClass)) {
+      if (baziEval && !isRuleConsistentWithEffectiveBazi(rule, baziEval)) {
         return false;
       }
       const dom = String(node.domain || (rule as unknown as Record<string, unknown>).domain || '');
@@ -584,7 +661,7 @@ export function buildCombinatorialSynthesisBrief(params: {
     params.focusPalace,
     params.multiSihua,
   );
-  const baziAssessment = assessBaziStrengthConsistency(params.chart.bazi);
+  const baziAssessment = resolveEffectiveBaziAssessment(params.chart.bazi);
   const domainSet = new Set(params.domains);
   const excludedSilo =
     params.activeSilo === 'nam-phai'
@@ -603,7 +680,7 @@ export function buildCombinatorialSynthesisBrief(params: {
     const rule = params.kbRuleMap.get(node.nodeId);
     if (!rule || seenIds.has(rule.id)) continue;
     if (!isVerifiedClassicalRule(rule)) continue;
-    if (!isRuleConsistentWithBaziStrength(rule, baziAssessment.effectiveStrengthClass)) continue;
+    if (!isRuleConsistentWithEffectiveBazi(rule, baziAssessment)) continue;
     const dom = String(node.domain || rule.domain || '');
     if (domainSet.size > 0 && !domainSet.has(dom)) continue;
     if (isFilteredZiweiTatAchNode(node, rule)) continue;
@@ -1794,11 +1871,25 @@ export function buildExpertReport(params: BuildExpertReportParams): ExpertReport
 
   // Chapter 5: Sức Khỏe & Cân Bằng Ngũ Hành (Tật Ách + Bát Tự)
   const bazi = chart.bazi;
-  const baziEval = assessBaziStrengthConsistency(bazi);
+  const baziEval = resolveEffectiveBaziAssessment(bazi);
   const dungThanVi = baziEval.dungThanElementVi;
   const hyThanVi = baziEval.hyThanElementVi;
   const baziStrengthClause = baziEval.strengthLabelVi;
   const borderlineSuffix = baziEval.isBorderline ? ` (${baziEval.borderlineNoteVi})` : '';
+  const kyThanClause =
+    baziEval.kyThanElementsVi.length > 0 ? `; Kỵ Thần: ${baziEval.kyThanElementsVi.join(', ')}` : '';
+  const baziPatternTag = baziEval.isTrueTongCach
+    ? ` · ${baziEval.specialPatternLabelVi}`
+    : baziEval.wasDowngradedFromFalseTong
+      ? ' · lấy Phù Ức làm chuẩn'
+      : '';
+
+  const baziCh5LineVi =
+    baziEval.isTrueTongCach || baziEval.wasDowngradedFromFalseTong
+      ? `Bát Tự (${baziStrengthClause}${borderlineSuffix}${baziPatternTag}): Dụng Thần ${dungThanVi}, Hỷ Thần ${hyThanVi}${kyThanClause}.`
+      : baziEval.wasHyThanReconciled
+        ? `Bát Tự (${baziStrengthClause}${borderlineSuffix}): Dụng Thần ${dungThanVi}, Hỷ Thần ${hyThanVi}.`
+        : `Đối chiếu riêng theo Bát Tự · Nhật Chủ ${bazi.dayMasterStemVi} (${bazi.dayMasterElementVi}, ${baziStrengthClause}${borderlineSuffix}).`;
 
   const ch5: ExpertChapter = {
     id: 'suc-khoe',
@@ -1810,9 +1901,9 @@ export function buildExpertReport(params: BuildExpertReportParams): ExpertReport
     layer1Practical: {
       bottomLineVi: 'Khi lịch sinh hoạt thay đổi, thói quen nghỉ ngơi nào của bạn dễ bị gián đoạn nhất?',
       paragraphsVi: [
-        `Khi xét cung Tật Ách, cần nhìn cả đối cung Phụ Mẫu và tam hợp với Điền Trạch, Huynh Đệ. ${activeDh ? `Trong giai đoạn ${activeDh.startAge}–${activeDh.endAge} tuổi, hãy` : "Hãy"} đối chiếu với nhịp sống thực tế trong năm ${targetYear}. Bạn có nhận ra lúc nào mình thường bỏ bữa, ngủ muộn hoặc khó dành thời gian nghỉ không?`,
+        `Khi xét cung Tật Ách, cần nhìn cả đối cung Phụ Mẫu và tam hợp với Điền Trạch, Huynh Đệ. ${activeDh ? `Trong giai đoạn ${activeDh.startAge}–${activeDh.endAge} tuổi, hãy` : "Hãy"} đối chiếu nhịp sống năm ${targetYear} để nhận ra lúc nào mình dễ bỏ bữa, ngủ muộn hay thiếu giờ nghỉ.`,
         'Cung Tật Ách là một góc nhìn truyền thống. Lá số không xác định bệnh, thời điểm khám hay cách điều trị.',
-        `Đối chiếu riêng theo Bát Tự · Nhật Chủ ${bazi.dayMasterStemVi} (${bazi.dayMasterElementVi}, ${baziStrengthClause}${borderlineSuffix}).`,
+        baziCh5LineVi,
       ],
       highlightsVi: [`Tật Ách (${tat.branchVi}) · ${tatInfo.starPhraseVi}`],
       doListVi: ['Ghi lại những lúc bạn thấy quá tải để nhận ra hoàn cảnh thường lặp lại.', 'Chọn một khoảng nghỉ thực tế trong lịch hằng ngày.'],
@@ -1988,18 +2079,27 @@ export function buildInvariantExpertReport(params: {
   targetYear: number;
   birthYear: number;
   bazi: BaziChartIR;
+  isSolarTermDayAmbiguity?: boolean;
+  solarTermNameVi?: string;
 }): ExpertReportViewModel {
-  const { targetYear, birthYear, bazi } = params;
+  const { targetYear, birthYear, bazi, isSolarTermDayAmbiguity, solarTermNameVi } = params;
   const nominalAge = Math.max(1, targetYear - birthYear + 1);
-  const baziEval = assessBaziStrengthConsistency(bazi);
+  const baziEval = resolveEffectiveBaziAssessment(bazi);
   const dungThan = baziEval.dungThanElementVi;
   const hyThan = baziEval.hyThanElementVi;
+  const termTag = solarTermNameVi ? `${solarTermNameVi} / Lập Xuân` : 'Tiết Khí / Lập Xuân';
 
   const baziHighlightsVi = [
     `Nhật Chủ (trụ Ngày): ${bazi.dayMasterStemVi} thuộc hành ${bazi.dayMasterElementVi} — trạng thái ${baziEval.strengthLabelVi}${baziEval.isBorderline ? ` (${baziEval.borderlineNoteVi})` : ''}.`,
     `Dụng Thần ưu tiên bổ trợ: hành ${dungThan} (Hỷ Thần: ${hyThan}).`,
     bazi.dieuHau.summaryVi || 'Cân bằng nếp sinh hoạt theo mùa giúp duy trì sức bền ổn định.',
-    `Ba trụ Năm – Tháng – Ngày (${bazi.yearPillar.pillar.stemVi} ${bazi.yearPillar.pillar.branchVi} · ${bazi.monthPillar.pillar.stemVi} ${bazi.monthPillar.pillar.branchVi} · ${bazi.dayPillar.pillar.stemVi} ${bazi.dayPillar.pillar.branchVi}) hoàn toàn bất biến, không phụ thuộc giờ sinh.`,
+    buildBaziThreePillarBoundaryNoteVi({
+      yearPillarLabel: `${bazi.yearPillar.pillar.stemVi} ${bazi.yearPillar.pillar.branchVi}`,
+      monthPillarLabel: `${bazi.monthPillar.pillar.stemVi} ${bazi.monthPillar.pillar.branchVi}`,
+      dayPillarLabel: `${bazi.dayPillar.pillar.stemVi} ${bazi.dayPillar.pillar.branchVi}`,
+      ...(isSolarTermDayAmbiguity !== undefined ? { isSolarTermDayAmbiguity } : {}),
+      ...(solarTermNameVi ? { solarTermNameVi } : {}),
+    }),
   ];
 
   const topics: ExpertQaTopicMeta[] = [
@@ -2009,7 +2109,7 @@ export function buildInvariantExpertReport(params: {
       hanSeal: '官',
       focusPalaceName: 'Bát Tự 3 Trụ',
       focusBranchVi: 'Chưa khóa giờ',
-      hintVi: 'Chưa xác định giờ sinh nên hệ thống chỉ luận theo Nhật Chủ & Dụng Thần Bát Tự (không đoán bừa 12 cung).',
+      hintVi: 'Chưa xác định giờ sinh nên hệ thống chỉ luận theo Nhật Chủ & Bát Tự 3 trụ tạm tính (không đoán bừa 12 cung).',
       defaultQuestionVi: 'Với Nhật Chủ và Dụng Thần Bát Tự của tôi, môi trường làm việc nào phù hợp?',
     },
     {
@@ -2018,7 +2118,7 @@ export function buildInvariantExpertReport(params: {
       hanSeal: '財',
       focusPalaceName: 'Bát Tự 3 Trụ',
       focusBranchVi: 'Chưa khóa giờ',
-      hintVi: 'Hệ thống phân tích nguyên tắc tài chính dựa trên hành Dụng Thần – Hỷ Thần bất biến.',
+      hintVi: 'Hệ thống phân tích nguyên tắc tài chính theo Bát Tự 3 trụ ngày sinh (cần khóa giờ sinh để xác định đầy đủ Dụng Thần – Hỷ Thần).',
       defaultQuestionVi: 'Chiến lược tích lũy tài chính nào hợp với ngũ hành Bát Tự của tôi?',
     },
     {
@@ -2044,7 +2144,7 @@ export function buildInvariantExpertReport(params: {
       labelVi: 'Sức khỏe',
       hanSeal: '疾',
       focusPalaceName: 'Bát Tự Điều Hầu',
-      focusBranchVi: 'Bất biến ngày sinh',
+      focusBranchVi: isSolarTermDayAmbiguity ? 'Cận mốc Tiết Khí' : 'Tạm tính theo ngày sinh',
       hintVi: 'Luận sức khỏe theo Điều Hầu & cân bằng Ngũ Hành Bát Tự (không cần giờ sinh vẫn xem được nền tảng).',
       defaultQuestionVi: 'Theo ngũ hành Bát Tự, tôi cần giữ sức khỏe và điều chỉnh thói quen gì?',
     },
@@ -2068,6 +2168,10 @@ export function buildInvariantExpertReport(params: {
     },
   ];
 
+  const boundaryVerdictCaveat = isSolarTermDayAmbiguity
+    ? ` Lưu ý ngày sinh chạm hoặc cận mốc giao tiết ${termTag} và ranh giới 23:00 Giờ Tý nên Trụ Năm/Tháng/Ngày phụ thuộc giờ sinh thực tế.`
+    : ' Lưu ý khung 23:00–23:59 (Giờ Tý muộn) vẫn dịch chuyển Trụ Ngày.';
+
   return {
     schemaVersion: 'vanmenh.expert.v1',
     mode: 'INVARIANT_ONLY',
@@ -2076,7 +2180,7 @@ export function buildInvariantExpertReport(params: {
     headline: {
       archetypeTitleVi: `Nhật Chủ ${bazi.dayMasterStemVi} (${bazi.dayMasterElementVi}) · Chế độ bảo toàn chưa khóa giờ sinh`,
       oneMinuteVerdictVi:
-        'Vì bạn chưa xác nhận giờ sinh chính xác, hệ thống tạm ẩn 12 cung Tử Vi để tuyệt đối không đoán sai mệnh. Dưới đây là phần luận Bát Tự 3 trụ bất biến theo ngày – tháng – năm sinh; hãy thực hiện Khảo Giờ Sinh (khoảng 2 phút) để mở khóa đầy đủ 6 chương chuyên gia.',
+        `Vì bạn chưa xác nhận giờ sinh chính xác, hệ thống tạm ẩn 12 cung Tử Vi để tuyệt đối không đoán sai mệnh. Dưới đây là phần luận Bát Tự 3 trụ tạm tính theo ngày sinh (12:00);${boundaryVerdictCaveat} Hãy thực hiện Khảo Giờ Sinh (khoảng 2 phút) để mở khóa đầy đủ 6 chương chuyên gia.`,
       cucMenhPlainVi: `Dụng Thần Bát Tự ưu tiên hành ${dungThan}, Hỷ Thần là ${hyThan}.`,
       activeDaiHanSummaryVi: 'Đang chờ xác nhận giờ sinh để định khung vận hạn chính xác.',
       tuHuyetAlert: {
@@ -2113,7 +2217,9 @@ export function buildInvariantExpertReport(params: {
       ],
     },
     invariantFallback: {
-      headlineVi: 'Đang ở chế độ Bất Biến (chưa rõ giờ sinh)',
+      headlineVi: isSolarTermDayAmbiguity
+        ? 'Đang ở chế độ Bảo toàn 3 trụ · Cận mốc giao Tiết Khí (chưa rõ giờ sinh)'
+        : 'Đang ở chế độ Bảo toàn 3 trụ theo ngày sinh (chưa rõ giờ sinh)',
       explanationVi:
         'Để giữ cam kết 0% suy đoán bừa, các phần phụ thuộc giờ sinh (12 cung Tử Vi, 6 chương chuyên gia, sóng 12 tháng) được tạm ẩn cho đến khi bạn khóa giờ sinh.',
       baziHighlightsVi,

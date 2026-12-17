@@ -83,6 +83,16 @@ export function CenterThienBan({
       typeof temporal.trueSolarTime?.dayOffset === 'number' &&
       temporal.trueSolarTime.dayOffset !== 0,
   );
+  const lunarYearLabel = temporal?.pillars.lunarYearPillar?.labelVi?.trim() ?? '';
+  const baziYearLabel = temporal?.pillars.baziYearPillar?.labelVi?.trim() ?? '';
+  const isValidCanChiLabel = (val: string) =>
+    Boolean(val) && !val.includes('—') && !/chưa rõ|chưa khóa/i.test(val);
+  const hasLapXuanDivergence = Boolean(
+    temporal &&
+      isValidCanChiLabel(lunarYearLabel) &&
+      isValidCanChiLabel(baziYearLabel) &&
+      lunarYearLabel !== baziYearLabel,
+  );
   return (
     <div className="laso-center">
       <div className="laso-center-content">
@@ -109,6 +119,14 @@ export function CenterThienBan({
               <span style={{ color: 'var(--vermilion-ink)', fontWeight: 700 }}>
                 {birth?.solarClock ?? birthHour.label}
               </span>
+            </div>
+          )}
+          {hasLapXuanDivergence && (
+            <div
+              className="mono laso-center-mobile-meta min-w-0 text-[10px] leading-tight break-words"
+              style={{ color: 'var(--astral-gold-ink)', fontWeight: 600 }}
+            >
+              Lệch Lập Xuân: ÂL {lunarYearLabel} · Bát Tự {baziYearLabel}
             </div>
           )}
           <div className="laso-center-mobile-meta min-w-0 text-[10px] leading-tight break-words">
@@ -283,6 +301,15 @@ export function CenterThienBan({
               </div>
             )}
           </dl>
+
+          {hasLapXuanDivergence && (
+            <div
+              data-testid="thienban-lap-xuan-chip"
+              className="rounded border border-[var(--astral-gold-border)] bg-[var(--astral-gold-soft)] px-2 py-0.5 text-[11px] font-semibold leading-snug text-[var(--astral-gold-ink)] break-words"
+            >
+              Lệch Lập Xuân: ÂL {lunarYearLabel} · Bát Tự {baziYearLabel}
+            </div>
+          )}
 
           {isPhiTinh && focusedPalace && focusedLocKyFlows.length > 0 && (
             <div className="mono laso-center-phitinh-flows text-[13px]">

@@ -180,9 +180,23 @@ export function ExecutiveSummaryCard({ profile, bundle }: ExecutiveSummaryCardPr
   };
 
   const firstDaiVan = bazi.daiVanList[0];
-  const phuUc = bazi.phuUcDungThan;
+  const effectiveDungThan = bazi.dungThanSynthesis?.dungThanElementVi
+    ? bazi.dungThanSynthesis
+    : (bazi.phuUcDungThan ?? bazi.dungThanSynthesis);
   const lunarActive = temporal.lunarActive;
   const pillarsLabel = bazi.pillars.map((p) => `${p.stemVi} ${p.branchVi}`).join(' · ');
+  const lunarYearLabel = temporal.pillars.lunarYearPillar?.labelVi?.trim() ?? '';
+  const yearPillar = bazi.pillars[0];
+  const baziYearLabel =
+    yearPillar && yearPillar.stemVi && yearPillar.branchVi
+      ? `${yearPillar.stemVi.trim()} ${yearPillar.branchVi.trim()}`
+      : '';
+  const isValidCanChiLabel = (val: string) =>
+    Boolean(val) && !val.includes('—') && !/chưa rõ|chưa khóa/i.test(val);
+  const hasLapXuanDivergence =
+    isValidCanChiLabel(lunarYearLabel) &&
+    isValidCanChiLabel(baziYearLabel) &&
+    lunarYearLabel !== baziYearLabel;
 
   return (
     <section className="vm-exec-summary" aria-labelledby="exec-summary-heading">
@@ -213,6 +227,15 @@ export function ExecutiveSummaryCard({ profile, bundle }: ExecutiveSummaryCardPr
             {lunarActive.isLeapMonth ? ' Nhuận' : ''} · {temporal.pillars.lunarYearPillar.labelVi} · Tiết{' '}
             {temporal.solarTerm.termNameVi}
           </strong>
+          {hasLapXuanDivergence && (
+            <span
+              data-testid="exec-lap-xuan-caveat"
+              className="vm-badge vm-badge-gold"
+              style={{ marginTop: '0.25rem', width: 'fit-content' }}
+            >
+              Lập Xuân: Âm lịch {lunarYearLabel} · Bát Tự {baziYearLabel}
+            </span>
+          )}
         </div>
         <div className="vm-calibrated-cell">
           <span className="vm-calibrated-label">{solarClock ? 'Giờ mặt trời thực' : 'Giờ sinh'}</span>
@@ -228,7 +251,7 @@ export function ExecutiveSummaryCard({ profile, bundle }: ExecutiveSummaryCardPr
           <span className="vm-calibrated-label">Đại Vận &amp; Dụng Thần</span>
           <strong className="vm-calibrated-val">
             {firstDaiVan ? `Khởi ${firstDaiVan.startAge}–${firstDaiVan.endAge} tuổi (${firstDaiVan.labelVi})` : `Khởi ${bazi.daiVanStartAge} tuổi`}
-            {phuUc ? ` · Dụng ${phuUc.dungThanElementVi}, Hỷ ${phuUc.hyThanElementVi}` : ''}
+            {effectiveDungThan ? ` · Dụng ${effectiveDungThan.dungThanElementVi}, Hỷ ${effectiveDungThan.hyThanElementVi}` : ''}
           </strong>
         </div>
       </div>

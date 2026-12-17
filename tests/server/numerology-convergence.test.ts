@@ -32,7 +32,7 @@ describe('Numerology (Pythagorean + Chaldean) & 3-Tradition Convergence', () => 
   });
 
   it('normalizes Vietnamese names with diacritics and đ/Đ accurately', () => {
-    expect(normalizeVietnameseLetters('Trần Minh Quân')).toBe('TRANMINHQUAN');
+    expect(normalizeVietnameseLetters('Nguyễn Hoàng Anh')).toBe('NGUYENHOANGANH');
     expect(normalizeVietnameseLetters('Đặng Thị Thúy Vy')).toBe('DANGTHITHUYVY');
     expect(normalizeVietnameseLetters('  123 --- ')).toBe('');
   });
@@ -58,36 +58,37 @@ describe('Numerology (Pythagorean + Chaldean) & 3-Tradition Convergence', () => 
     expect(m33.pinnacles[0]!.endAge).toBe(30); // 36 - 6
   });
 
-  it('computes Pythagorean Expression, Soul Urge, Personality, and Chaldean for Trần Minh Quân', () => {
+  it('computes Pythagorean Expression, Soul Urge, Personality, and Chaldean for synthetic Vietnamese name Nguyễn Hoàng Anh', () => {
     const res = computeNumerology({
-      fullName: 'Trần Minh Quân',
-      year: 1994,
-      month: 5,
-      day: 18,
+      fullName: 'Nguyễn Hoàng Anh',
+      year: 1996,
+      month: 7,
+      day: 24,
       targetYear: 2026,
     });
-    expect(res.normalizedName).toBe('TRANMINHQUAN');
-    expect(res.expression).toBe(6);
+    expect(res.normalizedName).toBe('NGUYENHOANGANH');
+    expect(res.expression).toBe(1);
+    // Vietnamese 'yê' in 'Nguyễn' treats Y (7) as vowel -> Soul Urge 23->5, Personality 50->5
     expect(res.soulUrge).toBe(5);
-    expect(res.personality).toBe(1);
-    expect(res.chaldeanCompound).toBe(40);
-    expect(res.chaldeanExpression).toBe(4);
-    expect(res.birthday).toBe(9);
-    expect(res.lifePath).toBe(1); // reduce(18)=9 + reduce(5)=5 + reduce(1994)=5 => 19 -> 1
-    expect(res.personalYear).toBe(6); // 9 + 5 + 1 (2026->10->1) = 15 -> 6
-    expect(res.solarSignVi).toBe('Kim Ngưu');
-    expect(res.solarElementVi).toBe('Đất');
+    expect(res.personality).toBe(5);
+    expect(res.chaldeanCompound).toBe(57);
+    expect(res.chaldeanExpression).toBe(3);
+    expect(res.birthday).toBe(6);
+    expect(res.lifePath).toBe(2); // reduce(24)=6 + reduce(7)=7 + reduce(1996)=7 => 20 -> 2
+    expect(res.personalYear).toBe(5); // 6 + 7 + 1 (2026->10->1) = 14 -> 5
+    expect(res.solarSignVi).toBe('Sư Tử');
+    expect(res.solarElementVi).toBe('Lửa');
 
-    // Pinnacles: lifePathBase=1 => end1=35; P1(0-35), P2(36-44), P3(45-53), P4(54+)
+    // Pinnacles: lifePathBase=2 => end1=34; P1(0-34), P2(35-43), P3(44-52), P4(53+)
     expect(res.pinnacles).toHaveLength(4);
     expect(res.pinnacles[0]!.startAge).toBe(0);
-    expect(res.pinnacles[0]!.endAge).toBe(35);
-    expect(res.pinnacles[0]!.isActive).toBe(true); // age 32 in 2026
-    expect(res.pinnacles[1]!.startAge).toBe(36);
-    expect(res.pinnacles[1]!.endAge).toBe(44);
-    expect(res.pinnacles[2]!.startAge).toBe(45);
-    expect(res.pinnacles[2]!.endAge).toBe(53);
-    expect(res.pinnacles[3]!.startAge).toBe(54);
+    expect(res.pinnacles[0]!.endAge).toBe(34);
+    expect(res.pinnacles[0]!.isActive).toBe(true); // age 30 in 2026
+    expect(res.pinnacles[1]!.startAge).toBe(35);
+    expect(res.pinnacles[1]!.endAge).toBe(43);
+    expect(res.pinnacles[2]!.startAge).toBe(44);
+    expect(res.pinnacles[2]!.endAge).toBe(52);
+    expect(res.pinnacles[3]!.startAge).toBe(53);
     expect(res.pinnacles[3]!.endAge).toBeNull();
     expect(res.pinnacles.filter((p) => p.isActive)).toHaveLength(1);
     expect(res.challenges).toHaveLength(4);
@@ -134,17 +135,17 @@ describe('Numerology (Pythagorean + Chaldean) & 3-Tradition Convergence', () => 
   it('/api/chart/bundle returns numerology & 3-tradition convergence in FULL mode', async () => {
     const bundle = await postChartBundle({
       birthInput: {
-        name: 'Trần Minh Quân',
+        name: 'Nguyễn Hoàng Anh',
         gender: 'male',
-        year: 1994,
-        month: 5,
-        day: 18,
+        year: 1996,
+        month: 7,
+        day: 24,
         hour: 9,
         minute: 30,
         calendarMode: 'VN_HISTORICAL',
         leapMonthPolicy: 'keep',
         lateZiPolicy: 'next-day',
-        birthLocation: 'Đà Nẵng',
+        birthLocation: 'Hà Nội',
         currentLocation: 'Hà Nội',
         activeSilo: 'nam-phai',
         targetYear: 2026,
@@ -157,13 +158,13 @@ describe('Numerology (Pythagorean + Chaldean) & 3-Tradition Convergence', () => 
     });
 
     expect(bundle.numerology).toBeDefined();
-    expect(bundle.numerology.lifePath).toBe(1);
-    expect(bundle.numerology.expression).toBe(6);
-    expect(bundle.numerology.chaldeanExpression).toBe(4);
+    expect(bundle.numerology.lifePath).toBe(2);
+    expect(bundle.numerology.expression).toBe(1);
+    expect(bundle.numerology.chaldeanExpression).toBe(3);
     expect(bundle.numerology.pinnacles).toHaveLength(4);
 
     expect(bundle.convergence).toBeDefined();
-    expect(bundle.convergence.alignmentScore).toBeGreaterThanOrEqual(55);
+    expect(bundle.convergence.alignmentScore).toBeGreaterThanOrEqual(35);
     expect(bundle.convergence.alignmentScore).toBeLessThanOrEqual(96);
     expect(bundle.convergence.pillars.tuViVi.length).toBeGreaterThan(10);
     expect(bundle.convergence.pillars.batTuVi.length).toBeGreaterThan(10);
