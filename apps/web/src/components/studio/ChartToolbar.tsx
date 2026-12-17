@@ -523,14 +523,15 @@ export function ChartCustomizePopover({
         </button>
       </PopoverTrigger>
       <PopoverContent
+        side="bottom"
         align="end"
-        collisionPadding={8}
+        collisionPadding={{ top: 64, bottom: 72, left: 8, right: 8 }}
         data-testid={includeMobileControls ? 'mobile-customize-popover' : 'desktop-customize-popover'}
         aria-label="Tùy chỉnh Địa Bàn và xuất lá số"
-        className="w-80 flex flex-col gap-3 overflow-y-auto overscroll-contain"
-        style={{ maxHeight: 'min(80dvh, var(--radix-popover-content-available-height, 80dvh))' }}
+        className="w-80 block space-y-3 overflow-y-auto overscroll-contain pt-3 pb-4"
+        style={{ maxHeight: 'min(calc(100dvh - 144px), var(--radix-popover-content-available-height, 72dvh))' }}
       >
-        <div>
+        <div className="shrink-0">
           <div className="font-display text-sm font-bold text-[var(--ink-deep)]">
             Lớp phủ Vận Hạn &amp; Hiển thị
           </div>
@@ -540,7 +541,7 @@ export function ChartCustomizePopover({
         </div>
 
         {includeMobileControls && onToggleSilo && (
-          <div className="flex flex-col gap-1.5 border-t border-[var(--border-fine)] pt-2">
+          <div className="shrink-0 flex flex-col gap-1.5 border-t border-[var(--border-fine)] pt-2">
             <div className="flex items-center justify-between gap-1.5">
               <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
                 Trường phái Tử Vi
@@ -584,7 +585,7 @@ export function ChartCustomizePopover({
         )}
 
         {includeMobileControls && (
-          <div className="flex flex-col gap-1.5 border-t border-[var(--border-fine)] pt-2">
+          <div className="shrink-0 flex flex-col gap-1.5 border-t border-[var(--border-fine)] pt-2">
             <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
               Vận hạn &amp; Hồ sơ
             </span>
@@ -623,7 +624,7 @@ export function ChartCustomizePopover({
           </div>
         )}
 
-        <div className="flex flex-col gap-1.5 border-t border-[var(--border-fine)] pt-2">
+        <div className="shrink-0 flex flex-col gap-1.5 border-t border-[var(--border-fine)] pt-2">
           <div className="flex items-center gap-1.5">
             <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
               Lớp phủ sao &amp; hạn
@@ -707,7 +708,7 @@ export function ChartCustomizePopover({
           </div>
         </div>
 
-        <div className="flex flex-col gap-1.5 border-t border-[var(--border-fine)] pt-2">
+        <div className="shrink-0 flex flex-col gap-1.5 border-t border-[var(--border-fine)] pt-2">
           <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
             Kiểu xem &amp; Thu phóng
           </span>
@@ -725,7 +726,7 @@ export function ChartCustomizePopover({
                 aria-pressed={mobileBoardMode === m.id}
                 onClick={() => onChangeMobileBoardMode(m.id)}
                 className={cn(
-                  'min-h-[44px] rounded-sm border px-2.5 text-xs font-medium cursor-pointer',
+                  'min-h-[44px] min-w-[44px] rounded-sm border px-2.5 text-xs font-medium cursor-pointer',
                   mobileBoardMode === m.id
                     ? 'border-[var(--vermilion-border)] bg-[var(--vermilion-soft)] text-[var(--vermilion-ink)]'
                     : 'border-[var(--border-fine)] bg-[var(--bg-recessed)] text-[var(--ink-secondary)]',
@@ -734,7 +735,51 @@ export function ChartCustomizePopover({
                 {m.label}
               </button>
             ))}
-            {includeMobileControls && mobileBoardMode === 'overview' && onCycleMobileZoom && (
+          </div>
+          <div
+            role="group"
+            aria-label="Mức thu phóng Địa Bàn"
+            data-testid="customize-zoom-row"
+            className="flex flex-wrap gap-1.5"
+          >
+            {(
+              [
+                { pct: 100, label: 'Vừa màn hình (1×)' },
+                { pct: 125, label: '125%' },
+                { pct: 150, label: '150%' },
+              ] as const
+            ).map(({ pct, label }) => {
+              const isActive =
+                pct === 100
+                  ? zoomPct === 100 &&
+                    mobileZoom === 1 &&
+                    (!includeMobileControls || mobileBoardMode !== 'full-grid')
+                  : zoomPct === pct;
+              return (
+                <button
+                  key={pct}
+                  type="button"
+                  data-testid={`customize-zoom-${pct}`}
+                  aria-pressed={isActive}
+                  onClick={() => onChangeZoomPct(pct)}
+                  className={cn(
+                    'min-h-[44px] min-w-[44px] rounded-sm border px-2.5 text-xs font-medium cursor-pointer',
+                    pct !== 100 && 'mono',
+                    isActive
+                      ? 'border-[var(--vermilion-border)] bg-[var(--vermilion-soft)] text-[var(--vermilion-ink)]'
+                      : 'border-[var(--border-fine)] bg-[var(--bg-recessed)] text-[var(--ink-secondary)]',
+                  )}
+                >
+                  {label}
+                </button>
+              );
+            })}
+          </div>
+          {includeMobileControls && mobileBoardMode === 'overview' && onCycleMobileZoom && (
+            <div className="flex items-center justify-between gap-2 pt-0.5">
+              <span className="text-[11px] text-[var(--ink-muted)]">
+                Phóng nhanh 4×4 (1× / 1.4× / 1.85×)
+              </span>
               <button
                 type="button"
                 data-testid="mobile-zoom-cycle-btn"
@@ -742,7 +787,7 @@ export function ChartCustomizePopover({
                 aria-label={`Thu phóng Lá Số: ${mobileZoom === 1 ? 'Vừa khung (1×)' : `${mobileZoom}×`}`}
                 onClick={onCycleMobileZoom}
                 className={cn(
-                  'mono min-h-[44px] rounded-sm border px-2.5 text-xs font-semibold cursor-pointer',
+                  'mono min-h-[44px] min-w-[44px] shrink-0 rounded-sm border px-2.5 text-xs font-semibold cursor-pointer',
                   mobileZoom > 1
                     ? 'border-[var(--vermilion-anchor)] bg-[var(--vermilion-anchor)] text-[var(--vermilion-cta-text)]'
                     : 'border-[var(--border-fine)] bg-[var(--bg-recessed)] text-[var(--ink-secondary)]',
@@ -750,28 +795,12 @@ export function ChartCustomizePopover({
               >
                 {mobileZoom === 1 ? '1×' : `${mobileZoom}×`}
               </button>
-            )}
-            {([100, 125, 150] as const).map((pct) => (
-              <button
-                key={pct}
-                type="button"
-                aria-pressed={zoomPct === pct}
-                onClick={() => onChangeZoomPct(pct)}
-                className={cn(
-                  'mono min-h-[44px] rounded-sm border px-2.5 text-xs font-medium cursor-pointer',
-                  zoomPct === pct
-                    ? 'border-[var(--vermilion-border)] bg-[var(--vermilion-soft)] text-[var(--vermilion-ink)]'
-                    : 'border-[var(--border-fine)] bg-[var(--bg-recessed)] text-[var(--ink-secondary)]',
-                )}
-              >
-                {pct}%
-              </button>
-            ))}
-          </div>
+            </div>
+          )}
         </div>
 
         {(onPrint || onOpenPoster || onOpenShare || onOpenXRay) && (
-          <div className="flex flex-col gap-1.5 border-t border-[var(--border-fine)] pt-2">
+          <div className="shrink-0 flex flex-col gap-1.5 border-t border-[var(--border-fine)] pt-2">
             <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
               Xuất &amp; Kiểm chứng
             </span>
@@ -840,7 +869,7 @@ export function ChartCustomizePopover({
           </div>
         )}
 
-        <div className="flex items-center gap-1.5 pt-1 text-[11px] text-[var(--ink-muted)]">
+        <div className="shrink-0 flex items-center gap-1.5 pt-1 text-[11px] text-[var(--ink-muted)]">
           <Compass size={13} aria-hidden="true" />
           <span>Chạm cung bất kỳ để đồng bộ luận giải ngay</span>
         </div>

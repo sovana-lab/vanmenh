@@ -26,6 +26,7 @@ import { ChartCustomizeSheet } from './palace-editorial/ChartCustomizeSheet';
 import { DualLayerPalaceSheet } from './palace-editorial/DualLayerPalaceSheet';
 import { PalaceCell } from './palace-editorial/PalaceCell';
 import {
+  CANONICAL_MOBILE_GRID_WIDTH,
   FIVE_ELEMENTS_LIST,
   MOBILE_MIN_GRID_WIDTH,
   ORDERED_GRID_BRANCHES,
@@ -143,6 +144,13 @@ export function PalaceEditorialSheet({
   const [isCustomizeOpen, setIsCustomizeOpen] = useState<boolean>(false);
   const [zoomPct, setZoomPct] = useState<100 | 125 | 150>(100);
   const [isMobileViewport, setIsMobileViewport] = useState<boolean>(isCompactMobileViewport);
+  const [viewportW, setViewportW] = useState<number>(() =>
+    typeof window !== 'undefined' && typeof window.innerWidth === 'number' && window.innerWidth > 0
+      ? window.innerWidth
+      : 390,
+  );
+  const [measuredWrapW, setMeasuredWrapW] = useState<number>(0);
+  const [naturalGridHeight, setNaturalGridHeight] = useState<number>(0);
   const [mobileBoardMode, setMobileBoardMode] = useState<BoardViewMode>(() =>
     isCompactMobileViewport() ? 'cards' : 'overview',
   );
@@ -166,7 +174,12 @@ export function PalaceEditorialSheet({
 
   useEffect(() => {
     if (typeof window === 'undefined') return undefined;
-    const syncViewport = () => setIsMobileViewport(isCompactMobileViewport());
+    const syncViewport = () => {
+      setIsMobileViewport(isCompactMobileViewport());
+      if (typeof window.innerWidth === 'number' && window.innerWidth > 0) {
+        setViewportW(window.innerWidth);
+      }
+    };
     syncViewport();
     window.addEventListener('resize', syncViewport);
     return () => window.removeEventListener('resize', syncViewport);
@@ -202,24 +215,73 @@ export function PalaceEditorialSheet({
   const hasRenderableGrid = !sheet.isInvariantMasked && sheet.palacesByBranch.length >= 12;
 
   useEffect(() => {
-    if (!hasRenderableGrid) return;
+    if (!hasRenderableGrid) return undefined;
+    const wrapEl = wrapRef.current;
+    if (!wrapEl) return undefined;
+
+    const measureWrap = (entry?: ResizeObserverEntry) => {
+      const entryW = entry?.contentRect?.width;
+      const rawW =
+        typeof entryW === 'number' && entryW > 0
+          ? entryW
+          : wrapEl.getBoundingClientRect().width || wrapEl.clientWidth;
+      const nextW = Math.floor(rawW);
+      if (nextW > 0) {
+        setMeasuredWrapW((prev) => (prev === nextW ? prev : nextW));
+      }
+    };
+
+    measureWrap();
+
+    if (typeof ResizeObserver !== 'undefined') {
+      const ro = new ResizeObserver((entries) => {
+        const matched = entries.find((e) => e.target === wrapEl) ?? entries[0];
+        measureWrap(matched);
+      });
+      ro.observe(wrapEl);
+      return () => ro.disconnect();
+    }
+
+    if (typeof window !== 'undefined') {
+      const onResize = () => measureWrap();
+      window.addEventListener('resize', onResize);
+      return () => window.removeEventListener('resize', onResize);
+    }
+
+    return undefined;
+  }, [hasRenderableGrid, mobileBoardMode, isMobileViewport]);
+
+  useEffect(() => {
+    if (!hasRenderableGrid) return undefined;
     const el = gridRef.current;
-    if (!el) return;
-    const measure = () => {
-      const w = el.clientWidth;
-      const h = el.clientHeight;
+    if (!el) return undefined;
+    const measure = (entry?: ResizeObserverEntry) => {
+      const entryW = entry?.contentRect?.width ?? entry?.borderBoxSize?.[0]?.inlineSize;
+      const w = el.clientWidth || (typeof entryW === 'number' ? Math.round(entryW) : 0);
+      const natH =
+        el.offsetHeight ||
+        Math.ceil(
+          entry?.borderBoxSize?.[0]?.blockSize ?? entry?.contentRect?.height ?? el.clientHeight,
+        );
+      const h = el.clientHeight || natH;
       if (w > 0 && h > 0) {
         setGridSize((prev) => (prev.w === w && prev.h === h ? prev : { w, h }));
+      }
+      if (natH > 0) {
+        setNaturalGridHeight((prev) => (prev === natH ? prev : natH));
       }
     };
     measure();
     if (typeof ResizeObserver !== 'undefined') {
-      const ro = new ResizeObserver(measure);
+      const ro = new ResizeObserver((entries) => {
+        const matched = entries.find((e) => e.target === el) ?? entries[0];
+        measure(matched);
+      });
       ro.observe(el);
       return () => ro.disconnect();
     }
     return undefined;
-  }, [hasRenderableGrid]);
+  }, [hasRenderableGrid, mobileBoardMode, isMobileViewport]);
 
   useEffect(() => {
     if (!hasRenderableGrid) return;
@@ -230,7 +292,21 @@ export function PalaceEditorialSheet({
     if (w > 0 && h > 0) {
       setGridSize((prev) => (prev.w === w && prev.h === h ? prev : { w, h }));
     }
-  }, [hasRenderableGrid, mobileBoardMode, zoomPct, mobileZoom]);
+    const natH = el.offsetHeight || el.clientHeight;
+    if (natH > 0) {
+      setNaturalGridHeight((prev) => (prev === natH ? prev : natH));
+    }
+  }, [
+    hasRenderableGrid,
+    mobileBoardMode,
+    zoomPct,
+    mobileZoom,
+    showAllStars,
+    showDvMenhOverlay,
+    showDvSihuaOverlay,
+    showLnSihuaOverlay,
+    showBorrowedVcdStars,
+  ]);
 
   useLayoutEffect(() => {
     if (!hasRenderableGrid || typeof document === 'undefined') return undefined;
@@ -435,20 +511,33 @@ export function PalaceEditorialSheet({
     setMobileBoardMode(mode);
     if (mode === 'overview') {
       setZoomPct(100);
+      setMobileZoom(1);
     }
   }
 
   function handleChangeZoomPct(pct: 100 | 125 | 150) {
     setZoomPct(pct);
-    if (pct > 100 && mobileBoardMode === 'overview') {
+    if (pct === 100) {
+      setMobileZoom(1);
+      if (isMobileViewport && mobileBoardMode === 'full-grid') {
+        setMobileBoardMode('overview');
+      }
+    } else if (pct > 100 && mobileBoardMode === 'overview') {
       setMobileBoardMode('full-grid');
     }
   }
 
-  // Gen-8 Mobile 12b ergonomics: never transform-scale the 4x4 grid down to illegible 6-8px stars;
-  // render an unscaled >= 680px grid inside an overflow-x-auto max-w-full scroll container instead.
-  const isMobileScrollGrid = isMobileViewport && mobileBoardMode !== 'cards';
-  const mobileScrollGridWidth = Math.round(MOBILE_MIN_GRID_WIDTH * mobileZoom);
+  // Gen-13 Mobile 4x4 auto-fit: scale the canonical 760px grid cleanly to fit the viewport at 1x
+  // overview with 0px horizontal overflow, and switch to an unscaled >= 680px scroll grid when zoomed.
+  const isMobileScrollGrid =
+    isMobileViewport && (mobileBoardMode === 'full-grid' || mobileZoom > 1 || zoomPct > 100);
+  const isMobileAutoFit =
+    isMobileViewport && mobileBoardMode === 'overview' && mobileZoom === 1 && zoomPct <= 100;
+  const fallbackWrapW = Math.max(240, Math.min(viewportW - 16, 374));
+  const effectiveWrapW = measuredWrapW > 0 ? measuredWrapW : fallbackWrapW;
+  const mobileFitScale = Math.min(1, effectiveWrapW / CANONICAL_MOBILE_GRID_WIDTH);
+  const mobileZoomFactor = Math.max(mobileZoom, zoomPct / 100);
+  const mobileScrollGridWidth = Math.round(MOBILE_MIN_GRID_WIDTH * mobileZoomFactor);
 
   return (
     <div
@@ -541,7 +630,9 @@ export function PalaceEditorialSheet({
             type="button"
             aria-pressed={mobileBoardMode !== 'cards'}
             onClick={() => {
-              setMobileBoardMode(zoomPct > 100 ? 'full-grid' : 'overview');
+              setMobileBoardMode('overview');
+              setZoomPct(100);
+              setMobileZoom(1);
             }}
             className={`min-h-[44px] min-w-[44px] whitespace-nowrap rounded-md px-1 sm:px-2 text-[13px] font-semibold transition-colors cursor-pointer ${
               mobileBoardMode !== 'cards'
@@ -669,50 +760,79 @@ export function PalaceEditorialSheet({
       <div
         ref={wrapRef}
         data-testid="laso-grid-scroll-container"
-        className={`laso-sheet-wrap laso-scroll-wrap overflow-x-auto max-w-full ${
-          mobileBoardMode === 'full-grid' ? 'vm-force-grid-mobile' : ''
-        } ${mobileBoardMode === 'cards' ? 'vm-hide-grid' : ''}`}
+        className={`laso-sheet-wrap laso-scroll-wrap ${
+          isMobileAutoFit ? 'overflow-x-hidden' : 'overflow-x-auto'
+        } max-w-full${mobileBoardMode === 'full-grid' ? ' vm-force-grid-mobile' : ''}${
+          mobileBoardMode === 'cards' ? ' vm-hide-grid' : ''
+        }`}
         style={{
           maxWidth: '100%',
-          overflowX: 'auto',
+          overflowX: isMobileAutoFit ? 'hidden' : 'auto',
           paddingTop: studioMode ? '2px' : '8px',
           paddingBottom: studioMode ? '2px' : '12px',
           WebkitOverflowScrolling: 'touch',
         }}
       >
         <div
-          className={studioMode ? 'laso-glass-frame' : undefined}
+          data-testid={isMobileAutoFit ? 'laso-mobile-autofit-stage' : undefined}
+          data-mobile-fit-scale={isMobileAutoFit ? mobileFitScale.toFixed(3) : undefined}
+          className={isMobileAutoFit ? 'laso-autofit-stage' : studioMode ? 'laso-glass-frame' : undefined}
           style={
-            isMobileScrollGrid
+            isMobileAutoFit
               ? {
-                  minWidth: `${mobileScrollGridWidth}px`,
-                  width: `${mobileScrollGridWidth}px`,
+                  position: 'relative',
+                  width: '100%',
+                  height:
+                    naturalGridHeight > 0
+                      ? `${Math.ceil(naturalGridHeight * mobileFitScale)}px`
+                      : 'auto',
+                  overflow: 'hidden',
                 }
-              : undefined
+              : isMobileScrollGrid
+                ? {
+                    minWidth: `${mobileScrollGridWidth}px`,
+                    width: `${mobileScrollGridWidth}px`,
+                  }
+                : undefined
           }
         >
           <div
             ref={gridRef}
             data-testid="astrolabe-grid"
-            className={`laso-grid min-w-[680px] md:min-w-0 ${studioMode ? 'vm-studio-laso-grid ' : ''}${
-              !showAllStars ? 'is-clean-stars ' : ''
+            className={`laso-grid ${isMobileScrollGrid ? 'min-w-[680px] md:min-w-0' : 'md:min-w-0'}${
+              studioMode ? ' vm-studio-laso-grid' : ''
+            }${!showAllStars ? ' is-clean-stars' : ''}${
+              mobileBoardMode === 'overview' ? ' is-mobile-overview' : ''
             }${
-              mobileBoardMode === 'overview' ? 'is-mobile-overview ' : ''
-            }${isMobileScrollGrid && mobileBoardMode === 'overview' ? 'is-mobile-autofit' : ''}`.trim()}
+              isMobileAutoFit || (isMobileScrollGrid && mobileBoardMode === 'overview')
+                ? ' is-mobile-autofit'
+                : ''
+            }`}
             style={
-              isMobileScrollGrid
+              isMobileAutoFit
                 ? {
                     position: 'relative',
                     isolation: 'isolate',
-                    width: `${mobileScrollGridWidth}px`,
-                    minWidth: `${mobileScrollGridWidth}px`,
+                    width: `${CANONICAL_MOBILE_GRID_WIDTH}px`,
+                    minWidth: `${CANONICAL_MOBILE_GRID_WIDTH}px`,
+                    maxWidth: 'none',
+                    margin: 0,
+                    transform: `scale(${mobileFitScale})`,
+                    transformOrigin: 'top left',
                   }
-                : {
-                    position: 'relative',
-                    isolation: 'isolate',
-                    width: zoomPct === 100 ? '100%' : `${zoomPct}%`,
-                    minWidth: zoomPct === 100 ? undefined : `${zoomPct}%`,
-                  }
+                : isMobileScrollGrid
+                  ? {
+                      position: 'relative',
+                      isolation: 'isolate',
+                      width: `${mobileScrollGridWidth}px`,
+                      minWidth: `${mobileScrollGridWidth}px`,
+                    }
+                  : {
+                      position: 'relative',
+                      isolation: 'isolate',
+                      width: zoomPct === 100 ? '100%' : `${zoomPct}%`,
+                      minWidth: zoomPct === 100 ? undefined : `${zoomPct}%`,
+                    }
             }
           >
             {ORDERED_GRID_BRANCHES.map((bIdx) => {
