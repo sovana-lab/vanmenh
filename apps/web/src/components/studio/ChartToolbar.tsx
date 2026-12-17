@@ -9,12 +9,12 @@ import {
   Compass,
   Edit3,
   FileImage,
+  Layers,
   Link2,
   Maximize2,
   Minimize2,
   Printer,
   RotateCcw,
-  SlidersHorizontal,
 } from 'lucide-react';
 import { cn } from '../../lib/cn';
 import type { ActiveSiloMode } from '../../lib/urlState';
@@ -518,7 +518,7 @@ export function ChartCustomizePopover({
                 : 'gap-1 border-transparent bg-transparent px-2 text-[var(--ink-secondary)] hover:border-[var(--border-fine)] hover:bg-[var(--bg-recessed)] hover:text-[var(--ink-deep)]',
           )}
         >
-          <SlidersHorizontal size={14} aria-hidden="true" />
+          <Layers size={14} aria-hidden="true" />
           {!includeMobileControls && <span className="hidden xl:inline">Tùy chỉnh</span>}
         </button>
       </PopoverTrigger>

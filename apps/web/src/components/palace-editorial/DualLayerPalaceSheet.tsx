@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { BookOpen, ChevronDown, ChevronUp, Sparkles, X } from 'lucide-react';
+import { BookOpen, ChevronDown, ChevronUp, Compass, X } from 'lucide-react';
 import type { PalaceReadingDetailV2 } from '../../../../../shared/contracts/index.js';
 import { useIsDesktop } from '../../hooks/useIsDesktop';
+import { buildPalaceEverydayCues } from '../../lib/everydaySymbolism';
 import { ensureClassicalCjkFont } from '../../lib/loadClassicalCjkFont';
 import type {
   WebExpertPalaceScore,
@@ -9,7 +10,15 @@ import type {
   WebProvenanceChip,
   WebZiweiSheetViewModel,
 } from '../../types/viewModels';
-import { PalaceDetailContent } from '../studio/PalaceDetailContent';
+import {
+  PalaceDetailContent,
+  buildMasterPalaceOverview,
+  extractConciseStarManifestation,
+  formatCueStarLabel,
+  formatHumanAnnualLabel,
+  scoreTierBadgeClass,
+  scoreTierColor,
+} from '../studio/PalaceDetailContent';
 import {
   Dialog,
   DialogContent,
@@ -53,18 +62,6 @@ const PALACE_PLAIN_TITLES: Readonly<Record<string, string>> = {
   'Huynh Đệ': 'Anh chị em & Đồng trang lứa',
 };
 
-function buildFallbackOverview(
-  palace: WebPalaceViewModel,
-  palaceScore?: WebExpertPalaceScore | null,
-): string {
-  if (palaceScore?.summaryVi) return palaceScore.summaryVi;
-  const plainTopic = PALACE_PLAIN_TITLES[palace.palaceName] ?? palace.palaceName;
-  if (palace.voChinhDieu) {
-    return `Khía cạnh ${plainTopic.toLowerCase()} ở lá số này có xu hướng linh hoạt theo hoàn cảnh và môi trường xung quanh; mở mục Chi tiết sao & cổ thư bên dưới để xem danh sách sao chi tiết.`;
-  }
-  return `Khía cạnh ${plainTopic.toLowerCase()} được phản ánh qua tổ hợp sao tại cung ${palace.palaceName}; mở mục Chi tiết sao & cổ thư bên dưới để đối chiếu đầy đủ.`;
-}
-
 function DualLayerBody({
   palace,
   sheet,
@@ -94,22 +91,206 @@ function DualLayerBody({
     }
   }, [showScholarly]);
 
-  const overviewVi = palaceReading?.summaryVi || buildFallbackOverview(palace, palaceScore);
+  const oppositePalace = sheet.palacesByBranch[(palace.branchIndex + 6) % 12];
+  const everydayCues = palace.palaceName === 'Tật Ách' ? null : buildPalaceEverydayCues(palace);
+  const masterOverview = buildMasterPalaceOverview(
+    palace,
+    everydayCues,
+    oppositePalace,
+    palaceReading ?? null,
+  );
+  const stripRedundantDisclaimer = (text: string): string =>
+    text
+      .replace(/\s*Không bảo đảm mức tài sản\.?/gi, '')
+      .replace(/\s*Kết quả chỉ mang tính tham khảo\.?/gi, '')
+      .trim();
+  const cleanLeadVi = stripRedundantDisclaimer(masterOverview.leadVi);
+  const normText = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+  const leadNorm = normText(cleanLeadVi);
+  const distinctNotes = (palaceReading?.notes ?? []).filter((note) => {
+    const mNorm = normText(stripRedundantDisclaimer(note.meaningVi));
+    if (!mNorm) return false;
+    return !leadNorm.includes(mNorm.slice(0, Math.min(48, mNorm.length)));
+  });
+  const hasAuxWeave =
+    palace.palaceName !== 'Tật Ách' &&
+    (masterOverview.catItems.length > 0 || masterOverview.satItems.length > 0);
+  const targetYear = sheet.luuNienSummary?.targetYear;
 
   return (
-    <div className="flex flex-col gap-6 pt-4 pb-3">
-      {/* LAYER 1 (TOP): Ý NGHĨA ĐỜI THƯỜNG */}
-      <section aria-label="Ý nghĩa đời thường" data-testid="palace-plain-layer" className="space-y-4">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-[var(--astral-gold-ink)]">
-            <Sparkles size={13} aria-hidden="true" />
-            <span>Tổng quan cung</span>
-          </span>
+    <div className="flex flex-col gap-5 pt-3 pb-4">
+      {/* CALIBRATED CLASSICAL SCORE + BREAKDOWN + HUMAN 2026 BADGE (Visible Immediately!) */}
+      {palaceScore && (
+        <section
+          aria-label="Chỉ số tổng hợp cung"
+          data-testid="dual-sheet-score-card"
+          className="flex flex-col gap-1.5 rounded-lg border border-[var(--border-fine)] bg-[var(--bg-recessed)]/80 px-3.5 py-2.5"
+        >
+          <div className="flex items-center justify-between flex-wrap gap-1.5">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="mono text-sm font-bold text-[var(--ink-deep)]">
+                {palaceScore.score}/100
+              </span>
+              <span className={scoreTierBadgeClass(palaceScore.tierVi)}>
+                {palaceScore.tierVi}
+              </span>
+            </div>
+            {(typeof palaceScore.annualDelta === 'number' ||
+              Boolean(palaceScore.annualBreakdown?.labelVi)) && (
+              <span
+                data-testid="palace-annual-badge"
+                className={`mono vm-badge ${
+                  (palaceScore.annualDelta ?? 0) > 0
+                    ? 'vm-badge-consensus'
+                    : (palaceScore.annualDelta ?? 0) < 0
+                      ? 'vm-badge-vermilion'
+                      : ''
+                }`}
+              >
+                {formatHumanAnnualLabel(palaceScore, targetYear)}
+              </span>
+            )}
+          </div>
+          <div className="vm-score-track" aria-hidden="true">
+            <div
+              className="vm-score-fill"
+              style={{
+                width: `${Math.max(4, Math.min(100, palaceScore.score))}%`,
+                background: scoreTierColor(palaceScore.tierVi),
+              }}
+            />
+          </div>
+          {palaceScore.breakdown && palaceScore.breakdown.factorsVi.length > 0 && (
+            <div
+              data-testid="palace-score-breakdown"
+              className="flex flex-wrap gap-1.5 pt-1"
+              aria-label="Cấu phần điểm cung"
+            >
+              {palaceScore.breakdown.factorsVi.map((factor, idx) => (
+                <span
+                  key={`${idx}-${factor}`}
+                  className="inline-flex items-center rounded-full border border-[var(--border-fine)] bg-[var(--bg-surface)] px-2 py-0.5 text-[11px] font-medium text-[var(--ink-secondary)]"
+                >
+                  {factor}
+                </span>
+              ))}
+            </div>
+          )}
+          {palaceScore.annualBreakdown && palaceScore.annualBreakdown.triggersVi.length > 0 && (
+            <div
+              data-testid="palace-annual-triggers"
+              className="flex flex-wrap items-center gap-1.5 pt-0.5 text-[11px] text-[var(--ink-secondary)]"
+            >
+              <span className="font-semibold text-[var(--ink-deep)]">
+                Kích hoạt năm {palaceScore.annualYear ?? targetYear ?? ''}:
+              </span>
+              {palaceScore.annualBreakdown.triggersVi.map((trig, idx) => (
+                <span
+                  key={`${idx}-${trig}`}
+                  className="inline-flex items-center rounded-full border border-[var(--border-fine)] bg-[var(--bg-surface)] px-2 py-0.5 text-[11px] font-medium text-[var(--ink-secondary)]"
+                >
+                  {trig}
+                </span>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* LAYER 1 (TOP): Ý NGHĨA ĐỜI THƯỜNG — THẦY BÓI ĐỌC VANH VÁCH */}
+      <section aria-label="Ý nghĩa đời thường" data-testid="palace-plain-layer" className="space-y-3.5">
+        <div
+          data-testid="palace-master-overview"
+          className="rounded-lg border border-[var(--border-fine)] bg-[var(--bg-recessed)]/55 p-3.5 space-y-2.5"
+        >
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.1em] text-[var(--astral-gold-ink)]">
+              <Compass size={14} aria-hidden="true" />
+              <span>Tổng quan cung</span>
+            </span>
+          </div>
+
+          <p className="m-0 text-[15.5px] leading-[1.72] text-[var(--ink-deep)] max-w-[62ch]">
+            {cleanLeadVi}
+          </p>
+
+          {hasAuxWeave && (
+            <p className="m-0 text-[14px] leading-[1.68] text-[var(--ink-secondary)] max-w-[62ch]">
+              Ngoài chính tinh, bản cung tại chi {palace.branchVi}{' '}
+              {masterOverview.catItems.length > 0 && (
+                <>
+                  còn hội tụ Cát/Phụ tinh{' '}
+                  {masterOverview.catItems.map((item, idx) => (
+                    <span key={`dual-weave-cat-${item.starName}`}>
+                      {idx > 0 ? ', ' : ''}
+                      <strong className="text-[var(--ink-deep)]">{formatCueStarLabel(item)}</strong>{' '}
+                      ({extractConciseStarManifestation(item, palace.branchVi)})
+                    </span>
+                  ))}
+                </>
+              )}
+              {masterOverview.catItems.length > 0 && masterOverview.satItems.length > 0
+                ? '; đồng thời cần lưu ý '
+                : masterOverview.satItems.length > 0
+                  ? 'có các sao cần lưu ý gồm '
+                  : ''}
+              {masterOverview.satItems.map((item, idx) => (
+                <span key={`dual-weave-sat-${item.starName}`}>
+                  {idx > 0 ? ', ' : ''}
+                  <strong className="text-[var(--ink-deep)]">{formatCueStarLabel(item)}</strong>{' '}
+                  ({extractConciseStarManifestation(item, palace.branchVi)})
+                </span>
+              ))}
+              .
+            </p>
+          )}
         </div>
 
-        <p className="m-0 text-[17px] leading-[1.78] text-[var(--ink-deep)] max-w-[62ch]">
-          {overviewVi}
-        </p>
+        {/* Cát tinh, Phụ tinh & Sát tinh — Ứng tượng đời thường */}
+        {palace.palaceName !== 'Tật Ách' && everydayCues && (
+          <div
+            data-testid="dual-sheet-everyday-cues"
+            className="rounded-lg border border-[var(--border-fine)] bg-[var(--bg-canvas)]/70 p-3.5 space-y-2.5"
+          >
+            <h4 className="m-0 text-xs font-bold uppercase tracking-[0.08em] text-[var(--ink-deep)] flex items-center gap-1.5">
+              <BookOpen size={14} aria-hidden="true" className="text-[var(--vermilion-anchor)]" />
+              <span>Cát tinh · Phụ tinh · Sát tinh đời thực</span>
+            </h4>
+            {everydayCues.catAuxItems.length > 0 && (
+              <div>
+                <div className="mono mb-1 text-[11px] font-semibold uppercase tracking-wide text-[var(--jade-ink)]">
+                  Cát &amp; Phụ tinh trợ lực ({everydayCues.catAuxItems.length})
+                </div>
+                <ul className="m-0 pl-4 space-y-1.5 text-[13.5px] leading-relaxed text-[var(--ink-deep)]">
+                  {everydayCues.catAuxItems.map((item) => (
+                    <li key={`cat-${item.starName}`}>
+                      <strong>{formatCueStarLabel(item)}:</strong> {item.cueVi}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {everydayCues.satAuxItems.length > 0 && (
+              <div>
+                <div className="mono mb-1 text-[11px] font-semibold uppercase tracking-wide text-[var(--vermilion-ink)]">
+                  Sát tinh &amp; Điểm cần hóa giải ({everydayCues.satAuxItems.length})
+                </div>
+                <ul className="m-0 pl-4 space-y-1.5 text-[13.5px] leading-relaxed text-[var(--ink-deep)]">
+                  {everydayCues.satAuxItems.map((item) => (
+                    <li key={`sat-${item.starName}`}>
+                      <strong>{formatCueStarLabel(item)}:</strong> {item.cueVi}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {everydayCues.comboNoteVi && (
+              <p className="m-0 rounded-md border border-[var(--border-fine)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-xs font-medium text-[var(--ink-deep)]">
+                {everydayCues.comboNoteVi}
+              </p>
+            )}
+          </div>
+        )}
 
         {palaceReading?.vcdNoticeVi && (
           <p className="m-0 rounded-lg border border-dashed border-[var(--border-strong)] bg-[var(--bg-recessed)]/70 px-3.5 py-2.5 text-sm leading-relaxed text-[var(--ink-secondary)]">
@@ -123,22 +304,16 @@ function DualLayerBody({
           </p>
         )}
 
-        {palaceReading && palaceReading.notes.length > 0 && (
-          <ul className="m-0 space-y-2.5 pl-5 text-[15.5px] leading-[1.7] text-[var(--ink-secondary)] max-w-[62ch]">
-            {palaceReading.notes.map((note) => (
+        {distinctNotes.length > 0 && (
+          <ul className="m-0 space-y-2.5 pl-5 text-[14.5px] leading-[1.68] text-[var(--ink-secondary)] max-w-[62ch]">
+            {distinctNotes.map((note) => (
               <li key={note.id}>
                 <strong className="text-[var(--ink-deep)]">{note.term}: </strong>
-                {note.meaningVi}
-                {note.practicalCueVi ? ` ${note.practicalCueVi}` : ''}
+                {stripRedundantDisclaimer(note.meaningVi)}
+                {note.practicalCueVi ? ` ${stripRedundantDisclaimer(note.practicalCueVi)}` : ''}
               </li>
             ))}
           </ul>
-        )}
-
-        {palaceReading && palaceReading.notes.length === 0 && palaceReading.abstentionVi && (
-          <p className="m-0 text-sm leading-relaxed text-[var(--ink-secondary)] max-w-[62ch]">
-            {palaceReading.abstentionVi}
-          </p>
         )}
       </section>
 
@@ -204,8 +379,11 @@ function DualLayerStepper({
     <nav
       data-testid="dual-layer-stepper"
       aria-label="Chuyển giữa 12 cung"
-      className={`dual-layer-stepper${isMobile ? ' sticky bottom-0 z-10' : ''}`}
-      style={isMobile ? { paddingLeft: '0.25rem', paddingRight: '0.25rem' } : undefined}
+      className={`dual-layer-stepper${
+        isMobile
+          ? ' sticky bottom-0 z-20 -mx-4 -mb-4 bg-[var(--bg-surface)] px-4 pt-2.5 pb-[max(0.85rem,env(safe-area-inset-bottom))] border-t border-[var(--border-fine)] shadow-[0_-6px_14px_-10px_var(--backdrop-scrim)]'
+          : ''
+      }`}
     >
       <button
         type="button"

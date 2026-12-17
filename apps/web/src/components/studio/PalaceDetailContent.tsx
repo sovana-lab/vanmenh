@@ -82,7 +82,7 @@ function buildTuanTrietNarrative(palace: WebPalaceViewModel): string {
   return `thế sao bản cung lưu thông trực tiếp, giúp ${archetype} thể hiện rõ ràng qua từng chặng đại hạn`;
 }
 
-function extractConciseStarManifestation(item: EverydayCueItem, branchVi: string): string {
+export function extractConciseStarManifestation(item: EverydayCueItem, branchVi: string): string {
   const prefix = `Đóng tại chi ${branchVi}, `;
   const borrowedPrefix = `Chiếu về cung tại chi ${branchVi} (mượn từ đối cung), `;
   let text = item.cueVi;
@@ -97,12 +97,12 @@ function extractConciseStarManifestation(item: EverydayCueItem, branchVi: string
   return text;
 }
 
-function formatCueStarLabel(item: EverydayCueItem): string {
+export function formatCueStarLabel(item: EverydayCueItem): string {
   const mods = [item.brightness, item.sihua].filter(Boolean).join(' · ');
   return mods ? `${item.starName} (${mods})` : item.starName;
 }
 
-function buildMasterPalaceOverview(
+export function buildMasterPalaceOverview(
   palace: WebPalaceViewModel,
   everydayCues: PalaceEverydaySummary | null,
   oppositePalace: WebPalaceViewModel | undefined,
@@ -179,7 +179,7 @@ function buildMasterPalaceOverview(
   return { leadVi, suppressedSummaryVi, catItems, satItems };
 }
 
-function formatHumanAnnualLabel(
+export function formatHumanAnnualLabel(
   palaceScore: WebExpertPalaceScore,
   fallbackYear?: number | null,
 ): string {
@@ -246,7 +246,7 @@ function resolveStarElement(
   return getStarElement(normalized, branchIndex);
 }
 
-function scoreTierColor(tier: WebExpertPalaceScore['tierVi']): string {
+export function scoreTierColor(tier: WebExpertPalaceScore['tierVi']): string {
   switch (tier) {
     case 'Đại Cát':
       return 'var(--jade-ink)';
@@ -261,7 +261,7 @@ function scoreTierColor(tier: WebExpertPalaceScore['tierVi']): string {
   }
 }
 
-function scoreTierBadgeClass(tier: WebExpertPalaceScore['tierVi']): string {
+export function scoreTierBadgeClass(tier: WebExpertPalaceScore['tierVi']): string {
   switch (tier) {
     case 'Đại Cát':
       return 'vm-badge vm-badge-consensus';
