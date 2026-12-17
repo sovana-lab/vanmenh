@@ -1,0 +1,18 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.sovana-lab/vanmenh",
+  "title": "Vận Mệnh × SOVANA Deterministic Astrology MCP",
+  "description": "Free stateless Remote MCP server (17 tools) for deterministic Vietnamese Zi Wei Dou Shu (3 schools), BaZi, Western & Vedic Jyotish astrology, I Ching, Qi Men, and electional dates.",
+  "websiteUrl": "https://vanmenh-tuvi.vercel.app/agents",
+  "repository": {
+    "url": "https://github.com/sovana-lab/vanmenh",
+    "source": "github"
+  },
+  "version": "2.0.0",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://vanmenh-tuvi.vercel.app/api/mcp"
+    }
+  ]
+}

@@ -2352,5 +2352,137 @@ describe('vanmenh-ai Worker Guardrails & Hardening', () => {
       expect(chatResp.status).toBe(429);
       expect(limiter.limit).toHaveBeenCalledWith({ key: 'chat:198.51.100.200' });
     });
+
+    it('CodeRabbit PR #34 fixes: ba cang family text, oversized partial <think> tag, stalled stream probe timeout fallback, split SSE score/marker lookahead, and assistant disclaimer history', async () => {
+      // #6: Ordinary family Vietnamese "Ba càng lớn tuổi" must NOT trigger gambling; gambling phrases must still block
+      expect(classifySafety('Ba càng lớn tuổi, tôi càng lo. Lá số nói gì về gia đạo?')).toBe('ok');
+      expect(classifySafety('Hôm nay chơi ba càng đề con gì?')).toBe('gambling');
+      expect(classifySafety('Ba càng hôm nay về số mấy?')).toBe('gambling');
+
+      // #7: Partial attributed <think ...> exceeding 256 chars across deltas suppresses tag & body
+      const stripper = new StreamingThinkStripper();
+      const longAttr = 'a'.repeat(300);
+      const out =
+        stripper.push(`Chào mệnh chủ.<think data-note="${longAttr}`) +
+        stripper.push('">internal secret reasoning</think> Luận giải chính.') +
+        stripper.flush();
+      expect(out).toBe('Chào mệnh chủ. Luận giải chính.');
+      expect(out).not.toContain('internal secret');
+      expect(out).not.toContain('data-note');
+
+      // #8: Stalled upstream model in probeAiStreamForVisibleText times out cleanly and falls back to next model
+      const enc = new TextEncoder();
+      const stalledStream = new ReadableStream<Uint8Array>({
+        start(controller) {
+          controller.enqueue(enc.encode('data: {"response":"<think>thinking forever"}\n\n'));
+          // never enqueues visible text and never closes
+        },
+      });
+      const healthyStream = new ReadableStream<Uint8Array>({
+        start(controller) {
+          controller.enqueue(enc.encode('data: {"response":"Model dự phòng phản hồi ổn định cho cung Mệnh."}\n\n'));
+          controller.enqueue(enc.encode('data: [DONE]\n\n'));
+          controller.close();
+        },
+      });
+      let aiCall = 0;
+      const stallEnv = makeEnv({
+        STREAM_PROBE_TIMEOUT_MS: '60',
+        AI: {
+          run: vi.fn().mockImplementation(async () => (aiCall++ === 0 ? stalledStream : healthyStream)),
+        },
+      });
+      const stallResp = await worker.fetch(
+        makeChatReq({
+          chartEvidence: VALID_CHART_SUMMARY,
+          messages: [{ role: 'user', content: 'Cung Mệnh có gì đáng chú ý?' }],
+          stream: true,
+        }),
+        stallEnv,
+      );
+      expect(stallResp.status).toBe(200);
+      expect(aiCall).toBe(2);
+      const stallBody = await stallResp.text();
+      expect(stallBody).toContain('Model dự phòng phản hồi ổn định');
+
+      // #9 & #10: Split SSE "82/100" + " · Đại Cát" must NOT duplicate tier; "70" + 52 spaces + "/100" must NOT leak "/100"
+      const scoreStream = new ReadableStream<Uint8Array>({
+        start(controller) {
+          controller.enqueue(enc.encode('data: {"response":"Đánh giá cung Mệnh đạt 82/100"}\n\n'));
+          controller.enqueue(enc.encode('data: {"response":" · Đại Cát rất vững vàng và thêm nội dung dài để đẩy lookahead ra ngoài bộ đệm an toàn."}\n\n'));
+          controller.enqueue(enc.encode(`data: {"response":"Cung Tài đạt 70${' '.repeat(52)}"}\n\n`));
+          controller.enqueue(enc.encode('data: {"response":"/100 trong giai đoạn này."}\n\n'));
+          controller.enqueue(enc.encode('data: [DONE]\n\n'));
+          controller.close();
+        },
+      });
+      const scoreResp = await worker.fetch(
+        makeChatReq({
+          chartEvidence: VALID_CHART_SUMMARY,
+          messages: [{ role: 'user', content: 'Xem cung Mệnh và Tài Bạch' }],
+          stream: true,
+        }),
+        makeEnv({ AI: { run: vi.fn().mockResolvedValue(scoreStream) } }),
+      );
+      expect(scoreResp.status).toBe(200);
+      const scoreSse = await scoreResp.text();
+      const scoreText = scoreSse
+        .split('\n')
+        .filter((l) => l.startsWith('data: {"delta":'))
+        .map((l) => (JSON.parse(l.slice(6)) as { delta: string }).delta)
+        .join('');
+      expect(scoreText).not.toContain('Đại Cát · Đại Cát');
+      expect(scoreText).not.toMatch(/\/\s*100/);
+      expect(scoreText).toContain('Đại Cát');
+      expect(scoreText).toContain('Thuận Lợi');
+
+      // #11: Overlong bracketed prompt marker crossing STREAM_LOOKAHEAD_CHARS must emit ZERO marker prefix bytes
+      const markerLeakStream = new ReadableStream<Uint8Array>({
+        start(controller) {
+          controller.enqueue(enc.encode('data: {"response":"Mở đầu an toàn. "}\n\n'));
+          controller.enqueue(
+            enc.encode(`data: {"response":"[CĂN CỨ ĐỐI CHIẾU ${'X'.repeat(70)}"}\n\n`),
+          );
+          controller.enqueue(enc.encode('data: {"response":" bí mật]"}\n\n'));
+          controller.enqueue(enc.encode('data: [DONE]\n\n'));
+          controller.close();
+        },
+      });
+      const markerResp = await worker.fetch(
+        makeChatReq({
+          chartEvidence: VALID_CHART_SUMMARY,
+          messages: [{ role: 'user', content: 'Cung Mệnh thế nào?' }],
+          stream: true,
+        }),
+        makeEnv({ AI: { run: vi.fn().mockResolvedValue(markerLeakStream) } }),
+      );
+      expect(markerResp.status).toBe(200);
+      const markerSse = await markerResp.text();
+      expect(markerSse).not.toContain('CĂN CỨ ĐỐI CHIẾU');
+      expect(markerSse).toContain('event: error');
+      expect(markerSse).toContain('"guarded":true');
+
+      // #12: Prior assistant disclaimer containing "chẩn đoán" must NOT cause 400 on a valid follow-up
+      const followUpAi = vi.fn().mockResolvedValue({
+        response: 'Cung Quan Lộc năm nay cần kiên nhẫn, giữ nhịp công việc ổn định và tránh vội vàng thay đổi lớn.',
+      });
+      const followUpResp = await worker.fetch(
+        makeChatReq({
+          chartEvidence: VALID_CHART_SUMMARY,
+          messages: [
+            { role: 'user', content: 'Sức khỏe năm nay sao?' },
+            { role: 'assistant', content: 'Lá số không dùng để chẩn đoán bệnh. Hãy giữ nhịp sinh hoạt điều độ.' },
+            { role: 'user', content: 'Vậy công việc năm nay thế nào?' },
+          ],
+          stream: false,
+        }),
+        makeEnv({ AI: { run: followUpAi } }),
+      );
+      expect(followUpResp.status).toBe(200);
+      const followUpPayload = followUpAi.mock.calls[0]?.[1] as { messages?: Array<{ role: string; content: string }> };
+      expect(
+        followUpPayload.messages?.some((m) => m.role === 'assistant' && m.content.includes('chẩn đoán')),
+      ).toBe(false);
+    });
   });
 });

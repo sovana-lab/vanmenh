@@ -3,7 +3,9 @@
 
 User-agent: *
 Allow: /
+Allow: /guides/
 Allow: /llms.txt
+Allow: /llms-full.txt
 Allow: /skill.md
 Allow: /sitemap.xml
 Allow: /api/agent
@@ -12,7 +14,9 @@ Disallow: /api/
 
 User-agent: GPTBot
 Allow: /
+Allow: /guides/
 Allow: /llms.txt
+Allow: /llms-full.txt
 Allow: /skill.md
 Allow: /sitemap.xml
 Allow: /api/agent
@@ -21,7 +25,9 @@ Disallow: /api/
 
 User-agent: OAI-SearchBot
 Allow: /
+Allow: /guides/
 Allow: /llms.txt
+Allow: /llms-full.txt
 Allow: /skill.md
 Allow: /sitemap.xml
 Allow: /api/agent
@@ -30,7 +36,9 @@ Disallow: /api/
 
 User-agent: ChatGPT-User
 Allow: /
+Allow: /guides/
 Allow: /llms.txt
+Allow: /llms-full.txt
 Allow: /skill.md
 Allow: /sitemap.xml
 Allow: /api/agent
@@ -39,7 +47,9 @@ Disallow: /api/
 
 User-agent: ClaudeBot
 Allow: /
+Allow: /guides/
 Allow: /llms.txt
+Allow: /llms-full.txt
 Allow: /skill.md
 Allow: /sitemap.xml
 Allow: /api/agent
@@ -48,7 +58,9 @@ Disallow: /api/
 
 User-agent: PerplexityBot
 Allow: /
+Allow: /guides/
 Allow: /llms.txt
+Allow: /llms-full.txt
 Allow: /skill.md
 Allow: /sitemap.xml
 Allow: /api/agent
@@ -57,7 +69,9 @@ Disallow: /api/
 
 User-agent: Google-Extended
 Allow: /
+Allow: /guides/
 Allow: /llms.txt
+Allow: /llms-full.txt
 Allow: /skill.md
 Allow: /sitemap.xml
 Allow: /api/agent

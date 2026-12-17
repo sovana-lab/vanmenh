@@ -1,5 +1,5 @@
 /* VẬN MỆNH™ Offline-First PWA Service Worker (AGPL-3.0-only — Sovana Lab) */
-const CACHE_NAME = 'vanmenh-shell-v0.9.0';
+const CACHE_NAME = 'vanmenh-shell-v0.9.1';
 const CORE_STATIC_ASSETS = [
   '/manifest.webmanifest',
   '/brand/vanmenh-mark.svg',
@@ -10,8 +10,10 @@ const CORE_STATIC_ASSETS = [
 const NON_HTML_DISCOVERY_EXACT = new Set([
   '/skill.md',
   '/llms.txt',
+  '/llms-full.txt',
   '/sitemap.xml',
   '/robots.txt',
+  '/b7e4c9a2f1d84e6b9c3a5d0f2e8a1c4d.txt',
   '/manifest.webmanifest',
   '/.well-known/mcp.json',
   '/openapi.json',
@@ -133,6 +135,8 @@ function isNonHtmlDiscoveryPath(normPath) {
   const trimmed = stripTrailingSlash(normPath);
   if (NON_HTML_DISCOVERY_EXACT.has(trimmed)) return true;
   return (
+    trimmed === '/guides' ||
+    trimmed.startsWith('/guides/') ||
     trimmed.startsWith('/brand/') ||
     trimmed.startsWith('/audio/') ||
     trimmed.startsWith('/assets/')

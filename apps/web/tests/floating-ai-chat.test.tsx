@@ -17,6 +17,7 @@ import {
   stripResidualThinkBlocks,
 } from '../src/lib/aiChartEvidence';
 import { sanitizeLegacyTuViScoreText } from '../src/lib/classicalPulseLabels';
+import { DEMO_PROFILE_ID, getInitialEastState } from '../src/east/eastInitialState';
 import { applyRouteHead } from '../src/lib/routeHead';
 import { createBlankBirthProfile, type BirthProfileState } from '../src/lib/urlState';
 import type { WebExpertQaAnswer, WebExpertReportViewModel } from '../src/types/viewModels';
@@ -734,5 +735,25 @@ describe('FloatingAiChatWidget — ChatGPT-Style Floating AI Agent', () => {
     expect(document.head.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe(
       'https://vanmenh-tuvi.vercel.app/',
     );
+  });
+
+  it('CodeRabbit PR #34 fixes: accepts sentence-ending punctuation after bare years and initializes demo chart on /vi/east?demo=1', () => {
+    // #5: Trailing period/question/exclamation works while dot-joined dates stay rejected
+    expect(extractTargetYearFromQuestion('Tôi muốn xem 2028.', 2026)).toBe(2028);
+    expect(extractTargetYearFromQuestion('Vận hạn 2029?', 2026)).toBe(2029);
+    expect(extractTargetYearFromQuestion('Ngày 15.05.2028 có tốt không?', 2026)).toBe(2026);
+    expect(extractTargetYearFromQuestion('Mốc 2028.05.15 thế nào?', 2026)).toBe(2026);
+
+    // #4: Direct load of /vi/east?demo=1 initializes the demo chart with hasCast=true
+    const origUrl = window.location.href;
+    try {
+      window.history.replaceState(null, '', '/vi/east?demo=1');
+      const state = getInitialEastState();
+      expect(state.hasCast).toBe(true);
+      expect(state.profile.id).toBe(DEMO_PROFILE_ID);
+      expect(state.profile.hasBirthDate).toBe(true);
+    } finally {
+      window.history.replaceState(null, '', origUrl);
+    }
   });
 });

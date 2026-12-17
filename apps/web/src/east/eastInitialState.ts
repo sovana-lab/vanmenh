@@ -10,6 +10,41 @@ import {
   type ToolSubTabId,
 } from '../lib/urlState';
 
+export const DEMO_PROFILE_ID = 'demo-minh-an-1995';
+
+export function createDemoBirthProfile(): BirthProfileState {
+  return {
+    ...createBlankBirthProfile(),
+    id: DEMO_PROFILE_ID,
+    fullName: 'Lá Số Mẫu · Minh An',
+    gender: 'male',
+    year: 1995,
+    month: 6,
+    day: 15,
+    hour: 10,
+    minute: 0,
+    inputCalendarType: 'solar',
+    lunarYear: 1995,
+    lunarMonth: 5,
+    lunarDay: 18,
+    lunarIsLeapMonth: false,
+    hourCertaintyMode: 'EXACT_TIME',
+    birthTimeWindow: 'SANG',
+    birthLocation: 'Hà Nội',
+    currentLocation: 'Hà Nội',
+    calendarMode: 'VN_HISTORICAL',
+    leapMonthPolicy: 'keep',
+    lateZiPolicy: 'next-day',
+    timeMode: 'civil',
+    activeSilo: 'nam-phai',
+    hospitalVerifiedHour: false,
+    lockedShichenBranch: null,
+    hasBirthDate: true,
+    hasBirthTime: true,
+    hourOrigin: 'entered',
+  };
+}
+
 export function pad2(n: number): string {
   return String(n).padStart(2, '0');
 }
@@ -29,6 +64,11 @@ export function getInitialEastState(): InitialEastState {
     const searchParams = new URLSearchParams(search.startsWith('?') ? search.slice(1) : search);
     const hashParams = new URLSearchParams(hash.replace(/^[#?]+/, ''));
     const isStep2 = searchParams.get('step') === '2' || hashParams.get('step') === '2';
+    const isDemoRequested =
+      searchParams.get('demo') === '1' ||
+      searchParams.get('demo') === 'true' ||
+      hashParams.get('demo') === '1' ||
+      hashParams.get('demo') === 'true';
 
     const tabOverride = parseTabOverrideFromUrl(search, hash);
     const resolved = parsePrimaryTabAndSubView(search, hash);
@@ -39,6 +79,15 @@ export function getInitialEastState(): InitialEastState {
       return {
         profile: parsed.profile,
         hasCast,
+        primaryTab: resolved.primaryTab,
+        overviewSubView: resolved.overviewSubView ?? 'bat-mach',
+        toolSubTab: resolved.toolSubTab ?? 'hoi-chuyen-gia',
+      };
+    }
+    if (isDemoRequested) {
+      return {
+        profile: createDemoBirthProfile(),
+        hasCast: true,
         primaryTab: resolved.primaryTab,
         overviewSubView: resolved.overviewSubView ?? 'bat-mach',
         toolSubTab: resolved.toolSubTab ?? 'hoi-chuyen-gia',

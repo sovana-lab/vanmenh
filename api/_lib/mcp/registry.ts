@@ -1505,13 +1505,14 @@ function parsePromptLocationArg(
         "Invalid 'location'. Allowed: letters, digits, spaces, commas, periods, and hyphens (1–64 chars).",
     };
   }
-  if (/[\u0000-\u001F\u007F-\u009F]/u.test(raw)) {
+  const normalized = raw.normalize('NFC');
+  if (/[\u0000-\u001F\u007F-\u009F]/u.test(normalized)) {
     return {
       ok: false,
       message: "Invalid 'location'. Control characters are not allowed.",
     };
   }
-  const cleaned = raw.replace(/[`"'\\]/gu, '').trim();
+  const cleaned = normalized.replace(/[`"'\\]/gu, '').trim();
   if (!cleaned || cleaned.length > 64 || !PROMPT_LOCATION_SAFE_RE.test(cleaned)) {
     return {
       ok: false,
