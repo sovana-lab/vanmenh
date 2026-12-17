@@ -1069,8 +1069,13 @@ export function buildServerRectificationPayload(
   ): ServerRectificationApiPayload => {
     const guarded = guardZeroAnswerAutoLock(state, manualLockedBranch, false, rawPayload);
     const { disambiguationActive: _staleDisambig, headToHeadChallenge: rawH2h, ...rest } = guarded;
+    const resolvedLockedBranch =
+      rest.status === 'LOCKED'
+        ? (rest.lockedShichenBranch ?? state.lockedShichenBranch ?? rest.topBranchIndex)
+        : rest.lockedShichenBranch;
     const basePayload: ServerRectificationApiPayload = {
       ...rest,
+      ...(resolvedLockedBranch !== undefined ? { lockedShichenBranch: resolvedLockedBranch } : {}),
       disambiguationActive,
     };
     if (options?.headToHeadApplied || !isHeadToHeadEligible(state, basePayload) || !rawH2h) {

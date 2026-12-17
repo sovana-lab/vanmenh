@@ -7,9 +7,75 @@ import {
   type LocationQuery,
   type TimeMode,
 } from 'sovana-geo-time';
+import type { GengSihuaVariant } from 'sovana-kernel';
 import type { HourCertaintyMode } from '../../../shared/contracts/groundedReadingTypes.js';
 import type { ActiveSiloMode, ValidatedBirthInput } from '../validation.js';
 import type { JyotishAyanamsa, WestHouseSystem, WestNatalRequest, WestZodiacMode } from '../westEngine.js';
+
+const VALID_CAREER_CATEGORIES = new Set<string>([
+  'general',
+  'engineering_tech',
+  'finance_business',
+  'medicine_research',
+  'law_governance',
+  'arts_education',
+]);
+
+const VALID_GENG_SIHUA_VARIANTS = new Set<GengSihuaVariant>([
+  'default',
+  'duong-vu-am-dong',
+  'duong-vu-dong-am',
+  'duong-vu-phu-dong',
+  'duong-vu-phu-tuong',
+  'duong-vu-dong-tuong',
+]);
+
+const VIETNAM_LOCATION_ALIAS_MAP: Readonly<Record<string, string>> = {
+  'tp.hcm': 'TP. Hồ Chí Minh',
+  'tp hcm': 'TP. Hồ Chí Minh',
+  tphcm: 'TP. Hồ Chí Minh',
+  hcm: 'TP. Hồ Chí Minh',
+  hcmc: 'TP. Hồ Chí Minh',
+  sg: 'TP. Hồ Chí Minh',
+  'sai gon': 'TP. Hồ Chí Minh',
+  'sài gòn': 'TP. Hồ Chí Minh',
+  'ho chi minh city': 'TP. Hồ Chí Minh',
+  'tp.hn': 'Hà Nội',
+  hn: 'Hà Nội',
+};
+
+const GLOBAL_CITY_COORDS: Readonly<Record<string, { readonly lat: number; readonly lon: number; readonly label: string }>> = {
+  tokyo: { lat: 35.6762, lon: 139.6503, label: 'Tokyo' },
+  osaka: { lat: 34.6937, lon: 135.5023, label: 'Osaka' },
+  london: { lat: 51.5074, lon: -0.1278, label: 'London' },
+  'new york': { lat: 40.7128, lon: -74.006, label: 'New York' },
+  'los angeles': { lat: 34.0522, lon: -118.2437, label: 'Los Angeles' },
+  'san francisco': { lat: 37.7749, lon: -122.4194, label: 'San Francisco' },
+  paris: { lat: 48.8566, lon: 2.3522, label: 'Paris' },
+  berlin: { lat: 52.52, lon: 13.405, label: 'Berlin' },
+  sydney: { lat: -33.8688, lon: 151.2093, label: 'Sydney' },
+  melbourne: { lat: -37.8136, lon: 144.9631, label: 'Melbourne' },
+  singapore: { lat: 1.3521, lon: 103.8198, label: 'Singapore' },
+  seoul: { lat: 37.5665, lon: 126.978, label: 'Seoul' },
+  bangkok: { lat: 13.7563, lon: 100.5018, label: 'Bangkok' },
+  taipei: { lat: 25.033, lon: 121.5654, label: 'Taipei' },
+  'hong kong': { lat: 22.3193, lon: 114.1694, label: 'Hong Kong' },
+  beijing: { lat: 39.9042, lon: 116.4074, label: 'Beijing' },
+  shanghai: { lat: 31.2304, lon: 121.4737, label: 'Shanghai' },
+  toronto: { lat: 43.6532, lon: -79.3832, label: 'Toronto' },
+};
+
+export function normalizeVietnamLocationAlias(raw: string): string {
+  const trimmed = raw.trim();
+  const mapped = VIETNAM_LOCATION_ALIAS_MAP[trimmed.toLowerCase()];
+  return mapped ?? trimmed;
+}
+
+export function lookupGlobalCityCoords(
+  raw: string,
+): { readonly lat: number; readonly lon: number; readonly label: string } | null {
+  return GLOBAL_CITY_COORDS[raw.trim().toLowerCase()] ?? null;
+}
 
 export interface BirthInputV2 {
   readonly name?: string;
@@ -615,15 +681,46 @@ export function normalizeBirthInputV2(
           ? 'EXACT_TIME'
           : 'UNKNOWN';
 
+  let careerCategory = 'general';
+  if (merged.careerCategory !== undefined && merged.careerCategory !== null && merged.careerCategory !== '') {
+    if (typeof merged.careerCategory !== 'string' || !VALID_CAREER_CATEGORIES.has(merged.careerCategory.trim())) {
+      return {
+        ok: false,
+        message: `Invalid 'careerCategory'. Allowed: ${[...VALID_CAREER_CATEGORIES].join(', ')}.`,
+      };
+    }
+    careerCategory = merged.careerCategory.trim();
+  }
+
+  let gengSihuaVariant: GengSihuaVariant | undefined;
+  if (merged.gengSihuaVariant !== undefined && merged.gengSihuaVariant !== null && merged.gengSihuaVariant !== '') {
+    if (
+      typeof merged.gengSihuaVariant !== 'string' ||
+      !VALID_GENG_SIHUA_VARIANTS.has(merged.gengSihuaVariant.trim() as GengSihuaVariant)
+    ) {
+      return {
+        ok: false,
+        message: `Invalid 'gengSihuaVariant'. Allowed: ${[...VALID_GENG_SIHUA_VARIANTS].join(', ')}.`,
+      };
+    }
+    gengSihuaVariant = merged.gengSihuaVariant.trim() as GengSihuaVariant;
+  }
+
   const hourKnown = effectiveCertainty === 'EXACT_TIME' && hasExplicitTime;
   const hasExplicitCoordinates = latRes.value !== undefined && lonRes.value !== undefined;
+  const rawLocation = locRes.value ? normalizeVietnamLocationAlias(locRes.value) : '';
+  const globalCity = !hasExplicitCoordinates && rawLocation ? lookupGlobalCityCoords(rawLocation) : null;
   // Explicit (latitude, longitude) is authoritative across ALL tools (Eastern, Rectification, Western/Vedic)
   const location = hasExplicitCoordinates
     ? `${latRes.value!},${lonRes.value!}`
-    : locRes.value || options.defaultLocation || 'Hà Nội';
+    : globalCity
+      ? `${globalCity.lat},${globalCity.lon}`
+      : rawLocation || options.defaultLocation || 'Hà Nội';
   const locationQuery: LocationQuery = hasExplicitCoordinates
     ? { lat: latRes.value!, lon: lonRes.value! }
-    : location;
+    : globalCity
+      ? { lat: globalCity.lat, lon: globalCity.lon }
+      : location;
   const formattedDate = `${year}-${pad2(month)}-${pad2(day)}`;
   const formattedTime = hourKnown ? `${pad2(hour)}:${pad2(minute)}` : null;
 
@@ -643,12 +740,13 @@ export function normalizeBirthInputV2(
     birthLocation: location,
     currentLocation: location,
     activeSilo: schoolRes.value,
+    ...(gengSihuaVariant !== undefined ? { gengSihuaVariant } : {}),
     targetYear: targetYearRes.value,
     hourCertaintyMode: effectiveCertainty,
     birthTimeWindow: 'SANG',
     hospitalVerifiedHour: false,
     lockedShichenBranch: null,
-    careerCategory: 'general',
+    careerCategory,
   };
 
   return {
@@ -766,15 +864,23 @@ export function toWestNatalInput(
         message: "Provide numeric 'latitude'/'longitude' (or 'latitudeDeg'/'longitudeDeg') or a valid 'location'.",
       };
     }
-    try {
-      const resolved = resolveLocation(locQuery);
-      lat = resolved.lat;
-      lon = resolved.lon;
-      isVietnamLocation = Boolean(
-        resolved.province63Code || resolved.post2025Id || resolved.tzZone,
-      );
-    } catch {
-      return { ok: false, message: `Unable to resolve coordinates for location '${locQuery}'.` };
+    const canonicalQuery = normalizeVietnamLocationAlias(locQuery);
+    const globalCity = lookupGlobalCityCoords(canonicalQuery);
+    if (globalCity) {
+      lat = globalCity.lat;
+      lon = globalCity.lon;
+      isVietnamLocation = false;
+    } else {
+      try {
+        const resolved = resolveLocation(canonicalQuery);
+        lat = resolved.lat;
+        lon = resolved.lon;
+        isVietnamLocation = Boolean(
+          resolved.province63Code || resolved.post2025Id || resolved.tzZone,
+        );
+      } catch {
+        return { ok: false, message: `Unable to resolve coordinates for location '${locQuery}'.` };
+      }
     }
   } else {
     // Check whether supplied coordinates fall within Vietnam GIS bounds

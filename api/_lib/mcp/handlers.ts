@@ -68,6 +68,7 @@ import {
   isValidIsoCalendarAndClock,
   mergeNestedBirthInput,
   normalizeBirthInputV2,
+  normalizeVietnamLocationAlias,
   parseCalendarMode,
   parseCivilYmdDate,
   parseClockTimeHms,
@@ -1086,6 +1087,52 @@ function validateSchoolAliasesInObject(obj: Record<string, unknown>, prefix = ''
   return null;
 }
 
+const ALLOWED_NESTED_BIRTH_KEYS: ReadonlySet<string> = new Set([
+  'date',
+  'time',
+  'second',
+  'year',
+  'month',
+  'day',
+  'hour',
+  'minute',
+  'gender',
+  'name',
+  'fullName',
+  'location',
+  'birthLocation',
+  'currentLocation',
+  'latitude',
+  'longitude',
+  'lat',
+  'lon',
+  'latitudeDeg',
+  'longitudeDeg',
+  'elevationMeters',
+  'timezoneOffsetMinutes',
+  'tzOffsetMinutes',
+  'timezoneId',
+  'timeMode',
+  'calendarMode',
+  'leapMonthPolicy',
+  'lateZiPolicy',
+  'hourCertaintyMode',
+  'birthTimeMode',
+  'activeSilo',
+  'school',
+  'silo',
+  'targetYear',
+  'utcIso',
+  'createdAt',
+  'timestamp',
+  'careerCategory',
+  'gengSihuaVariant',
+  'isLeapMonth',
+]);
+
+const ALLOWED_RECT_ANSWER_KEYS: ReadonlySet<string> = new Set(['questionId', 'optionId']);
+const ALLOWED_RECT_LIFE_EVENT_KEYS: ReadonlySet<string> = new Set(['year', 'category']);
+
 function validateMcpToolParams(toolName: string, args: Record<string, unknown>): string | null {
   if (!isPlainRecord(args)) {
     return 'Tool arguments must be a JSON object.';
@@ -1116,6 +1163,33 @@ function validateMcpToolParams(toolName: string, args: Record<string, unknown>):
     if (isPlainRecord(nested)) {
       const nestedSchoolErr = validateSchoolAliasesInObject(nested, wrapperKey);
       if (nestedSchoolErr) return nestedSchoolErr;
+      for (const k of Object.keys(nested)) {
+        if (nested[k] !== undefined && !ALLOWED_NESTED_BIRTH_KEYS.has(k)) {
+          return `Unknown parameter '${wrapperKey}.${k}' for MCP tool '${toolName}'.`;
+        }
+      }
+    }
+  }
+
+  if (toolName === 'rectify_birth_hour') {
+    if (isPlainRecord(args.answer)) {
+      for (const k of Object.keys(args.answer)) {
+        if (args.answer[k] !== undefined && !ALLOWED_RECT_ANSWER_KEYS.has(k)) {
+          return `Unknown parameter 'answer.${k}' for MCP tool 'rectify_birth_hour'.`;
+        }
+      }
+    }
+    if (Array.isArray(args.lifeEvents)) {
+      for (let i = 0; i < args.lifeEvents.length; i++) {
+        const item = args.lifeEvents[i];
+        if (isPlainRecord(item)) {
+          for (const k of Object.keys(item)) {
+            if (item[k] !== undefined && !ALLOWED_RECT_LIFE_EVENT_KEYS.has(k)) {
+              return `Unknown parameter 'lifeEvents[${i}].${k}' for MCP tool 'rectify_birth_hour'.`;
+            }
+          }
+        }
+      }
     }
   }
 
@@ -1129,6 +1203,8 @@ function validateMcpToolParams(toolName: string, args: Record<string, unknown>):
   }
   return null;
 }
+
+const VALID_WEST_POLAR_FALLBACKS = new Set(['porphyry', 'whole_sign', 'equal']);
 
 const WEST_OPTIONS_KEYS = [
   'zodiac',
@@ -1317,7 +1393,13 @@ function normalizeWestBirthWithCivilDate(raw: Record<string, unknown>): {
     if (typeof rawTzId !== 'string' || hasControlChar(rawTzId) || rawTzId.trim().length > 64) {
       throw new Error("Field 'timezoneId' must be a clean string (<= 64 chars).");
     }
-    timezoneId = rawTzId.trim();
+    const tzTrimmed = rawTzId.trim();
+    try {
+      Intl.DateTimeFormat(undefined, { timeZone: tzTrimmed });
+    } catch {
+      throw new Error(`Invalid 'timezoneId': '${tzTrimmed}'. Must be a valid IANA time zone (e.g. 'Asia/Ho_Chi_Minh', 'UTC').`);
+    }
+    timezoneId = tzTrimmed;
   }
 
   const parsed = toWestNatalInput(raw);
@@ -1389,8 +1471,8 @@ function extractWestOptions(args: Record<string, unknown>): Record<string, unkno
       }
       out.ayanamsa = mappedAyanamsa;
     } else if (key === 'polarFallback') {
-      if (typeof val !== 'string' || hasControlChar(val) || !val.trim()) {
-        throw new Error(`Field '${key}' must be a clean non-empty string.`);
+      if (typeof val !== 'string' || hasControlChar(val) || !VALID_WEST_POLAR_FALLBACKS.has(val.trim())) {
+        throw new Error("Invalid 'polarFallback'. Allowed: 'porphyry', 'whole_sign', 'equal'.");
       }
       out[key] = val.trim();
     } else if (key === 'includeAsteroids' || key === 'includeMinorAspects' || key === 'includeHellenistic') {
@@ -3232,10 +3314,14 @@ async function handleRectifyBirthHour(args: Record<string, unknown>): Promise<Mc
   });
 
   const p = step.payload;
+  const resolvedLockedBranch =
+    p.status === 'LOCKED'
+      ? (p.lockedShichenBranch ?? step.state.lockedShichenBranch ?? p.topBranchIndex ?? null)
+      : (p.lockedShichenBranch ?? null);
   const payload: Record<string, unknown> = {
     ok: true,
     status: p.status,
-    lockedShichenBranch: p.lockedShichenBranch ?? null,
+    lockedShichenBranch: resolvedLockedBranch,
     isInconclusive: p.isInconclusive,
     topBranchIndex: p.topBranchIndex,
     topProbabilityPct: p.topProbabilityPct,
@@ -3382,7 +3468,12 @@ async function handleLegacyOracleTool(
     } catch {
       // Graceful fallback: executeAgentOracleAction handles missing zhouyi_64.json cleanly
     }
-    const res = executeAgentOracleAction({ ...args, action: 'iching' });
+    const { createdAt, ...restArgs } = args;
+    const res = executeAgentOracleAction({
+      ...restArgs,
+      ...(restArgs.timestamp === undefined && createdAt !== undefined ? { timestamp: createdAt } : {}),
+      action: 'iching',
+    });
     if (!res.ok) return toolError(res.message);
     return okResult(toolName, res.payload);
   }
@@ -3455,7 +3546,7 @@ async function handleDirectTool(
       } else {
         return toolError('Provide either non-empty string "query" or finite numeric "lat" & "lon".');
       }
-      const resolved = resolveLocation(query);
+      const resolved = resolveLocation(typeof query === 'string' ? normalizeVietnamLocationAlias(query) : query);
       const mapped34 = resolved.province63Code ? map63To34(resolved.province63Code) : null;
       const mapped63 = resolved.post2025Id ? map34To63(resolved.post2025Id) : [];
       return okResult(toolName, {
@@ -3479,7 +3570,7 @@ async function handleDirectTool(
       const calRes = parseCalendarMode(args.calendarMode);
       if (!calRes.ok) return toolError(calRes.message);
 
-      const location = asOptionalCleanString(args.location, 'location', 'Hà Nội');
+      const location = normalizeVietnamLocationAlias(asOptionalCleanString(args.location, 'location', 'Hà Nội'));
       const isLeapMonth =
         args.isLeapMonth === undefined
           ? false
@@ -3562,7 +3653,7 @@ async function handleDirectTool(
       if (args.activity !== undefined && (typeof args.activity !== 'string' || hasControlChar(args.activity))) {
         return toolError('Field "activity" must be a clean string.');
       }
-      const location = asOptionalCleanString(args.location, 'location', 'Hà Nội');
+      const location = normalizeVietnamLocationAlias(asOptionalCleanString(args.location, 'location', 'Hà Nội'));
       const calRes = parseCalendarMode(args.calendarMode);
       if (!calRes.ok) return toolError(calRes.message);
       const topN = args.topN !== undefined ? asInt(args.topN, 'topN', 1, 31) : 5;
@@ -3938,7 +4029,21 @@ async function handleDirectTool(
 
     case 'cast_vedic_chart': {
       await ensureGeoTimeReady();
-      const westReq = toWestNatalInput(args);
+      let effectiveArgs = args;
+      if (args.options !== undefined && args.options !== null) {
+        if (!isPlainRecord(args.options)) {
+          return toolError("Field 'options' must be a JSON object.");
+        }
+        for (const k of Object.keys(args.options)) {
+          if (k !== 'ayanamsa') {
+            return toolError(`Unknown parameter 'options.${k}' for MCP tool 'cast_vedic_chart'.`);
+          }
+        }
+        if (args.options.ayanamsa !== undefined && args.ayanamsa === undefined) {
+          effectiveArgs = { ...args, ayanamsa: args.options.ayanamsa };
+        }
+      }
+      const westReq = toWestNatalInput(effectiveArgs);
       if (!westReq.ok) return toolError(westReq.message);
       const jyotish = computeWestVedic(westReq.value);
       return okResult(toolName, jyotish as unknown as Record<string, unknown>);
@@ -4004,7 +4109,7 @@ export async function executeMcpTool(
       ) &&
       !/\b[A-Z][A-Z0-9_]{3,}_(?:SECRET|TOKEN|KEY|PASSWORD|CREDENTIAL)\b/.test(rawMessage) &&
       (err.name === 'McpValidationError' ||
-        /^(?:Missing required |Field '|Invalid |Unknown parameter|Western\/Vedic chart requires |Provide |Birth input must be |Input must be |Date must be |Timestamp year must fall |Unable to resolve coordinates for location )/.test(
+        /^(?:Missing required |Field '|Invalid |Unknown parameter|Unknown electional activity|Date range spans |endDate |Lunar month |Unable to resolve Vietnam location|Western\/Vedic chart requires |Provide |Birth input must be |Input must be |Date must be |Timestamp year must fall |Unable to resolve coordinates for location )/.test(
           rawMessage,
         ));
     if (isSafeValidationError) {

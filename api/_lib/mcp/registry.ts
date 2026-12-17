@@ -943,18 +943,18 @@ const WESTERN_VEDIC_ALIAS_KEYS = [
   'options',
 ] as const;
 
-const WESTERN_VEDIC_TOOL_NAMES = new Set([
+const WESTERN_ONLY_TOOL_NAMES = new Set([
   'cast_western_natal',
   'compute_transits',
   'compute_synastry',
   'compute_profections',
-  'cast_vedic_chart',
 ]);
 
 const PER_TOOL_EXTRA_ALIAS_KEYS: Readonly<Record<string, readonly string[]>> = {
   ask_ziwei_master: ['questionText', 'topicId'],
   analyze_hop_ban_synastry: ['agentA', 'agentB'],
   cast_liuyao_iching: ['action', 'createdAt'],
+  cast_vedic_chart: ['ayanamsa', 'natal', 'birth', 'options'],
 };
 
 export const ALLOWED_MCP_TOOL_ARG_KEYS: Readonly<Record<string, ReadonlySet<string>>> = Object.freeze(
@@ -963,12 +963,12 @@ export const ALLOWED_MCP_TOOL_ARG_KEYS: Readonly<Record<string, ReadonlySet<stri
       const props = (t.inputSchema as { properties?: Record<string, unknown> }).properties ?? {};
       const keys = new Set<string>(Object.keys(props));
       const usesBirthV2 = 'date' in props && 'year' in props;
-      if (usesBirthV2 || WESTERN_VEDIC_TOOL_NAMES.has(t.name)) {
+      if (usesBirthV2 || WESTERN_ONLY_TOOL_NAMES.has(t.name) || t.name === 'cast_vedic_chart') {
         for (const alias of BIRTH_INPUT_V2_ALIAS_KEYS) {
           keys.add(alias);
         }
       }
-      if (WESTERN_VEDIC_TOOL_NAMES.has(t.name)) {
+      if (WESTERN_ONLY_TOOL_NAMES.has(t.name)) {
         for (const alias of WESTERN_VEDIC_ALIAS_KEYS) {
           keys.add(alias);
         }
@@ -1722,8 +1722,15 @@ export function getPromptMessages(
     }
 
     case 'trach_nhat_date_picker': {
-      const startDate = safeArg(args, 'startDate', '<YYYY-MM-DD>');
+      const startDateRaw = safeArg(args, 'startDate', '');
       const endDate = safeArg(args, 'endDate', '');
+      if (startDateRaw && endDate && endDate < startDateRaw) {
+        return {
+          ok: false,
+          message: `Invalid 'endDate' (${endDate}): must be on or after 'startDate' (${startDateRaw}).`,
+        };
+      }
+      const startDate = startDateRaw || '<YYYY-MM-DD>';
       const activity = safeArg(args, 'activity', 'khai-truong');
       const location = safeArg(args, 'location', 'Hà Nội');
       const birthDate = safeArg(args, 'birthDate', '');

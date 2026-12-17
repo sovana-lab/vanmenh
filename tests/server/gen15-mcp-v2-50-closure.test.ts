@@ -824,4 +824,170 @@ describe('Gen-15 Remote MCP v2 5.0 Closure Verification Suite (P1-A..C & P2-A..E
       }
     });
   });
+
+  describe('Judge #7 Closure (44.0 -> 50.0): Locked Shichen, Geo-Time Errors, Vedic/Liuyao/Nested Hygiene, TP.HCM/Tokyo, PolarFallback & Prompt Range', () => {
+    it('P1-1: rectify_birth_hour populates non-null lockedShichenBranch whenever status === LOCKED', async () => {
+      const init = await executeMcpTool('rectify_birth_hour', {
+        date: '1992-04-12',
+        gender: 'male',
+        location: 'Hà Nội',
+      });
+      expect(init.ok).toBe(true);
+      if (!init.ok) return;
+      const token1 = String(init.structuredContent.rectToken);
+      const q1 = init.structuredContent.nextQuestion as { id: string; options: Array<{ id: string }> };
+      const step1 = await executeMcpTool('rectify_birth_hour', {
+        date: '1992-04-12',
+        gender: 'male',
+        location: 'Hà Nội',
+        rectToken: token1,
+        answer: { questionId: q1.id, optionId: q1.options[0]!.id },
+      });
+      expect(step1.ok).toBe(true);
+      if (!step1.ok) return;
+      const step2 = await executeMcpTool('rectify_birth_hour', {
+        date: '1992-04-12',
+        gender: 'male',
+        location: 'Hà Nội',
+        rectToken: String(step1.structuredContent.rectToken),
+        headToHeadChoice: 'A',
+      });
+      expect(step2.ok).toBe(true);
+      if (!step2.ok) return;
+      if (step2.structuredContent.status === 'LOCKED') {
+        expect(typeof step2.structuredContent.lockedShichenBranch).toBe('number');
+        expect(step2.structuredContent.lockedShichenBranch).toBeGreaterThanOrEqual(0);
+        expect(step2.structuredContent.lockedShichenBranch).toBeLessThanOrEqual(11);
+      }
+    });
+
+    it('P1-2: sovana-geo-time domain validation errors return descriptive messages (never Internal deterministic engine error)', async () => {
+      const probes: Array<[string, Record<string, unknown>, RegExp]> = [
+        ['find_auspicious_dates', { startDate: '2026-01-01', endDate: '2026-06-01' }, /93 days/i],
+        ['find_auspicious_dates', { startDate: '2026-06-10', endDate: '2026-06-01' }, /endDate/i],
+        ['find_auspicious_dates', { startDate: '2026-06-01', activity: 'bogus_act' }, /Unknown electional activity/i],
+        ['find_auspicious_dates', { startDate: '2026-06-01', location: 'NonExistentXYZ123' }, /Unable to resolve Vietnam location/i],
+        ['convert_vietnam_calendar', { mode: 'lunar_to_solar', year: 2026, month: 2, day: 15, isLeapMonth: true }, /Lunar month/i],
+        ['resolve_vietnam_location', { query: 'NonExistentXYZ123' }, /Unable to resolve Vietnam location/i],
+      ];
+      for (const [tool, args, re] of probes) {
+        const res = await executeMcpTool(tool, args);
+        expect(res.ok, `${tool} ${JSON.stringify(args)}`).toBe(false);
+        if (!res.ok) {
+          expect(res.message).not.toBe('Internal deterministic engine error.');
+          expect(res.message).toMatch(re);
+        }
+      }
+    });
+
+    it('P1-3, P1-4, P2-1..3: Vedic options, Liuyao createdAt, nested birth keys, careerCategory/gengSihua/timezoneId/polarFallback, TP.HCM/Tokyo, and trach_nhat prompt range', async () => {
+      // P1-3: cast_vedic_chart rejects bogus options & Western-only flags
+      const badVedicOpt = await executeMcpTool('cast_vedic_chart', {
+        date: '1992-04-12',
+        time: '09:30',
+        location: 'Hà Nội',
+        options: { bogusOption: 1 },
+      });
+      expect(badVedicOpt.ok).toBe(false);
+      const badVedicAst = await executeMcpTool('cast_vedic_chart', {
+        date: '1992-04-12',
+        time: '09:30',
+        location: 'Hà Nội',
+        includeAsteroids: 'bogus',
+      });
+      expect(badVedicAst.ok).toBe(false);
+
+      // P1-4: cast_liuyao_iching honors createdAt -> timestamp (1999, not Date.now())
+      const liuyaoCreatedAt = await executeMcpTool('cast_liuyao_iching', {
+        question: 'Kiểm tra createdAt',
+        createdAt: '1999-01-01T00:00:00Z',
+        coins: [7, 8, 7, 8, 7, 8],
+      });
+      expect(liuyaoCreatedAt.ok).toBe(true);
+      if (liuyaoCreatedAt.ok) {
+        expect(liuyaoCreatedAt.markdown).toContain('1999');
+      }
+
+      // P2-1: nested birth wrappers reject bogusNested across Eastern & Western tools
+      for (const [tool, args] of [
+        ['cast_ziwei_bazi_chart', { birth: { date: '1992-04-12', time: '09:30', bogusNested: 1 } }],
+        ['cast_western_natal', { birth: { date: '1992-04-12', time: '09:30', location: 'Hà Nội', bogusNested: 1 } }],
+        ['analyze_hop_ban_synastry', {
+          personA: { date: '1992-04-12', time: '09:30', location: 'Hà Nội', bogusNested: 1 },
+          personB: { date: '1994-11-20', time: '15:15', location: 'TP.HCM' },
+        }],
+      ] as const) {
+        const res = await executeMcpTool(tool, args);
+        expect(res.ok, `${tool} bogusNested`).toBe(false);
+        if (!res.ok) expect(res.message).toMatch(/Unknown parameter/i);
+      }
+
+      // P2-2: gengSihuaVariant, careerCategory, timezoneId, polarFallback validation + TP.HCM / Tokyo resolution
+      const badGeng = await executeMcpTool('cast_ziwei_bazi_chart', {
+        date: '1992-04-12',
+        time: '09:30',
+        gengSihuaVariant: 'bogus',
+      });
+      expect(badGeng.ok).toBe(false);
+      const badCareer = await executeMcpTool('cast_ziwei_bazi_chart', {
+        date: '1992-04-12',
+        time: '09:30',
+        careerCategory: 'bogus',
+      });
+      expect(badCareer.ok).toBe(false);
+      const badTz = await executeMcpTool('cast_western_natal', {
+        date: '1992-04-12',
+        time: '09:30',
+        location: 'Hà Nội',
+        timezoneId: 'Invalid/Zone',
+      });
+      expect(badTz.ok).toBe(false);
+      if (!badTz.ok) expect(badTz.message).toMatch(/timezoneId/i);
+
+      const badPolar = await executeMcpTool('cast_western_natal', {
+        date: '1992-04-12',
+        time: '09:30',
+        location: 'Hà Nội',
+        polarFallback: 'bogus',
+      });
+      expect(badPolar.ok).toBe(false);
+      if (!badPolar.ok) {
+        expect(badPolar.message).toMatch(/polarFallback/i);
+        expect(badPolar.message).not.toMatch(/serde|line 1 column/i);
+      }
+
+      // TP.HCM resolves in Western & resolve_vietnam_location; Tokyo resolves in Eastern true-solar without falling back to Hà Nội
+      const hcmLoc = await executeMcpTool('resolve_vietnam_location', { query: 'TP.HCM' });
+      expect(hcmLoc.ok).toBe(true);
+      const hcmWest = await executeMcpTool('cast_western_natal', {
+        date: '1992-04-12',
+        time: '09:30',
+        location: 'TP.HCM',
+      });
+      expect(hcmWest.ok).toBe(true);
+      const tokyoEast = await executeMcpTool('cast_ziwei_bazi_chart', {
+        date: '1992-04-12',
+        time: '09:30',
+        gender: 'male',
+        location: 'Tokyo',
+        timeMode: 'true-solar',
+      });
+      expect(tokyoEast.ok).toBe(true);
+      if (tokyoEast.ok) {
+        expect(String((tokyoEast.structuredContent.subject as Record<string, unknown>).location)).not.toContain('Hà Nội');
+      }
+
+      // P2-3: trach_nhat_date_picker rejects endDate < startDate
+      type RpcRes = { result?: unknown; error?: { code: number; message: string } };
+      resetRateLimitStore();
+      const badRange = await callMcpRpc<RpcRes>(
+        'prompts/get',
+        { name: 'trach_nhat_date_picker', arguments: { startDate: '2026-06-10', endDate: '2026-06-01' } },
+        799,
+      );
+      expect(badRange.status).toBe(200);
+      expect(badRange.parsed.error?.code).toBe(-32602);
+      expect(badRange.parsed.error?.message).toMatch(/endDate/i);
+    });
+  });
 });
