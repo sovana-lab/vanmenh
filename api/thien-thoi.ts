@@ -21,23 +21,32 @@ import {
   KHAC_UNG_TABLE,
   NGU_BAT_NGO_THOI_MAP,
   normalizeEffectivePalace,
+  parseQimenFiveElement,
   parseQimenIntent,
   QIMEN_ACTIVE_STEMS,
+  QIMEN_HEAVENLY_STEMS_VI,
   QIMEN_INTENT_LABELS_VI,
   STEM_TOMB_PALACES,
+  VALID_QIMEN_ELEMENTS,
   VALID_QIMEN_INTENTS,
   type KhacUngSpec,
   type QimenCenterPalaceInfo,
+  type QimenChuKhachRelationCode,
+  type QimenChuKhachVerdict,
   type QimenClassicalAnalysis,
   type QimenCuuDonId,
   type QimenCuuDonItem,
+  type QimenDayScheduleSlot,
   type QimenDirectionRecommendation,
+  type QimenFiveElementVi,
   type QimenGateRelation,
   type QimenGateRelationCode,
   type QimenIntent,
   type QimenKhacUngHighlight,
   type QimenKhacUngMatch,
   type QimenKichHinhItem,
+  type QimenNatalContext,
+  type QimenNatalLinkage,
   type QimenNguBatNgoThoi,
   type QimenNhapMoItem,
   type QimenPalaceAnalysis,
@@ -61,23 +70,32 @@ export {
   KHAC_UNG_TABLE,
   NGU_BAT_NGO_THOI_MAP,
   normalizeEffectivePalace,
+  parseQimenFiveElement,
   parseQimenIntent,
   QIMEN_ACTIVE_STEMS,
+  QIMEN_HEAVENLY_STEMS_VI,
   QIMEN_INTENT_LABELS_VI,
   STEM_TOMB_PALACES,
+  VALID_QIMEN_ELEMENTS,
   VALID_QIMEN_INTENTS,
   type KhacUngSpec,
   type QimenCenterPalaceInfo,
+  type QimenChuKhachRelationCode,
+  type QimenChuKhachVerdict,
   type QimenClassicalAnalysis,
   type QimenCuuDonId,
   type QimenCuuDonItem,
+  type QimenDayScheduleSlot,
   type QimenDirectionRecommendation,
+  type QimenFiveElementVi,
   type QimenGateRelation,
   type QimenGateRelationCode,
   type QimenIntent,
   type QimenKhacUngHighlight,
   type QimenKhacUngMatch,
   type QimenKichHinhItem,
+  type QimenNatalContext,
+  type QimenNatalLinkage,
   type QimenNguBatNgoThoi,
   type QimenNhapMoItem,
   type QimenPalaceAnalysis,
@@ -94,7 +112,30 @@ export interface ThienThoiWithQimenResponse extends ServerThienThoiPayload {
   intent: QimenIntent;
   qimen: QimenWasmChart;
   qimenAnalysis: QimenClassicalAnalysis;
+  daySchedule?: QimenDayScheduleSlot[];
 }
+
+export const QIMEN_DAY_BIHOUR_SLOTS: ReadonlyArray<{
+  branchIndex: number;
+  branchVi: string;
+  timeRangeVi: string;
+  sampleTime: string;
+  hour: number;
+  minute: number;
+}> = [
+  { branchIndex: 0, branchVi: 'Tý', timeRangeVi: '23:00–01:00', sampleTime: '00:30', hour: 0, minute: 30 },
+  { branchIndex: 1, branchVi: 'Sửu', timeRangeVi: '01:00–03:00', sampleTime: '02:00', hour: 2, minute: 0 },
+  { branchIndex: 2, branchVi: 'Dần', timeRangeVi: '03:00–05:00', sampleTime: '04:00', hour: 4, minute: 0 },
+  { branchIndex: 3, branchVi: 'Mão', timeRangeVi: '05:00–07:00', sampleTime: '06:00', hour: 6, minute: 0 },
+  { branchIndex: 4, branchVi: 'Thìn', timeRangeVi: '07:00–09:00', sampleTime: '08:00', hour: 8, minute: 0 },
+  { branchIndex: 5, branchVi: 'Tỵ', timeRangeVi: '09:00–11:00', sampleTime: '10:00', hour: 10, minute: 0 },
+  { branchIndex: 6, branchVi: 'Ngọ', timeRangeVi: '11:00–13:00', sampleTime: '12:00', hour: 12, minute: 0 },
+  { branchIndex: 7, branchVi: 'Mùi', timeRangeVi: '13:00–15:00', sampleTime: '14:00', hour: 14, minute: 0 },
+  { branchIndex: 8, branchVi: 'Thân', timeRangeVi: '15:00–17:00', sampleTime: '16:00', hour: 16, minute: 0 },
+  { branchIndex: 9, branchVi: 'Dậu', timeRangeVi: '17:00–19:00', sampleTime: '18:00', hour: 18, minute: 0 },
+  { branchIndex: 10, branchVi: 'Tuất', timeRangeVi: '19:00–21:00', sampleTime: '20:00', hour: 20, minute: 0 },
+  { branchIndex: 11, branchVi: 'Hợi', timeRangeVi: '21:00–23:00', sampleTime: '22:00', hour: 22, minute: 0 },
+];
 
 const VALID_CALENDAR_MODES: ReadonlySet<CalendarMode> = new Set([
   'VN_HISTORICAL',
@@ -116,6 +157,57 @@ interface ParsedQimenRequestParams {
   timeParts: { hour: number; minute: number } | undefined;
   location: string;
   calendarMode: CalendarMode;
+  natalYearStemIndex: number | undefined;
+  natalDayStemIndex: number | undefined;
+  baziDungThanElement: QimenFiveElementVi | undefined;
+  includeDaySchedule: boolean;
+}
+
+function parseOptionalStemIndex(
+  rawValue: unknown,
+  fieldName: string,
+  fromQuery: boolean,
+): { ok: true; value: number | undefined } | { ok: false; response: Response } {
+  if (rawValue === undefined || rawValue === null) {
+    return { ok: true, value: undefined };
+  }
+  let parsed: number;
+  if (fromQuery && typeof rawValue === 'string') {
+    const trimmed = rawValue.trim();
+    if (!/^\d+$/.test(trimmed)) {
+      return {
+        ok: false,
+        response: errorResponse(
+          400,
+          'VALIDATION_ERROR',
+          `Tham số '${fieldName}' phải là số nguyên từ 0 đến 9.`,
+        ),
+      };
+    }
+    parsed = Number(trimmed);
+  } else if (typeof rawValue === 'number') {
+    parsed = rawValue;
+  } else {
+    return {
+      ok: false,
+      response: errorResponse(
+        400,
+        'VALIDATION_ERROR',
+        `Trường '${fieldName}' phải là số nguyên từ 0 đến 9.`,
+      ),
+    };
+  }
+  if (!Number.isInteger(parsed) || parsed < 0 || parsed > 9) {
+    return {
+      ok: false,
+      response: errorResponse(
+        400,
+        'VALIDATION_ERROR',
+        `Trường '${fieldName}' phải nằm trong khoảng số nguyên 0–9 (Thập Thiên Can).`,
+      ),
+    };
+  }
+  return { ok: true, value: parsed };
 }
 
 function validateAndParseRequestParams(raw: {
@@ -125,6 +217,10 @@ function validateAndParseRequestParams(raw: {
   time?: unknown;
   location?: unknown;
   calendarMode?: unknown;
+  natalYearStemIndex?: unknown;
+  natalDayStemIndex?: unknown;
+  baziDungThanElement?: unknown;
+  includeDaySchedule?: unknown;
   timestampFromQuery: boolean;
 }): { ok: true; data: ParsedQimenRequestParams } | { ok: false; response: Response } {
   // 1. intent
@@ -136,7 +232,7 @@ function validateAndParseRequestParams(raw: {
         response: errorResponse(
           400,
           'VALIDATION_ERROR',
-          "Trường 'intent' phải là chuỗi hợp lệ (tong-quat, tong-quan, xuat-hanh, cau-tai, cong-danh, dam-phan, ky-ket, thi-cu).",
+          "Trường 'intent' phải là chuỗi hợp lệ (tong-quat, tong-quan, xuat-hanh, cau-tai, cong-danh, dam-phan, ky-ket, thi-cu, tinh-cam, tim-do, suc-khoe).",
         ),
       };
     }
@@ -147,7 +243,7 @@ function validateAndParseRequestParams(raw: {
         response: errorResponse(
           400,
           'VALIDATION_ERROR',
-          "Giá trị 'intent' không hợp lệ. Chỉ chấp nhận: tong-quat, tong-quan, xuat-hanh, cau-tai, cong-danh, dam-phan, ky-ket, thi-cu.",
+          "Giá trị 'intent' không hợp lệ. Chỉ chấp nhận: tong-quat, tong-quan, xuat-hanh, cau-tai, cong-danh, dam-phan, ky-ket, thi-cu, tinh-cam, tim-do, suc-khoe.",
         ),
       };
     }
@@ -336,6 +432,71 @@ function validateAndParseRequestParams(raw: {
     calendarMode = trimmedMode as CalendarMode;
   }
 
+  // 7. Optional natalYearStemIndex & natalDayStemIndex (0..9)
+  const yearStemCheck = parseOptionalStemIndex(
+    raw.natalYearStemIndex,
+    'natalYearStemIndex',
+    raw.timestampFromQuery,
+  );
+  if (!yearStemCheck.ok) return yearStemCheck;
+
+  const dayStemCheck = parseOptionalStemIndex(
+    raw.natalDayStemIndex,
+    'natalDayStemIndex',
+    raw.timestampFromQuery,
+  );
+  if (!dayStemCheck.ok) return dayStemCheck;
+
+  // 8. Optional baziDungThanElement (Kim|Mộc|Thủy|Hỏa|Thổ)
+  let baziDungThanElement: QimenFiveElementVi | undefined;
+  if (raw.baziDungThanElement !== undefined && raw.baziDungThanElement !== null && raw.baziDungThanElement !== '') {
+    const parsedElem = parseQimenFiveElement(raw.baziDungThanElement);
+    if (!parsedElem) {
+      return {
+        ok: false,
+        response: errorResponse(
+          400,
+          'VALIDATION_ERROR',
+          "Trường 'baziDungThanElement' chỉ chấp nhận: Kim, Mộc, Thủy, Hỏa, Thổ.",
+        ),
+      };
+    }
+    baziDungThanElement = parsedElem;
+  }
+
+  // 9. Optional includeDaySchedule
+  let includeDaySchedule = false;
+  if (raw.includeDaySchedule !== undefined && raw.includeDaySchedule !== null) {
+    if (typeof raw.includeDaySchedule === 'boolean') {
+      includeDaySchedule = raw.includeDaySchedule;
+    } else if (raw.timestampFromQuery && typeof raw.includeDaySchedule === 'string') {
+      const normalized = raw.includeDaySchedule.trim().toLowerCase();
+      if (normalized === '1' || normalized === 'true') {
+        includeDaySchedule = true;
+      } else if (normalized === '0' || normalized === 'false' || normalized === '') {
+        includeDaySchedule = false;
+      } else {
+        return {
+          ok: false,
+          response: errorResponse(
+            400,
+            'VALIDATION_ERROR',
+            "Tham số 'includeDaySchedule' chỉ chấp nhận 1, true, 0 hoặc false.",
+          ),
+        };
+      }
+    } else {
+      return {
+        ok: false,
+        response: errorResponse(
+          400,
+          'VALIDATION_ERROR',
+          "Trường 'includeDaySchedule' phải là giá trị boolean.",
+        ),
+      };
+    }
+  }
+
   return {
     ok: true,
     data: {
@@ -345,6 +506,10 @@ function validateAndParseRequestParams(raw: {
       timeParts,
       location,
       calendarMode,
+      natalYearStemIndex: yearStemCheck.value,
+      natalDayStemIndex: dayStemCheck.value,
+      baziDungThanElement,
+      includeDaySchedule,
     },
   };
 }
@@ -481,18 +646,101 @@ function isKnownValidationError(err: unknown): boolean {
   );
 }
 
+function computeQimenDaySchedule(params: {
+  year: number;
+  month: number;
+  day: number;
+  location: string;
+  calendarMode: CalendarMode;
+  intent: QimenIntent;
+  selectedHourBranchIndex: number;
+}): QimenDayScheduleSlot[] {
+  return QIMEN_DAY_BIHOUR_SLOTS.map((slot) => {
+    const slotTemporal = normalizeBirthTemporal({
+      year: params.year,
+      month: params.month,
+      day: params.day,
+      hour: slot.hour,
+      minute: slot.minute,
+      location: params.location,
+      calendarMode: params.calendarMode,
+    });
+    const slotChart = callQimenWasmFromTemporal(slotTemporal) as unknown as QimenWasmChart;
+    const slotAnalysis = buildQimenClassicalAnalysis(slotChart, params.intent);
+    const top = slotAnalysis.bestDirections[0];
+    return {
+      branchIndex: slot.branchIndex,
+      branchVi: slot.branchVi,
+      timeRangeVi: slot.timeRangeVi,
+      sampleTime: slot.sampleTime,
+      juLabelVi: slotChart.juLabelVi,
+      topDirectionVi: top?.directionVi ?? '',
+      topPalace: top?.palace ?? 0,
+      topGateVi: top?.gateVi ?? '',
+      topScore: top?.score ?? 50,
+      tierVi: top?.tierVi ?? 'Bình Hòa',
+      hasNguBatNgoThoi: slotAnalysis.structuralPatterns.isNguBatNgoThoi,
+      isSelectedHour: slot.branchIndex === params.selectedHourBranchIndex,
+    };
+  });
+}
+
 async function handleQimenRequest(params: ParsedQimenRequestParams): Promise<Response> {
   try {
     await ensureServerDataReady();
     const { thienThoi, temporal } = resolveThienThoiAndTemporal(params);
     const qimen = callQimenWasmFromTemporal(temporal) as unknown as QimenWasmChart;
-    const qimenAnalysis = buildQimenClassicalAnalysis(qimen, params.intent);
+    const natalContext: QimenNatalContext | undefined =
+      params.natalYearStemIndex !== undefined ||
+      params.natalDayStemIndex !== undefined ||
+      params.baziDungThanElement !== undefined
+        ? {
+            ...(params.natalYearStemIndex !== undefined
+              ? { natalYearStemIndex: params.natalYearStemIndex }
+              : {}),
+            ...(params.natalDayStemIndex !== undefined
+              ? { natalDayStemIndex: params.natalDayStemIndex }
+              : {}),
+            ...(params.baziDungThanElement !== undefined
+              ? { baziDungThanElement: params.baziDungThanElement }
+              : {}),
+          }
+        : undefined;
+    const qimenAnalysis = buildQimenClassicalAnalysis(qimen, params.intent, natalContext);
+
+    let daySchedule: QimenDayScheduleSlot[] | undefined;
+    if (params.includeDaySchedule) {
+      let scheduleDate = params.dateParts;
+      if (!scheduleDate) {
+        const match = DATE_YYYY_MM_DD_RE.exec(thienThoi.solarDate);
+        if (match) {
+          scheduleDate = {
+            year: Number(match[1]),
+            month: Number(match[2]),
+            day: Number(match[3]),
+          };
+        }
+      }
+      if (scheduleDate) {
+        daySchedule = computeQimenDaySchedule({
+          year: scheduleDate.year,
+          month: scheduleDate.month,
+          day: scheduleDate.day,
+          location: params.location,
+          calendarMode: params.calendarMode,
+          intent: params.intent,
+          selectedHourBranchIndex: qimen.pillars.hour.branchIndex,
+        });
+      }
+    }
+
     const payload: ThienThoiWithQimenResponse = {
       ...thienThoi,
       temporal,
       intent: params.intent,
       qimen,
       qimenAnalysis,
+      ...(daySchedule ? { daySchedule } : {}),
     };
     return jsonResponse(payload);
   } catch (err) {
@@ -533,6 +781,10 @@ export default {
         time: bodyCheck.data.time,
         location: bodyCheck.data.location,
         calendarMode: bodyCheck.data.calendarMode,
+        natalYearStemIndex: bodyCheck.data.natalYearStemIndex,
+        natalDayStemIndex: bodyCheck.data.natalDayStemIndex,
+        baziDungThanElement: bodyCheck.data.baziDungThanElement,
+        includeDaySchedule: bodyCheck.data.includeDaySchedule,
         timestampFromQuery: false,
       });
       if (!parsed.ok) return parsed.response;
@@ -571,6 +823,18 @@ export default {
       location: url.searchParams.has('location') ? url.searchParams.get('location') : undefined,
       calendarMode: url.searchParams.has('calendarMode')
         ? url.searchParams.get('calendarMode')
+        : undefined,
+      natalYearStemIndex: url.searchParams.has('natalYearStemIndex')
+        ? url.searchParams.get('natalYearStemIndex')
+        : undefined,
+      natalDayStemIndex: url.searchParams.has('natalDayStemIndex')
+        ? url.searchParams.get('natalDayStemIndex')
+        : undefined,
+      baziDungThanElement: url.searchParams.has('baziDungThanElement')
+        ? url.searchParams.get('baziDungThanElement')
+        : undefined,
+      includeDaySchedule: url.searchParams.has('includeDaySchedule')
+        ? url.searchParams.get('includeDaySchedule')
         : undefined,
       timestampFromQuery: true,
     });

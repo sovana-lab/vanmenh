@@ -271,14 +271,43 @@ export function fetchLiveThienThoi(signal?: AbortSignal): Promise<LiveThienThoiS
   return requestJson('/api/thien-thoi', { method: 'GET', signal });
 }
 
+const VALID_QIMEN_ELEMENTS_CLIENT = new Set(['Kim', 'Mộc', 'Thủy', 'Hỏa', 'Thổ']);
+
 export function fetchQimenChart(
   payload: WebQimenChartRequest,
   signal?: AbortSignal,
 ): Promise<WebThienThoiWithQimenResponse> {
+  const normalizedBody: Record<string, unknown> = {
+    ...(payload.date !== undefined ? { date: payload.date } : {}),
+    ...(payload.time !== undefined ? { time: payload.time } : {}),
+    ...(payload.location !== undefined ? { location: payload.location } : {}),
+    ...(payload.calendarMode !== undefined ? { calendarMode: payload.calendarMode } : {}),
+    ...(payload.intent !== undefined ? { intent: payload.intent } : {}),
+    ...(payload.timestampMs !== undefined ? { timestampMs: payload.timestampMs } : {}),
+    ...(typeof payload.natalYearStemIndex === 'number' &&
+    Number.isInteger(payload.natalYearStemIndex) &&
+    payload.natalYearStemIndex >= 0 &&
+    payload.natalYearStemIndex <= 9
+      ? { natalYearStemIndex: payload.natalYearStemIndex }
+      : {}),
+    ...(typeof payload.natalDayStemIndex === 'number' &&
+    Number.isInteger(payload.natalDayStemIndex) &&
+    payload.natalDayStemIndex >= 0 &&
+    payload.natalDayStemIndex <= 9
+      ? { natalDayStemIndex: payload.natalDayStemIndex }
+      : {}),
+    ...(typeof payload.baziDungThanElement === 'string' &&
+    VALID_QIMEN_ELEMENTS_CLIENT.has(payload.baziDungThanElement.trim())
+      ? { baziDungThanElement: payload.baziDungThanElement.trim() }
+      : {}),
+    ...(payload.includeDaySchedule !== undefined
+      ? { includeDaySchedule: Boolean(payload.includeDaySchedule) }
+      : {}),
+  };
   return requestJson('/api/thien-thoi', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
+    body: JSON.stringify(normalizedBody),
     signal,
   });
 }

@@ -8,7 +8,80 @@ export type WebQimenIntent =
   | 'cong-danh'
   | 'dam-phan'
   | 'ky-ket'
-  | 'thi-cu';
+  | 'thi-cu'
+  | 'tinh-cam'
+  | 'tim-do'
+  | 'suc-khoe';
+
+export type WebQimenFiveElementVi = 'Kim' | 'Mộc' | 'Thủy' | 'Hỏa' | 'Thổ';
+
+export type WebQimenChuKhachRelationCode =
+  | 'thoi-sinh-nhat'
+  | 'ty-hoa'
+  | 'nhat-sinh-thoi'
+  | 'nhat-khac-thoi'
+  | 'thoi-khac-nhat';
+
+export interface WebQimenChuKhachVerdict {
+  dayStemVi: string;
+  dayStemEffectiveVi?: string;
+  dayStemPalace: number;
+  dayStemDirectionVi?: string;
+  dayStemTrigramVi?: string;
+  dayStemElementVi?: string;
+  hourStemVi: string;
+  hourStemEffectiveVi?: string;
+  hourStemPalace: number;
+  hourStemDirectionVi?: string;
+  hourStemTrigramVi?: string;
+  hourStemElementVi?: string;
+  relationCode: WebQimenChuKhachRelationCode;
+  relationLabelVi: string;
+  postureVi: string;
+  summaryVi: string;
+}
+
+export interface WebQimenNatalLinkage {
+  yearStemVi: string;
+  yearStemEffectiveVi?: string;
+  yearStemPalace: number;
+  yearStemDirectionVi: string;
+  yearStemTrigramVi?: string;
+  yearStemElementVi?: string;
+  yearStemTierVi: string;
+  yearStemScore?: number;
+  dayStemVi?: string | null;
+  dayStemPalace?: number | null;
+  relationToEventCode?: WebQimenChuKhachRelationCode | null;
+  relationToEventVi: string;
+  relationToTopDirectionVi?: string;
+  baziDungThanElement?: WebQimenFiveElementVi | null;
+  dungThanAlignmentVi: string;
+  summaryVi: string;
+}
+
+export interface WebQimenDayScheduleSlot {
+  branchIndex: number;
+  branchVi: string;
+  timeRangeVi: string;
+  sampleTime: string;
+  juLabelVi: string;
+  topDirectionVi: string;
+  topPalace: number;
+  topGateVi: string;
+  topScore: number;
+  tierVi: string;
+  hasNguBatNgoThoi: boolean;
+  isSelectedHour: boolean;
+}
+
+export interface WebQimenPresetInput {
+  date: string;
+  time: string;
+  location?: string;
+  intent?: WebQimenIntent;
+  note?: string;
+}
 
 export type WebQimenPolarity = 'cat' | 'trung' | 'hung';
 export type WebQimenGateRelationCode = 'hoa' | 'nghia' | 'tiet' | 'mon-buc' | 'che';
@@ -276,6 +349,8 @@ export interface WebQimenClassicalAnalysis {
   cuuDonHighlights: WebQimenCuuDonItem[];
   nhapMoHighlights: WebQimenNhapMoItem[];
   structuralPatterns: WebQimenStructuralPatterns;
+  chuKhachVerdict?: WebQimenChuKhachVerdict | null;
+  natalLinkage?: WebQimenNatalLinkage | null;
   directionalAdviceVi: string;
 }
 
@@ -298,6 +373,7 @@ export interface WebThienThoiWithQimenResponse {
   intent: WebQimenIntent;
   qimen: WebQimenWasmChart;
   qimenAnalysis: WebQimenClassicalAnalysis;
+  daySchedule?: WebQimenDayScheduleSlot[];
 }
 
 export interface WebQimenChartRequest {
@@ -307,4 +383,8 @@ export interface WebQimenChartRequest {
   calendarMode?: CalendarMode;
   intent?: WebQimenIntent;
   timestampMs?: number;
+  natalYearStemIndex?: number | null;
+  natalDayStemIndex?: number | null;
+  baziDungThanElement?: string | null;
+  includeDaySchedule?: boolean;
 }
