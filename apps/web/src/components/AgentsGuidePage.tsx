@@ -8,8 +8,25 @@ interface AgentsGuidePageProps {
   onBack: () => void;
 }
 
-type RemoteClientId = 'claude' | 'cursor' | 'vscode' | 'chatgpt';
-type LocalClientId = 'claude' | 'cursor' | 'windsurf' | 'vscode' | 'antigravity';
+type RemoteClientId =
+  | 'claude'
+  | 'cursor'
+  | 'vscode'
+  | 'chatgpt'
+  | 'goose'
+  | 'zed'
+  | 'cline'
+  | 'roo-code';
+type LocalClientId =
+  | 'claude'
+  | 'cursor'
+  | 'windsurf'
+  | 'vscode'
+  | 'antigravity'
+  | 'goose'
+  | 'zed'
+  | 'cline'
+  | 'roo-code';
 
 interface ClientConfigSpec<TId extends string> {
   id: TId;
@@ -17,6 +34,7 @@ interface ClientConfigSpec<TId extends string> {
   filePath: string;
   note: string;
   snippet: string;
+  formatLabel?: 'JSON' | 'YAML';
 }
 
 const REMOTE_MCP_URL = 'https://vanmenh-tuvi.vercel.app/api/mcp';
@@ -87,6 +105,76 @@ const REMOTE_MCP_CLIENTS: readonly ClientConfigSpec<RemoteClientId>[] = [
         transport: 'streamable-http',
         protocolVersion: '2025-06-18',
         authentication: 'none',
+      },
+      null,
+      2,
+    ),
+  },
+  {
+    id: 'goose',
+    label: 'Goose',
+    filePath: '~/.config/goose/config.yaml',
+    formatLabel: 'YAML',
+    note: 'Dán vào config.yaml của Block Goose (Windows: %APPDATA%\\Block\\goose\\config\\config.yaml) hoặc chạy goose configure → Add Extension → Remote Extension (Streamable HTTP).',
+    snippet: [
+      'extensions:',
+      '  sovana:',
+      '    name: sovana',
+      '    type: streamable_http',
+      '    enabled: true',
+      `    uri: ${REMOTE_MCP_URL}`,
+      '    timeout: 300',
+    ].join('\n'),
+  },
+  {
+    id: 'zed',
+    label: 'Zed',
+    filePath: '~/.config/zed/settings.json',
+    note: 'Mở Command Palette → zed: open settings file rồi thêm khối context_servers. Zed tự tải lại và hiển thị 17 công cụ trong Agent Panel.',
+    snippet: JSON.stringify(
+      {
+        context_servers: {
+          sovana: {
+            url: REMOTE_MCP_URL,
+          },
+        },
+      },
+      null,
+      2,
+    ),
+  },
+  {
+    id: 'cline',
+    label: 'Cline',
+    filePath: '~/.cline/data/settings/cline_mcp_settings.json',
+    note: 'Trong bảng Cline → MCP Servers → Configure MCP Servers, giữ rõ "type": "streamableHttp" để kết nối đúng chuẩn Streamable HTTP 2025-06-18 thay vì SSE cũ.',
+    snippet: JSON.stringify(
+      {
+        mcpServers: {
+          sovana: {
+            type: 'streamableHttp',
+            url: REMOTE_MCP_URL,
+            disabled: false,
+          },
+        },
+      },
+      null,
+      2,
+    ),
+  },
+  {
+    id: 'roo-code',
+    label: 'Roo Code',
+    filePath: '.roo/mcp.json hoặc mcp_settings.json',
+    note: 'Đặt ở cấp dự án (.roo/mcp.json) hoặc cấu hình toàn cục Roo Code với "type": "streamable-http" để dùng trực tiếp 17 công cụ không cần Node.js.',
+    snippet: JSON.stringify(
+      {
+        mcpServers: {
+          sovana: {
+            type: 'streamable-http',
+            url: REMOTE_MCP_URL,
+          },
+        },
       },
       null,
       2,
@@ -186,6 +274,80 @@ const LOCAL_MCP_CLIENTS: readonly ClientConfigSpec<LocalClientId>[] = [
       2,
     ),
   },
+  {
+    id: 'goose',
+    label: 'Goose (Local)',
+    filePath: '~/.config/goose/config.yaml',
+    formatLabel: 'YAML',
+    note: 'Chạy sovana-mcp v0.7.0 cục bộ qua stdio trong Block Goose (hoặc chạy goose configure → Add Extension → Command-line Extension).',
+    snippet: [
+      'extensions:',
+      '  sovana:',
+      '    name: sovana',
+      '    type: stdio',
+      '    enabled: true',
+      '    cmd: npx',
+      '    args:',
+      '      - -y',
+      '      - sovana-mcp',
+      '    timeout: 300',
+    ].join('\n'),
+  },
+  {
+    id: 'zed',
+    label: 'Zed (Local)',
+    filePath: '~/.config/zed/settings.json',
+    note: 'Thêm vào context_servers của Zed để chạy cục bộ hoàn toàn offline qua Node.js >= 22 (không giới hạn tốc độ).',
+    snippet: JSON.stringify(
+      {
+        context_servers: {
+          sovana: {
+            command: 'npx',
+            args: ['-y', 'sovana-mcp'],
+          },
+        },
+      },
+      null,
+      2,
+    ),
+  },
+  {
+    id: 'cline',
+    label: 'Cline (Local)',
+    filePath: '~/.cline/data/settings/cline_mcp_settings.json',
+    note: 'Chạy sovana-mcp cục bộ qua stdio trong Cline IDE extension, hỗ trợ so sánh đa phái và kho hồ sơ tùy chọn.',
+    snippet: JSON.stringify(
+      {
+        mcpServers: {
+          sovana: {
+            command: 'npx',
+            args: ['-y', 'sovana-mcp'],
+            disabled: false,
+          },
+        },
+      },
+      null,
+      2,
+    ),
+  },
+  {
+    id: 'roo-code',
+    label: 'Roo Code (Local)',
+    filePath: '.roo/mcp.json hoặc mcp_settings.json',
+    note: 'Đặt trong .roo/mcp.json của dự án hoặc cài đặt toàn cục Roo Code để chạy sovana-mcp offline không giới hạn tốc độ.',
+    snippet: JSON.stringify(
+      {
+        mcpServers: {
+          sovana: {
+            command: 'npx',
+            args: ['-y', 'sovana-mcp'],
+          },
+        },
+      },
+      null,
+      2,
+    ),
+  },
 ];
 
 const HTTP_CURL_EXAMPLE = `curl -sS -X POST https://vanmenh-tuvi.vercel.app/api/agent \\
@@ -233,8 +395,8 @@ const REMOTE_MCP_TOOLS_CATALOG: readonly { name: string; scope: string; desc: st
   },
   {
     name: 'analyze_hop_ban_synastry',
-    scope: 'Hợp Bàn 3 chế độ',
-    desc: 'Đối chiếu 2 lá số giữ nguyên trường phái đã chọn theo đủ 3 chế độ HON_NHAN, HOP_TAC, CHA_ME_CON_CAI và 8 đường Phi Hóa chéo.',
+    scope: 'Hợp Bàn 4 chế độ',
+    desc: 'Đối chiếu 2 lá số giữ nguyên trường phái đã chọn theo đủ 4 chế độ (Hôn Nhân, Hợp Tác, Cha Mẹ–Con Cái, Bạn Bè–Đồng Nghiệp) và 8 đường Phi Hóa chéo.',
   },
   {
     name: 'cast_liuyao_iching',
@@ -314,8 +476,8 @@ const MCP_WORKFLOW_PROMPTS: readonly { name: string; title: string; desc: string
   },
   {
     name: 'compare_relationship_hopban',
-    title: 'Đối chiếu Hợp Bàn 3 chế độ',
-    desc: 'Khung phân tích tương hợp 2 lá số theo HON_NHAN, HOP_TAC hoặc CHA_ME_CON_CAI, giữ tuyệt đối ranh giới trường phái.',
+    title: 'Đối chiếu Hợp Bàn 4 chế độ',
+    desc: 'Khung phân tích tương hợp 2 lá số theo 4 chế độ (Hôn Nhân, Hợp Tác, Cha Mẹ–Con Cái, Bạn Bè–Đồng Nghiệp), giữ tuyệt đối ranh giới trường phái.',
   },
   {
     name: 'annual_timing_review',
@@ -448,7 +610,7 @@ export function AgentsGuidePage({ onBack }: AgentsGuidePageProps) {
             </h2>
           </div>
           <p className="mt-1.5 mb-0 text-[13.5px] leading-relaxed text-[var(--ink-secondary)]">
-            Chuẩn <code className="font-code text-xs text-[var(--ink-deep)]">Streamable HTTP 2025-06-18</code>, không cần đăng nhập hay API key (20 req/phút ẩn danh · 120 req/phút có API key). Dán 1 dòng URL vào Claude, Cursor, VS Code, ChatGPT Custom Connectors hoặc Gemini CLI:
+            Chuẩn <code className="font-code text-xs text-[var(--ink-deep)]">Streamable HTTP 2025-06-18</code>, không cần đăng nhập hay API key (20 req/phút ẩn danh · 120 req/phút có API key). Dán 1 dòng URL vào Claude, Cursor, VS Code, ChatGPT Connectors, Gemini CLI, Goose, Zed, Cline hoặc Roo Code:
           </p>
 
           <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -483,14 +645,14 @@ export function AgentsGuidePage({ onBack }: AgentsGuidePageProps) {
               <ExternalLink size={13} aria-hidden="true" />
             </a>
             <a
-              href="https://chatgpt.com/plugins"
+              href="https://platform.openai.com/docs/mcp"
               target="_blank"
               rel="noopener noreferrer"
               onClick={() => void handleCopy('chatgpt-mcp', REMOTE_MCP_URL)}
               style={{ minHeight: '44px' }}
               className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--ink-deep)] no-underline hover:bg-[var(--bg-canvas)]"
             >
-              <span>Mở ChatGPT Connectors</span>
+              <span>Hướng dẫn OpenAI / ChatGPT MCP</span>
               <ExternalLink size={13} aria-hidden="true" />
             </a>
             <a
@@ -581,7 +743,9 @@ export function AgentsGuidePage({ onBack }: AgentsGuidePageProps) {
                     <Copy size={14} aria-hidden="true" />
                   )}
                   <span>
-                    {copiedKey === `remote-${selectedRemote.id}` ? 'Đã sao chép JSON' : 'Sao chép JSON'}
+                    {copiedKey === `remote-${selectedRemote.id}`
+                      ? `Đã sao chép ${selectedRemote.formatLabel ?? 'JSON'}`
+                      : `Sao chép ${selectedRemote.formatLabel ?? 'JSON'}`}
                   </span>
                 </button>
               </div>
@@ -786,7 +950,11 @@ export function AgentsGuidePage({ onBack }: AgentsGuidePageProps) {
               ) : (
                 <Copy size={14} aria-hidden="true" />
               )}
-              <span>{copiedKey === `local-${selectedLocal.id}` ? 'Đã sao chép JSON' : 'Sao chép JSON'}</span>
+              <span>
+                {copiedKey === `local-${selectedLocal.id}`
+                  ? `Đã sao chép ${selectedLocal.formatLabel ?? 'JSON'}`
+                  : `Sao chép ${selectedLocal.formatLabel ?? 'JSON'}`}
+              </span>
             </button>
           </div>
           <pre
@@ -820,13 +988,13 @@ export function AgentsGuidePage({ onBack }: AgentsGuidePageProps) {
             <tbody className="divide-y divide-[var(--border-fine)] text-[var(--ink-secondary)]">
               <tr>
                 <td className="p-3 font-semibold text-[var(--ink-deep)]">Cài đặt &amp; Tương thích</td>
-                <td className="p-3">Không cần cài Node.js; dùng ngay trên Claude, Cursor, VS Code, ChatGPT Custom Connectors, Gemini CLI</td>
+                <td className="p-3">Không cần cài Node.js; dùng ngay trên Claude, Cursor, VS Code, ChatGPT Connectors, Gemini CLI, Goose, Zed, Cline, Roo Code</td>
                 <td className="p-3">Chạy offline cục bộ qua <code className="font-code">npx -y sovana-mcp</code> (Node.js &gt;= 22 hoặc bản Rust)</td>
               </tr>
               <tr>
                 <td className="p-3 font-semibold text-[var(--ink-deep)]">Bề mặt công cụ &amp; Luận giải</td>
                 <td className="p-3">17 công cụ (kèm đào sâu <code className="font-code">inspect_ziwei_detail</code>, <code className="font-code">get_grounded_reading</code>, <code className="font-code">cast_vedic_chart</code>), 2 Resource Templates, 6 Prompts</td>
-                <td className="p-3">14 công cụ lõi + so sánh đa phái <code className="font-code">both</code>/<code className="font-code">all</code> + tùy chọn <code className="font-code">manage_dossier</code> cục bộ</td>
+                <td className="p-3">16 công cụ cục bộ (15 công cụ lõi + so sánh đa phái <code className="font-code">both</code>/<code className="font-code">all</code> + tùy chọn <code className="font-code">manage_dossier</code>)</td>
               </tr>
               <tr>
                 <td className="p-3 font-semibold text-[var(--ink-deep)]">Tốc độ &amp; Giới hạn</td>

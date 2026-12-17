@@ -2,8 +2,10 @@ import { Component, useContext, useEffect, useRef, useState, type ReactNode } fr
 import {
   ArrowUpRight,
   BookOpen,
+  Check,
   CheckCircle2,
   Compass,
+  Copy,
   Loader2,
   MessageSquare,
   Printer,
@@ -15,6 +17,7 @@ import {
   toBirthInputPayload,
   type RectificationAnswerInput,
 } from '../../lib/apiClient';
+import { copyTextWithFallback } from '../../lib/clipboard';
 import { cn } from '../../lib/cn';
 import type { ReadingModeId } from '../../lib/readingPrefs';
 import type { BirthProfileState } from '../../lib/urlState';
@@ -42,6 +45,25 @@ export interface ExpertQaTabProps {
 
 const AI_OFFLINE_FRIENDLY_NOTE =
   'AI mở rộng cần kết nối máy chủ AI; phần trả lời theo lá số phía trên luôn hoạt động ngay lập tức qua bộ máy đối chiếu lá số cục bộ, không phụ thuộc kết nối AI đám mây.';
+
+function formatDeterministicAnswerForCopy(answer: WebExpertQaAnswer): string {
+  const parts = [
+    `HỎI CHUYÊN GIA · ${answer.topicLabelVi.trim()} (${answer.code})`,
+    `Câu hỏi: ${answer.questionEchoVi}`,
+    '',
+    answer.verdictVi,
+    answer.starAnalysisVi,
+    answer.timingAnalysisVi,
+    answer.cautionAndAdviceVi,
+  ];
+  if (answer.specialNoticeVi) {
+    parts.push('', `${answer.specialNoticeVi.titleVi}: ${answer.specialNoticeVi.bodyVi}`);
+  }
+  if (answer.disclaimerVi) {
+    parts.push('', answer.disclaimerVi);
+  }
+  return parts.filter((line) => line !== undefined).join('\n');
+}
 
 /**
  * Normalizes topic hints and palace citations so orphan leading separators (`|`, `·`)
@@ -366,10 +388,12 @@ export function ExpertQaTab({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [activeAnswer, setActiveAnswer] = useState<WebExpertQaAnswer | null>(null);
   const [history, setHistory] = useState<WebExpertQaAnswer[]>([]);
+  const [copiedAnswerCode, setCopiedAnswerCode] = useState<string | null>(null);
   const askAbortRef = useRef<AbortController | null>(null);
   const askSeqRef = useRef(0);
   const isMountedRef = useRef(true);
   const progressTimersRef = useRef<number[]>([]);
+  const copyTimerRef = useRef<number | null>(null);
   const chartSha256 = bundle?.chartSha256 ?? null;
   const prevChartShaRef = useRef<string | null>(chartSha256);
 
@@ -380,6 +404,13 @@ export function ExpertQaTab({
     progressTimersRef.current = [];
   };
 
+  const clearCopyTimer = () => {
+    if (copyTimerRef.current !== null) {
+      window.clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = null;
+    }
+  };
+
   useEffect(() => {
     isMountedRef.current = true;
     return () => {
@@ -388,6 +419,7 @@ export function ExpertQaTab({
       askAbortRef.current?.abort();
       askAbortRef.current = null;
       clearProgressTimers();
+      clearCopyTimer();
     };
   }, []);
 
@@ -398,11 +430,13 @@ export function ExpertQaTab({
     askAbortRef.current?.abort();
     askAbortRef.current = null;
     clearProgressTimers();
+    clearCopyTimer();
     setLoading(false);
     setProgressStep(0);
     setErrorMsg(null);
     setActiveAnswer(null);
     setHistory([]);
+    setCopiedAnswerCode(null);
   }, [chartSha256]);
 
   const activeTopicMeta = topics.find((t) => t.id === selectedTopic) ?? topics[0];
@@ -516,6 +550,19 @@ export function ExpertQaTab({
     void runAsk(q, topicId);
   };
 
+  const handleCopyAnswer = async (answer: WebExpertQaAnswer) => {
+    const ok = await copyTextWithFallback(formatDeterministicAnswerForCopy(answer));
+    if (!isMountedRef.current || !ok) return;
+    setCopiedAnswerCode(answer.code);
+    clearCopyTimer();
+    copyTimerRef.current = window.setTimeout(() => {
+      copyTimerRef.current = null;
+      if (isMountedRef.current) {
+        setCopiedAnswerCode((prev) => (prev === answer.code ? null : prev));
+      }
+    }, 2200);
+  };
+
   return (
     <div className="mx-auto flex w-full min-w-0 max-w-[760px] flex-col gap-6">
       {/* Open Editorial Ask Section */}
@@ -526,19 +573,24 @@ export function ExpertQaTab({
         )}
         aria-labelledby="expert-qa-heading"
       >
-        <div className="mb-1.5 flex flex-wrap items-baseline justify-between gap-2">
-          <h1 id="expert-qa-heading" className="vm-expert-h2 m-0">
+        <header className="mb-4 border-b border-[var(--border-fine)] pb-4">
+          <p
+            data-testid="expert-qa-kicker"
+            className="m-0 mb-1 text-[12.5px] font-semibold uppercase tracking-[0.1em] text-[var(--astral-gold-ink)]"
+          >
+            HỎI CHUYÊN GIA · ĐỐI CHIẾU LÁ SỐ TRỰC TIẾP
+          </p>
+          <h1 id="expert-qa-heading" className="vm-plain-heading m-0">
             Hỏi Theo Lá Số
           </h1>
-        </div>
+          <p className="mb-0 mt-1.5 max-w-[62ch] text-[14.5px] leading-relaxed text-[var(--ink-secondary)]">
+            Chọn chủ đề rồi nhập câu hỏi — hệ thống đối chiếu trực tiếp cung, sao và lưu niên trên lá số của bạn để trả lời tức thì.
+          </p>
+        </header>
 
-        <p className="mb-5 mt-1.5 max-w-[62ch] text-[14.5px] leading-relaxed text-[var(--ink-secondary)]">
-          Chọn chủ đề rồi nhập câu hỏi — hệ thống đối chiếu trực tiếp cung, sao và lưu niên trên lá số của bạn để trả lời tức thì.
-        </p>
-
-        {/* Open Hairline Topic Tabs (No boxed pill clutter or Han seals) */}
+        {/* Open Hairline Topic Tabs (min-h-[44px], editorial underline active rule, zero boxed clutter or Han seals) */}
         <div
-          className="flex flex-wrap gap-x-1 gap-y-0.5 border-b border-[var(--border-fine)]"
+          className="flex flex-wrap gap-x-1.5 gap-y-0.5 border-b border-[var(--border-fine)]"
           role="group"
           aria-label="Chọn chủ đề hỏi chuyên gia"
         >
@@ -551,7 +603,7 @@ export function ExpertQaTab({
                 aria-pressed={isSelected}
                 onClick={() => handlePickTopic(topic.id)}
                 className={cn(
-                  'inline-flex min-h-[44px] items-center border-b-2 bg-transparent px-3 py-2 text-sm font-semibold transition-colors cursor-pointer -mb-px',
+                  'inline-flex min-h-[44px] items-center border-b-2 bg-transparent px-3.5 py-2 text-sm font-semibold transition-colors cursor-pointer -mb-px',
                   isSelected
                     ? 'border-[var(--vermilion-anchor)] text-[var(--vermilion-ink)]'
                     : 'border-transparent text-[var(--ink-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--ink-deep)]',
@@ -640,14 +692,16 @@ export function ExpertQaTab({
           data-testid="expert-qa-ai-details"
           open={showAi}
           onToggle={(event) => setShowAi(event.currentTarget.open)}
-          className="vm-print-hide border-y border-[var(--border-fine)] bg-transparent py-1"
+          className="vm-print-hide border-y border-[var(--border-fine)] bg-[var(--bg-recessed)]/40 px-3 py-1"
         >
           <summary className="flex min-h-[44px] cursor-pointer items-center justify-between gap-2 py-2.5 text-sm font-semibold text-[var(--ink-deep)]">
             <span className="inline-flex items-center gap-2">
               <MessageSquare size={15} className="shrink-0 text-[var(--ink-muted)]" aria-hidden="true" />
               <span>Mở rộng cùng AI Thầy Số</span>
             </span>
-            <span className="text-[13px] font-normal text-[var(--ink-secondary)]">Tùy chọn</span>
+            <span className="text-[12.5px] font-medium text-[var(--ink-secondary)]">
+              Tùy chọn · Mở rộng AI
+            </span>
           </summary>
           {showAi && (
             <div className="space-y-3 pb-4 pt-1">
@@ -702,19 +756,22 @@ export function ExpertQaTab({
         </section>
       )}
 
-      {/* Structured Answer Sheet */}
+      {/* Structured Deterministic Grounded Answer Sheet */}
       {!loading && activeAnswer && (
         <article
-          className="vm-qa-answer-sheet border-b border-[var(--border-fine)] pb-6"
+          data-testid="expert-qa-deterministic-answer"
+          className="vm-qa-answer-sheet rounded-xl border border-[var(--border-fine)] border-t-2 border-t-[var(--vermilion-anchor)] bg-[var(--bg-surface)] p-4 sm:p-6"
           aria-live="polite"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="m-0 text-xs font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
+            <p className="m-0 text-xs font-semibold uppercase tracking-wider text-[var(--astral-gold-ink)]">
               {['CHUYÊN GIA TRẢ LỜI', activeAnswer.topicLabelVi.trim().toUpperCase()]
                 .filter(Boolean)
                 .join(' · ')}
             </p>
-            <span className="text-xs font-semibold text-[var(--jade-ink)]">Đã luận xong</span>
+            <span className="text-xs font-semibold text-[var(--jade-ink)]">
+              Đối chiếu lá số tất định · Đã luận xong
+            </span>
           </div>
 
           <div className="my-4 border-l-2 border-[var(--vermilion-anchor)] pl-3.5 text-[15px] leading-relaxed text-[var(--ink-deep)]">
@@ -788,7 +845,22 @@ export function ExpertQaTab({
             <span>
               Mã bài <strong className="font-code text-[var(--ink-secondary)]">{activeAnswer.code}</strong>
             </span>
-            <div className="vm-print-hide flex gap-2">
+            <div className="vm-print-hide flex flex-wrap gap-2">
+              <button
+                type="button"
+                data-testid="qa-copy-answer-btn"
+                onClick={() => void handleCopyAnswer(activeAnswer)}
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[var(--border-fine)] bg-transparent px-3 py-2 text-[13px] font-semibold text-[var(--ink-deep)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-recessed)]/60 cursor-pointer"
+              >
+                {copiedAnswerCode === activeAnswer.code ? (
+                  <Check size={14} className="text-[var(--jade-ink)]" aria-hidden="true" />
+                ) : (
+                  <Copy size={14} aria-hidden="true" />
+                )}
+                <span>
+                  {copiedAnswerCode === activeAnswer.code ? 'Đã sao chép' : 'Sao chép câu trả lời'}
+                </span>
+              </button>
               <button
                 type="button"
                 onClick={() => window.print()}
