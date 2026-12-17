@@ -311,7 +311,7 @@ export function SacPhongScrollReader({
                   className="vm-badge vm-badge-gold"
                   title="Cung không có Chính Tinh nên lấy bộ sao ở cung đối diện chiếu sang làm trọng tâm"
                 >
-                  Vô Chính Diệu · mượn đối cung {oppositePalace?.palaceName} ({oppositePalace?.branchVi})
+                  {`Vô Chính Diệu · mượn đối cung ${oppositePalace?.palaceName ?? ''} (${oppositePalace?.branchVi ?? ''})`}
                 </span>
                 {selectedPalace.borrowedMajorStars.map((st) => renderQuickStarBadge(st, 'borrowed'))}
               </div>

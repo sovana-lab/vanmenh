@@ -177,6 +177,10 @@ const HOUSE_THEMES_VI: readonly string[] = [
 const ELEMENT_EN: readonly string[] = ['Fire', 'Earth', 'Air', 'Water'];
 const ELEMENT_VI: readonly string[] = ['Hỏa', 'Đất', 'Khí', 'Nước'];
 
+function getDefaultProfectionYear(): number {
+  return Math.min(2200, Math.max(1800, new Date().getFullYear()));
+}
+
 const DEFAULT_PERSON_A: WestNatalRequest = {
   name: 'London Observatory Reference',
   date: '1990-06-15',
@@ -186,7 +190,6 @@ const DEFAULT_PERSON_A: WestNatalRequest = {
   longitudeDeg: -0.1278,
   houseSystem: 'placidus',
   zodiac: 'tropical',
-  profectionYear: 2026,
 };
 
 const DEFAULT_PERSON_B: WestNatalRequest = {
@@ -198,7 +201,6 @@ const DEFAULT_PERSON_B: WestNatalRequest = {
   longitudeDeg: 105.8342,
   houseSystem: 'placidus',
   zodiac: 'tropical',
-  profectionYear: 2026,
 };
 
 function getVedicLordLabel(lord: string, lang: WestLang): string {
@@ -323,15 +325,21 @@ export function WestApp({ onSwitchToEast }: WestAppProps) {
   const [showAllTransitAspects, setShowAllTransitAspects] = useState<boolean>(false);
   const [showAllSynastryAspects, setShowAllSynastryAspects] = useState<boolean>(false);
 
-  const [personA, setPersonA] = useState<WestNatalRequest>(DEFAULT_PERSON_A);
-  const [personB, setPersonB] = useState<WestNatalRequest>(DEFAULT_PERSON_B);
+  const [personA, setPersonA] = useState<WestNatalRequest>(() => ({
+    ...DEFAULT_PERSON_A,
+    profectionYear: getDefaultProfectionYear(),
+  }));
+  const [personB, setPersonB] = useState<WestNatalRequest>(() => ({
+    ...DEFAULT_PERSON_B,
+    profectionYear: getDefaultProfectionYear(),
+  }));
   const [draftsA, setDraftsA] = useState(() => ({
     tzOffsetMinutes: String(
       resolveIanaOffsetMinutes(DEFAULT_PERSON_A.date, DEFAULT_PERSON_A.time, 'Europe/London') ?? 0,
     ),
     latitudeDeg: String(DEFAULT_PERSON_A.latitudeDeg),
     longitudeDeg: String(DEFAULT_PERSON_A.longitudeDeg),
-    profectionYear: String(DEFAULT_PERSON_A.profectionYear ?? 2026),
+    profectionYear: String(getDefaultProfectionYear()),
   }));
   const [draftsB, setDraftsB] = useState(() => ({
     tzOffsetMinutes: String(
@@ -1152,7 +1160,10 @@ export function WestApp({ onSwitchToEast }: WestAppProps) {
                 }}
                 onBlur={() => {
                   if (parseNumericDraft(draftsA.profectionYear, 1800, 2200, true) === null) {
-                    setDraftsA((d) => ({ ...d, profectionYear: String(personA.profectionYear ?? 2026) }));
+                    setDraftsA((d) => ({
+                      ...d,
+                      profectionYear: String(personA.profectionYear ?? getDefaultProfectionYear()),
+                    }));
                   }
                 }}
               />
@@ -2128,8 +2139,8 @@ export function WestApp({ onSwitchToEast }: WestAppProps) {
                           <div className="west-profection-box">
                             <p className="west-kicker">
                               {lang === 'vi'
-                                ? `Tiểu Hạn Năm (${personA.profectionYear ?? 2026})`
-                                : `Annual Profection (${personA.profectionYear ?? 2026})`}
+                                ? `Tiểu Hạn Năm (${personA.profectionYear ?? getDefaultProfectionYear()})`
+                                : `Annual Profection (${personA.profectionYear ?? getDefaultProfectionYear()})`}
                             </p>
                             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1rem', alignItems: 'baseline' }}>
                               <div>

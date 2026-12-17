@@ -532,16 +532,23 @@ export function DualLayerPalaceSheet({
                 <X size={18} aria-hidden="true" />
               </button>
             </div>
-            <div className="flex-1 overflow-y-auto px-6 pb-8">
-              <DualLayerBody
-                palace={palace}
-                sheet={sheet}
-                palaceScore={palaceScore}
-                palaceReading={palaceReading}
-                provenanceChips={provenanceChips}
-                showScholarlyXRay={showScholarlyXRay}
-                onSelectBranch={onSelectBranch}
+            <div className="relative flex-1 min-h-0 flex flex-col">
+              <div
+                aria-hidden="true"
+                data-testid="palace-sheet-scroll-fade"
+                className="pointer-events-none absolute inset-x-0 top-0 z-10 h-3 bg-gradient-to-b from-[var(--bg-surface,var(--bg-elevated,var(--bg-canvas)))] to-transparent"
               />
+              <div className="flex-1 min-h-0 overflow-y-auto px-6 pb-8">
+                <DualLayerBody
+                  palace={palace}
+                  sheet={sheet}
+                  palaceScore={palaceScore}
+                  palaceReading={palaceReading}
+                  provenanceChips={provenanceChips}
+                  showScholarlyXRay={showScholarlyXRay}
+                  onSelectBranch={onSelectBranch}
+                />
+              </div>
             </div>
             {canStep && (
               <DualLayerStepper
@@ -580,19 +587,26 @@ export function DualLayerPalaceSheet({
               <X size={18} strokeWidth={1.5} aria-hidden="true" />
             </button>
           </DrawerHeader>
-          <div
-            data-testid="mobile-palace-scroll-body"
-            className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 pb-5"
-          >
-            <DualLayerBody
-              palace={palace}
-              sheet={sheet}
-              palaceScore={palaceScore}
-              palaceReading={palaceReading}
-              provenanceChips={provenanceChips}
-              showScholarlyXRay={showScholarlyXRay}
-              onSelectBranch={onSelectBranch}
+          <div className="relative flex-1 min-h-0 flex flex-col">
+            <div
+              aria-hidden="true"
+              data-testid="mobile-palace-scroll-fade"
+              className="pointer-events-none absolute inset-x-0 top-0 z-10 h-3 bg-gradient-to-b from-[var(--bg-surface,var(--bg-elevated,var(--bg-canvas)))] to-transparent"
             />
+            <div
+              data-testid="mobile-palace-scroll-body"
+              className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 pb-5"
+            >
+              <DualLayerBody
+                palace={palace}
+                sheet={sheet}
+                palaceScore={palaceScore}
+                palaceReading={palaceReading}
+                provenanceChips={provenanceChips}
+                showScholarlyXRay={showScholarlyXRay}
+                onSelectBranch={onSelectBranch}
+              />
+            </div>
           </div>
           {canStep && (
             <DualLayerStepper

@@ -446,19 +446,23 @@ function formToProfile(
   }
 
   if (form.hourMode === 'RECTIFIED_BRANCH' && hasValidLockedBranch(form.source.lockedShichenBranch)) {
+    const safeRectifiedCertainty =
+      form.source.hourCertaintyMode === 'TIME_WINDOW' ? 'TIME_WINDOW' : 'UNKNOWN';
+    const canonicalBranchHour = (form.source.lockedShichenBranch * 2) % 24;
     return {
       ...form.source,
       ...baseDateFields,
       fullName: form.fullName.trim(),
       gender: form.gender,
-      hour: Number.isInteger(form.source.hour) ? form.source.hour : 12,
-      minute: Number.isInteger(form.source.minute) ? form.source.minute : 0,
+      // ponytail: sanitize rectified-branch payloads to canonical branch midpoint hour with minute=0 and non-EXACT_TIME certainty so unverified exact minutes never leak
+      hour: canonicalBranchHour,
+      minute: 0,
       birthLocation: form.birthLocation.trim(),
       activeSilo,
       targetYear,
       hasBirthDate: true,
       hasBirthTime: true,
-      hourCertaintyMode: form.source.hourCertaintyMode,
+      hourCertaintyMode: safeRectifiedCertainty,
       lockedShichenBranch: form.source.lockedShichenBranch,
       hospitalVerifiedHour: false,
     };
