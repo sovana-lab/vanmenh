@@ -147,7 +147,7 @@ async function awaitWithAbort<T>(promise: Promise<T>, signal?: AbortSignal): Pro
  * Returns `null` immediately when `VITE_TURNSTILE_SITE_KEY` is unset.
  */
 export async function getTurnstileToken(
-  action: 'chart_bundle' | 'ai_synthesize',
+  action: 'chart_bundle' | 'ai_synthesize' | 'ai_chat',
   signal?: AbortSignal,
 ): Promise<string | null> {
   if (signal?.aborted) {
