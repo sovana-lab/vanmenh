@@ -168,6 +168,7 @@ export interface WebTemporalViewModel {
     isShichenBoundaryAmbiguous: boolean;
     secondsToShichenBoundary: number;
     isSolarTermBoundaryAmbiguous: boolean;
+    isSolarTermDayAmbiguity?: boolean;
     minSecondsToTermBoundary: number;
     isContestedTimezone: boolean;
     isDstGapOrFold: boolean;
@@ -566,7 +567,27 @@ export interface WebBaziViewModel {
     truongSinhVi: string;
     nominalAge: number;
     activeDaiVanIndex: number | null;
-    interactions?: { summaryTags: string[] };
+    activeDaiVanPillar?: PillarPairViewModel | null;
+    interactions?: {
+      branchInteractions?: Array<{
+        kind: string;
+        positions: string[];
+        branchesVi: string[];
+        resultElementVi: string | null;
+        hoaStatus: string | null;
+        subtype: string | null;
+        overriddenByLucHop: boolean;
+      }>;
+      stemInteractions?: Array<{
+        kind: string;
+        positions: string[];
+        stemsVi: [string, string];
+        classicalNameVi: string;
+        resultElementVi: string | null;
+        hoaStatus: string | null;
+      }>;
+      summaryTags: string[];
+    };
   } | null;
   luuNguyet?: Array<{
     index: number;
@@ -587,6 +608,8 @@ export interface WebBaziViewModel {
     meaningVi: string;
   }[];
   daiVanList: {
+    index?: number;
+    isCurrent?: boolean;
     startAge: number;
     endAge: number;
     startYear?: number;
@@ -598,6 +621,15 @@ export interface WebBaziViewModel {
     truongSinhVi?: string;
     tuanKhongVi?: string;
   }[];
+  boundaryGuard?: {
+    isSolarTermDayAmbiguity: boolean;
+    termGapMin: number | null;
+    isLapXuanDivergent: boolean;
+    lunarYearPillarVi?: string;
+    baziYearPillarVi?: string;
+    termNameVi?: string;
+    nextTermNameVi?: string;
+  };
 }
 
 export interface WebLiuyaoLineViewModel {
@@ -866,6 +898,7 @@ export interface WebNumerologyViewModel {
   personality: number | null;
   birthday: number;
   personalYear: number;
+  personalYearMaster?: number | null;
   chaldeanExpression: number | null;
   chaldeanCompound: number | null;
   solarSignVi: string;
@@ -889,6 +922,8 @@ export interface WebConvergenceViewModel {
   timingPulseVi: string;
   actionableFocusVi: string;
   disclaimerVi: string;
+  isProvisional?: boolean;
+  provisionalNoteVi?: string;
 }
 
 export interface WebFullBundle {

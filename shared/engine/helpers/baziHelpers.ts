@@ -208,6 +208,75 @@ export function pairKey(a: number, b: number): string {
   return `${Math.min(a, b)}-${Math.max(a, b)}`;
 }
 
+export interface TamHinhGroupDef {
+  readonly id: 'VO_AN_CHI_HINH' | 'TRI_THE_CHI_HINH';
+  readonly nameVi: string;
+  readonly shortNameVi: string;
+  readonly branches: readonly [string, string, string];
+}
+
+export interface CompletedTamHinhHit {
+  readonly id: TamHinhGroupDef['id'];
+  readonly nameVi: string;
+  readonly shortNameVi: string;
+  readonly branches: readonly [string, string, string];
+  readonly involvesExtra: boolean;
+  readonly completedByExtra: boolean;
+}
+
+export const TAM_HINH_GROUPS: readonly TamHinhGroupDef[] = [
+  {
+    id: 'VO_AN_CHI_HINH',
+    nameVi: 'Tam Hình Dần–Tỵ–Thân (Vô Ân Chi Hình)',
+    shortNameVi: 'Vô Ân Chi Hình',
+    branches: ['Dần', 'Tỵ', 'Thân'],
+  },
+  {
+    id: 'TRI_THE_CHI_HINH',
+    nameVi: 'Tam Hình Sửu–Tuất–Mùi (Trì Thế Chi Hình)',
+    shortNameVi: 'Trì Thế Chi Hình',
+    branches: ['Sửu', 'Tuất', 'Mùi'],
+  },
+];
+
+export const PARTIAL_TAM_HINH_PAIRS: ReadonlySet<string> = new Set([
+  pairKey(branchIdx('Dần'), branchIdx('Tỵ')),
+  pairKey(branchIdx('Tỵ'), branchIdx('Thân')),
+  pairKey(branchIdx('Dần'), branchIdx('Thân')),
+  pairKey(branchIdx('Sửu'), branchIdx('Tuất')),
+  pairKey(branchIdx('Tuất'), branchIdx('Mùi')),
+  pairKey(branchIdx('Sửu'), branchIdx('Mùi')),
+]);
+
+export function isPairPartialTamHinh(b1: string, b2: string): boolean {
+  const i1 = branchIdx(b1);
+  const i2 = branchIdx(b2);
+  return i1 >= 0 && i2 >= 0 && i1 !== i2 && PARTIAL_TAM_HINH_PAIRS.has(pairKey(i1, i2));
+}
+
+export function detectCompletedTamHinh(
+  branches: readonly string[],
+  extraBranch?: string,
+): readonly CompletedTamHinhHit[] {
+  const baseSet = new Set(branches);
+  const fullSet = new Set(extraBranch ? [...branches, extraBranch] : branches);
+  const hits: CompletedTamHinhHit[] = [];
+  for (const grp of TAM_HINH_GROUPS) {
+    if (!grp.branches.every((b) => fullSet.has(b))) continue;
+    const involvesExtra = Boolean(extraBranch && grp.branches.includes(extraBranch));
+    const completedByExtra = Boolean(involvesExtra && extraBranch && !baseSet.has(extraBranch));
+    hits.push({
+      id: grp.id,
+      nameVi: grp.nameVi,
+      shortNameVi: grp.shortNameVi,
+      branches: grp.branches,
+      involvesExtra,
+      completedByExtra,
+    });
+  }
+  return hits;
+}
+
 export function isBranchClash(b1: string, b2: string): boolean {
   const i1 = branchIdx(b1);
   const i2 = branchIdx(b2);
@@ -219,7 +288,8 @@ export function isBranchHinh(b1: string, b2: string): boolean {
   const i2 = branchIdx(b2);
   if (i1 < 0 || i2 < 0) return false;
   if ((b1 === 'Tý' && b2 === 'Mão') || (b1 === 'Mão' && b2 === 'Tý')) return true;
-  return i1 === i2 && SELF_HINH.has(i1);
+  if (i1 === i2 && SELF_HINH.has(i1)) return true;
+  return isPairPartialTamHinh(b1, b2);
 }
 
 export function isBranchHop(b1: string, b2: string): boolean {
@@ -417,6 +487,16 @@ export function collectBaziAnnualContactLabels(
       } else if (aIdx !== pIdx && aIdx % 4 === pIdx % 4) {
         labels.push(`bán tam hợp ${annual.branchVi}–${p.branchVi} giữa chi lưu niên và trụ ${role} ${p.stemVi} ${p.branchVi}`);
       }
+    }
+  }
+
+  const completedTamHinhHits = detectCompletedTamHinh(
+    [yr.branchVi, mo.branchVi, dy.branchVi, hr.branchVi],
+    annual.branchVi,
+  );
+  for (const hit of completedTamHinhHits) {
+    if (hit.involvesExtra) {
+      labels.push(`tam hình đủ bộ ${hit.branches.join('–')} (${hit.shortNameVi})`);
     }
   }
 

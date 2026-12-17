@@ -9,12 +9,14 @@ export interface NumerologyConvergenceCardProps {
   numerology?: WebNumerologyViewModel;
   convergence?: WebConvergenceViewModel;
   defaultExpanded?: boolean;
+  isInvariantOnly?: boolean;
 }
 
 export function NumerologyConvergenceCard({
   numerology,
   convergence,
   defaultExpanded = true,
+  isInvariantOnly = false,
 }: NumerologyConvergenceCardProps) {
   const [isExpanded, setIsExpanded] = useState(defaultExpanded);
 
@@ -24,8 +26,18 @@ export function NumerologyConvergenceCard({
 
   const score = convergence?.alignmentScore ?? null;
   const activePinnacle = numerology?.pinnacles.find((p) => p.isActive) ?? numerology?.pinnacles[0];
+  const personalYearDisplay = numerology
+    ? numerology.personalYearMaster
+      ? `${numerology.personalYearMaster}/${numerology.personalYear}`
+      : String(numerology.personalYear)
+    : '';
+  const showProvisionalBanner = Boolean(
+    convergence?.isProvisional || isInvariantOnly || convergence?.provisionalNoteVi,
+  );
+  const provisionalNote =
+    convergence?.provisionalNoteVi?.trim() || 'Tạm tính từ ngày sinh — chưa khóa giờ';
 
-  const numberChips: Array<{ label: string; value: string; highlight?: boolean }> = numerology
+  const numberChips: Array<{ label: string; value: string; highlight?: boolean; testId?: string }> = numerology
     ? [
         { label: 'Chủ đạo', value: String(numerology.lifePath), highlight: true },
         {
@@ -40,7 +52,7 @@ export function NumerologyConvergenceCard({
           label: 'Nhân cách',
           value: numerology.personality !== null ? String(numerology.personality) : '—',
         },
-        { label: 'Năm cá nhân', value: String(numerology.personalYear), highlight: true },
+        { label: 'Năm cá nhân', value: personalYearDisplay, highlight: true, testId: 'personal-year-value' },
         {
           label: 'Chaldean',
           value:
@@ -86,7 +98,7 @@ export function NumerologyConvergenceCard({
             className="m-0 text-[16px] font-bold leading-snug text-[var(--ink-deep)]"
           >
             {convergence?.headlineVi ??
-              `Số Chủ Đạo ${numerology?.lifePath} · Năm Cá Nhân ${numerology?.personalYear}`}
+              `Số Chủ Đạo ${numerology?.lifePath} · Năm Cá Nhân ${personalYearDisplay}`}
           </h3>
         </div>
 
@@ -106,6 +118,17 @@ export function NumerologyConvergenceCard({
         </button>
       </div>
 
+      {/* Provisional banner when hour is unconfirmed */}
+      {showProvisionalBanner && (
+        <div
+          data-testid="convergence-provisional-banner"
+          role="status"
+          className="mt-2.5 rounded-lg border border-[var(--astral-gold-border)] bg-[var(--astral-gold-soft)] px-3 py-1.5 text-xs font-medium text-[var(--astral-gold-ink)]"
+        >
+          {provisionalNote}
+        </div>
+      )}
+
       {/* Always-visible quick meter strip when collapsed */}
       {!isExpanded && numerology && (
         <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[var(--ink-secondary)]">
@@ -118,7 +141,8 @@ export function NumerologyConvergenceCard({
             </span>
           )}
           <span>
-            <strong className="text-[var(--ink-deep)]">Năm cá nhân:</strong> {numerology.personalYear}
+            <strong className="text-[var(--ink-deep)]">Năm cá nhân:</strong>{' '}
+            <span data-testid="personal-year-value">{personalYearDisplay}</span>
           </span>
           {activePinnacle && (
             <span>
@@ -186,6 +210,7 @@ export function NumerologyConvergenceCard({
                       {chip.label}
                     </div>
                     <div
+                      data-testid={chip.testId}
                       className={
                         chip.highlight
                           ? 'mt-0.5 text-sm font-bold text-[var(--vermilion-ink)]'

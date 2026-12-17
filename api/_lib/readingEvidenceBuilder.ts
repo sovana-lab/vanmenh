@@ -40,6 +40,10 @@ import {
   type SiloMatchedRuleInput,
 } from '../../shared/engine/composer/readingDocumentBuilder.js';
 import { lookupTanBienNapAm } from '../../shared/engine/rules/tanBienExpandedRules.js';
+import {
+  resolveEffectiveBaziDungThan,
+  type BaziGuardDungThanSynthesisInput,
+} from '../../shared/engine/helpers/baziPolicyGuard.js';
 
 const SERVER_SILO_RULES_REGISTRY = new WeakMap<object, readonly SiloMatchedRuleInput[]>();
 
@@ -220,6 +224,15 @@ export interface BundleForEvidenceInput {
         readonly labelVi?: string | undefined;
       } | undefined;
     } | undefined;
+    readonly solarTerm?: {
+      readonly termNameVi?: string | undefined;
+      readonly nextTermNameVi?: string | undefined;
+      readonly minSecondsToTermBoundary?: number | undefined;
+    } | undefined;
+    readonly uncertainty?: {
+      readonly isSolarTermDayAmbiguity?: boolean | undefined;
+      readonly isSolarTermBoundaryAmbiguous?: boolean | undefined;
+    } | undefined;
   } | undefined;
   readonly expertReport?: {
     readonly mode?: string | undefined;
@@ -235,6 +248,8 @@ export interface BundleForEvidenceInput {
       readonly kyThanElementsVi?: readonly string[] | undefined;
       readonly summaryVi?: string | undefined;
     } | null | undefined;
+    readonly dungThanSynthesis?: BaziGuardDungThanSynthesisInput | null | undefined;
+    readonly strengthBreakdown?: Record<string, unknown> | null | undefined;
     readonly daiVanList?: readonly {
       readonly startAge?: number | undefined;
       readonly endAge?: number | undefined;
@@ -879,14 +894,14 @@ function extractActiveBaziDaiVan(
 function extractValidatedPhuUcProfile(
   rawBazi: BundleForEvidenceInput['bazi'],
 ): ValidatedPhuUcProfile | undefined {
-  const raw = rawBazi?.phuUcDungThan;
-  if (!raw) return undefined;
-  const dungThanElementVi = normalizeFiveElementVi(raw.dungThanElementVi);
-  const hyThanElementVi = normalizeFiveElementVi(raw.hyThanElementVi);
-  const kyThanElementsVi = Array.isArray(raw.kyThanElementsVi)
-    ? [...new Set(raw.kyThanElementsVi.map((x) => normalizeFiveElementVi(x)).filter((x): x is BaziFiveElementVi => Boolean(x)))]
-    : [];
-  const method = typeof raw.method === 'string' && raw.method.trim() ? raw.method.trim() : undefined;
+  if (!rawBazi) return undefined;
+  const effective = resolveEffectiveBaziDungThan(rawBazi);
+  const dungThanElementVi = normalizeFiveElementVi(effective.dungThanElementVi);
+  const hyThanElementVi = normalizeFiveElementVi(effective.hyThanElementVi);
+  const kyThanElementsVi = effective.kyThanElementsVi
+    .map((x) => normalizeFiveElementVi(x))
+    .filter((x): x is BaziFiveElementVi => Boolean(x));
+  const method = effective.method ?? undefined;
   if (!dungThanElementVi && !hyThanElementVi && kyThanElementsVi.length === 0) return undefined;
   return {
     ...(method ? { method } : {}),
@@ -902,12 +917,16 @@ function extractBaziPhuUcDungThanVi(rawBazi: BundleForEvidenceInput['bazi']): st
     normalizeFiveElementVi(rawBazi.dayMasterElement) ??
     (typeof rawBazi.dayMasterStemVi === 'string' ? STEM_TO_ELEMENT_VI[rawBazi.dayMasterStemVi.trim()] : undefined);
 
-  // Prefer rebuilding deterministically from structured Phù Ức fields so Five-Element physics
-  // (`tiết tú` strictly child Thực/Thương, `điều hòa và chế` strictly controller Quan/Sát) is always exact.
+  const effective = resolveEffectiveBaziDungThan(rawBazi);
   const validated = extractValidatedPhuUcProfile(rawBazi);
   const dung = validated?.dungThanElementVi;
   const hy = validated?.hyThanElementVi;
   const kyList = validated?.kyThanElementsVi ?? [];
+  if (effective.isTrueTongCach && dung) {
+    const hyTail = hy ? `, Hỷ Thần ${hy}` : '';
+    const kyTail = kyList.length > 0 ? `; Kỵ Thần là ${kyList.join(', ')}` : '';
+    return effective.benhDuocSummaryVi || `Cách Chân Tòng (${effective.specialPattern}): thuận thế theo ${dung}${hyTail}${kyTail}.`;
+  }
   if (dung) {
     const method = validated?.method;
     const roleVi = describePhuUcRoleVi(dmEl, dung, method, rawBazi.strengthClass, kyList);
@@ -920,7 +939,11 @@ function extractBaziPhuUcDungThanVi(rawBazi: BundleForEvidenceInput['bazi']): st
     const prefix = method === 'THONG_QUAN' ? 'Thông Quan Phù Ức' : `Phù Ức${strengthTag}`;
     const hyTail = hy ? `, Hỷ Thần ${hy}` : '';
     const kyTail = kyList.length > 0 ? `; Kỵ Thần là ${kyList.join(', ')}` : '';
-    return `${prefix}: ${roleVi}${hyTail}${kyTail}.`;
+    const caveatPrefix =
+      effective.wasDowngradedFromFalseTong && effective.downgradeCaveatVi
+        ? `${effective.downgradeCaveatVi} `
+        : '';
+    return `${caveatPrefix}${prefix}: ${roleVi}${hyTail}${kyTail}.`;
   }
 
   const rawFallback =
@@ -986,10 +1009,39 @@ function extractSafeBazi(
       ? rawBazi.nominalAge
       : undefined;
   const daiVanResult = hourKnown ? extractActiveBaziDaiVan(rawBazi, expectedTargetYear, safeAge) : undefined;
+  const effective = hourKnown ? resolveEffectiveBaziDungThan(rawBazi) : undefined;
   const phuUcDungThanVi = hourKnown ? extractBaziPhuUcDungThanVi(rawBazi) : undefined;
   const phuUcDungThan = hourKnown ? extractValidatedPhuUcProfile(rawBazi) : undefined;
+  const normalizedDungThanSynthesis: BaziGuardDungThanSynthesisInput | undefined =
+    hourKnown && effective && rawBazi.dungThanSynthesis
+      ? {
+          ...rawBazi.dungThanSynthesis,
+          ...(effective.priorityMode ? { priorityMode: effective.priorityMode } : {}),
+          specialPattern: effective.specialPattern,
+          specialPatternLabelVi: effective.specialPatternLabelVi,
+          ...(effective.dungThanElementVi ? { dungThanElementVi: effective.dungThanElementVi } : {}),
+          ...(effective.hyThanElementVi ? { hyThanElementVi: effective.hyThanElementVi } : {}),
+          kyThanElementsVi: [...effective.kyThanElementsVi],
+          ...(effective.method ? { method: effective.method } : {}),
+          ...(effective.benhDuocSummaryVi ? { benhDuocSummaryVi: effective.benhDuocSummaryVi } : {}),
+        }
+      : undefined;
+  const normalizedStrengthBreakdown: Record<string, unknown> | undefined =
+    hourKnown && effective && rawBazi.strengthBreakdown
+      ? effective.wasDowngradedFromFalseTong
+        ? {
+            ...rawBazi.strengthBreakdown,
+            specialPattern: 'NONE',
+            specialPatternLabelVi: 'Bình thường (Chính Cách)',
+          }
+        : rawBazi.strengthBreakdown
+      : undefined;
 
-  const safeBazi: TopicBaziInput & { readonly phuUcDungThan?: ValidatedPhuUcProfile } = {
+  const safeBazi: TopicBaziInput & {
+    readonly phuUcDungThan?: ValidatedPhuUcProfile;
+    readonly dungThanSynthesis?: BaziGuardDungThanSynthesisInput;
+    readonly strengthBreakdown?: Record<string, unknown>;
+  } = {
     dayMasterStemVi: rawBazi.dayMasterStemVi,
     dayMasterElement: rawBazi.dayMasterElement,
     strengthClass: rawBazi.strengthClass,
@@ -1008,6 +1060,8 @@ function extractSafeBazi(
     ...(daiVanResult ? { activeDaiVan: daiVanResult.activeDaiVan } : {}),
     ...(phuUcDungThanVi ? { phuUcDungThanVi } : {}),
     ...(phuUcDungThan ? { phuUcDungThan } : {}),
+    ...(normalizedDungThanSynthesis ? { dungThanSynthesis: normalizedDungThanSynthesis } : {}),
+    ...(normalizedStrengthBreakdown ? { strengthBreakdown: normalizedStrengthBreakdown } : {}),
     ...(safeAge !== undefined ? { nominalAge: safeAge } : {}),
     ...(hourKnown && luuNienMatchesYear && rawBazi.luuNien
       ? {
@@ -2749,12 +2803,24 @@ export function buildReadingDocumentForBundle(
       ? extractBacPhaiContext(sheet, palaces, hourKnown, timing, timing?.banMenhSihua)
       : undefined;
 
+  const rawDayAmbiguity = b.temporal?.uncertainty?.isSolarTermDayAmbiguity;
+  const isSolarTermDayAmbiguity =
+    typeof rawDayAmbiguity === 'boolean'
+      ? rawDayAmbiguity
+      : Boolean(b.temporal?.uncertainty?.isSolarTermBoundaryAmbiguous);
+  const solarTermNameVi =
+    typeof b.temporal?.solarTerm?.termNameVi === 'string' && b.temporal.solarTerm.termNameVi.trim()
+      ? b.temporal.solarTerm.termNameVi.trim()
+      : undefined;
+
   return buildReadingDocumentV2({
     silo: normalizedSilo,
     hourKnown,
     hourCertaintyMode,
     targetYear,
     palacesByBranch: palacesForDoc,
+    ...(isSolarTermDayAmbiguity ? { isSolarTermDayAmbiguity: true } : {}),
+    ...(solarTermNameVi ? { solarTermNameVi } : {}),
     ...(hourKnown && typeof sheet?.menhBranch === 'number' ? { menhBranch: sheet.menhBranch } : {}),
     ...(hourKnown && typeof sheet?.thanBranch === 'number' ? { thanBranch: sheet.thanBranch } : {}),
     ...(typeof sheet?.cucNameVi === 'string' ? { cucNameVi: sheet.cucNameVi } : {}),

@@ -68,6 +68,8 @@ import {
   SELF_HINH,
   STEM_ELEMENT,
   branchIdx,
+  detectCompletedTamHinh,
+  isPairPartialTamHinh,
   pairKey,
   type TopicBaziInput,
 } from '../helpers/baziHelpers.js';
@@ -194,6 +196,8 @@ export interface ReadingDocumentBuilderInput {
   readonly precomputedReadings?: GroundedReadingsBundleMap | undefined;
   readonly siloMatchedRules?: readonly SiloMatchedRuleInput[] | undefined;
   readonly bacPhaiContext?: BacPhaiContextInput | undefined;
+  readonly isSolarTermDayAmbiguity?: boolean | undefined;
+  readonly solarTermNameVi?: string | undefined;
 }
 
 function deriveLunarSeasonFromMonth(month?: number): LunarSeasonVi | undefined {
@@ -1606,13 +1610,18 @@ function buildDateReadingV2(
       : input.bazi?.dayMasterStemVi;
 
   const pillarChain = threePillars.map((p) => `${p.roleVi} ${p.labelVi}`).join(' · ');
+  const solarTermPhrase = input.solarTermNameVi
+    ? `mốc giao tiết ${input.solarTermNameVi} / Lập Xuân`
+    : 'mốc giao Tiết Khí / Lập Xuân';
+  const explanationVi = input.isSolarTermDayAmbiguity
+    ? `Chưa có giờ sinh xác thực nên hệ thống dừng ở ba trụ đã biết (${pillarChain || 'Năm – Tháng – Ngày'}) và không an 12 cung hay suy đoán giờ sinh. Lưu ý: ngày sinh rơi sát ${solarTermPhrase} hoặc ranh giới 23:00 Giờ Tý — nếu giờ sinh nằm trước hay sau phút giao tiết (hoặc qua 23:00), Trụ Năm/Trụ Tháng/Trụ Ngày đều có thể dịch chuyển, nên dữ kiện 3 trụ chỉ ổn định khi xác nhận giờ sinh không chạm các mốc chuyển này.`
+    : `Chưa có giờ sinh xác thực nên hệ thống dừng ở ba trụ đã biết (${pillarChain || 'Năm – Tháng – Ngày'}) và không an 12 cung hay suy đoán giờ sinh. Toàn bộ quan sát bên dưới rút từ Tứ Trụ ba trụ (Tử Bình Chân Thuyên, Cùng Thông Bảo Giám) và bối cảnh năm/mùa sinh, ngoại trừ trường hợp sinh đúng ngày giao Tiết Khí / Lập Xuân hoặc khung 23:00 Giờ Tý khiến ranh giới trụ thay đổi theo giờ.`;
 
   return {
     headlineVi: dayMasterVi
       ? `Đọc theo ngày sinh (3 trụ) · Nhật chủ ${dayMasterVi}`
       : 'Đọc theo ngày sinh (chế độ bảo toàn 3 trụ)',
-    explanationVi:
-      `Chưa có giờ sinh xác thực nên hệ thống dừng ở ba trụ đã biết (${pillarChain || 'Năm – Tháng – Ngày'}) và không an 12 cung hay suy đoán giờ sinh. Toàn bộ quan sát bên dưới rút từ Tứ Trụ ba trụ (Tử Bình Chân Thuyên, Cùng Thông Bảo Giám) và bối cảnh năm/mùa sinh không phụ thuộc giờ.`,
+    explanationVi,
     pillars: threePillars,
     ...(dayMasterVi ? { dayMasterVi } : {}),
     dayOnlyBaziNotesVi,
@@ -1765,9 +1774,16 @@ function buildDateOnlyHero(
   if (pillarChain) subtitleParts.push(`Ba trụ: ${pillarChain}`);
   if (napAmVi) subtitleParts.push(`Bản Mệnh ${napAmVi}`);
   if (seasonVi) subtitleParts.push(`Mùa sinh ${seasonVi}`);
-  const subtitleVi = subtitleParts.length > 0
-    ? `${subtitleParts.join(' · ')} — chỉ tổng hợp dữ kiện không phụ thuộc giờ sinh.`
-    : 'Hiển thị dữ kiện bền vững không phụ thuộc giờ sinh: 3 trụ Năm–Tháng–Ngày, quan sát Bát Tự 3 trụ và bối cảnh Bản Mệnh – Mùa sinh.';
+  const solarBoundaryVi = input.solarTermNameVi
+    ? `cảnh báo ngày sinh chạm mốc giao tiết ${input.solarTermNameVi} / Lập Xuân và ranh giới 23:00 Giờ Tý — cần xác thực giờ sinh để chốt trụ`
+    : 'cảnh báo ngày sinh cận mốc giao Tiết Khí / Lập Xuân và ranh giới 23:00 Giờ Tý — cần xác thực giờ sinh để chốt trụ';
+  const subtitleVi = input.isSolarTermDayAmbiguity
+    ? subtitleParts.length > 0
+      ? `${subtitleParts.join(' · ')} — bản đọc bảo toàn 3 trụ (${solarBoundaryVi}).`
+      : `Hiển thị bản đọc bảo toàn 3 trụ Năm–Tháng–Ngày (${solarBoundaryVi}).`
+    : subtitleParts.length > 0
+      ? `${subtitleParts.join(' · ')} — tổng hợp dữ kiện bảo toàn 3 trụ (lưu ý ngoại lệ nếu sinh sát mốc Tiết Khí / Lập Xuân hoặc 23:00 Giờ Tý).`
+      : 'Hiển thị dữ kiện bảo toàn 3 trụ Năm–Tháng–Ngày, quan sát Bát Tự 3 trụ và bối cảnh Bản Mệnh – Mùa sinh (lưu ý ngoại lệ ngày giao Tiết Khí / Lập Xuân hoặc 23:00 Giờ Tý).';
 
   const takeaways: string[] = [];
   if (dateReading.dayMasterVi) {
@@ -1781,7 +1797,7 @@ function buildDateOnlyHero(
       seasonVi ? `mùa sinh ${seasonVi}` : '',
     ].filter(Boolean);
     takeaways.push(
-      `Bối cảnh ${basisBits.join(' kết hợp ')} cung cấp trục Điều Hậu ngũ hành và nền khí chất năm sinh hoàn toàn độc lập với giờ sinh.`,
+      `Bối cảnh ${basisBits.join(' kết hợp ')} cung cấp trục Điều Hậu ngũ hành và nền khí chất năm sinh trên trục 3 trụ (chú ý ngoại lệ khi sinh chạm mốc giao Tiết Khí / Lập Xuân hoặc 23:00 Giờ Tý).`,
     );
   } else if (dateReading.dieuHauNoteVi) {
     takeaways.push(
@@ -2590,6 +2606,9 @@ const TAM_HOP_GROUPS: ReadonlyArray<{ readonly element: string; readonly branche
 interface ComputedLuuNienRelations {
   readonly clashes: string[];
   readonly selfHinhs: string[];
+  readonly tuongHinhs: string[];
+  readonly completedTamHinhs: string[];
+  readonly partialTamHinhs: string[];
   readonly phas: string[];
   readonly hais: string[];
   readonly banHops: string[];
@@ -2603,6 +2622,9 @@ function computeLuuNienBranchRelations(
   const out: ComputedLuuNienRelations = {
     clashes: [],
     selfHinhs: [],
+    tuongHinhs: [],
+    completedTamHinhs: [],
+    partialTamHinhs: [],
     phas: [],
     hais: [],
     banHops: [],
@@ -2613,6 +2635,16 @@ function computeLuuNienBranchRelations(
   if (yi < 0) return out;
 
   const pillars = bazi.pillars ?? [];
+  const completedBranches = new Set<string>();
+  for (const hit of detectCompletedTamHinh(
+    pillars.map((p) => p.branchVi),
+    yearBranchVi,
+  )) {
+    if (!hit.involvesExtra) continue;
+    out.completedTamHinhs.push(`tam hình đủ bộ ${hit.branches.join('–')} (${hit.shortNameVi})`);
+    for (const b of hit.branches) completedBranches.add(b);
+  }
+
   for (const p of pillars) {
     const pi = branchIdx(p.branchVi);
     if (pi < 0) continue;
@@ -2620,8 +2652,17 @@ function computeLuuNienBranchRelations(
     if (Math.abs(yi - pi) === 6) {
       out.clashes.push(`xung ${p.branchVi} ở trụ ${role}`);
     }
+    if ((yearBranchVi === 'Tý' && p.branchVi === 'Mão') || (yearBranchVi === 'Mão' && p.branchVi === 'Tý')) {
+      out.tuongHinhs.push(`tương hình ${yearBranchVi}–${p.branchVi} (Vô Lễ Chi Hình) với trụ ${role}`);
+    }
     if (yi === pi && SELF_HINH.has(yi)) {
       out.selfHinhs.push(`${yearBranchVi}–${p.branchVi} tự hình với trụ ${role}`);
+    }
+    if (
+      isPairPartialTamHinh(yearBranchVi, p.branchVi) &&
+      !(completedBranches.has(yearBranchVi) && completedBranches.has(p.branchVi))
+    ) {
+      out.partialTamHinhs.push(`bán hình ${yearBranchVi}–${p.branchVi} với trụ ${role}`);
     }
     if (PHA_PAIRS.has(pairKey(yi, pi))) {
       out.phas.push(`lục phá ${p.branchVi} ở trụ ${role}`);
@@ -2735,9 +2776,12 @@ function refineChapterBaziBlock(params: {
     if (lnHitsKyThan && /nhịp năm bình ổn/i.test(summaryVi)) {
       const pureEl = lnStemEl && lnStemEl === lnBranchEl ? `thuần ${lnStemEl}` : `${lnStemEl ?? ''}${lnBranchEl ? `–${lnBranchEl}` : ''}`;
       const hitBits = [
+        ...rels.completedTamHinhs,
         ...rels.banHops,
         ...rels.clashes,
+        ...rels.tuongHinhs,
         ...rels.selfHinhs,
+        ...rels.partialTamHinhs,
         ...rels.phas,
       ];
       const relClause = hitBits.length > 0 ? `, đồng thời chi ${lnBranch} tạo ${hitBits.join(', ')}` : '';
@@ -2752,8 +2796,11 @@ function refineChapterBaziBlock(params: {
     // 2. Replace vague "nhưng chi Ngọ lại chạm xung hoặc kỵ khí" with exact computed branch relations!
     if (/chạm xung hoặc kỵ khí/i.test(summaryVi) && lnBranch) {
       const exactNegs = [
+        ...rels.completedTamHinhs,
         ...rels.clashes,
+        ...rels.tuongHinhs,
         ...rels.selfHinhs,
+        ...rels.partialTamHinhs,
         ...rels.phas,
         ...rels.hais,
       ];
@@ -2767,12 +2814,20 @@ function refineChapterBaziBlock(params: {
     }
 
     // 3. Upgrade generic "không tạo Thiên Khắc Địa Xung trực tiếp nên vận năm thiên về điều chỉnh linh hoạt"
-    //    when exact tự hình / lục phá / Bính–Đinh Quan–Sát hỗn tạp exist (e.g. Chart 4)!
+    //    when exact tự hình / lục phá / tương hình / tam hình / Bính–Đinh Quan–Sát hỗn tạp exist!
     if (
       /không tạo Thiên Khắc Địa Xung trực tiếp nên vận năm thiên về điều chỉnh linh hoạt/i.test(summaryVi) &&
       lnBranch
     ) {
-      const exactHits = [...rels.selfHinhs, ...rels.phas, ...rels.clashes, ...rels.hais];
+      const exactHits = [
+        ...rels.completedTamHinhs,
+        ...rels.tuongHinhs,
+        ...rels.selfHinhs,
+        ...rels.partialTamHinhs,
+        ...rels.phas,
+        ...rels.clashes,
+        ...rels.hais,
+      ];
       const hasBinhDinhMix =
         lnStem === 'Bính' &&
         bazi.dayMasterStemVi === 'Tân' &&
