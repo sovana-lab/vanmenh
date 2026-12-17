@@ -5,6 +5,8 @@ import {
   CalendarCheck,
   Check,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   Clock,
   Compass,
   Copy,
@@ -19,6 +21,7 @@ import { copyTextWithFallback } from '../lib/clipboard';
 import { formatCalendarModeVi, type BirthProfileState } from '../lib/urlState';
 import { TermHelpPopover } from './ui/term-help-popover';
 import type {
+  CalendarMode,
   WebTrachNhatActivity,
   WebTrachNhatDayResult,
   WebTrachNhatReport,
@@ -27,6 +30,50 @@ import type {
 
 export interface TrachNhatTabProps {
   profile: BirthProfileState;
+}
+
+interface TrachNhatScoreBreakdownItem {
+  key: string;
+  labelVi: string;
+  delta: number;
+}
+
+interface ExtendedTrachNhatDayResult extends WebTrachNhatDayResult {
+  scoreBreakdown?: TrachNhatScoreBreakdownItem[];
+  hoangDaoGodNoteVi?: string;
+  earlyLateZiNoteVi?: string;
+}
+
+interface ExtendedTrachNhatPersonalSummary {
+  natalYearCanChi: string;
+  natalDayCanChi: string;
+  dayMasterVi: string;
+  dungThanElementVi: string | null;
+  hyThanElementVi: string | null;
+  kyThanElementsVi: string[];
+  menhBranchVi: string;
+  hourUnknown?: boolean;
+  caveatVi?: string;
+}
+
+interface ExtendedTrachNhatReport
+  extends Omit<WebTrachNhatReport, 'days' | 'topDays' | 'personalProfile'> {
+  days: ExtendedTrachNhatDayResult[];
+  topDays: ExtendedTrachNhatDayResult[];
+  topDaysWarningVi?: string;
+  personalProfile?: ExtendedTrachNhatPersonalSummary;
+}
+
+const HARD_TABOO_RE = /Sát Chủ Dương|Thọ Tử|Dương Công|Nguyệt Phá|Xung Thái Tuế|Tuế Phá/i;
+
+function isHardTabooLabel(taboo: string): boolean {
+  return HARD_TABOO_RE.test(taboo);
+}
+
+function getTabooPillClass(taboo: string): string {
+  return isHardTabooLabel(taboo)
+    ? 'bg-vermilion-soft text-vermilion-ink border-vermilion-border'
+    : 'bg-gold-soft text-gold-ink border-gold-border';
 }
 
 interface ActivityOption {
@@ -128,11 +175,12 @@ export function TrachNhatTab({ profile }: TrachNhatTabProps) {
   const [usePersonalProfile, setUsePersonalProfile] = useState<boolean>(hasValidBirthDate);
   const [tierFilter, setTierFilter] = useState<TrachNhatTierFilter>('all');
   const [activity, setActivity] = useState<WebTrachNhatActivity>('tong-quat');
+  const [calendarMode, setCalendarMode] = useState<CalendarMode>(profile.calendarMode);
   const [startDate, setStartDate] = useState<string>(() => initialRange.startDate);
   const [endDate, setEndDate] = useState<string>(() => initialRange.endDate);
   const [queryNonce, setQueryNonce] = useState<number>(0);
 
-  const [report, setReport] = useState<WebTrachNhatReport | null>(null);
+  const [report, setReport] = useState<ExtendedTrachNhatReport | null>(null);
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [selectedDayIso, setSelectedDayIso] = useState<string | null>(null);
@@ -140,6 +188,10 @@ export function TrachNhatTab({ profile }: TrachNhatTabProps) {
   const [copiedDigest, setCopiedDigest] = useState<boolean>(false);
   const copyTimerRef = useRef<number | null>(null);
   const isMountedRef = useRef(true);
+
+  useEffect(() => {
+    setCalendarMode(profile.calendarMode);
+  }, [profile.calendarMode]);
 
   useEffect(() => {
     isMountedRef.current = true;
@@ -183,6 +235,8 @@ export function TrachNhatTab({ profile }: TrachNhatTabProps) {
     setError(null);
 
     const shouldAttachBirth = usePersonalProfile && hasValidBirthDate;
+    const requestLocation =
+      profile.currentLocation?.trim() || profile.birthLocation?.trim() || 'Hà Nội';
 
     fetchTrachNhat(
       {
@@ -190,15 +244,15 @@ export function TrachNhatTab({ profile }: TrachNhatTabProps) {
         startDate: effectiveStartDate,
         endDate: effectiveEndDate,
         activity,
-        location: profile.birthLocation.trim() || 'Hà Nội',
-        calendarMode: profile.calendarMode,
+        location: requestLocation,
+        calendarMode,
         topN: 5,
       },
       ctrl.signal,
     )
       .then((res) => {
         if (!ctrl.signal.aborted) {
-          setReport(res);
+          setReport(res as ExtendedTrachNhatReport);
           setLoading(false);
         }
       })
@@ -219,6 +273,7 @@ export function TrachNhatTab({ profile }: TrachNhatTabProps) {
     hasValidBirthDate,
     usePersonalProfile,
     activity,
+    calendarMode,
     effectiveStartDate,
     effectiveEndDate,
     queryNonce,
@@ -308,37 +363,63 @@ export function TrachNhatTab({ profile }: TrachNhatTabProps) {
             </h2>
           </div>
 
-          {report?.personalProfile && (
-            <div
-              className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[13px] text-ink-secondary"
-              aria-label="Thông số bản mệnh đang đối chiếu"
-              data-testid="trach-nhat-profile-summary"
-            >
-              <span>
-                Tuổi <strong className="font-semibold text-ink">{report.personalProfile.natalYearCanChi}</strong>
-              </span>
-              <span aria-hidden="true" className="text-ink-muted">·</span>
-              <span>
-                Nhật trụ <strong className="font-semibold text-ink">{report.personalProfile.natalDayCanChi}</strong>
-              </span>
-              <span aria-hidden="true" className="text-ink-muted">·</span>
-              <span>
-                Dụng Thần <strong className="font-semibold text-ink">{report.personalProfile.dungThanElementVi}</strong>
-              </span>
-              <span aria-hidden="true" className="text-ink-muted">·</span>
-              <span>
-                Hỷ Thần <strong className="font-semibold text-ink">{report.personalProfile.hyThanElementVi}</strong>
-              </span>
-              {report.personalProfile.menhBranchVi && (
-                <>
-                  <span aria-hidden="true" className="text-ink-muted">·</span>
-                  <span>
-                    Cung Mệnh <strong className="font-semibold text-ink">{report.personalProfile.menhBranchVi}</strong>
+          {report?.personalProfile && (() => {
+            const pp = report.personalProfile;
+            const isHourUnknown = pp.hourUnknown === true;
+            const dungThan = pp.dungThanElementVi?.trim() ?? '';
+            const hyThan = pp.hyThanElementVi?.trim() ?? '';
+            const menhBranch = pp.menhBranchVi?.trim() ?? '';
+            const showHourUnknownCaveat = isHourUnknown || !dungThan || !hyThan;
+
+            return (
+              <div
+                className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-ink-secondary"
+                aria-label="Thông số bản mệnh đang đối chiếu"
+                data-testid="trach-nhat-profile-summary"
+              >
+                <span>
+                  Tuổi <strong className="font-semibold text-ink">{pp.natalYearCanChi}</strong>
+                </span>
+                <span aria-hidden="true" className="text-ink-muted">·</span>
+                <span>
+                  Nhật trụ <strong className="font-semibold text-ink">{pp.natalDayCanChi}</strong>
+                </span>
+                {!isHourUnknown && dungThan && (
+                  <>
+                    <span aria-hidden="true" className="text-ink-muted">·</span>
+                    <span>
+                      Dụng Thần <strong className="font-semibold text-ink">{dungThan}</strong>
+                    </span>
+                  </>
+                )}
+                {!isHourUnknown && hyThan && (
+                  <>
+                    <span aria-hidden="true" className="text-ink-muted">·</span>
+                    <span>
+                      Hỷ Thần <strong className="font-semibold text-ink">{hyThan}</strong>
+                    </span>
+                  </>
+                )}
+                {!isHourUnknown && menhBranch && (
+                  <>
+                    <span aria-hidden="true" className="text-ink-muted">·</span>
+                    <span>
+                      Cung Mệnh <strong className="font-semibold text-ink">{menhBranch}</strong>
+                    </span>
+                  </>
+                )}
+                {showHourUnknownCaveat && (
+                  <span
+                    className="inline-flex items-center rounded-full border border-gold-border bg-gold-soft px-2.5 py-0.5 text-[12px] font-medium text-gold-ink"
+                    data-testid="trach-nhat-hour-unknown-caveat"
+                  >
+                    {pp.caveatVi?.trim() ||
+                      'Chưa rõ giờ sinh: chấm theo năm/ngày sinh & tránh Xung Tuổi'}
                   </span>
-                </>
-              )}
-            </div>
-          )}
+                )}
+              </div>
+            );
+          })()}
         </div>
 
         <form
@@ -565,6 +646,40 @@ export function TrachNhatTab({ profile }: TrachNhatTabProps) {
               )}
 
               <div className="flex flex-wrap items-center justify-between md:justify-end gap-2 w-full md:w-auto min-w-0">
+                <div
+                  className="inline-flex flex-wrap items-center gap-1 rounded-lg border border-hairline bg-canvas p-1 shrink-0"
+                  role="group"
+                  aria-label="Hệ lịch Trạch Nhật"
+                  data-testid="trach-nhat-calendar-mode"
+                >
+                  <button
+                    type="button"
+                    aria-pressed={calendarMode === 'VN_HISTORICAL'}
+                    className={`min-h-[44px] shrink-0 whitespace-nowrap rounded-md px-2.5 py-1.5 text-[13px] font-semibold border transition-colors cursor-pointer ${
+                      calendarMode === 'VN_HISTORICAL'
+                        ? 'bg-gold-soft text-gold-ink border-gold-border'
+                        : 'bg-transparent text-ink-secondary border-transparent hover:bg-recessed hover:text-ink'
+                    }`}
+                    onClick={() => setCalendarMode('VN_HISTORICAL')}
+                    data-testid="trach-nhat-cal-historical"
+                  >
+                    VN Lịch sử
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={calendarMode === 'VN_UTC7'}
+                    className={`min-h-[44px] shrink-0 whitespace-nowrap rounded-md px-2.5 py-1.5 text-[13px] font-semibold border transition-colors cursor-pointer ${
+                      calendarMode === 'VN_UTC7'
+                        ? 'bg-gold-soft text-gold-ink border-gold-border'
+                        : 'bg-transparent text-ink-secondary border-transparent hover:bg-recessed hover:text-ink'
+                    }`}
+                    onClick={() => setCalendarMode('VN_UTC7')}
+                    data-testid="trach-nhat-cal-utc7"
+                  >
+                    Chuẩn +7
+                  </button>
+                </div>
+
                 <label
                   className={`inline-flex items-center gap-2 min-h-[44px] rounded-lg px-2 py-1 text-[13px] text-ink-secondary ${
                     hasValidBirthDate ? 'cursor-pointer hover:text-ink' : 'cursor-not-allowed opacity-75'
@@ -650,8 +765,19 @@ export function TrachNhatTab({ profile }: TrachNhatTabProps) {
             </span>
           </div>
 
+          {report.topDaysWarningVi && (
+            <div
+              role="status"
+              data-testid="trach-nhat-top-warning"
+              className="mb-2.5 flex items-start gap-2 rounded-lg border border-vermilion-border bg-vermilion-soft px-3 py-2 text-[13px] text-vermilion-ink"
+            >
+              <AlertTriangle size={15} aria-hidden="true" className="mt-0.5 shrink-0" />
+              <span>{report.topDaysWarningVi}</span>
+            </div>
+          )}
+
           {(() => {
-            const renderTopCard = (day: WebTrachNhatDayResult, idx: number) => {
+            const renderTopCard = (day: ExtendedTrachNhatDayResult, idx: number) => {
               const isSelected = selectedDayIso === day.date;
               return (
                 <button
@@ -683,6 +809,22 @@ export function TrachNhatTab({ profile }: TrachNhatTabProps) {
                     Trực {day.truc12.nameVi} · Sao {day.tu28.nameVi} ·{' '}
                     {day.hoangDaoDay ? 'Hoàng Đạo' : 'Hắc Đạo'}
                   </span>
+                  {day.taboos.length > 0 && (
+                    <span
+                      className="flex flex-wrap gap-1 mt-1"
+                      data-testid={`trach-nhat-top-taboos-${day.date}`}
+                    >
+                      {day.taboos.map((taboo) => (
+                        <span
+                          key={`${day.date}-top-taboo-${taboo}`}
+                          data-severity={isHardTabooLabel(taboo) ? 'danger' : 'warning'}
+                          className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[12px] font-semibold ${getTabooPillClass(taboo)}`}
+                        >
+                          {taboo}
+                        </span>
+                      ))}
+                    </span>
+                  )}
                 </button>
               );
             };
@@ -862,9 +1004,13 @@ function TrachNhatDayCard({
   day,
   highlighted,
 }: {
-  day: WebTrachNhatDayResult;
+  day: ExtendedTrachNhatDayResult;
   highlighted: boolean;
 }) {
+  const [breakdownOpen, setBreakdownOpen] = useState(false);
+  const breakdownItems = day.scoreBreakdown ?? [];
+  const breakdownListId = `vm-tn-breakdown-${day.date}`;
+
   return (
     <article
       id={`vm-tn-day-${day.date}`}
@@ -894,9 +1040,26 @@ function TrachNhatDayCard({
             className={`vm-tn-hd-pill max-w-full text-[13px] ${day.hoangDaoDay ? 'is-cat' : 'is-hung'}`}
             style={{ fontSize: '13px' }}
           >
-            {day.hoangDaoDay ? 'Ngày Hoàng Đạo' : 'Ngày Hắc Đạo'} ({day.hoangDaoGodVi})
+            {day.hoangDaoDay ? 'Ngày Hoàng Đạo' : 'Ngày Hắc Đạo'} ({day.hoangDaoGodNoteVi ?? day.hoangDaoGodVi})
           </span>
         </div>
+
+        {day.taboos.length > 0 && (
+          <div
+            className="flex w-full flex-wrap items-center gap-1.5"
+            data-testid={`trach-nhat-day-taboos-${day.date}`}
+          >
+            {day.taboos.map((taboo) => (
+              <span
+                key={`${day.date}-day-taboo-${taboo}`}
+                data-severity={isHardTabooLabel(taboo) ? 'danger' : 'warning'}
+                className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[12px] font-semibold ${getTabooPillClass(taboo)}`}
+              >
+                {taboo}
+              </span>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* 12 Trực & 28 Tú Summary */}
@@ -963,6 +1126,14 @@ function TrachNhatDayCard({
             </div>
           ))}
         </div>
+        {day.earlyLateZiNoteVi && (
+          <p
+            className="m-0 text-[12px] text-ink-secondary leading-relaxed"
+            data-testid={`trach-nhat-zi-note-${day.date}`}
+          >
+            {day.earlyLateZiNoteVi}
+          </p>
+        )}
       </div>
 
       {/* Auspicious & Clash Reasons */}
@@ -993,6 +1164,56 @@ function TrachNhatDayCard({
                   <li key={`${day.date}-hung-${i}`}>{reason}</li>
                 ))}
               </ul>
+            </div>
+          )}
+        </div>
+      )}
+
+      {breakdownItems.length > 0 && (
+        <div className="flex flex-col gap-2 pt-2 border-t border-hairline">
+          <button
+            type="button"
+            aria-expanded={breakdownOpen}
+            aria-controls={breakdownListId}
+            onClick={() => setBreakdownOpen((open) => !open)}
+            className="inline-flex items-center justify-between gap-2 self-start min-h-[44px] rounded-lg border border-hairline bg-surface px-3 py-1.5 text-[13px] font-semibold text-ink-secondary hover:bg-recessed hover:text-ink transition-colors cursor-pointer"
+            data-testid={`trach-nhat-breakdown-toggle-${day.date}`}
+          >
+            <span>Chi tiết chấm điểm (±)</span>
+            {breakdownOpen ? (
+              <ChevronUp size={15} aria-hidden="true" />
+            ) : (
+              <ChevronDown size={15} aria-hidden="true" />
+            )}
+          </button>
+
+          {breakdownOpen && (
+            <div
+              id={breakdownListId}
+              className="flex flex-wrap gap-1.5"
+              data-testid={`trach-nhat-breakdown-list-${day.date}`}
+            >
+              {breakdownItems.map((item, idx) => {
+                const signPrefix = item.delta > 0 ? '+' : '';
+                const toneClass =
+                  item.delta > 0
+                    ? 'bg-jade-soft text-jade border-jade-border'
+                    : item.delta < 0
+                      ? 'bg-vermilion-soft text-vermilion-ink border-vermilion-border'
+                      : 'bg-surface text-ink-secondary border-hairline';
+                return (
+                  <span
+                    key={`${day.date}-bd-${item.key}-${idx}`}
+                    className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[12px] font-medium ${toneClass}`}
+                  >
+                    <span>{item.labelVi}</span>
+                    <strong className="font-mono tabular-nums">
+                      {signPrefix}
+                      {item.delta}
+                    </strong>
+                  </span>
+                );
+              })}
             </div>
           )}
         </div>

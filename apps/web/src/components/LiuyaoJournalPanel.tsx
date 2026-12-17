@@ -17,6 +17,7 @@ import {
   loadLiuyaoJournal,
   mergeJournalEntries,
   parseAndValidateJournalImport,
+  resolveJournalEntryCreatedAtMs,
   sanitizeLocalTextInput,
   saveLiuyaoJournal,
   serializeJournalExport,
@@ -29,7 +30,11 @@ export interface LiuyaoJournalPanelProps {
   liuyao: WebLiuyaoViewModel;
   castMode: 'mai-hoa' | 'coin-cast';
   inquiryTopic: string;
-  onReplayEntry?: (lines: readonly LiuyaoLineValue[], question: string) => void;
+  onReplayEntry?: (
+    lines: readonly LiuyaoLineValue[],
+    question: string,
+    meta?: { createdAtMs?: number; focusRelative?: string },
+  ) => void;
 }
 
 const STATUS_OPTIONS: readonly { value: LiuyaoOutcomeStatus; labelVi: string }[] = [
@@ -39,9 +44,9 @@ const STATUS_OPTIONS: readonly { value: LiuyaoOutcomeStatus; labelVi: string }[]
   { value: 'DIVERGED', labelVi: 'Chưa ứng' },
 ];
 
-function formatEntryDateVi(iso: string): string {
-  const ms = Date.parse(iso);
-  if (!Number.isFinite(ms)) return iso;
+function formatEntryDateVi(iso: string, createdAtMs?: number): string {
+  const ms = resolveJournalEntryCreatedAtMs({ createdAt: iso, createdAtMs });
+  if (ms === null) return iso;
   try {
     return new Date(ms).toLocaleString('vi-VN', {
       year: 'numeric',
@@ -332,13 +337,27 @@ export function LiuyaoJournalPanel({
                 <div className="vm-journal-card-top">
                   <div className="vm-journal-card-meta">
                     <h5 className="vm-journal-card-q">{entry.question}</h5>
-                    <div className="mono vm-journal-card-sub">
+                    <div className="mono vm-journal-card-sub" style={{ alignItems: 'center' }}>
                       <span>
                         Quẻ <strong>{entry.primaryNameVi}</strong>
                         {entry.transformedNameVi ? ` → ${entry.transformedNameVi}` : ' (Tĩnh)'}
                       </span>
                       <span>·</span>
-                      <span>{formatEntryDateVi(entry.createdAt)}</span>
+                      <span data-testid={`journal-cast-time-${entry.id}`}>
+                        Gieo lúc {formatEntryDateVi(entry.createdAt, entry.createdAtMs)}
+                        {entry.inquiryTimeLabelVi ? ` — ${entry.inquiryTimeLabelVi}` : ''}
+                      </span>
+                      {entry.focusRelative && (
+                        <>
+                          <span>·</span>
+                          <span
+                            data-testid={`journal-focus-relative-${entry.id}`}
+                            className="vm-badge vm-badge-gold"
+                          >
+                            Dụng Thần: {entry.focusRelative}
+                          </span>
+                        </>
+                      )}
                       {entry.movingLines.length > 0 && (
                         <>
                           <span>·</span>
@@ -420,7 +439,15 @@ export function LiuyaoJournalPanel({
                     <button
                       type="button"
                       className="vm-btn vm-btn-sm vm-journal-btn"
-                      onClick={() => onReplayEntry(entry.lines, entry.question)}
+                      onClick={() => {
+                        const resolvedCreatedAtMs = resolveJournalEntryCreatedAtMs(entry);
+                        onReplayEntry(entry.lines, entry.question, {
+                          ...(resolvedCreatedAtMs !== null
+                            ? { createdAtMs: resolvedCreatedAtMs }
+                            : {}),
+                          ...(entry.focusRelative ? { focusRelative: entry.focusRelative } : {}),
+                        });
+                      }}
                     >
                       <RotateCcw size={14} strokeWidth={1.5} aria-hidden="true" />
                       <span>Xem lại quẻ</span>

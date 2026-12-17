@@ -1,4 +1,4 @@
-import { formatWestSignLabel, type WestAspect, type WestBodyPosition, type WestNatalResponse } from './westTypes';
+import { formatWestSignLabel, type WestAspect, type WestBodyPosition, type WestNatalResponse, type WestSignName } from './westTypes';
 
 const SIGN_GLYPHS: readonly string[] = [
   '♈', '♉', '♊', '♋', '♌', '♍', '♎', '♏', '♐', '♑', '♒', '♓',
@@ -8,6 +8,26 @@ const SIGN_NAMES: readonly string[] = [
   'Aries', 'Taurus', 'Gemini', 'Cancer', 'Leo', 'Virgo',
   'Libra', 'Scorpio', 'Sagittarius', 'Capricorn', 'Aquarius', 'Pisces',
 ];
+
+const SIGN_NAMES_VI: readonly string[] = [
+  'Bạch Dương', 'Kim Ngưu', 'Song Tử', 'Cự Giải', 'Sư Tử', 'Xử Nữ',
+  'Thiên Bình', 'Bọ Cạp', 'Nhân Mã', 'Ma Kết', 'Bảo Bình', 'Song Ngư',
+];
+
+export const SIGN_LABELS_VI: Readonly<Record<WestSignName, string>> = {
+  aries: 'Bạch Dương',
+  taurus: 'Kim Ngưu',
+  gemini: 'Song Tử',
+  cancer: 'Cự Giải',
+  leo: 'Sư Tử',
+  virgo: 'Xử Nữ',
+  libra: 'Thiên Bình',
+  scorpio: 'Bọ Cạp',
+  sagittarius: 'Nhân Mã',
+  capricorn: 'Ma Kết',
+  aquarius: 'Bảo Bình',
+  pisces: 'Song Ngư',
+};
 
 const ELEMENT_FILLS: readonly string[] = [
   'rgba(240, 125, 136, 0.12)', // Fire
@@ -61,6 +81,79 @@ export const BODY_LABELS: Record<string, string> = {
   mean_lilith: 'Mean Lilith',
   true_lilith: 'True Lilith',
 };
+
+export const BODY_LABELS_VI: Record<string, string> = {
+  sun: 'Mặt Trời',
+  moon: 'Mặt Trăng',
+  mercury: 'Sao Thủy',
+  venus: 'Sao Kim',
+  mars: 'Sao Hỏa',
+  jupiter: 'Sao Mộc',
+  saturn: 'Sao Thổ',
+  uranus: 'Thiên Vương',
+  neptune: 'Hải Vương',
+  pluto: 'Diêm Vương',
+  chiron: 'Chiron',
+  ceres: 'Ceres',
+  pallas: 'Pallas',
+  juno: 'Juno',
+  vesta: 'Vesta',
+  mean_north_node: 'Bắc Giao Điểm (TB)',
+  true_north_node: 'Bắc Giao Điểm (Thật)',
+  north_node: 'Bắc Giao Điểm',
+  mean_lilith: 'Lilith (TB)',
+  true_lilith: 'Lilith (Thật)',
+};
+
+export const ASPECT_LABELS_VI: Record<string, string> = {
+  conjunction: 'Trùng tụ',
+  opposition: 'Đối xung',
+  trine: 'Tam hợp',
+  square: 'Vuông góc',
+  sextile: 'Lục hợp',
+  quincunx: 'Ngũ hợp (150°)',
+  semisextile: 'Bán lục hợp',
+  semisquare: 'Bán vuông góc',
+  sesquiquadrate: 'Bán tam vuông',
+  quintile: 'Ngũ phân (72°)',
+  parallel: 'Song hành',
+  contraparallel: 'Phản song hành',
+};
+
+export const HOUSE_SYSTEM_LABELS_VI: Record<string, string> = {
+  placidus: 'Placidus',
+  whole_sign: 'Toàn Cung (Whole Sign)',
+  equal: 'Nhà Đều (Equal)',
+  porphyry: 'Porphyry',
+  koch: 'Koch',
+  regiomontanus: 'Regiomontanus',
+  campanus: 'Campanus',
+  alcabitius: 'Alcabitius',
+  topocentric: 'Tâm Địa Cầu (Topocentric)',
+};
+
+export function getWestBodyLabel(id: string, lang: 'en' | 'vi' = 'en'): string {
+  if (lang === 'vi') return BODY_LABELS_VI[id] ?? BODY_LABELS[id] ?? id;
+  return BODY_LABELS[id] ?? id;
+}
+
+export function getWestSignLabel(sign: WestSignName | string, lang: 'en' | 'vi' = 'en'): string {
+  if (lang === 'vi') {
+    const key = sign.toLowerCase() as WestSignName;
+    return SIGN_LABELS_VI[key] ?? formatWestSignLabel(sign);
+  }
+  return formatWestSignLabel(sign);
+}
+
+export function getWestAspectLabel(aspect: string, lang: 'en' | 'vi' = 'en'): string {
+  if (lang === 'vi') return ASPECT_LABELS_VI[aspect.toLowerCase()] ?? aspect;
+  return aspect;
+}
+
+export function getWestHouseSystemLabel(system: string, lang: 'en' | 'vi' = 'en'): string {
+  if (lang === 'vi') return HOUSE_SYSTEM_LABELS_VI[system.toLowerCase()] ?? system;
+  return system;
+}
 
 const ASPECT_COLORS: Record<string, string> = {
   conjunction: '#d6b46f',
@@ -182,6 +275,7 @@ export interface NatalWheelSvgProps {
   outerLabel?: string;
   selectedBodyId: string | null;
   onSelectBody: (bodyId: string | null) => void;
+  lang?: 'en' | 'vi';
 }
 
 export function NatalWheelSvg({
@@ -190,6 +284,7 @@ export function NatalWheelSvg({
   outerLabel,
   selectedBodyId,
   onSelectBody,
+  lang = 'en',
 }: NatalWheelSvgProps) {
   const cx = 320;
   const cy = 320;
@@ -215,12 +310,17 @@ export function NatalWheelSvg({
     return asp.aspect !== 'quincunx' && asp.orbDeg <= 6.5;
   });
 
+  const wheelAriaLabel =
+    lang === 'vi'
+      ? `Vòng tròn bản đồ sao Tây phương, hoàng đạo ${chart.zodiac === 'tropical' ? 'Chí tuyến' : 'Hằng tinh'}, hệ nhà ${getWestHouseSystemLabel(chart.houses.effectiveSystem, 'vi')}`
+      : `Western natal astrolabe wheel, ${chart.zodiac} zodiac, ${chart.houses.effectiveSystem} houses`;
+
   return (
     <svg
       viewBox="0 0 640 640"
       role="group"
       data-testid="west-natal-wheel-svg"
-      aria-label={`Western natal astrolabe wheel, ${chart.zodiac} zodiac, ${chart.houses.effectiveSystem} houses`}
+      aria-label={wheelAriaLabel}
       className="west-wheel-svg"
     >
       {/* Subtle Astrolabe Background Halo */}
@@ -249,7 +349,7 @@ export function NatalWheelSvg({
               fontSize="16"
               fontWeight="600"
             >
-              <title>{SIGN_NAMES[idx]}</title>
+              <title>{lang === 'vi' ? SIGN_NAMES_VI[idx] : SIGN_NAMES[idx]}</title>
               {glyph}
             </text>
           </g>
@@ -368,7 +468,9 @@ export function NatalWheelSvg({
             strokeDasharray={asp.outOfSign || !asp.applying ? '4 3' : undefined}
           >
             <title>
-              {`${BODY_LABELS[asp.bodyA] ?? asp.bodyA} ${asp.aspect} ${BODY_LABELS[asp.bodyB] ?? asp.bodyB} (orb ${asp.orbDeg}°)`}
+              {lang === 'vi'
+                ? `${getWestBodyLabel(asp.bodyA, 'vi')} ${getWestAspectLabel(asp.aspect, 'vi')} ${getWestBodyLabel(asp.bodyB, 'vi')} (sai số ${asp.orbDeg}°)`
+                : `${BODY_LABELS[asp.bodyA] ?? asp.bodyA} ${asp.aspect} ${BODY_LABELS[asp.bodyB] ?? asp.bodyB} (orb ${asp.orbDeg}°)`}
             </title>
           </line>
         );
@@ -386,7 +488,7 @@ export function NatalWheelSvg({
         fontWeight="700"
         fontFamily="var(--west-font-mono)"
       >
-        {chart.sect.toUpperCase()}
+        {lang === 'vi' ? (chart.sect === 'day' ? 'NGÀY' : 'ĐÊM') : chart.sect.toUpperCase()}
       </text>
       <text
         x={cx}
@@ -394,10 +496,16 @@ export function NatalWheelSvg({
         textAnchor="middle"
         dominantBaseline="central"
         fill="var(--west-ink-muted)"
-        fontSize="8.5"
+        fontSize={lang === 'vi' ? '7.5' : '8.5'}
         fontFamily="var(--west-font-mono)"
       >
-        {chart.zodiac === 'tropical' ? 'TROP' : 'SIDR'}
+        {lang === 'vi'
+          ? chart.zodiac === 'tropical'
+            ? 'CHÍ TUYẾN'
+            : 'HẰNG TINH'
+          : chart.zodiac === 'tropical'
+            ? 'TROP'
+            : 'SIDR'}
       </text>
 
       {/* Natal Planet Markers */}
@@ -414,7 +522,11 @@ export function NatalWheelSvg({
             key={body.id}
             role="button"
             tabIndex={0}
-            aria-label={`${BODY_LABELS[body.id] ?? body.id}${body.isRetrograde ? ' R (Retrograde)' : ''} at ${body.degreeInSign.toFixed(1)}° ${formatWestSignLabel(body.sign)}, House ${body.house}`}
+            aria-label={
+              lang === 'vi'
+                ? `${getWestBodyLabel(body.id, 'vi')}${body.isRetrograde ? ' R (Nghịch hành)' : ''} tại ${body.degreeInSign.toFixed(1)}° ${getWestSignLabel(body.sign, 'vi')}, Nhà ${body.house}`
+                : `${BODY_LABELS[body.id] ?? body.id}${body.isRetrograde ? ' R (Retrograde)' : ''} at ${body.degreeInSign.toFixed(1)}° ${formatWestSignLabel(body.sign)}, House ${body.house}`
+            }
             onClick={() => onSelectBody(isSelected ? null : body.id)}
             onKeyDown={(e) => {
               if (e.key === 'Enter' || e.key === ' ') {
@@ -471,7 +583,7 @@ export function NatalWheelSvg({
 
       {/* Optional Outer Transit / Synastry Ring */}
       {outerBodies && outerDisplayAngles && (
-        <g aria-label={outerLabel ?? 'Outer wheel ring'}>
+        <g aria-label={outerLabel ?? (lang === 'vi' ? 'Vòng ngoài' : 'Outer wheel ring')}>
           <circle
             cx={cx}
             cy={cy}
@@ -503,7 +615,7 @@ export function NatalWheelSvg({
                   fill="var(--west-azure)"
                   fontSize="11.5"
                 >
-                  <title>{`${outerLabel ?? 'Outer'} ${BODY_LABELS[body.id] ?? body.id}: ${body.degreeInSign.toFixed(1)}° ${formatWestSignLabel(body.sign)}`}</title>
+                  <title>{`${outerLabel ?? (lang === 'vi' ? 'Ngoài' : 'Outer')} ${getWestBodyLabel(body.id, lang)}: ${body.degreeInSign.toFixed(1)}° ${getWestSignLabel(body.sign, lang)}`}</title>
                   {BODY_GLYPHS[body.id] ?? '•'}
                 </text>
               </g>

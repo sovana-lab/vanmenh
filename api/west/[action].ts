@@ -19,7 +19,7 @@ import {
 const MAX_WEST_VALIDATION_ERROR_CHARS = 240;
 const GENERIC_WEST_VALIDATION_ERROR = 'Invalid Western/Vedic astrology input.';
 const SAFE_WEST_VALIDATION_PREFIX_RE =
-  /^(?:(?:transitUtcIso|transitDate|transitTime|targetUtcIso|ayanamsa|houseSystem|zodiac|profectionYear) must be |(?:transit|natal|vedic|personA|personB)\.[A-Za-z][A-Za-z0-9_]* must be |Invalid (?:transit|natal|vedic|personA|personB|Western\/Vedic) |Missing required |Field '|Western\/Vedic chart requires |Date must be |Timestamp year must fall )/;
+  /^(?:(?:transitUtcIso|transitDate|transitTime|targetUtcIso|ayanamsa|houseSystem|zodiac|profectionYear|profectionDate) must be |(?:transit|natal|vedic|personA|personB)\.[A-Za-z][A-Za-z0-9_]* must be |Invalid (?:transit|natal|vedic|personA|personB|Western\/Vedic) |Missing required |Field '|Western\/Vedic chart requires |Date must be |Timestamp year must fall )/;
 const UNSAFE_WEST_ERROR_TOKENS_RE =
   /\b(?:RECT_TOKEN_SECRET|ENHANCE_TOKEN_SECRET|GITHUB_FEEDBACK_TOKEN|GEMINI_API_KEY|UPSTASH_REDIS|ENOENT|EACCES|EPERM|WASM|panicked|process\.env|node_modules)\b|\bat\s+\S+\s*\(/i;
 const UNSAFE_ENV_SECRET_RE = /\b[A-Z][A-Z0-9_]{3,}_(?:SECRET|TOKEN|KEY|PASSWORD|CREDENTIAL)\b/;
@@ -82,6 +82,17 @@ function extractWestAction(requestUrl: string): string | null {
   }
 }
 
+function validateOptionalString(
+  val: unknown,
+  field: string,
+): { ok: true; value?: string } | { ok: false; message: string } {
+  if (val === undefined || val === null) return { ok: true };
+  if (typeof val !== 'string' || !val.trim()) {
+    return { ok: false, message: `${field} must be a non-empty string.` };
+  }
+  return { ok: true, value: val.trim() };
+}
+
 export default {
   async fetch(request: Request): Promise<Response> {
     const action = extractWestAction(request.url);
@@ -127,17 +138,6 @@ export default {
             sanitizeWestValidationMessage(natalCheck.message),
           );
         }
-        const validateOptionalString = (
-          val: unknown,
-          field: string,
-        ): { ok: true; value?: string } | { ok: false; message: string } => {
-          if (val === undefined || val === null) return { ok: true };
-          if (typeof val !== 'string' || !val.trim()) {
-            return { ok: false, message: `${field} must be a non-empty string.` };
-          }
-          return { ok: true, value: val.trim() };
-        };
-
         const isoCheck = validateOptionalString(raw.transitUtcIso, 'transitUtcIso');
         if (!isoCheck.ok) return errorResponse(400, 'VALIDATION_ERROR', isoCheck.message);
         const dateCheck = validateOptionalString(raw.transitDate, 'transitDate');
@@ -162,14 +162,14 @@ export default {
           return errorResponse(400, 'VALIDATION_ERROR', sanitizeWestValidationMessage(check.message));
         }
         const ayanamsaRaw = typeof raw.ayanamsa === 'string' ? raw.ayanamsa.trim() : undefined;
-        const targetUtcIso =
-          typeof raw.targetUtcIso === 'string' && raw.targetUtcIso.trim()
-            ? raw.targetUtcIso.trim()
-            : undefined;
+        const targetCheck = validateOptionalString(raw.targetUtcIso, 'targetUtcIso');
+        if (!targetCheck.ok) {
+          return errorResponse(400, 'VALIDATION_ERROR', targetCheck.message);
+        }
         const result = computeWestVedic({
           ...check.data,
           ...(ayanamsaRaw ? { ayanamsa: ayanamsaRaw as JyotishAyanamsa } : {}),
-          ...(targetUtcIso ? { targetUtcIso } : {}),
+          ...(targetCheck.value ? { targetUtcIso: targetCheck.value } : {}),
         });
         return jsonResponse(result, 200, {
           'X-Contract-Version': result.contractVersion,
