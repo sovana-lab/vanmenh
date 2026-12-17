@@ -16,6 +16,7 @@ export type OverviewSubView = 'bat-mach' | 'chuyen-gia';
 export type ToolSubTabId =
   | 'hoi-chuyen-gia'
   | 'chon-ngay'
+  | 'ky-mon'
   | 'hop-ban'
   | 'bazi-liuyao'
   | 'khao-gio';
@@ -96,6 +97,7 @@ export function parseExpertTabParam(raw: string | null): ExpertTabId | null {
     case 'chon-ngay':
       return 'chon-ngay';
     case 'cong-cu':
+    case 'ky-mon':
     case 'hop-ban':
     case 'tien-ich':
     case 'bazi-liuyao':
@@ -132,6 +134,8 @@ function resolveSingleTabParam(
       return { primaryTab: 'cong-cu', toolSubTab: 'hoi-chuyen-gia' };
     case 'chon-ngay':
       return { primaryTab: 'cong-cu', toolSubTab: 'chon-ngay' };
+    case 'ky-mon':
+      return { primaryTab: 'cong-cu', toolSubTab: 'ky-mon' };
     case 'hop-ban':
     case 'tien-ich':
       return { primaryTab: 'cong-cu', toolSubTab: 'hop-ban' };
@@ -148,6 +152,7 @@ function resolveSingleTabParam(
         toolSubTab:
           subRaw === 'hoi-chuyen-gia' ||
           subRaw === 'chon-ngay' ||
+          subRaw === 'ky-mon' ||
           subRaw === 'hop-ban' ||
           subRaw === 'bazi-liuyao' ||
           subRaw === 'khao-gio'

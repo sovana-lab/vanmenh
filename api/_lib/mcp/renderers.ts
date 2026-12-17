@@ -492,15 +492,111 @@ export function renderMcpToolMarkdown(toolName: string, p: Record<string, unknow
       ].join('\n');
     }
 
-    case 'cast_qimen_chart':
-      return [
+    case 'cast_qimen_chart': {
+      const pillars = (p.pillars ?? {}) as {
+        year?: { labelVi?: string };
+        month?: { labelVi?: string };
+        day?: { labelVi?: string };
+        hour?: { labelVi?: string };
+      };
+      const trucPhu = (p.trucPhu ?? {}) as { starVi?: string; originPalace?: number; targetPalace?: number };
+      const trucSu = (p.trucSu ?? {}) as { gateVi?: string; originPalace?: number; targetPalace?: number };
+      const analysis =
+        p.qimenAnalysis && typeof p.qimenAnalysis === 'object'
+          ? (p.qimenAnalysis as {
+              intentLabelVi?: string;
+              centerPalaceConventionVi?: string;
+              structuralPatterns?: {
+                isNguBatNgoThoi?: boolean;
+                nguBatNgoThoi?: { warningVi?: string | null };
+                labelsVi?: string[];
+                summaryVi?: string;
+              };
+              bestDirections?: Array<{
+                directionVi?: string;
+                trigramVi?: string;
+                score?: number;
+                tierVi?: string;
+                gateVi?: string | null;
+                starVi?: string | null;
+                deityVi?: string | null;
+                khacUngNamesVi?: string[];
+                cuuDonNamesVi?: string[];
+              }>;
+              khacUngHighlights?: Array<{
+                nameVi?: string;
+                pair?: string;
+                directionVi?: string;
+                polarity?: string;
+              }>;
+              lucNghiKichHinh?: Array<{
+                stemVi?: string;
+                directionVi?: string;
+                trigramVi?: string;
+                warningVi?: string;
+              }>;
+              directionalAdviceVi?: string;
+            })
+          : null;
+
+      const lines: string[] = [
         '# Vận Mệnh QiMen Dun Jia Chart (Chai Bu)',
         '',
-        `- **Method:** ${String(p.method)} · **Dun:** ${String(p.dunType)} · **Ju:** ${String(p.juNumber)}`,
-        `- **Solar Term:** ${String(p.solarTermVi ?? '')}`,
-        `- **Digest SHA-256:** \`${String(p.digest ?? '')}\``,
-        FOOTER,
-      ].join('\n');
+        `- **Method:** ${String(p.method)} (${esc(analysis?.centerPalaceConventionVi ?? 'Ký Khôn 2')}) · **Dun:** ${String(p.dunType)} · **Ju:** ${String(p.juNumber)}${p.juLabelVi ? ` (${esc(p.juLabelVi)})` : ''}`,
+        `- **Solar Term:** ${String(p.solarTermVi ?? '')}${p.yuanVi ? ` · **Tam Nguyên:** ${esc(p.yuanVi)}` : ''}`,
+      ];
+      if (pillars.year?.labelVi || pillars.hour?.labelVi) {
+        lines.push(
+          `- **Four Pillars:** Năm ${esc(pillars.year?.labelVi ?? '—')} · Tháng ${esc(pillars.month?.labelVi ?? '—')} · Ngày ${esc(pillars.day?.labelVi ?? '—')} · Giờ ${esc(pillars.hour?.labelVi ?? '—')}`,
+        );
+      }
+      if (trucPhu.starVi || trucSu.gateVi) {
+        lines.push(
+          `- **Trực Phù / Trực Sử:** ${esc(trucPhu.starVi ?? '—')} (P${String(trucPhu.originPalace ?? '?')}→P${String(trucPhu.targetPalace ?? '?')}) · ${esc(trucSu.gateVi ?? '—')} (P${String(trucSu.originPalace ?? '?')}→P${String(trucSu.targetPalace ?? '?')})`,
+        );
+      }
+      if (analysis?.structuralPatterns?.isNguBatNgoThoi && analysis.structuralPatterns.nguBatNgoThoi?.warningVi) {
+        lines.push('', `> **⚠️ ${esc(analysis.structuralPatterns.nguBatNgoThoi.warningVi)}**`);
+      }
+      if (analysis?.structuralPatterns) {
+        const sp = analysis.structuralPatterns;
+        if (Array.isArray(sp.labelsVi) && sp.labelsVi.length > 0) {
+          lines.push(`- **Structural Patterns:** ${sp.labelsVi.map((l) => esc(l)).join(' · ')}`);
+        }
+        if (sp.summaryVi) {
+          lines.push(`- **Pattern Summary:** ${esc(sp.summaryVi)}`);
+        }
+      }
+      if (analysis?.bestDirections && analysis.bestDirections.length > 0) {
+        lines.push('', `## Best Directions (${esc(analysis.intentLabelVi ?? 'Tổng quát')})`, '');
+        lines.push('| Direction | Palace | Score | Gate | Star | Deity | Formations |');
+        lines.push('| --- | --- | ---: | --- | --- | --- | --- |');
+        for (const d of analysis.bestDirections.slice(0, 3)) {
+          const tags = [...(d.cuuDonNamesVi ?? []), ...(d.khacUngNamesVi ?? [])].slice(0, 2).join(', ') || '—';
+          lines.push(
+            `| ${esc(d.directionVi)} | ${esc(d.trigramVi)} | ${String(d.score ?? '')} (${esc(d.tierVi)}) | ${esc(d.gateVi ?? '—')} | ${esc(d.starVi ?? '—')} | ${esc(d.deityVi ?? '—')} | ${esc(tags)} |`,
+          );
+        }
+      }
+      if (analysis?.khacUngHighlights && analysis.khacUngHighlights.length > 0) {
+        const top = analysis.khacUngHighlights
+          .slice(0, 5)
+          .map((h) => `${esc(h.nameVi)} (${esc(h.pair)}, ${esc(h.directionVi)}, ${esc(h.polarity)})`)
+          .join('; ');
+        lines.push('', `- **Khắc Ứng Highlights:** ${top}`);
+      }
+      if (analysis?.lucNghiKichHinh && analysis.lucNghiKichHinh.length > 0) {
+        const kh = analysis.lucNghiKichHinh
+          .map((k) => `${esc(k.stemVi)} tại ${esc(k.trigramVi)} (${esc(k.directionVi)})`)
+          .join('; ');
+        lines.push(`- **Lục Nghi Kích Hình:** ${kh}`);
+      }
+      if (analysis?.directionalAdviceVi) {
+        lines.push(`- **Directional Advice:** ${esc(analysis.directionalAdviceVi)}`);
+      }
+      lines.push('', `- **Digest SHA-256:** \`${String(p.digest ?? '')}\``, FOOTER);
+      return lines.join('\n');
+    }
 
     case 'resolve_vietnam_location': {
       const r = (p.resolved ?? {}) as Record<string, unknown>;

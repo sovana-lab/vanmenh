@@ -23,6 +23,10 @@ import type {
   WebTrachNhatActivity,
   WebTrachNhatReport,
 } from '../types/viewModels';
+import type {
+  WebQimenChartRequest,
+  WebThienThoiWithQimenResponse,
+} from '../types/qimen';
 import type { LiveThienThoiSnapshot } from './qualityGovernor';
 import { getTurnstileToken } from './turnstile';
 import type { ActiveSiloMode, BirthProfileState } from './urlState';
@@ -238,6 +242,18 @@ export function fetchHealth(
 
 export function fetchLiveThienThoi(signal?: AbortSignal): Promise<LiveThienThoiSnapshot> {
   return requestJson('/api/thien-thoi', { method: 'GET', signal });
+}
+
+export function fetchQimenChart(
+  payload: WebQimenChartRequest,
+  signal?: AbortSignal,
+): Promise<WebThienThoiWithQimenResponse> {
+  return requestJson('/api/thien-thoi', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+    signal,
+  });
 }
 
 export function fetchLocations(
