@@ -3544,7 +3544,7 @@ function buildBaziBlockFromPacket(
         )
           .replace(
             /^Hai hệ cho hai góc nhìn khác nhau trên cùng câu hỏi:\s*/i,
-            'Soi chéo hai môn Tử Vi và Bát Tự ở mảng này thấy hai chiều khác nhau: ',
+            'Hai môn chỉ hai chiều khác nhau: ',
           )
           .replace(
             /\s*Không gộp thành một điểm trung bình;\s*nên đọc song song cả hai điều kiện nguồn\.?/gi,
@@ -3607,7 +3607,7 @@ function buildBaziBlockFromPacket(
 
   // Fuse redundant comparison + shift when verdict is `cung_huong` / `khac_huong`
   const cleanComparison = rawComparisonSanitized
-    ? trimClauseToWordBudget(rawComparisonSanitized, domainId === 'ban-than' || domainId === 'theo-nam' ? 22 : 38)
+    ? trimClauseToWordBudget(rawComparisonSanitized, 38)
     : undefined;
   const cleanShift = synthesizeActionableShift(rawShiftSanitized, Boolean(cleanComparison));
 
@@ -12162,7 +12162,7 @@ export function composeTatAchChapter(params: ComposeTatAchParams): ChapterDocume
       return `Trục Thể–Dụng tại Tật Ách (${palace?.branchVi ?? 'bản cung'}) khuyên giữ giờ làm và khoảng nghỉ rõ ràng theo mùa ${season ?? 'sinh'}.`;
     }
     if (lifeStage === 'youth') {
-      return `Ở chặng tuổi trẻ mùa sinh ${season ?? 'này'}, duy trì kỷ luật giấc ngủ, ăn uống đúng giờ và không để lịch học – việc kéo dài quá khuya là nền bền vững nhất cho sức bền lâu dài.`;
+      return `Ở chặng tuổi trẻ mùa sinh ${season ?? 'này'}, giữ đều giờ ngủ, ăn uống điều độ và tránh thức khuya kéo dài để bảo toàn sức bền.`;
     }
     if (lifeStage === 'mature') {
       return `Ở độ tuổi hậu vận, giữ nhịp sống thư thái hài hòa với tiết khí mùa ${season ?? 'sinh'}, vận động nhẹ vừa sức mỗi sáng và ưu tiên giấc ngủ sâu là trọng tâm nuôi dưỡng tinh thần.`;

@@ -2173,7 +2173,7 @@ function buildChartBoundGuidancePool(params: {
             `Trong năm ${targetYear}, điều phối lịch hành động quanh ${primarySig} và biến chuyển nơi Lưu niên ${lnPhrase} sao cho vừa sức ${ageInfo.phraseVi}.`,
             `Kết hợp sắc thái ${primarySig} cùng nhịp kích hoạt tại Lưu Niên ${lnPhrase}: chốt gọn việc cốt lõi theo từng chặng và không dàn trải sức.`,
             `Nương theo dòng chảy từ ${primarySig} sang Lưu niên ${lnPhrase}, ưu tiên hoàn tất dứt điểm từng mục tiêu trọng yếu của năm ${targetYear}.`,
-            `Trên trục vận năm ${targetYear} qua ${primarySig} và Lưu niên ${lnPhrase}, giữ nhịp bước chắc chắn, linh hoạt điều chỉnh khi hoàn cảnh đổi pha.`,
+            `Giữ nhịp bước chắc chắn và linh hoạt điều chỉnh trên trục vận năm ${targetYear} qua ${primarySig} cùng Lưu Niên ${lnPhrase}.`,
           ];
       const poolB: readonly string[] = [
         baziDv

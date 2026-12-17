@@ -2095,7 +2095,7 @@ function buildDistinctOpenShiftVi(
       'tai-dien': isTuViSteady && !isGuardedTaiDien
         ? `Phát huy nền tích lũy thuận từ ${tuviAnchor} với kỷ luật quản trị rõ ràng trong khi tiếp tục theo dõi nhịp dẫn khí của Bát Tự.`
         : isGuardedTaiDien
-          ? `Giữ chặt kỷ luật giữ của và phòng rò rỉ tài sản nơi ${tuviAnchor} (có sao sát/cô/kỵ chi phối), tránh mở rộng mạo hiểm trong khi theo dõi nhịp dẫn khí của Bát Tự.`
+          ? `Giữ chặt kỷ luật giữ của và phòng rò rỉ tài sản nơi ${tuviAnchor} (nơi sát tinh và Hóa Kỵ cùng tác động), tránh mở rộng mạo hiểm trong khi theo dõi nhịp dẫn khí của Bát Tự.`
           : `Ưu tiên giữ khoản dự phòng trước các dao động thu – chi nơi ${tuviAnchor}, tránh mở rộng quá tay khi Bát Tự chưa tạo lực đỡ ngược chiều.`,
       'phu-the': isTuViSteady
         ? `Nuôi dưỡng điểm đồng điệu sẵn có từ ${tuviAnchor}, kết hợp quan sát thực tế tương tác đôi bên theo chuyển vận Bát Tự.`
