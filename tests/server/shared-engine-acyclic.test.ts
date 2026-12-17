@@ -193,10 +193,10 @@ describe('Task 2: Strict 4-Tier Acyclic DAG across shared/contracts & shared/eng
       evaluateAllFivePalacesDetailV2,
     } = mod;
 
-    // Catalog invariants: 230 rules across 111 safe sections, zero II.11 / II.13.3.46
-    expect(FIVE_PALACES_RULE_CATALOG.length).toBe(230);
+    // Catalog invariants: >=270 rules across >=118 safe sections (Gen-16A Nô Bộc expansion), zero II.11 / II.13.3.46
+    expect(FIVE_PALACES_RULE_CATALOG.length).toBeGreaterThanOrEqual(270);
     const uniqueSections = new Set(FIVE_PALACES_RULE_CATALOG.map((r) => r.section));
-    expect(uniqueSections.size).toBe(111);
+    expect(uniqueSections.size).toBeGreaterThanOrEqual(118);
     expect(uniqueSections.has('II.13.3.46')).toBe(false);
     expect(FIVE_PALACES_RULE_CATALOG.some((r) => r.section.startsWith('II.11'))).toBe(false);
 

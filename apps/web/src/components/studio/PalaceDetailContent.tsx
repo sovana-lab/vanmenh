@@ -378,7 +378,8 @@ export function PalaceDetailContent({
     : [];
 
   const filteredMinorStars = collectDisplayMinorStars(palace, isPhiTinh);
-  const everydayCues = palace.palaceName === 'Tật Ách' ? null : buildPalaceEverydayCues(palace);
+  const everydayCues =
+    palace.palaceName === 'Tật Ách' ? null : buildPalaceEverydayCues(palace, { isPhiTinh });
   const masterOverview = buildMasterPalaceOverview(
     palace,
     everydayCues,
@@ -830,6 +831,15 @@ export function PalaceDetailContent({
               Tứ Linh: {tl}
             </span>
           ))}
+        {!isPhiTinh && palace.palaceName !== 'Tật Ách' && palace.trangSinhLabel?.trim() && (
+          <span
+            data-testid="palace-detail-trang-sinh-badge"
+            className={`vm-badge elem-${resolveStarElement(palace.trangSinhLabel.trim(), palace.branchIndex)}`}
+            title="Vòng Tràng Sinh tại bản cung"
+          >
+            Vòng Tràng Sinh · {palace.trangSinhLabel.trim()}
+          </span>
+        )}
       </div>
 
       {/* Palace-Context AI Q&A Shortcut (Expert Mode Position) */}

@@ -4,6 +4,7 @@ import type { PalaceReadingDetailV2 } from '../../../../../shared/contracts/inde
 import { useIsDesktop } from '../../hooks/useIsDesktop';
 import { buildPalaceEverydayCues } from '../../lib/everydaySymbolism';
 import { ensureClassicalCjkFont } from '../../lib/loadClassicalCjkFont';
+import { getStarElement } from '../../lib/starMetadata';
 import type {
   WebExpertPalaceScore,
   WebPalaceViewModel,
@@ -90,8 +91,10 @@ function DualLayerBody({
     }
   }, [showScholarly]);
 
+  const isPhiTinh = sheet.silo === 'bac-phai-phi-tinh';
+  const isTatAch = palace.palaceName === 'Tật Ách';
   const oppositePalace = sheet.palacesByBranch[(palace.branchIndex + 6) % 12];
-  const everydayCues = palace.palaceName === 'Tật Ách' ? null : buildPalaceEverydayCues(palace);
+  const everydayCues = isTatAch ? null : buildPalaceEverydayCues(palace, { isPhiTinh });
   const masterOverview = buildMasterPalaceOverview(
     palace,
     everydayCues,
@@ -202,11 +205,20 @@ function DualLayerBody({
           data-testid="palace-master-overview"
           className="rounded-lg border border-[var(--border-fine)] bg-[var(--bg-recessed)]/55 p-3.5 space-y-2.5"
         >
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.1em] text-[var(--astral-gold-ink)]">
               <Compass size={14} aria-hidden="true" />
               <span>Tổng quan cung</span>
             </span>
+            {!isTatAch && !isPhiTinh && palace.trangSinhLabel?.trim() && (
+              <span
+                data-testid="dual-sheet-trang-sinh-badge"
+                className={`vm-badge elem-${getStarElement(palace.trangSinhLabel.trim(), palace.branchIndex)}`}
+                title="Vòng Tràng Sinh tại bản cung"
+              >
+                Vòng Tràng Sinh · {palace.trangSinhLabel.trim()}
+              </span>
+            )}
           </div>
 
           <p className="m-0 text-[15.5px] leading-[1.72] text-[var(--ink-deep)] max-w-[62ch]">
@@ -244,8 +256,32 @@ function DualLayerBody({
           )}
         </div>
 
+        {/* Sao lưu động năm đang xem */}
+        {!isTatAch && !isPhiTinh && palace.luuDongTinh.length > 0 && (
+          <div
+            data-testid="dual-sheet-luu-dong-tinh"
+            className="rounded-lg border border-[var(--border-fine)] bg-[var(--bg-recessed)]/65 px-3.5 py-2.5 flex flex-wrap items-center gap-1.5"
+          >
+            <span className="text-xs font-semibold text-[var(--ink-deep)] mr-1">
+              {targetYear ? `Sao lưu động năm ${targetYear}:` : 'Sao lưu động:'}
+            </span>
+            {palace.luuDongTinh.map((st, idx) => (
+              <span
+                key={`dual-ldt-${st}-${idx}`}
+                className={`vm-badge elem-${getStarElement(st.replace(/^(Lưu\s+|L\.)/i, '').trim(), palace.branchIndex)}`}
+              >
+                {st}
+              </span>
+            ))}
+          </div>
+        )}
+
         {/* Cát tinh, Phụ tinh & Sát tinh — Ứng tượng đời thường */}
-        {palace.palaceName !== 'Tật Ách' && everydayCues && (
+        {!isTatAch &&
+          everydayCues &&
+          (everydayCues.catAuxItems.length > 0 ||
+            everydayCues.satAuxItems.length > 0 ||
+            Boolean(everydayCues.comboNoteVi)) && (
           <div
             data-testid="dual-sheet-everyday-cues"
             className="rounded-lg border border-[var(--border-fine)] bg-[var(--bg-canvas)]/70 p-3.5 space-y-2.5"

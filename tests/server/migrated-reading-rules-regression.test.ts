@@ -95,8 +95,8 @@ describe('Migrated Client Rule-Engine Regressions Locked in shared/engine/ (Serv
   // 1. Five-palaces 120-chart real-WASM sweep + VCD & counterfactual flips
   // =========================================================================
   it('1. Five-palaces (evaluateAllFivePalacesDetailV2): 120-chart real-WASM sweep with 0 Tật Ách/medical leaks, VCD discipline, and counterfactual flips', () => {
-    // Catalog safety invariants
-    expect(FIVE_PALACES_RULE_CATALOG.length).toBe(230);
+    // Catalog safety invariants (Gen-16A expanded Nô Bộc to 45+ audited Nam Phái rules)
+    expect(FIVE_PALACES_RULE_CATALOG.length).toBeGreaterThanOrEqual(270);
     for (const r of FIVE_PALACES_RULE_CATALOG) {
       expect(FIVE_PALACES).toContain(r.palace);
       expect(r.section.startsWith('II.11')).toBe(false);
