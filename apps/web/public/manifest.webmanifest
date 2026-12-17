@@ -8,8 +8,8 @@
   "orientation": "portrait-primary",
   "lang": "vi",
   "dir": "ltr",
-  "theme_color": "#FAF6EE",
-  "background_color": "#FAF6EE",
+  "theme_color": "#120E0B",
+  "background_color": "#120E0B",
   "categories": ["lifestyle", "books", "education"],
   "icons": [
     {

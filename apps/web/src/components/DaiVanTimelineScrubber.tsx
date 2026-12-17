@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { Eye, EyeOff, RotateCcw, Sparkles } from 'lucide-react';
 import { handleRovingTabKeyDown } from '../lib/useDialogA11y';
 import type {
@@ -87,7 +88,56 @@ export function DaiVanTimelineScrubber({
   onToggleDvMenh,
   onToggleDvSihua,
 }: DaiVanTimelineScrubberProps) {
-  if (cycles.length === 0) return null;
+  // Deterministic 10-decade life-rhythm curve (Jade Almanac candlestick visual)
+  const curvePoints = useMemo(
+    () =>
+      cycles.map((cycle, idx) => {
+        const palace = palacesByBranch?.[cycle.branchIndex];
+        const imp = computeCycleImpulse(cycle, palace);
+        return { cycle, idx, ...imp };
+      }),
+    [cycles, palacesByBranch],
+  );
+
+  const candles = useMemo(() => {
+    let runningLevel = 0;
+    return curvePoints.map((pt) => {
+      const open = runningLevel;
+      // Amplified deterministic step so each decade's tailwind/headwind bar has crisp visual height
+      const step = pt.delta === 0 ? (pt.idx % 2 === 0 ? 0.65 : -0.65) : pt.delta * 1.45;
+      const close = Math.max(-9, Math.min(9, open * 0.32 + step));
+      runningLevel = close;
+      return { ...pt, open, close };
+    });
+  }, [curvePoints]);
+
+  const maxAbsVal = useMemo(
+    () => Math.max(2.5, ...candles.flatMap((c) => [Math.abs(c.open), Math.abs(c.close)])),
+    [candles],
+  );
+
+  const peakCandle = useMemo(
+    () =>
+      candles.length > 0
+        ? candles.reduce((best, c) => (c.delta > best.delta ? c : best), candles[0]!)
+        : null,
+    [candles],
+  );
+
+  const testCandle = useMemo(
+    () =>
+      candles.length > 0
+        ? candles.reduce((hard, c) => (c.delta < hard.delta ? c : hard), candles[0]!)
+        : null,
+    [candles],
+  );
+
+  const currentCandle = useMemo(
+    () => (candles.length > 0 ? (candles.find((c) => c.cycle.isCurrent) ?? candles[0]!) : null),
+    [candles],
+  );
+
+  if (cycles.length === 0 || !peakCandle || !testCandle || !currentCandle) return null;
 
   const activeIdx = cycles.findIndex((c) => c.branchIndex === selectedBranch);
   const activeCycle = activeIdx >= 0 ? cycles[activeIdx]! : null;
@@ -95,35 +145,6 @@ export function DaiVanTimelineScrubber({
   const isCustomSelected =
     currentBranch !== null && selectedBranch !== null && selectedBranch !== currentBranch;
 
-  // Deterministic 10-decade life-rhythm curve (Jade Almanac candlestick visual)
-  const curvePoints = cycles.map((cycle, idx) => {
-    const palace = palacesByBranch?.[cycle.branchIndex];
-    const imp = computeCycleImpulse(cycle, palace);
-    return { cycle, idx, ...imp };
-  });
-  let runningLevel = 0;
-  const rawCandles = curvePoints.map((pt) => {
-    const open = runningLevel;
-    // Amplified deterministic step so each decade's tailwind/headwind bar has crisp visual height
-    const step = pt.delta === 0 ? (pt.idx % 2 === 0 ? 0.65 : -0.65) : pt.delta * 1.45;
-    const close = Math.max(-9, Math.min(9, open * 0.32 + step));
-    runningLevel = close;
-    return { ...pt, open, close };
-  });
-  const maxAbsVal = Math.max(
-    2.5,
-    ...rawCandles.flatMap((c) => [Math.abs(c.open), Math.abs(c.close)]),
-  );
-  const candles = rawCandles;
-  const peakCandle = candles.reduce(
-    (best, c) => (c.delta > best.delta ? c : best),
-    candles[0]!,
-  );
-  const testCandle = candles.reduce(
-    (hard, c) => (c.delta < hard.delta ? c : hard),
-    candles[0]!,
-  );
-  const currentCandle = candles.find((c) => c.cycle.isCurrent) ?? candles[0]!;
   const svgW = 640;
   const svgH = 160;
   const padX = 28;

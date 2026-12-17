@@ -250,10 +250,10 @@ function DualLayerBody({
             data-testid="dual-sheet-everyday-cues"
             className="rounded-lg border border-[var(--border-fine)] bg-[var(--bg-canvas)]/70 p-3.5 space-y-2.5"
           >
-            <h4 className="m-0 text-xs font-bold uppercase tracking-[0.08em] text-[var(--ink-deep)] flex items-center gap-1.5">
-              <BookOpen size={14} aria-hidden="true" className="text-[var(--vermilion-anchor)]" />
+            <h3 className="m-0 text-xs font-bold uppercase tracking-[0.08em] text-[var(--ink-deep)] flex items-center gap-1.5">
+              <BookOpen size={14} aria-hidden="true" className="text-[var(--vermilion-ink)]" />
               <span>Cát tinh · Phụ tinh · Sát tinh đời thực</span>
-            </h4>
+            </h3>
             {everydayCues.catAuxItems.length > 0 && (
               <div>
                 <div className="mono mb-1 text-[11px] font-semibold uppercase tracking-wide text-[var(--jade-ink)]">

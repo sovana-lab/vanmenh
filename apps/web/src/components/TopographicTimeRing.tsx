@@ -136,6 +136,9 @@ export function TopographicTimeRing({
     : [cx, cy];
 
   const activePalace = sheet.palacesByBranch[selectedBranch] ?? sheet.palacesByBranch[menhBranch]!;
+  const activeRovingBranch = sheet.palacesByBranch.some((p) => p.branchIndex === selectedBranch)
+    ? selectedBranch
+    : menhBranch;
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
@@ -196,11 +199,7 @@ export function TopographicTimeRing({
             const isMenh = palace.isMenh;
 
             return (
-              <g
-                key={`spoke-${palace.branchIndex}`}
-                style={{ cursor: 'pointer' }}
-                onClick={() => onSelectBranch(palace.branchIndex)}
-              >
+              <g key={`spoke-${palace.branchIndex}`} pointerEvents="none">
                 <line
                   x1={x1}
                   y1={y1}
@@ -281,8 +280,7 @@ export function TopographicTimeRing({
                   opacity: isBirthRing ? 0.88 : isSelectedRing ? 0.92 : targetOpacity,
                 }}
                 transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
-                style={{ cursor: 'pointer' }}
-                onClick={() => onSelectBranch(c.branchIndex)}
+                pointerEvents="none"
               />
             );
           })}
@@ -311,12 +309,13 @@ export function TopographicTimeRing({
           </m.g>
 
           {/* Palace Nodes Plotted on Each Corresponding Branch Ring × Azimuth */}
-          {sheet.palacesByBranch.map((palace) => {
+          {sheet.palacesByBranch.map((palace, idx) => {
             const deg = palace.branchIndex * 30;
             const r = minR + palace.branchIndex * ringStep;
             const [nx, ny] = polarFromNorthClockwise(cx, cy, r, deg);
             const hitSectorPath = buildSectorPath(cx, cy, 44, 296, deg - 15, deg + 15);
             const isSelected = palace.branchIndex === selectedBranch;
+            const isTabStop = palace.branchIndex === activeRovingBranch;
             const hasSihua =
               palace.majorStars.some((s) => s.sihuaTransform) ||
               palace.minorStars.some((s) => s.sihuaTransform);
@@ -324,16 +323,37 @@ export function TopographicTimeRing({
             return (
               <g
                 key={`node-${palace.branchIndex}`}
+                data-branch-index={palace.branchIndex}
+                className="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring-ink)]"
                 style={{ cursor: 'pointer' }}
-                tabIndex={0}
+                tabIndex={isTabStop ? 0 : -1}
                 role="button"
+                aria-pressed={isSelected}
                 aria-label={`Cung ${palace.palaceName} tại ${palace.branchVi}`}
                 onClick={() => onSelectBranch(palace.branchIndex)}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' || e.key === ' ') {
                     e.preventDefault();
                     onSelectBranch(palace.branchIndex);
+                    return;
                   }
+                  const total = sheet.palacesByBranch.length;
+                  if (total <= 1) return;
+                  let nextIdx: number | null = null;
+                  if (e.key === 'ArrowRight') nextIdx = (idx + 1) % total;
+                  else if (e.key === 'ArrowLeft') nextIdx = (idx - 1 + total) % total;
+                  else if (e.key === 'Home') nextIdx = 0;
+                  else if (e.key === 'End') nextIdx = total - 1;
+                  if (nextIdx === null) return;
+                  e.preventDefault();
+                  const targetPalace = sheet.palacesByBranch[nextIdx];
+                  if (targetPalace) {
+                    onSelectBranch(targetPalace.branchIndex);
+                  }
+                  const nodes = e.currentTarget
+                    .closest('svg')
+                    ?.querySelectorAll<SVGGElement>('[role="button"]');
+                  nodes?.[nextIdx]?.focus({ preventScroll: false });
                 }}
               >
                 <path d={hitSectorPath} fill="transparent" />

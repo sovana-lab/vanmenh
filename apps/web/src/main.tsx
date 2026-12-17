@@ -13,18 +13,18 @@ import './styles/print.css';
 // One-shot recovery if an already-open Zalo/Safari tab hits a stale lazy chunk hash after deploy
 const PRELOAD_RELOAD_KEY = 'vanmenh.preloadReloaded.v1';
 window.addEventListener('vite:preloadError', (event) => {
-  event.preventDefault();
   if (typeof navigator !== 'undefined' && navigator.onLine === false) {
     return;
   }
   try {
     if (window.sessionStorage.getItem(PRELOAD_RELOAD_KEY) !== '1') {
       window.sessionStorage.setItem(PRELOAD_RELOAD_KEY, '1');
+      event.preventDefault();
       recordSanctuaryEvent('vite:preloadError', 'Reloading once to fetch updated chunk');
       window.location.reload();
     }
   } catch {
-    window.location.reload();
+    // Storage unavailable: let the error surface to ChunkErrorBoundary without a reload loop
   }
 });
 

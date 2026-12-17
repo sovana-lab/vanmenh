@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, Check, Copy, ExternalLink, Globe, Terminal } from 'lucide-react';
 import { copyTextWithFallback } from '../lib/clipboard';
 import { cn } from '../lib/cn';
+import { handleRovingTabKeyDown } from '../lib/useDialogA11y';
 
 interface AgentsGuidePageProps {
   onBack: () => void;
@@ -526,20 +527,29 @@ export function AgentsGuidePage({ onBack }: AgentsGuidePageProps) {
           {/* 1-Click Remote MCP Config Tabs */}
           <div className="mt-4">
             <div className="mb-2.5 flex flex-wrap gap-2" role="tablist" aria-label="Cấu hình Remote MCP theo ứng dụng">
-              {REMOTE_MCP_CLIENTS.map((client) => {
+              {REMOTE_MCP_CLIENTS.map((client, index) => {
                 const active = activeRemoteClient === client.id;
                 return (
                   <button
                     key={client.id}
+                    id={`remote-mcp-tab-${client.id}`}
                     type="button"
                     role="tab"
+                    tabIndex={active ? 0 : -1}
                     aria-selected={active}
+                    aria-controls="remote-mcp-panel"
                     onClick={() => setActiveRemoteClient(client.id)}
+                    onKeyDown={(e) =>
+                      handleRovingTabKeyDown(e, index, REMOTE_MCP_CLIENTS.length, (nextIdx) => {
+                        const nextClient = REMOTE_MCP_CLIENTS[nextIdx];
+                        if (nextClient) setActiveRemoteClient(nextClient.id);
+                      })
+                    }
                     style={{ minHeight: '44px' }}
                     className={cn(
                       'inline-flex min-h-[44px] items-center rounded-lg border px-3.5 py-2 text-xs font-semibold transition-colors cursor-pointer',
                       active
-                        ? 'border-[var(--vermilion-anchor)] bg-[var(--vermilion-soft)] text-[var(--vermilion-ink)]'
+                        ? 'border-[var(--vermilion-ink)] bg-[var(--vermilion-soft)] text-[var(--vermilion-ink)]'
                         : 'border-[var(--border-fine)] bg-[var(--bg-surface)] text-[var(--ink-deep)] hover:border-[var(--border-strong)]',
                     )}
                   >
@@ -550,8 +560,10 @@ export function AgentsGuidePage({ onBack }: AgentsGuidePageProps) {
             </div>
 
             <div
+              id="remote-mcp-panel"
               className="overflow-hidden rounded-lg border border-[var(--border-fine)] bg-[var(--bg-canvas)]"
               role="tabpanel"
+              aria-labelledby={`remote-mcp-tab-${selectedRemote.id}`}
             >
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-fine)] px-3.5 py-2">
                 <span className="min-w-0 break-all font-code text-xs font-medium text-[var(--ink-secondary)] sm:break-normal">
@@ -721,20 +733,29 @@ export function AgentsGuidePage({ onBack }: AgentsGuidePageProps) {
         </div>
 
         <div className="mb-3 flex flex-wrap gap-2" role="tablist" aria-label="Chọn ứng dụng AI Agent cục bộ">
-          {LOCAL_MCP_CLIENTS.map((client) => {
+          {LOCAL_MCP_CLIENTS.map((client, index) => {
             const active = activeLocalClient === client.id;
             return (
               <button
                 key={client.id}
+                id={`local-mcp-tab-${client.id}`}
                 type="button"
                 role="tab"
+                tabIndex={active ? 0 : -1}
                 aria-selected={active}
+                aria-controls="local-mcp-panel"
                 onClick={() => setActiveLocalClient(client.id)}
+                onKeyDown={(e) =>
+                  handleRovingTabKeyDown(e, index, LOCAL_MCP_CLIENTS.length, (nextIdx) => {
+                    const nextClient = LOCAL_MCP_CLIENTS[nextIdx];
+                    if (nextClient) setActiveLocalClient(nextClient.id);
+                  })
+                }
                 style={{ minHeight: '44px' }}
                 className={cn(
                   'inline-flex min-h-[44px] items-center rounded-lg border px-3.5 py-2 text-xs font-semibold transition-colors cursor-pointer',
                   active
-                    ? 'border-[var(--vermilion-anchor)] bg-[var(--vermilion-soft)] text-[var(--vermilion-ink)]'
+                    ? 'border-[var(--vermilion-ink)] bg-[var(--vermilion-soft)] text-[var(--vermilion-ink)]'
                     : 'border-[var(--border-fine)] bg-[var(--bg-canvas)] text-[var(--ink-deep)] hover:border-[var(--border-strong)]',
                 )}
               >
@@ -745,8 +766,10 @@ export function AgentsGuidePage({ onBack }: AgentsGuidePageProps) {
         </div>
 
         <div
+          id="local-mcp-panel"
           className="overflow-hidden rounded-lg border border-[var(--border-fine)] bg-[var(--bg-canvas)]"
           role="tabpanel"
+          aria-labelledby={`local-mcp-tab-${selectedLocal.id}`}
         >
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-fine)] px-3.5 py-2">
             <span className="min-w-0 break-all font-code text-xs font-medium text-[var(--ink-secondary)] sm:break-normal">

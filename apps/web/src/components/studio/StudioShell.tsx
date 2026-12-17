@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import {
   BookOpen,
   Bot,
@@ -26,7 +26,8 @@ import {
 } from 'lucide-react';
 import { useIsDesktop } from '../../hooks/useIsDesktop';
 import { cn } from '../../lib/cn';
-import { openFeedbackModal } from '../FeedbackWidget';
+import { handleRovingTabKeyDown } from '../../lib/useDialogA11y';
+import { openFeedbackModal, registerFooterFeedbackTrigger } from '../feedbackBus';
 import {
   DEFAULT_READING_PREFS,
   type ReadingFontId,
@@ -223,6 +224,8 @@ export function StudioShell({
   const [utilityMenuOpen, setUtilityMenuOpen] = useState(false);
   const [suppressThemeHover, setSuppressThemeHover] = useState(false);
 
+  useEffect(() => registerFooterFeedbackTrigger(), []);
+
   const activeProfileTitle =
     hasCast && profile.hasBirthDate !== false
       ? (profile.fullName ?? '').trim() || 'Lá Số Cá Nhân'
@@ -291,9 +294,17 @@ export function StudioShell({
     onSelectView('la-so');
   };
 
+  const hasSelectedMobileTab = MOBILE_BOTTOM_TABS.some((tab) => tab.id === mobileActiveTab);
+
   return (
     <div className="vm-print-hide print:hidden relative min-h-dvh w-full overflow-x-clip bg-[var(--bg-canvas)] text-[var(--ink-deep)] flex flex-col">
       <ImperialAtmosphere variant="studio" />
+      <a
+        href="#top"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[100] focus:rounded-md focus:border focus:border-[var(--border-strong)] focus:bg-[var(--bg-surface)] focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-[var(--ink-deep)] focus:shadow-lg focus:outline-2 focus:outline-offset-2 focus:outline-[var(--focus-ring-ink)]"
+      >
+        Bỏ qua tới nội dung chính
+      </a>
       {/* SINGLE-ROW ULTRA-CLEAN TOP BAR (PC + Mobile) */}
       <header
         data-testid="studio-topbar"
@@ -536,7 +547,7 @@ export function StudioShell({
               onBlur={() => {
                 if (suppressThemeHover) setSuppressThemeHover(false);
               }}
-              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-transparent bg-transparent text-[var(--ink-secondary)] transition-colors hover:border-[var(--border-fine)] hover:bg-[var(--bg-recessed)] hover:text-[var(--ink-deep)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--vermilion-anchor)] cursor-pointer"
+              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-transparent bg-transparent text-[var(--ink-secondary)] transition-colors hover:border-[var(--border-fine)] hover:bg-[var(--bg-recessed)] hover:text-[var(--ink-deep)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring-ink)] cursor-pointer"
             >
               {theme === 'hoang-giay' ? <Moon size={17} aria-hidden="true" /> : <Sun size={17} aria-hidden="true" />}
             </button>
@@ -733,83 +744,95 @@ export function StudioShell({
       </header>
 
       {/* MAIN CONTENT CANVAS */}
-      <div className="relative z-10 flex-1 min-w-0 flex flex-col">
-        <main
-          id="top"
-          className={cn(
-            'flex-1 min-w-0 w-full',
-            !isDesktop && 'pb-[calc(5.25rem+env(safe-area-inset-bottom))]',
-          )}
-        >
+      <div
+        className={cn(
+          'relative z-10 flex-1 min-w-0 flex flex-col',
+          !isDesktop && 'pb-[calc(5.25rem+env(safe-area-inset-bottom))]',
+        )}
+      >
+        <main id="top" className="flex-1 min-w-0 w-full">
           {children}
-
-          <footer className="vm-print-hide print:hidden mt-10 border-t border-[var(--border-fine)] px-4 py-5 text-center text-xs text-[var(--ink-muted)] space-y-2">
-            <div>
-              VẬN MỆNH™ · Hồ sơ chỉ lưu cục bộ trên máy bạn · Biết mệnh để tu tâm · Hiểu thời để giữ mình
-            </div>
-            <div>Tác giả: <strong>Nguyễn Thanh Thế</strong> (Sovana Lab™)</div>
-            <div>
-              <button
-                type="button"
-                data-testid="footer-feedback-link"
-                onClick={() => openFeedbackModal()}
-                style={{ minHeight: '44px' }}
-                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[var(--border-fine)] px-3 text-xs text-[var(--ink-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--ink-deep)] cursor-pointer"
-              >
-                <MessageSquareHeart size={14} aria-hidden="true" />
-                <span>Góp ý / Báo lỗi</span>
-              </button>
-            </div>
-          </footer>
         </main>
+
+        <footer className="vm-print-hide print:hidden mt-10 border-t border-[var(--border-fine)] px-4 py-5 text-center text-xs text-[var(--ink-muted)] space-y-2">
+          <div>
+            VẬN MỆNH™ · Hồ sơ chỉ lưu cục bộ trên máy bạn · Biết mệnh để tu tâm · Hiểu thời để giữ mình
+          </div>
+          <div>Tác giả: <strong>Nguyễn Thanh Thế</strong> (Sovana Lab™)</div>
+          <div>
+            <button
+              type="button"
+              data-testid="footer-feedback-link"
+              onClick={() => openFeedbackModal()}
+              style={{ minHeight: '44px' }}
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[var(--border-fine)] px-3 text-xs text-[var(--ink-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--ink-deep)] cursor-pointer"
+            >
+              <MessageSquareHeart size={14} aria-hidden="true" />
+              <span>Góp ý / Báo lỗi</span>
+            </button>
+          </div>
+        </footer>
       </div>
 
       {/* MOBILE THUMB-ZONE BOTTOM NAVIGATION BAR (44px+ targets, safe-area-inset, solid surface for Helio P35) */}
       {!isDesktop && (
         <nav
-          data-testid="studio-mobile-nav"
-          role="tablist"
           aria-label="Điều hướng Studio di động"
-          className="vm-print-hide print:hidden fixed bottom-0 inset-x-0 z-50 grid grid-cols-4 border-t border-[var(--border-fine)] bg-[var(--mobile-surface-solid)] pb-[env(safe-area-inset-bottom)]"
+          className="vm-print-hide print:hidden fixed bottom-0 inset-x-0 z-50 border-t border-[var(--border-fine)] bg-[var(--mobile-surface-solid)] pb-[env(safe-area-inset-bottom)]"
         >
-          {MOBILE_BOTTOM_TABS.map((tab) => {
-            const Icon = tab.icon;
-            const isSelected = mobileActiveTab === tab.id;
-            const button = (
-              <button
-                key={tab.id}
-                type="button"
-                role="tab"
-                aria-selected={isSelected}
-                onClick={() => onSelectMobileTab(tab.id)}
-                className={cn(
-                  'relative flex min-h-[56px] min-w-[44px] flex-col items-center justify-center gap-1 px-1 py-1.5 text-[12px] leading-none transition-colors cursor-pointer',
-                  isSelected
-                    ? 'text-[var(--vermilion-ink)] font-semibold'
-                    : 'text-[var(--ink-muted)] font-medium hover:text-[var(--ink-secondary)]',
-                )}
-              >
-                {isSelected && (
-                  <span
+          <div
+            data-testid="studio-mobile-nav"
+            role="tablist"
+            aria-label="Điều hướng Studio di động"
+            className="grid grid-cols-4"
+          >
+            {MOBILE_BOTTOM_TABS.map((tab, index) => {
+              const Icon = tab.icon;
+              const isSelected = mobileActiveTab === tab.id;
+              const isTabStop = isSelected || (!hasSelectedMobileTab && index === 0);
+              const button = (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  tabIndex={isTabStop ? 0 : -1}
+                  aria-selected={isSelected}
+                  onClick={() => onSelectMobileTab(tab.id)}
+                  onKeyDown={(e) =>
+                    handleRovingTabKeyDown(e, index, MOBILE_BOTTOM_TABS.length, (nextIdx) => {
+                      const nextTab = MOBILE_BOTTOM_TABS[nextIdx];
+                      if (nextTab) onSelectMobileTab(nextTab.id);
+                    })
+                  }
+                  className={cn(
+                    'relative flex min-h-[56px] min-w-[44px] flex-col items-center justify-center gap-1 px-1 py-1.5 text-[12px] leading-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--focus-ring-ink)] cursor-pointer',
+                    isSelected
+                      ? 'text-[var(--vermilion-ink)] font-semibold'
+                      : 'text-[var(--ink-muted)] font-medium hover:text-[var(--ink-secondary)]',
+                  )}
+                >
+                  {isSelected && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute top-0 inset-x-4 h-[2px] rounded-full bg-[var(--vermilion-ink)]"
+                    />
+                  )}
+                  <Icon
+                    size={18}
                     aria-hidden="true"
-                    className="absolute top-0 inset-x-4 h-[2px] rounded-full bg-[var(--vermilion-anchor)]"
+                    className={isSelected ? 'text-[var(--vermilion-ink)]' : undefined}
                   />
-                )}
-                <Icon
-                  size={18}
-                  aria-hidden="true"
-                  className={isSelected ? 'text-[var(--vermilion-ink)]' : undefined}
-                />
-                <span>{tab.label}</span>
-              </button>
-            );
-            return tab.id === 'cong-cu' ? (
-              <Popover key={tab.id} open={toolsMenuOpen} onOpenChange={setToolsMenuOpen}>
-                <PopoverTrigger asChild>{button}</PopoverTrigger>
-                {toolsList}
-              </Popover>
-            ) : button;
-          })}
+                  <span>{tab.label}</span>
+                </button>
+              );
+              return tab.id === 'cong-cu' ? (
+                <Popover key={tab.id} open={toolsMenuOpen} onOpenChange={setToolsMenuOpen}>
+                  <PopoverTrigger asChild>{button}</PopoverTrigger>
+                  {toolsList}
+                </Popover>
+              ) : button;
+            })}
+          </div>
         </nav>
       )}
     </div>

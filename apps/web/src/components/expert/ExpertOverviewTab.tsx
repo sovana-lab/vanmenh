@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
   BookOpen,
@@ -16,6 +16,7 @@ import type {
 import { convertCalendar } from '../../lib/apiClient';
 import { describeTemporalBirth, type BirthHourDescription } from '../../lib/textDossier';
 import type { ReadingModeId } from '../../lib/readingPrefs';
+import { scrollWithReducedMotion } from '../../lib/scroll';
 import { GlossaryText } from '../ui/GlossaryText';
 import { CitationAccordion } from './CitationAccordion';
 import { DailyBriefingCard } from './DailyBriefingCard';
@@ -80,6 +81,11 @@ function buildSelfCultivationCueVi(palaceName: string): string {
   }
 }
 
+const WAVE_SVG_W = 640;
+const WAVE_SVG_H = 170;
+const WAVE_PAD_X = 28;
+const WAVE_PAD_Y = 24;
+
 export function ExpertOverviewTab({
   bundle,
   birthHour = { showClock: false, label: 'Chưa rõ giờ sinh' },
@@ -129,11 +135,82 @@ export function ExpertOverviewTab({
     if (prevTargetYearRef.current !== report.targetYear) {
       prevTargetYearRef.current = report.targetYear;
       const el = document.getElementById('vm-annual-focus-section');
-      if (el && typeof el.scrollIntoView === 'function') {
-        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }
+      scrollWithReducedMotion(el, { block: 'start' });
     }
   }, [report.targetYear]);
+
+  const lowestBranch = report.headline?.tuHuyetAlert?.branchIndex ?? -1;
+
+  const monthlyWave = useMemo(
+    () => [...(report.monthlyWave ?? [])].sort((a, b) => a.lunarMonth - b.lunarMonth),
+    [report.monthlyWave],
+  );
+
+  const byMonth = useMemo(
+    () => new Map(monthlyWave.map((entry) => [entry.lunarMonth, entry])),
+    [monthlyWave],
+  );
+
+  const prioritizedScores = useMemo(
+    () =>
+      [
+        ...(report.palaceScores ?? []).filter(
+          (s) => CORE_PALACE_ORDER.includes(s.palaceName) || s.branchIndex === lowestBranch,
+        ),
+      ].sort((a, b) => {
+        const ia = CORE_PALACE_ORDER.indexOf(a.palaceName);
+        const ib = CORE_PALACE_ORDER.indexOf(b.palaceName);
+        if (ia !== -1 && ib !== -1) return ia - ib;
+        if (ia !== -1) return -1;
+        if (ib !== -1) return 1;
+        return a.score - b.score;
+      }),
+    [report.palaceScores, lowestBranch],
+  );
+
+  const remainingScores = useMemo(() => {
+    const prioritizedBranches = new Set(prioritizedScores.map((p) => p.branchIndex));
+    return (report.palaceScores ?? []).filter((s) => !prioritizedBranches.has(s.branchIndex));
+  }, [report.palaceScores, prioritizedScores]);
+
+  const wavePoints = useMemo(
+    () =>
+      monthlyWave.map((m, idx) => {
+        const x = WAVE_PAD_X + (idx / 11) * (WAVE_SVG_W - WAVE_PAD_X * 2);
+        const y = WAVE_SVG_H - WAVE_PAD_Y - ((m.score - 25) / 75) * (WAVE_SVG_H - WAVE_PAD_Y * 2);
+        return { x, y, entry: m };
+      }),
+    [monthlyWave],
+  );
+
+  const polylinePts = useMemo(
+    () => wavePoints.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' '),
+    [wavePoints],
+  );
+
+  const areaPath = useMemo(
+    () =>
+      wavePoints.length > 0
+        ? `M ${wavePoints[0]!.x.toFixed(1)},${WAVE_SVG_H - WAVE_PAD_Y} L ${wavePoints
+            .map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`)
+            .join(' L ')} L ${wavePoints[wavePoints.length - 1]!.x.toFixed(1)},${WAVE_SVG_H - WAVE_PAD_Y} Z`
+        : '',
+    [wavePoints],
+  );
+
+  const quickYears = useMemo(
+    () =>
+      Array.from(
+        new Set([
+          report.targetYear - 1,
+          report.targetYear,
+          report.targetYear + 1,
+          report.targetYear + 2,
+          report.targetYear + 3,
+        ]),
+      ).sort((a, b) => a - b),
+    [report.targetYear],
+  );
 
   if (report.mode === 'INVARIANT_ONLY' && report.invariantFallback) {
     return (
@@ -142,7 +219,7 @@ export function ExpertOverviewTab({
           <p className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
             CHẾ ĐỘ BẢO TOÀN · CHƯA KHÓA GIỜ SINH
           </p>
-          <h2 className="vm-expert-h2">{report.invariantFallback.headlineVi}</h2>
+          <h1 className="vm-expert-h2">{report.invariantFallback.headlineVi}</h1>
           <p className="vm-reading-prose">{report.invariantFallback.explanationVi}</p>
           <ul className="vm-bullet-list mb-4">
             {report.invariantFallback.baziHighlightsVi.map((line, i) => (
@@ -170,9 +247,7 @@ export function ExpertOverviewTab({
     );
   }
 
-  const { headline, sixAspects, pastYears, palaceScores, annualTransitSummary } = report;
-  const monthlyWave = [...report.monthlyWave].sort((a, b) => a.lunarMonth - b.lunarMonth);
-  const byMonth = new Map(monthlyWave.map(entry => [entry.lunarMonth, entry]));
+  const { headline, sixAspects, pastYears, annualTransitSummary } = report;
   const rankMonth = (ranked: ReadonlyArray<{ lunarMonth: number; score: number }> | undefined, peak: boolean) => {
     const compare = (a: { lunarMonth: number; score: number }, b: { lunarMonth: number; score: number }) =>
       (peak ? b.score - a.score : a.score - b.score) || a.lunarMonth - b.lunarMonth;
@@ -198,55 +273,10 @@ export function ExpertOverviewTab({
   const menhPalace = sheet.palacesByBranch[sheet.menhBranch];
   const thanPalace = sheet.palacesByBranch[sheet.thanBranch];
 
-  // Mobile-friendly 5+7 split: 4 core palaces + lowest-risk warning palace first
-  const lowestBranch = headline.tuHuyetAlert.branchIndex;
-  const prioritizedScores = [
-    ...palaceScores.filter(
-      (s) => CORE_PALACE_ORDER.includes(s.palaceName) || s.branchIndex === lowestBranch,
-    ),
-  ].sort((a, b) => {
-    const ia = CORE_PALACE_ORDER.indexOf(a.palaceName);
-    const ib = CORE_PALACE_ORDER.indexOf(b.palaceName);
-    if (ia !== -1 && ib !== -1) return ia - ib;
-    if (ia !== -1) return -1;
-    if (ib !== -1) return 1;
-    return a.score - b.score;
-  });
-  const remainingScores = palaceScores.filter(
-    (s) => !prioritizedScores.some((p) => p.branchIndex === s.branchIndex),
-  );
   const visibleScores = showAllScores ? [...prioritizedScores, ...remainingScores] : prioritizedScores;
-
-  // Responsive SVG wave points (12 months)
-  const svgW = 640;
-  const svgH = 170;
-  const padX = 28;
-  const padY = 24;
-  const wavePoints = monthlyWave.map((m, idx) => {
-    const x = padX + (idx / 11) * (svgW - padX * 2);
-    const y = svgH - padY - ((m.score - 25) / 75) * (svgH - padY * 2);
-    return { x, y, entry: m };
-  });
-  const polylinePts = wavePoints.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
-  const areaPath =
-    wavePoints.length > 0
-      ? `M ${wavePoints[0]!.x.toFixed(1)},${svgH - padY} L ${wavePoints
-          .map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`)
-          .join(' L ')} L ${wavePoints[wavePoints.length - 1]!.x.toFixed(1)},${svgH - padY} Z`
-      : '';
 
   const lunar = bundle.temporal.lunarActive;
   const { solarClock } = describeTemporalBirth(bundle.temporal, birthHour);
-
-  const quickYears = Array.from(
-    new Set([
-      report.targetYear - 1,
-      report.targetYear,
-      report.targetYear + 1,
-      report.targetYear + 2,
-      report.targetYear + 3,
-    ]),
-  ).sort((a, b) => a - b);
 
   const annualYearCanChi =
     annualTransitSummary?.yearCanChiVi?.trim() ||
@@ -441,8 +471,8 @@ export function ExpertOverviewTab({
             {/* Expert Mode: SVG 12-Month Wave + Interactive Month Picker + Active Month Detail */}
             <div className="my-3 overflow-x-auto">
               <svg
-                viewBox={`0 0 ${svgW} ${svgH}`}
-                role="img"
+                viewBox={`0 0 ${WAVE_SVG_W} ${WAVE_SVG_H}`}
+                role="group"
                 aria-label={`Biểu đồ sóng vận hạn 12 tháng âm lịch năm ${report.targetYear}`}
                 style={{ width: '100%', minWidth: '320px', height: 'auto', display: 'block' }}
               >
@@ -452,11 +482,11 @@ export function ExpertOverviewTab({
                     <stop offset="100%" stopColor="var(--ink-deep)" stopOpacity="0.01" />
                   </linearGradient>
                 </defs>
-                <line x1={padX} y1={svgH / 2} x2={svgW - padX} y2={svgH / 2} stroke="var(--border-fine)" strokeDasharray="4 4" />
+                <line x1={WAVE_PAD_X} y1={WAVE_SVG_H / 2} x2={WAVE_SVG_W - WAVE_PAD_X} y2={WAVE_SVG_H / 2} stroke="var(--border-fine)" strokeDasharray="4 4" />
                 {areaPath && <path d={areaPath} fill="url(#vmWaveGrad)" />}
                 <polyline fill="none" stroke="var(--ink-deep)" strokeWidth="2" points={polylinePts} />
-                {wavePoints.map(({ x, y, entry }) => {
-                  const isSelected = entry.lunarMonth === selectedMonth;
+                {wavePoints.map(({ x, y, entry }, idx) => {
+                  const isSelected = entry.lunarMonth === activeMonthEntry?.lunarMonth;
                   const dotFill =
                     entry.tag === 'DINH_LOC'
                       ? 'var(--jade-ink)'
@@ -466,8 +496,34 @@ export function ExpertOverviewTab({
                   return (
                     <g
                       key={entry.lunarMonth}
-                      style={{ cursor: 'pointer' }}
+                      role="button"
+                      tabIndex={isSelected ? 0 : -1}
+                      aria-pressed={isSelected}
+                      aria-label={`Tháng ${entry.lunarMonth} Âm lịch: ${entry.score}/100`}
+                      className="cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring-ink)]"
                       onClick={() => setSelectedMonth(entry.lunarMonth)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          setSelectedMonth(entry.lunarMonth);
+                          return;
+                        }
+                        if (wavePoints.length <= 1) return;
+                        let nextIdx: number | null = null;
+                        if (e.key === 'ArrowRight') nextIdx = (idx + 1) % wavePoints.length;
+                        else if (e.key === 'ArrowLeft') nextIdx = (idx - 1 + wavePoints.length) % wavePoints.length;
+                        else if (e.key === 'Home') nextIdx = 0;
+                        else if (e.key === 'End') nextIdx = wavePoints.length - 1;
+                        if (nextIdx === null) return;
+                        e.preventDefault();
+                        const nextEntry = wavePoints[nextIdx]?.entry;
+                        if (!nextEntry) return;
+                        setSelectedMonth(nextEntry.lunarMonth);
+                        const dots = e.currentTarget
+                          .closest('svg')
+                          ?.querySelectorAll<SVGGElement>('[role="button"]');
+                        dots?.[nextIdx]?.focus({ preventScroll: false });
+                      }}
                     >
                       <circle
                         cx={x}
@@ -479,7 +535,7 @@ export function ExpertOverviewTab({
                       />
                       <text
                         x={x}
-                        y={svgH - 6}
+                        y={WAVE_SVG_H - 6}
                         textAnchor="middle"
                         fontSize="11"
                         fontWeight={isSelected ? '700' : '500'}
@@ -512,6 +568,7 @@ export function ExpertOverviewTab({
                   <button
                     key={m.lunarMonth}
                     type="button"
+                    aria-pressed={active}
                     className={
                       active
                         ? 'inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-[var(--ink-deep)] bg-[var(--ink-deep)] px-3 text-xs font-semibold text-[var(--bg-surface)] cursor-pointer'
@@ -674,6 +731,7 @@ export function ExpertOverviewTab({
 
   return (
     <div className="vm-workspace-column flex w-full min-w-0 flex-col gap-6">
+      <h1 className="sr-only">Tổng quan vận hạn năm {report.targetYear}</h1>
       {annualSectionNode}
 
       {/* Compact True Solar Time & Astronomy Transparency Strip — hairline inline metadata */}
@@ -1078,7 +1136,14 @@ export function ExpertOverviewTab({
                       ) : null}
                     </span>
                   </div>
-                  <div className="vm-score-track">
+                  <div
+                    className="vm-score-track"
+                    role="progressbar"
+                    aria-valuenow={s.score}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-label={`Điểm vận khí cung ${s.palaceName}: ${s.score}/100`}
+                  >
                     <div className="vm-score-fill" style={{ width: `${s.score}%`, backgroundColor: color }} />
                   </div>
                   <div className="text-[13px] leading-relaxed text-[var(--ink-secondary)]">

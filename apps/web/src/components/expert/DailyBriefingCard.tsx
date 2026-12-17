@@ -428,7 +428,7 @@ export function DailyBriefingCard({
             className="inline-flex min-h-[44px] items-center gap-1.5 rounded-md border border-[var(--border-strong)] bg-[var(--bg-recessed)] px-3 text-xs font-semibold text-[var(--ink-deep)] hover:bg-[var(--bg-elevated)] cursor-pointer whitespace-nowrap"
           >
             {loadingAudio ? (
-              <Loader2 size={13} className="animate-spin" aria-hidden="true" />
+              <Loader2 size={13} className="animate-spin motion-reduce:animate-none" aria-hidden="true" />
             ) : speechState === 'playing' ? (
               <Pause size={12} aria-hidden="true" />
             ) : speechState === 'paused' ? (
@@ -516,7 +516,7 @@ export function DailyBriefingCard({
             type="button"
             data-testid="daily-briefing-palace-btn"
             onClick={() => onInspectPalace(briefing.dayBranchIndex)}
-            className="inline-flex min-h-[32px] max-w-full items-center gap-1 rounded-md border border-[var(--vermilion-border)] bg-[var(--vermilion-soft)] px-2.5 py-1 text-left leading-snug font-semibold text-[var(--vermilion-ink)] hover:opacity-90 cursor-pointer"
+            className="inline-flex min-h-[44px] max-w-full items-center gap-1 rounded-md border border-[var(--vermilion-border)] bg-[var(--vermilion-soft)] px-2.5 py-1.5 text-left leading-snug font-semibold text-[var(--vermilion-ink)] hover:opacity-90 cursor-pointer"
           >
             <Compass size={13} aria-hidden="true" className="shrink-0" />
             <span>

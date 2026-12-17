@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from 'react';
+import { Suspense, useState } from 'react';
 import {
   Bot,
   CalendarCheck,
@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import type { RectificationAnswerInput } from '../../lib/apiClient';
 import type { ReadingModeId } from '../../lib/readingPrefs';
+import { lazyWithRetry } from '../../lib/lazyWithRetry';
 import { sacredAudio } from '../../lib/sacredAudio';
 import { handleRovingTabKeyDown } from '../../lib/useDialogA11y';
 import type { BirthProfileState, ToolSubTabId } from '../../lib/urlState';
@@ -23,17 +24,18 @@ import type {
   WebFullBundle,
   WebRectificationViewModel,
 } from '../../types/viewModels';
+import { ChunkErrorBoundary } from '../ChunkErrorBoundary';
 
-const ExpertQaTab = lazy(() =>
+const ExpertQaTab = lazyWithRetry(() =>
   import('./ExpertQaTab').then((m) => ({ default: m.ExpertQaTab })),
 );
-const BaziLiuyaoPanel = lazy(() =>
+const BaziLiuyaoPanel = lazyWithRetry(() =>
   import('../BaziLiuyaoPanel').then((m) => ({ default: m.BaziLiuyaoPanel })),
 );
-const TrachNhatTab = lazy(() =>
+const TrachNhatTab = lazyWithRetry(() =>
   import('../TrachNhatTab').then((m) => ({ default: m.TrachNhatTab })),
 );
-const Step2Rectification = lazy(() =>
+const Step2Rectification = lazyWithRetry(() =>
   import('../Step2Rectification').then((m) => ({ default: m.Step2Rectification })),
 );
 
@@ -225,7 +227,7 @@ export function ExtendedToolsTab({
   const renderMissingBirthDateCard = (featureTitle: string, showSavedShortcut = false) => (
     <section className="vm-expert-card">
       <p className="vm-kicker-label">CHƯA CÓ THÔNG TIN SINH THẦN</p>
-      <h2 className="vm-expert-h2">Nhập ngày giờ sinh để dùng {featureTitle}</h2>
+      <h1 className="vm-expert-h2">Nhập ngày giờ sinh để dùng {featureTitle}</h1>
       <p className="vm-reading-prose" style={{ fontSize: '0.95rem', color: 'var(--ink-secondary)' }}>
         Hệ thống chỉ an sao và luận giải khi bạn đã nhập ngày sinh thật — không tự tạo lá số mẫu hay đoán giờ sinh ngầm.
       </p>
@@ -298,7 +300,9 @@ export function ExtendedToolsTab({
               key={item.id}
               type="button"
               role="tab"
+              id={`extended-tool-tab-${item.id}`}
               aria-selected={isActive}
+              aria-controls={`extended-tool-panel-${item.id}`}
               tabIndex={isActive ? 0 : -1}
               className={`vm-subtab-btn ${isActive ? 'active' : ''}`}
               style={{ minHeight: '44px' }}
@@ -319,50 +323,61 @@ export function ExtendedToolsTab({
         })}
       </div>
 
-      {subTab === 'hoi-chuyen-gia' &&
-        (!hasRealBirthDate ? (
-          renderMissingBirthDateCard('Hỏi Chuyên Gia', true)
-        ) : bundle?.expertReport ? (
-          <Suspense
-            fallback={
-              <div className="vm-expert-card">Đang mở mục Hỏi Chuyên Gia...</div>
-            }
-          >
-            <ExpertQaTab
-              profile={profile}
-              bundle={bundle}
-              report={bundle.expertReport}
-              readingMode={readingMode}
-              rectAnswers={rectAnswers}
-              rectStatus={rectStatus}
-              onInspectPalace={onInspectPalace ?? (() => {})}
-            />
-          </Suspense>
-        ) : (
-          renderBundleFallback('Đang tổng hợp dữ liệu lá số cho Hỏi Chuyên Gia...')
-        ))}
+      <div
+        role="tabpanel"
+        id={`extended-tool-panel-${subTab}`}
+        aria-labelledby={`extended-tool-tab-${subTab}`}
+      >
+        {subTab === 'hoi-chuyen-gia' &&
+          (!hasRealBirthDate ? (
+            renderMissingBirthDateCard('Hỏi Chuyên Gia', true)
+          ) : bundle?.expertReport ? (
+            <ChunkErrorBoundary>
+              <Suspense
+                fallback={
+                  <div className="vm-expert-card" role="status" aria-live="polite">
+                    Đang mở mục Hỏi Chuyên Gia...
+                  </div>
+                }
+              >
+                <ExpertQaTab
+                  profile={profile}
+                  bundle={bundle}
+                  report={bundle.expertReport}
+                  readingMode={readingMode}
+                  rectAnswers={rectAnswers}
+                  rectStatus={rectStatus}
+                  onInspectPalace={onInspectPalace ?? (() => {})}
+                />
+              </Suspense>
+            </ChunkErrorBoundary>
+          ) : (
+            renderBundleFallback('Đang tổng hợp dữ liệu lá số cho Hỏi Chuyên Gia...')
+          ))}
 
-      {subTab === 'chon-ngay' && (
-        <div className="vm-print-hide">
-          <Suspense
-            fallback={
-              <div className="vm-expert-card">
-                Đang mở lịch Chọn Ngày Tốt (12 Trực · 28 Tú · Hoàng Đạo)...
-              </div>
-            }
-          >
-            <TrachNhatTab key={trachNhatProfileKey} profile={profile} />
-          </Suspense>
-        </div>
-      )}
+        {subTab === 'chon-ngay' && (
+          <div className="vm-print-hide">
+            <ChunkErrorBoundary>
+              <Suspense
+                fallback={
+                  <div className="vm-expert-card" role="status" aria-live="polite">
+                    Đang mở lịch Chọn Ngày Tốt (12 Trực · 28 Tú · Hoàng Đạo)...
+                  </div>
+                }
+              >
+                <TrachNhatTab key={trachNhatProfileKey} profile={profile} />
+              </Suspense>
+            </ChunkErrorBoundary>
+          </div>
+        )}
 
-      {subTab === 'hop-ban' && !hasRealBirthDate && renderMissingBirthDateCard('Hợp Bàn & Lưu Trữ', true)}
+        {subTab === 'hop-ban' && !hasRealBirthDate && renderMissingBirthDateCard('Hợp Bàn & Lưu Trữ', true)}
 
-      {subTab === 'hop-ban' && hasRealBirthDate && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
-          <section className="vm-expert-card">
-            <p className="vm-kicker-label">HỢP BÀN, LƯU TRỮ &amp; CHIA SẺ</p>
-            <h2 className="vm-expert-h2">Hợp Bàn 2 Lá Số &amp; Xuất Ấn Bản</h2>
+        {subTab === 'hop-ban' && hasRealBirthDate && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
+            <section className="vm-expert-card">
+              <p className="vm-kicker-label">HỢP BÀN, LƯU TRỮ &amp; CHIA SẺ</p>
+              <h1 className="vm-expert-h2">Hợp Bàn 2 Lá Số &amp; Xuất Ấn Bản</h1>
             <p className="vm-reading-prose" style={{ fontSize: '0.95rem', color: 'var(--ink-secondary)' }}>
               Tất cả công cụ dưới đây chạy riêng tư trên trình duyệt, không lưu trữ thông tin cá nhân trên máy chủ.
             </p>
@@ -498,102 +513,115 @@ export function ExtendedToolsTab({
         </div>
       )}
 
-      {subTab === 'bazi-liuyao' &&
-        (bundle ? (
-          <section className="vm-expert-card">
-            <Suspense
-              fallback={
-                <div style={{ padding: '1rem', color: 'var(--ink-muted)' }}>
-                  Đang mở bảng Tứ Trụ Bát Tự &amp; Gieo Quẻ Lục Hào...
-                </div>
-              }
-            >
-              <BaziLiuyaoPanel
-                bazi={bundle.bazi}
-                liuyao={bundle.liuyao}
-                castMode={castMode}
-                onCastMaiHoa={onCastMaiHoa}
-                onCastThreeCoins={onCastThreeCoins}
-                onReplayLiuyaoLines={onReplayLiuyaoLines}
-                hasBirthDate={hasRealBirthDate}
-                defaultLiuyaoOpen={!hasRealBirthDate}
-                isInvariantOnly={isInvariantOnly}
-                onOpenCalibration={onOpenCalibration}
-                mode="realm5"
-                activeSection={section}
-                onChangeSection={onChangeSection}
-              />
-            </Suspense>
-          </section>
-        ) : (
-          renderBundleFallback('Đang lập Tứ Trụ Bát Tự & Quẻ Lục Hào...')
-        ))}
-
-      {subTab === 'khao-gio' && !hasRealBirthDate && renderMissingBirthDateCard('Khảo Giờ Sinh')}
-
-      {subTab === 'khao-gio' && hasRealBirthDate && (
-        <section className="vm-expert-card">
-          {rectError ? (
-            <div className="vm-expert-card-accent" role="alert" style={{ padding: '0.4rem 0 0.4rem 0.85rem' }}>
-              <h3 className="vm-expert-h3">Chưa thể cập nhật câu trả lời</h3>
-              <p className="vm-reading-prose">{rectError}</p>
-              <button type="button" className="vm-btn min-h-[44px]" onClick={onReadGeneral}>
-                Đọc phần chung
-              </button>
-              {onRetryRectification && (
-                <button
-                  type="button"
-                  className="vm-btn vm-btn-primary"
-                  style={{ minHeight: '44px' }}
-                  onClick={onRetryRectification}
+        {subTab === 'bazi-liuyao' &&
+          (bundle ? (
+            <section className="vm-expert-card">
+              <ChunkErrorBoundary>
+                <Suspense
+                  fallback={
+                    <div
+                      role="status"
+                      aria-live="polite"
+                      style={{ padding: '1rem', color: 'var(--ink-muted)' }}
+                    >
+                      Đang mở bảng Tứ Trụ Bát Tự &amp; Gieo Quẻ Lục Hào...
+                    </div>
+                  }
                 >
-                  Thử lại
-                </button>
-              )}
-            </div>
-          ) : rectification ? (
-            <Suspense
-              fallback={
-                <div style={{ padding: '1rem', color: 'var(--ink-muted)' }}>
-                  Đang mở bộ câu hỏi Khảo Giờ Sinh...
-                </div>
-              }
-            >
-              <Step2Rectification
-                rectification={rectification}
-                userAge={userAge}
-                birthInputBranch={
-                  rectification.posteriors.find((item) => item.isBirthInput)?.branchIndex ?? -1
-                }
-                onReadGeneral={onReadGeneral}
-                timeMode={profile.timeMode}
-                busy={rectBusy}
-                consecutiveSkips={consecutiveSkips}
-                onBack={onBackRectification}
-                hourCertaintyMode={profile.hourCertaintyMode}
-                chartSha256={bundle?.chartSha256 ?? null}
-                rectAnswers={rectAnswers}
-                lifeEvents={rectLifeEvents}
-                onLifeEventsChange={onLifeEventsChange}
-                onHeadToHeadChoice={onHeadToHeadChoice}
-                onAnswerQuestion={onAnswerQuestion}
-                onSkipQuestion={onSkipQuestion}
-                onConfirmHospitalHour={onConfirmHospitalHour}
-                onManualLockBranch={onManualLockBranch}
-                onResetRectification={onResetRectification}
-                onProceedStep3={onProceedToReading}
-              />
-            </Suspense>
+                  <BaziLiuyaoPanel
+                    bazi={bundle.bazi}
+                    liuyao={bundle.liuyao}
+                    castMode={castMode}
+                    onCastMaiHoa={onCastMaiHoa}
+                    onCastThreeCoins={onCastThreeCoins}
+                    onReplayLiuyaoLines={onReplayLiuyaoLines}
+                    hasBirthDate={hasRealBirthDate}
+                    defaultLiuyaoOpen={!hasRealBirthDate}
+                    isInvariantOnly={isInvariantOnly}
+                    onOpenCalibration={onOpenCalibration}
+                    mode="realm5"
+                    activeSection={section}
+                    onChangeSection={onChangeSection}
+                  />
+                </Suspense>
+              </ChunkErrorBoundary>
+            </section>
           ) : (
-            <div role="status" className="py-6 text-center text-sm">
-              Đang chuẩn bị câu hỏi…
-              <button type="button" className="vm-btn min-h-[44px]" onClick={onReadGeneral}>
-                Đọc phần chung
-              </button>
-            </div>
-          )}
-        </section>
-      )}
+            renderBundleFallback('Đang lập Tứ Trụ Bát Tự & Quẻ Lục Hào...')
+          ))}
+
+        {subTab === 'khao-gio' && !hasRealBirthDate && renderMissingBirthDateCard('Khảo Giờ Sinh')}
+
+        {subTab === 'khao-gio' && hasRealBirthDate && (
+          <section className="vm-expert-card">
+            {rectError ? (
+              <div className="vm-expert-card-accent" role="alert" style={{ padding: '0.4rem 0 0.4rem 0.85rem' }}>
+                <h3 className="vm-expert-h3">Chưa thể cập nhật câu trả lời</h3>
+                <p className="vm-reading-prose">{rectError}</p>
+                <button type="button" className="vm-btn min-h-[44px]" onClick={onReadGeneral}>
+                  Đọc phần chung
+                </button>
+                {onRetryRectification && (
+                  <button
+                    type="button"
+                    className="vm-btn vm-btn-primary"
+                    style={{ minHeight: '44px' }}
+                    onClick={onRetryRectification}
+                  >
+                    Thử lại
+                  </button>
+                )}
+              </div>
+            ) : rectification ? (
+              <ChunkErrorBoundary>
+                <Suspense
+                  fallback={
+                    <div
+                      role="status"
+                      aria-live="polite"
+                      style={{ padding: '1rem', color: 'var(--ink-muted)' }}
+                    >
+                      Đang mở bộ câu hỏi Khảo Giờ Sinh...
+                    </div>
+                  }
+                >
+                  <Step2Rectification
+                    rectification={rectification}
+                    userAge={userAge}
+                    birthInputBranch={
+                      rectification.posteriors.find((item) => item.isBirthInput)?.branchIndex ?? -1
+                    }
+                    onReadGeneral={onReadGeneral}
+                    timeMode={profile.timeMode}
+                    busy={rectBusy}
+                    consecutiveSkips={consecutiveSkips}
+                    onBack={onBackRectification}
+                    hourCertaintyMode={profile.hourCertaintyMode}
+                    chartSha256={bundle?.chartSha256 ?? null}
+                    rectAnswers={rectAnswers}
+                    lifeEvents={rectLifeEvents}
+                    onLifeEventsChange={onLifeEventsChange}
+                    onHeadToHeadChoice={onHeadToHeadChoice}
+                    onAnswerQuestion={onAnswerQuestion}
+                    onSkipQuestion={onSkipQuestion}
+                    onConfirmHospitalHour={onConfirmHospitalHour}
+                    onManualLockBranch={onManualLockBranch}
+                    onResetRectification={onResetRectification}
+                    onProceedStep3={onProceedToReading}
+                  />
+                </Suspense>
+              </ChunkErrorBoundary>
+            ) : (
+              <div role="status" className="py-6 text-center text-sm">
+                Đang chuẩn bị câu hỏi…
+                <button type="button" className="vm-btn min-h-[44px]" onClick={onReadGeneral}>
+                  Đọc phần chung
+                </button>
+              </div>
+            )}
+          </section>
+        )}
+      </div>
     </div>
   );
 }

@@ -446,6 +446,7 @@ export function MobilePalaceDeck({
       <button
         type="button"
         className="vm-btn"
+        aria-expanded={showRemaining}
         style={{ width: '100%', minHeight: '46px', justifyContent: 'center' }}
         onClick={() => setShowRemaining((v) => !v)}
       >

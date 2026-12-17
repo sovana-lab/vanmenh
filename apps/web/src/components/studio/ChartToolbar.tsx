@@ -1,4 +1,4 @@
-import { useEffect, useState, type KeyboardEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import {
   ArrowLeftRight,
   BookOpenCheck,
@@ -266,8 +266,8 @@ export function YearCalendarPopover({
           title={`Chọn năm Lưu Niên (${clampedTargetYear} · ${targetYearCanChi})`}
           className={cn(
             compact
-              ? 'inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1 rounded-md border px-2 text-[13px] font-semibold transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--astral-gold)]'
-              : 'inline-flex min-h-[44px] min-w-[44px] items-center gap-1.5 border-x border-[var(--border-fine)] px-2.5 text-[13px] font-semibold transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--astral-gold)]',
+              ? 'inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1 rounded-md border px-2 text-[13px] font-semibold transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring-ink)]'
+              : 'inline-flex min-h-[44px] min-w-[44px] items-center gap-1.5 border-x border-[var(--border-fine)] px-2.5 text-[13px] font-semibold transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring-ink)]',
             yearPickerOpen
               ? compact
                 ? 'border-[var(--vermilion-border)] bg-[var(--vermilion-soft)] text-[var(--vermilion-ink)]'
@@ -374,7 +374,7 @@ export function YearCalendarPopover({
                       onFocus={() => setFocusedCalendarYear(year)}
                       onKeyDown={(e) => handleCalendarCellKeyDown(e, year)}
                       className={cn(
-                        'group relative flex min-h-[44px] min-w-[44px] w-full flex-col items-center justify-center rounded-sm border px-1 py-2 text-center transition-all duration-150 cursor-pointer active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--astral-gold)]',
+                        'group relative flex min-h-[44px] min-w-[44px] w-full flex-col items-center justify-center rounded-sm border px-1 py-2 text-center transition-all duration-150 cursor-pointer active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring-ink)]',
                         isSelected
                           ? 'border-[var(--vermilion-border)] bg-[var(--vermilion-soft)] text-[var(--vermilion-ink)] shadow-xs'
                           : isCurrent
@@ -496,7 +496,44 @@ export function ChartCustomizePopover({
   onOpenXRay,
 }: ChartCustomizePopoverProps) {
   const [customizeOpen, setCustomizeOpen] = useState(false);
+  const [canScrollDown, setCanScrollDown] = useState(false);
+  const contentRef = useRef<HTMLDivElement | null>(null);
   const clampedTargetYear = clampTargetYear(targetYear);
+
+  const updateScrollCue = useCallback(() => {
+    const el = contentRef.current;
+    if (!el) {
+      setCanScrollDown(false);
+      return;
+    }
+    const scrollable = el.scrollHeight > el.clientHeight + 2;
+    const atBottom = el.scrollTop + el.clientHeight >= el.scrollHeight - 2;
+    setCanScrollDown(scrollable && !atBottom);
+  }, []);
+
+  useEffect(() => {
+    if (!customizeOpen) {
+      setCanScrollDown(false);
+      return undefined;
+    }
+    const rafId =
+      typeof window !== 'undefined' && typeof window.requestAnimationFrame === 'function'
+        ? window.requestAnimationFrame(updateScrollCue)
+        : 0;
+    updateScrollCue();
+    const el = contentRef.current;
+    let ro: ResizeObserver | undefined;
+    if (el && typeof ResizeObserver !== 'undefined') {
+      ro = new ResizeObserver(updateScrollCue);
+      ro.observe(el);
+    }
+    return () => {
+      if (rafId && typeof window !== 'undefined' && typeof window.cancelAnimationFrame === 'function') {
+        window.cancelAnimationFrame(rafId);
+      }
+      ro?.disconnect();
+    };
+  }, [customizeOpen, includeMobileControls, mobileBoardMode, zoomPct, consensusMode, updateScrollCue]);
 
   return (
     <Popover open={customizeOpen} onOpenChange={setCustomizeOpen}>
@@ -508,7 +545,7 @@ export function ChartCustomizePopover({
           aria-expanded={customizeOpen}
           aria-haspopup="dialog"
           className={cn(
-            'inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border text-[13px] font-semibold transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--astral-gold)]',
+            'inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border text-[13px] font-semibold transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring-ink)]',
             includeMobileControls
               ? customizeOpen
                 ? 'border-[var(--astral-gold-border)] bg-[var(--astral-gold-soft)] text-[var(--astral-gold-ink)] px-2'
@@ -523,25 +560,29 @@ export function ChartCustomizePopover({
         </button>
       </PopoverTrigger>
       <PopoverContent
+        ref={contentRef}
         side="bottom"
         align="end"
         collisionPadding={{ top: 64, bottom: 72, left: 8, right: 8 }}
         data-testid={includeMobileControls ? 'mobile-customize-popover' : 'desktop-customize-popover'}
         aria-label="Tùy chỉnh Địa Bàn và xuất lá số"
-        className="w-[min(21.5rem,calc(100vw-1rem))] block space-y-3 overflow-y-auto overscroll-contain pt-3 pb-4"
+        onScroll={updateScrollCue}
+        className="w-[min(21.5rem,calc(100vw-1rem))] block space-y-3 overflow-y-auto overscroll-contain pt-3 pb-4 scroll-pb-6"
         style={{ maxHeight: 'min(calc(100dvh - 104px), var(--radix-popover-content-available-height, 82dvh))' }}
       >
         <div className="shrink-0">
-          <div className="font-display text-sm font-bold text-[var(--ink-deep)]">
+          <div className="font-display text-sm font-bold leading-tight text-[var(--ink-deep)]">
             Lớp phủ Vận Hạn &amp; Hiển thị
           </div>
-          <p className="m-0 text-xs text-[var(--ink-muted)]">
-            Bật/tắt lớp Đại Vận, Lưu Niên hoặc thu phóng Địa Bàn.
-          </p>
+          {!includeMobileControls && (
+            <p className="mt-0.5 mb-0 text-xs leading-tight text-[var(--ink-muted)]">
+              Bật/tắt lớp Đại Vận, Lưu Niên hoặc thu phóng Địa Bàn.
+            </p>
+          )}
         </div>
 
         {includeMobileControls && onToggleSilo && (
-          <div className="shrink-0 flex flex-col gap-1 border-t border-[var(--border-fine)] pt-1.5">
+          <div className="shrink-0 flex flex-col gap-1 border-t border-[var(--border-fine)] pt-1">
             <div className="flex items-center justify-between gap-1.5">
               <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
                 Trường phái Tử Vi
@@ -585,7 +626,7 @@ export function ChartCustomizePopover({
         )}
 
         {includeMobileControls && (
-          <div className="shrink-0 flex flex-col gap-1 border-t border-[var(--border-fine)] pt-1.5">
+          <div className="shrink-0 flex flex-col gap-1 border-t border-[var(--border-fine)] pt-1">
             <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
               Vận hạn &amp; Hồ sơ
             </span>
@@ -624,8 +665,8 @@ export function ChartCustomizePopover({
           </div>
         )}
 
-        <div className="shrink-0 flex flex-col gap-1 border-t border-[var(--border-fine)] pt-1.5">
-          <div className="flex items-center gap-1.5">
+        <div className="shrink-0 flex flex-col gap-1 border-t border-[var(--border-fine)] pt-1">
+          <div className="flex items-center gap-1.5 -mb-1.5">
             <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
               Lớp phủ sao &amp; hạn
             </span>
@@ -708,7 +749,7 @@ export function ChartCustomizePopover({
           </div>
         </div>
 
-        <div className="shrink-0 flex flex-col gap-1 border-t border-[var(--border-fine)] pt-1.5">
+        <div className="shrink-0 flex flex-col gap-1 border-t border-[var(--border-fine)] pt-1">
           <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
             Kiểu xem &amp; Thu phóng
           </span>
@@ -726,7 +767,7 @@ export function ChartCustomizePopover({
                 aria-pressed={mobileBoardMode === m.id}
                 onClick={() => onChangeMobileBoardMode(m.id)}
                 className={cn(
-                  'min-h-[44px] min-w-[44px] rounded-sm border px-2 text-[11.5px] font-medium cursor-pointer whitespace-nowrap',
+                  'min-h-[44px] min-w-[44px] rounded-sm border px-1.5 text-[11.5px] font-medium cursor-pointer whitespace-nowrap',
                   mobileBoardMode === m.id
                     ? 'border-[var(--vermilion-border)] bg-[var(--vermilion-soft)] text-[var(--vermilion-ink)]'
                     : 'border-[var(--border-fine)] bg-[var(--bg-recessed)] text-[var(--ink-secondary)]',
@@ -800,7 +841,7 @@ export function ChartCustomizePopover({
         </div>
 
         {(onPrint || onOpenPoster || onOpenShare || onOpenXRay) && (
-          <div className="shrink-0 flex flex-col gap-1 border-t border-[var(--border-fine)] pt-1.5">
+          <div className="shrink-0 flex flex-col gap-1 border-t border-[var(--border-fine)] pt-1">
             <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
               Xuất &amp; Kiểm chứng
             </span>
@@ -869,10 +910,21 @@ export function ChartCustomizePopover({
           </div>
         )}
 
-        <div className="shrink-0 flex items-center gap-1.5 pt-1 text-[11px] text-[var(--ink-muted)]">
+        <div className="shrink-0 flex items-center gap-1.5 pt-0.5 text-[11px] text-[var(--ink-muted)]">
           <Compass size={13} aria-hidden="true" />
           <span>Chạm cung bất kỳ để đồng bộ luận giải ngay</span>
         </div>
+
+        {canScrollDown && (
+          <span
+            data-testid="customize-scroll-cue"
+            aria-hidden="true"
+            className="pointer-events-none sticky bottom-0 !mt-0 -mb-4 flex w-full items-center justify-center gap-1 bg-gradient-to-t from-[var(--bg-surface)] via-[var(--bg-surface)]/95 to-transparent pt-3 pb-1 text-[11px] font-medium text-[var(--ink-muted)]"
+          >
+            <ChevronDown size={12} aria-hidden="true" />
+            <span>Cuộn thêm</span>
+          </span>
+        )}
       </PopoverContent>
     </Popover>
   );
@@ -934,7 +986,7 @@ export function ChartToolbar({
                 aria-label="Chọn trường phái Tử Vi"
                 value={activeSilo}
                 onChange={(e) => onToggleSilo(e.target.value as ActiveSiloMode)}
-                className="h-[44px] min-h-[44px] min-w-[44px] rounded-md border border-[var(--border-fine)] bg-[var(--bg-surface)] hover:bg-[var(--bg-recessed)] px-1.5 text-[12px] font-semibold text-[var(--ink-deep)] focus:border-[var(--astral-gold)] focus:outline-none transition-colors cursor-pointer"
+                className="h-[44px] min-h-[44px] min-w-[44px] rounded-md border border-[var(--border-fine)] bg-[var(--bg-surface)] hover:bg-[var(--bg-recessed)] px-1.5 text-[12px] font-semibold text-[var(--ink-deep)] focus:border-[var(--astral-gold)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring-ink)] transition-colors cursor-pointer"
               >
                 {SILO_OPTIONS.map((opt) => (
                   <option

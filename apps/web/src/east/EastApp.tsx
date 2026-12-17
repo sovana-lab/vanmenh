@@ -1,8 +1,9 @@
 import { readDestination, studioState, type Destination } from './studioDestination';
-import { type ComponentType, lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
-import { domAnimation, LazyMotion, MotionConfig } from 'motion/react';
+import { type ComponentType, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { ensureClassicalCjkFont } from '../lib/loadClassicalCjkFont';
+import { lazyWithRetry } from '../lib/lazyWithRetry';
 import { EAST_STUDIO_PATH } from '../lib/router';
+import { scrollWithReducedMotion } from '../lib/scroll';
 import {
   applyReadingPrefsToDocument,
   readStoredReadingPrefs,
@@ -41,7 +42,8 @@ import type {
   StudioTierMode,
   StudioWorkspaceView,
 } from '../components/studio/StudioShell';
-import { BirthProfileForm } from '../components/studio/BirthProfileForm';
+import { ChunkErrorBoundary } from '../components/ChunkErrorBoundary';
+import { LazyBirthProfileForm } from '../components/studio/LazyBirthProfileForm';
 import { useIsDesktop } from '../hooks/useIsDesktop';
 import { buildFeedbackChartContext, getInitialEastState } from './eastInitialState';
 import { useEastRectification } from './useEastRectification';
@@ -50,12 +52,12 @@ import { EastLandingShell } from './EastLandingShell';
 import { EastModalsLayer } from './EastModalsLayer';
 
 // Defer the studio contents, but keep navigation available immediately.
-const EastStudioWorkspace = lazy(() =>
+const EastStudioWorkspace = lazyWithRetry(() =>
   import('./EastStudioWorkspace').then(({ EastStudioWorkspace }) => ({ default: EastStudioWorkspace })),
 );
 
 let cachedStudioShell: ComponentType<StudioShellProps> | null = null;
-const LazyStudioShell = lazy(() =>
+const LazyStudioShell = lazyWithRetry(() =>
   import('../components/studio/StudioShell').then((m) => {
     cachedStudioShell = m.StudioShell;
     return { default: m.StudioShell };
@@ -194,7 +196,7 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
   function openPlainReading() {
     setDestination('plain');
     setPalaceDrawerNonce(0);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    scrollWithReducedMotion(window, { top: 0 });
   }
 
   const {
@@ -343,14 +345,14 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
       setSelectedBranch(branchIndex);
       setDestination('la-so');
       setPalaceDrawerNonce((n) => n + 1);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      scrollWithReducedMotion(window, { top: 0 });
     },
     [],
   );
 
   const handleGoToRectification = useCallback(() => {
     setDestination('khao-gio');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    scrollWithReducedMotion(window, { top: 0 });
   }, []);
 
   const handleSelectToolSubTab = (tab: ToolSubTabId) =>
@@ -489,13 +491,14 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
   const StudioShellComponent = cachedStudioShell ?? LazyStudioShell;
 
   return (
-    <LazyMotion features={domAnimation} strict>
-      <MotionConfig reducedMotion="user">
-        {route === 'studio' ? (
+    <>
+      {route === 'studio' ? (
+        <ChunkErrorBoundary fallbackTitle="Không thể tải không gian luận giải">
           <Suspense
             fallback={
               <div
                 role="status"
+                aria-live="polite"
                 data-testid="studio-shell-fallback"
                 className="flex min-h-dvh items-center justify-center p-6 text-sm text-[var(--ink-muted)]"
               >
@@ -503,7 +506,7 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
               </div>
             }
           >
-          <StudioShellComponent
+            <StudioShellComponent
             theme={theme}
             audioPlaying={audioPlaying}
             userElement={audioUserElement}
@@ -542,7 +545,7 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
             {showStudioOnboarding ? (
               <div className="mx-auto w-full max-w-[1280px] px-2 sm:px-4 py-2">
                 <div className="flex min-h-[calc(100dvh-7rem)] items-center justify-center py-4">
-                  <BirthProfileForm
+                  <LazyBirthProfileForm
                     variant="onboarding"
                     title="Lập Lá Số Mới"
                     subtitle="Nhập ngày giờ sinh và nơi sinh bên dưới."
@@ -558,8 +561,15 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
                 </div>
               </div>
             ) : (
-            <Suspense fallback={<p role="status" className="p-6 text-sm">Đang mở bàn đọc…</p>}>
-            <EastStudioWorkspace
+            <ChunkErrorBoundary fallbackTitle="Không thể tải bàn đọc lá số">
+              <Suspense
+                fallback={
+                  <p role="status" aria-live="polite" className="p-6 text-sm">
+                    Đang mở bàn đọc…
+                  </p>
+                }
+              >
+              <EastStudioWorkspace
               isDesktop={isDesktop}
               isDemoChart={activeIsDemoChart}
               primaryTab={primaryTab}
@@ -638,10 +648,12 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
               onCopyTextDossier={() => void handleCopyTextDossier()}
               onCopyAiMasterPrompt={() => void handleCopyAiMasterPrompt()}
             />
-            </Suspense>
+              </Suspense>
+            </ChunkErrorBoundary>
             )}
           </StudioShellComponent>
           </Suspense>
+        </ChunkErrorBoundary>
         ) : (
           <EastLandingShell
             isAgentsRoute={isAgentsRoute}
@@ -748,8 +760,7 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
           onCopyTextDossier={() => void handleCopyTextDossier()}
           onCommitProfileDialog={handleCommitProfileDialog}
         />
-      </MotionConfig>
-    </LazyMotion>
+    </>
   );
 }
 

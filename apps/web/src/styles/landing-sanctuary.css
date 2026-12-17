@@ -1123,7 +1123,7 @@
 .vm-sanctuary-tool-card:focus-visible,
 .vm-sanctuary-copy-btn:focus-visible,
 .vm-sanctuary-dev-link:focus-visible {
-  outline: 2px solid var(--vermilion-anchor);
+  outline: 2px solid var(--focus-ring-ink, var(--vermilion-ink));
   outline-offset: 2px;
   box-shadow: 0 0 0 4px var(--focus-ring-glow);
 }

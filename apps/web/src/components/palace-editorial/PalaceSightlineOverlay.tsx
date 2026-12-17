@@ -1,5 +1,6 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import { m } from 'motion/react';
+import { subscribeSacredTheme } from '../../lib/theme';
 import type { PhiArrowPathItem, SightlineData } from './palaceGeometry';
 
 const SIGHTLINE_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
@@ -10,10 +11,9 @@ const HOANG_GIAY_STROKE_OPACITY_BOOST = 0.08;
 // Gen-8 Hoàng Giấy daylight legibility cap: keep Tam Phương Tứ Chính SVG sightlines subtly <= 0.35
 // over light Dó-paper courtyard text.
 const HOANG_GIAY_SIGHTLINE_LAYER_OPACITY = 0.34;
-// Gen-9 Sơn Mài lacquer dark-mode boost: lift courtyard sightline visibility by ~12–15%
-// (layer opacity 0.34 -> 0.45 + brighter warm vermilion/amber strokes & stroke opacities)
+// Gen-11/Gen-15 Sơn Mài lacquer dark-mode sightline layer opacity (0.58)
 // while keeping Thiên Bàn courtyard text effortlessly legible.
-const SON_MAI_SIGHTLINE_LAYER_OPACITY = 0.45;
+const SON_MAI_SIGHTLINE_LAYER_OPACITY = 0.58;
 
 // Gen-5 Hoàng Giấy daylight polish: deepen light-mode sightline stroke opacities by +0.08
 // relative to app.css base tokens (0.48 / 0.32 / 0.66 / 0.52) while keeping CSS var() bindings intact.
@@ -46,15 +46,10 @@ function useIsHoangGiayTheme(): boolean {
   const [isHoangGiay, setIsHoangGiay] = useState<boolean>(readIsHoangGiayTheme);
 
   useEffect(() => {
-    if (typeof document === 'undefined') return undefined;
-    const root = document.documentElement;
     setIsHoangGiay(readIsHoangGiayTheme());
-    if (typeof MutationObserver !== 'function') return undefined;
-    const observer = new MutationObserver(() => {
-      setIsHoangGiay(readIsHoangGiayTheme());
+    return subscribeSacredTheme((theme) => {
+      setIsHoangGiay(theme === 'hoang-giay');
     });
-    observer.observe(root, { attributes: true, attributeFilter: ['data-theme'] });
-    return () => observer.disconnect();
   }, []);
 
   return isHoangGiay;

@@ -6,7 +6,9 @@ import {
   consumePendingFeedbackDetail,
   FEEDBACK_EVENT,
   FEEDBACK_STAR_LABELS,
+  hasFooterFeedbackTrigger,
   registerFeedbackListener,
+  subscribeFooterFeedbackTrigger,
   type FeedbackCategory,
   type FeedbackChartContext,
   type OpenFeedbackDetail,
@@ -42,6 +44,7 @@ export function FeedbackWidget({ chartContext, showFloatingButton }: FeedbackWid
   const [open, setOpen] = useState(false);
   const [hasInPageTrigger, setHasInPageTrigger] = useState<boolean>(() => {
     if (showFloatingButton !== undefined) return !showFloatingButton;
+    if (hasFooterFeedbackTrigger()) return true;
     if (typeof document === 'undefined') return false;
     return Boolean(document.querySelector('[data-testid="footer-feedback-link"]'));
   });
@@ -82,45 +85,15 @@ export function FeedbackWidget({ chartContext, showFloatingButton }: FeedbackWid
       setHasInPageTrigger(!showFloatingButton);
       return;
     }
-    if (typeof document === 'undefined') return;
     const syncInPageTrigger = () => {
-      const found = Boolean(document.querySelector('[data-testid="footer-feedback-link"]'));
+      const found =
+        hasFooterFeedbackTrigger() ||
+        (typeof document !== 'undefined' &&
+          Boolean(document.querySelector('[data-testid="footer-feedback-link"]')));
       setHasInPageTrigger((prev) => (prev === found ? prev : found));
     };
     syncInPageTrigger();
-    if (typeof MutationObserver === 'undefined') return;
-    const observeRoot = document.getElementById('root') ?? document.body;
-    if (!observeRoot) return;
-    let debounceTimer: number | null = null;
-    const hasElementMutation = (records: MutationRecord[]): boolean => {
-      for (const record of records) {
-        for (let i = 0; i < record.addedNodes.length; i += 1) {
-          if (record.addedNodes[i]?.nodeType === 1) return true;
-        }
-        for (let i = 0; i < record.removedNodes.length; i += 1) {
-          if (record.removedNodes[i]?.nodeType === 1) return true;
-        }
-      }
-      return false;
-    };
-    const observer = new MutationObserver((records) => {
-      if (!hasElementMutation(records)) return;
-      if (debounceTimer !== null) {
-        window.clearTimeout(debounceTimer);
-      }
-      debounceTimer = window.setTimeout(() => {
-        debounceTimer = null;
-        syncInPageTrigger();
-      }, 150);
-    });
-    observer.observe(observeRoot, { childList: true, subtree: true });
-    return () => {
-      observer.disconnect();
-      if (debounceTimer !== null) {
-        window.clearTimeout(debounceTimer);
-        debounceTimer = null;
-      }
-    };
+    return subscribeFooterFeedbackTrigger(syncInPageTrigger);
   }, [showFloatingButton]);
 
   useEffect(() => {
@@ -279,7 +252,7 @@ export function FeedbackWidget({ chartContext, showFloatingButton }: FeedbackWid
           aria-modal="true"
           aria-labelledby="vm-feedback-title"
           data-testid="feedback-modal"
-          className="vm-print-hide print:hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/45 p-0 sm:p-4 focus:outline-none"
+          className="vm-print-hide print:hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/45 p-0 sm:p-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring-ink)]"
           onClick={(e) => {
             if (e.target === e.currentTarget) handleClose();
           }}
@@ -405,7 +378,7 @@ export function FeedbackWidget({ chartContext, showFloatingButton }: FeedbackWid
                     value={message}
                     onChange={(e) => setMessage(e.target.value)}
                     placeholder="Bạn gặp khó khăn ở bước nào?"
-                    className="w-full rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)]/60 px-3 py-2 text-[13px] text-[var(--ink-deep)] placeholder:text-[var(--ink-muted)] focus:border-[var(--vermilion-anchor)] focus:bg-[var(--bg-elevated)] focus:outline-none"
+                    className="w-full rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)]/60 px-3 py-2 text-[13px] text-[var(--ink-deep)] placeholder:text-[var(--ink-muted)] focus:border-[var(--vermilion-ink)] focus:bg-[var(--bg-elevated)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring-ink)]"
                   />
                 </div>
 
@@ -421,7 +394,7 @@ export function FeedbackWidget({ chartContext, showFloatingButton }: FeedbackWid
                     value={contact}
                     onChange={(e) => setContact(e.target.value)}
                     placeholder="@threads hoặc email..."
-                    className="min-h-[44px] w-full rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)]/60 px-3 text-[13px] text-[var(--ink-deep)] placeholder:text-[var(--ink-muted)] focus:border-[var(--vermilion-anchor)] focus:bg-[var(--bg-elevated)] focus:outline-none"
+                    className="min-h-[44px] w-full rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)]/60 px-3 text-[13px] text-[var(--ink-deep)] placeholder:text-[var(--ink-muted)] focus:border-[var(--vermilion-ink)] focus:bg-[var(--bg-elevated)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring-ink)]"
                   />
                 </div>
 

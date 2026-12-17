@@ -1,8 +1,11 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { describeBirthHour } from '../lib/textDossier';
+import { lazyWithRetry } from '../lib/lazyWithRetry';
 import { Compass, Edit3, PlusCircle, User, X } from 'lucide-react';
-import { InlineStarRatingBar, type FeedbackChartContext } from '../components/FeedbackWidget';
+import { ChunkErrorBoundary } from '../components/ChunkErrorBoundary';
+import { InlineStarRatingBar, type FeedbackChartContext } from '../components/feedbackBus';
 import { HourSourceCheck } from '../components/HourSourceCheck';
+import { MotionProvider } from '../components/MotionProvider';
 import type { InspectorTabId } from '../components/studio/LiveReadingInspector';
 import type { StudioTierMode, StudioWorkspaceView } from '../components/studio/StudioShell';
 import { isXrayQueryEnabled, type RectificationAnswerInput } from '../lib/apiClient';
@@ -24,20 +27,20 @@ import type {
 import { pad2 } from './eastInitialState';
 import type { RectStatusOverride } from './useEastRectification';
 
-const PlainReadingView = lazy(() =>
+const PlainReadingView = lazyWithRetry(() =>
   import('../components/plain-reading/PlainReadingView').then((m) => ({
     default: m.PlainReadingView,
   })),
 );
-const ExpertOverviewTab = lazy(() =>
+const ExpertOverviewTab = lazyWithRetry(() =>
   import('../components/expert/ExpertOverviewTab').then((m) => ({
     default: m.ExpertOverviewTab,
   })),
 );
-const PalaceEditorialSheet = lazy(() =>
+const PalaceEditorialSheet = lazyWithRetry(() =>
   import('../components/PalaceEditorialSheet').then((m) => ({ default: m.PalaceEditorialSheet })),
 );
-const ExtendedToolsTab = lazy(() =>
+const ExtendedToolsTab = lazyWithRetry(() =>
   import('../components/expert/ExtendedToolsTab').then((m) => ({ default: m.ExtendedToolsTab })),
 );
 
@@ -202,7 +205,8 @@ export function EastStudioWorkspace({
   }, [isDemoChart]);
 
   return (
-    <div className="mx-auto w-full max-w-[1280px] px-2 sm:px-4 py-2">
+    <MotionProvider>
+      <div className="mx-auto w-full max-w-[1280px] px-2 sm:px-4 py-2">
           {isDemoChart && !demoBannerDismissed && (
             <aside
               role="status"
@@ -307,9 +311,9 @@ export function EastStudioWorkspace({
           {primaryTab !== 'cong-cu' && bundleError && (
             <div className="mx-auto w-full max-w-[760px] px-4 py-8 vm-print-hide">
               <div className="rounded-2xl border border-[var(--vermilion-border)] bg-[var(--bg-surface)] p-6 space-y-3" role="alert">
-                <h2 className="m-0 font-display text-xl font-bold text-[var(--ink-deep)]">
+                <h1 className="m-0 font-display text-xl font-bold text-[var(--ink-deep)]">
                   Không thể tải dữ liệu lá số
-                </h2>
+                </h1>
                 <p className="m-0 text-[15.5px] leading-relaxed text-[var(--ink-secondary)]">
                   {bundleError}
                 </p>
@@ -330,13 +334,18 @@ export function EastStudioWorkspace({
           )}
           {primaryTab === 'cong-cu' && toolSubTab !== 'khao-gio' && (
             <div className={hasRealBirthDate ? 'mx-auto max-w-[1040px] vm-screen-workspace' : 'mx-auto max-w-[1040px]'}>
-              <Suspense
-                fallback={
-                  <div className="rounded-2xl border border-[var(--border-fine)] bg-[var(--bg-surface)] p-8 text-center text-sm text-[var(--ink-secondary)]">
-                    Đang mở công cụ chuyên sâu...
-                  </div>
-                }
-              >
+              <ChunkErrorBoundary fallbackTitle="Không thể tải công cụ chuyên sâu">
+                <Suspense
+                  fallback={
+                    <div
+                      role="status"
+                      aria-live="polite"
+                      className="rounded-2xl border border-[var(--border-fine)] bg-[var(--bg-surface)] p-8 text-center text-sm text-[var(--ink-secondary)]"
+                    >
+                      Đang mở công cụ chuyên sâu...
+                    </div>
+                  }
+                >
                 <ExtendedToolsTab
                   section={section}
                   onChangeSection={onChangeSection ?? onSelectStudioView}
@@ -387,7 +396,8 @@ export function EastStudioWorkspace({
                   onCopyShareUrl={onCopyShareUrl}
                   onCopyAiPrompt={onCopyAiMasterPrompt}
                 />
-              </Suspense>
+                </Suspense>
+              </ChunkErrorBoundary>
             </div>
           )}
 
@@ -399,40 +409,46 @@ export function EastStudioWorkspace({
                   className="mx-auto w-full max-w-[1040px] px-1 sm:px-2 py-2"
                 >
                   {bundle.expertReport ? (
-                    <Suspense
-                      fallback={
-                        <div className="mx-auto w-full max-w-[760px] px-4 py-8 text-sm text-[var(--ink-muted)]">
-                          Đang mở tổng quan theo năm &amp; 12 Lưu Nguyệt...
-                        </div>
-                      }
-                    >
-                      <ExpertOverviewTab
-                        bundle={bundle}
-                        birthHour={birthHour}
-                        report={bundle.expertReport}
-                        readingMode={readingMode}
-                        onSwitchToExpert={
-                          readingMode === 'plain' ? () => onChangeReadingMode('expert') : undefined
+                    <ChunkErrorBoundary fallbackTitle="Không thể tải tổng quan theo năm">
+                      <Suspense
+                        fallback={
+                          <div
+                            role="status"
+                            aria-live="polite"
+                            className="mx-auto w-full max-w-[760px] px-4 py-8 text-sm text-[var(--ink-muted)]"
+                          >
+                            Đang mở tổng quan theo năm &amp; 12 Lưu Nguyệt...
+                          </div>
                         }
-                        onInspectPalace={onInspectPalace}
-                        onGoToHandbook={() => onSelectStudioTier('plain')}
-                        onGoToQa={() => onSelectStudioView('hoi-chuyen-gia')}
-                        onGoToRectification={onGoToRectification}
-                        onChangeTargetYear={onChangeTargetYear}
-                      />
-                      <InlineStarRatingBar
-                        className="mt-4"
-                        chartContext={feedbackChartContext}
-                      />
-                    </Suspense>
+                      >
+                        <ExpertOverviewTab
+                          bundle={bundle}
+                          birthHour={birthHour}
+                          report={bundle.expertReport}
+                          readingMode={readingMode}
+                          onSwitchToExpert={
+                            readingMode === 'plain' ? () => onChangeReadingMode('expert') : undefined
+                          }
+                          onInspectPalace={onInspectPalace}
+                          onGoToHandbook={() => onSelectStudioTier('plain')}
+                          onGoToQa={() => onSelectStudioView('hoi-chuyen-gia')}
+                          onGoToRectification={onGoToRectification}
+                          onChangeTargetYear={onChangeTargetYear}
+                        />
+                        <InlineStarRatingBar
+                          className="mt-4"
+                          chartContext={feedbackChartContext}
+                        />
+                      </Suspense>
+                    </ChunkErrorBoundary>
                   ) : (
                     <section className="mx-auto max-w-[760px] rounded-2xl border border-[var(--border-fine)] bg-[var(--bg-surface)] p-6 space-y-3">
                       <p className="m-0 text-xs font-semibold uppercase tracking-[0.14em] text-[var(--astral-gold-ink)]">
                         TỔNG QUAN THEO NĂM
                       </p>
-                      <h2 className="m-0 font-display text-xl font-bold text-[var(--ink-deep)]">
+                      <h1 className="m-0 font-display text-xl font-bold text-[var(--ink-deep)]">
                         Chưa có dữ liệu báo cáo Lưu Nguyệt cho lá số này
-                      </h2>
+                      </h1>
                       <button
                         type="button"
                         className="vm-btn vm-btn-primary min-h-[44px]"
@@ -445,25 +461,35 @@ export function EastStudioWorkspace({
                 </div>
               ) : studioTier === 'plain' ? (
                 /* TIER 1 (DEFAULT): Style A Continuous 6-Chapter Reading or DateReading */
-                <Suspense
-                  fallback={<div className="mx-auto w-full max-w-[760px] px-4 py-8 text-sm text-[var(--ink-muted)]">Đang mở bản đọc dễ hiểu...</div>}
-                >
-                  <PlainReadingView
-                    profile={profile}
-                    bundle={bundle}
-                    isInvariantBundle={isInvariantBundle}
-                    feedbackChartContext={feedbackChartContext}
-                    onOpenBoard={(branchIndex) => {
-                      if (typeof branchIndex === 'number') {
-                        onInspectPalace(branchIndex);
-                      } else {
-                        onSelectStudioTier('board');
-                      }
-                    }}
-                    onOpenBaziLiuyao={() => onSelectStudioView('bat-tu')}
-                    onOpenRectification={onGoToRectification}
-                  />
-                </Suspense>
+                <ChunkErrorBoundary fallbackTitle="Không thể tải bản luận giải">
+                  <Suspense
+                    fallback={
+                      <div
+                        role="status"
+                        aria-live="polite"
+                        className="mx-auto w-full max-w-[760px] px-4 py-8 text-sm text-[var(--ink-muted)]"
+                      >
+                        Đang mở bản đọc dễ hiểu...
+                      </div>
+                    }
+                  >
+                    <PlainReadingView
+                      profile={profile}
+                      bundle={bundle}
+                      isInvariantBundle={isInvariantBundle}
+                      feedbackChartContext={feedbackChartContext}
+                      onOpenBoard={(branchIndex) => {
+                        if (typeof branchIndex === 'number') {
+                          onInspectPalace(branchIndex);
+                        } else {
+                          onSelectStudioTier('board');
+                        }
+                      }}
+                      onOpenBaziLiuyao={() => onSelectStudioView('bat-tu')}
+                      onOpenRectification={onGoToRectification}
+                    />
+                  </Suspense>
+                </ChunkErrorBoundary>
               ) : isInvariantBundle ? (
                 /* TIER 2 INVARIANT GUARD */
                 <div className="mx-auto w-full max-w-[760px] px-4 py-8">
@@ -471,9 +497,9 @@ export function EastStudioWorkspace({
                     <p className="m-0 text-xs font-semibold uppercase tracking-[0.14em] text-[var(--astral-gold-ink)]">
                       CHẾ ĐỘ BẢO TOÀN · CHƯA KHÓA GIỜ SINH
                     </p>
-                    <h2 className="m-0 font-display text-2xl font-bold text-[var(--ink-deep)]">
+                    <h1 className="m-0 font-display text-2xl font-bold text-[var(--ink-deep)]">
                       Chưa hiển thị toàn bàn 12 cung khi giờ sinh chưa được xác nhận
-                    </h2>
+                    </h1>
                     <p className="m-0 text-[16.5px] leading-[1.78] text-[var(--ink-secondary)]">
                       Khi chưa rõ giờ, vị trí các cung chưa được xác định. Bạn có thể tiếp tục đọc theo ngày sinh hoặc kiểm tra nguồn giờ mình biết.
                     </p>
@@ -494,9 +520,17 @@ export function EastStudioWorkspace({
                   data-testid="studio-board-workspace"
                   className="mx-auto w-full max-w-[1120px] px-1 sm:px-2 py-2 space-y-3"
                 >
-                  <Suspense
-                    fallback={<div className="vm-expert-card">Đang mở toàn bàn 12 cung...</div>}
-                  >
+                  <h1 className="sr-only">
+                    Toàn bàn 12 cung Tử Vi — {profile.fullName.trim() || 'Lá Số Cá Nhân'}
+                  </h1>
+                  <ChunkErrorBoundary fallbackTitle="Không thể tải toàn bàn 12 cung">
+                    <Suspense
+                      fallback={
+                        <div role="status" aria-live="polite" className="vm-expert-card">
+                          Đang mở toàn bàn 12 cung...
+                        </div>
+                      }
+                    >
                     {birthHour.showClock && bundle.temporal.civilTime?.isDivergentFromSolar && (
                       <div
                         role="status"
@@ -526,7 +560,7 @@ export function EastStudioWorkspace({
                               lockedShichenBranch: null,
                             }))
                           }
-                          className="inline-flex min-h-[36px] shrink-0 items-center rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs font-semibold text-[var(--vermilion-ink)] hover:bg-[var(--bg-elevated)] cursor-pointer whitespace-nowrap"
+                          className="inline-flex min-h-[44px] shrink-0 items-center rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs font-semibold text-[var(--vermilion-ink)] hover:bg-[var(--bg-elevated)] cursor-pointer whitespace-nowrap"
                         >
                           {(profile.timeMode ?? 'civil') === 'true-solar'
                             ? `Đổi sang giờ ${bundle.temporal.civilTime.shichenBranchVi}`
@@ -582,11 +616,13 @@ export function EastStudioWorkspace({
                       className="mt-3"
                       chartContext={feedbackChartContext}
                     />
-                  </Suspense>
+                    </Suspense>
+                  </ChunkErrorBoundary>
                 </div>
               )}
             </div>
           )}
-    </div>
+      </div>
+    </MotionProvider>
   );
 }

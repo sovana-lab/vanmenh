@@ -1,9 +1,12 @@
-import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
+import { Suspense, useCallback, useEffect, useState } from 'react';
+import { ChunkErrorBoundary } from './components/ChunkErrorBoundary';
 import { EastApp } from './east/EastApp';
+import { lazyWithRetry } from './lib/lazyWithRetry';
 import { resolveRoute, WEST_APP_PATH, type AppRoute } from './lib/router';
+import { scrollWithReducedMotion } from './lib/scroll';
 
 // Lazy-loaded strictly on /en/west* so 0 KB of WestApp or west.css enters the East bundle
-const WestApp = lazy(() => import('./west/WestApp'));
+const WestApp = lazyWithRetry(() => import('./west/WestApp'));
 
 function resolveWindowRoute(): AppRoute {
   if (typeof window === 'undefined') return 'landing';
@@ -35,7 +38,7 @@ export function App() {
     }
     const nextRoute = resolveWindowRoute();
     setRoute(nextRoute);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    scrollWithReducedMotion(window, { top: 0 });
   }, []);
 
   useEffect(() => {
@@ -48,25 +51,29 @@ export function App() {
 
   if (route === 'west') {
     return (
-      <Suspense
-        fallback={
-          <div
-            style={{
-              minHeight: '100dvh',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              background: '#0a0e18',
-              color: '#f3efe4',
-              fontFamily: 'system-ui, sans-serif',
-            }}
-          >
-            Loading Sovana West Astrolabe…
-          </div>
-        }
-      >
-        <WestApp onSwitchToEast={() => applyPath('/')} />
-      </Suspense>
+      <ChunkErrorBoundary fallbackTitle="Không thể tải không gian Chiêm Tinh Phương Tây">
+        <Suspense
+          fallback={
+            <div
+              role="status"
+              aria-live="polite"
+              style={{
+                minHeight: '100dvh',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                background: '#0a0e18',
+                color: '#f3efe4',
+                fontFamily: 'system-ui, sans-serif',
+              }}
+            >
+              Loading Sovana West Astrolabe…
+            </div>
+          }
+        >
+          <WestApp onSwitchToEast={() => applyPath('/')} />
+        </Suspense>
+      </ChunkErrorBoundary>
     );
   }
 

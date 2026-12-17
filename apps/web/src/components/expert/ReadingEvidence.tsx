@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { isRestrictedMedicalChip, isRestrictedMedicalConflict } from '../../lib/textDossier';
 import type { WebFullBundle, WebProvenanceChip } from '../../types/viewModels';
 
@@ -39,10 +40,23 @@ export function groupedEvidence(bundle: WebFullBundle) {
 }
 
 export function ReadingEvidence({bundle}: {bundle: WebFullBundle}) {
-  const groups = groupedEvidence(bundle);
-  const variants = [...new Map((bundle.allProvenanceChips ?? [])
-    .filter(c => c.classicalStatus === 'disputed' && c.domain !== 'tat_ach' && !isRestrictedMedicalChip(c) && c.claimVi)
-    .map(c => [c.claimVi, c])).values()];
+  const groups = useMemo(() => groupedEvidence(bundle), [bundle]);
+  const variants = useMemo(
+    () => [
+      ...new Map(
+        (bundle.allProvenanceChips ?? [])
+          .filter(
+            (c) =>
+              c.classicalStatus === 'disputed' &&
+              c.domain !== 'tat_ach' &&
+              !isRestrictedMedicalChip(c) &&
+              c.claimVi,
+          )
+          .map((c) => [c.claimVi, c]),
+      ).values(),
+    ],
+    [bundle],
+  );
   if (!groups.length && !variants.length) return null;
   return <details className="my-4 leading-relaxed">
     <summary className="cursor-pointer py-3">Vì sao có những nhận định khác nhau?</summary>

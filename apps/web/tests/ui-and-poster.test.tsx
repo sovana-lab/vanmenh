@@ -345,7 +345,9 @@ describe('UI Choreography, #hash Privacy URLs, Dual-Layout Poster Export & Schol
     const svg = ringDom.querySelector('svg[viewBox="0 0 640 640"]');
     expect(svg).not.toBeNull();
     expect(svg!.getAttribute('role')).toBe('group');
-    expect(svg!.querySelectorAll('[role="button"][tabindex="0"]')).toHaveLength(12);
+    expect(svg!.querySelectorAll('[role="button"]')).toHaveLength(12);
+    expect(svg!.querySelectorAll('[role="button"][tabindex="0"]')).toHaveLength(1);
+    expect(svg!.querySelectorAll('[role="button"][tabindex="-1"]')).toHaveLength(11);
     expect(ringDom.innerHTML).toContain('var(--bg-elevated)');
     expect(ringDom.innerHTML).toContain('var(--bg-surface)');
     expect(ringDom.innerHTML).toContain('var(--bg-canvas)');
@@ -364,8 +366,16 @@ describe('UI Choreography, #hash Privacy URLs, Dual-Layout Poster Export & Schol
     );
     const palaceButtons = sheetDom.querySelectorAll('.laso-palace[role="button"]');
     expect(palaceButtons).toHaveLength(12);
+    const tabZeroCount = Array.from(palaceButtons).filter(
+      (cell) => cell.getAttribute('tabindex') === '0',
+    ).length;
+    const tabNegOneCount = Array.from(palaceButtons).filter(
+      (cell) => cell.getAttribute('tabindex') === '-1',
+    ).length;
+    expect(tabZeroCount).toBe(1);
+    expect(tabNegOneCount).toBe(11);
     for (const cell of Array.from(palaceButtons)) {
-      expect(cell.getAttribute('aria-label')).toBeNull();
+      expect(cell.getAttribute('aria-label')).toMatch(/^Cung\s+/);
     }
 
     const baziDom = mountWithLazyMotion(

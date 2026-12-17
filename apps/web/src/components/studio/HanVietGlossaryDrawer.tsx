@@ -2,17 +2,8 @@ import * as React from 'react';
 import { BookOpen, Search, Sparkles, X } from 'lucide-react';
 import { useIsDesktop } from '../../hooks/useIsDesktop';
 import { cn } from '../../lib/cn';
-import {
-  extractChartGlossaryTerms,
-  extractGlossaryStarPlacements,
-  hoaKyPalaceNotes,
-  focusPalaceNotes,
-  parseGlossaryStarQuery,
-  GLOSSARY_CATEGORIES,
-  HAN_VIET_GLOSSARY,
-  searchGlossaryEntries,
-  type GlossaryFilterCategory,
-} from '../../lib/hanVietGlossary';
+import type { GlossaryFilterCategory } from '../../lib/hanVietGlossary';
+import { handleRovingTabKeyDown } from '../../lib/useDialogA11y';
 import type { WebFullBundle } from '../../types/viewModels';
 import {
   Dialog,
@@ -35,9 +26,35 @@ export interface HanVietGlossaryDrawerProps {
   bundle?: WebFullBundle | null;
 }
 
-const CATEGORY_LABEL_MAP: ReadonlyMap<string, string> = new Map(
-  GLOSSARY_CATEGORIES.map((c) => [c.id, c.shortLabelVi]),
-);
+type HanVietGlossaryModule = typeof import('../../lib/hanVietGlossary');
+
+let cachedGlossaryModule: HanVietGlossaryModule | null = null;
+let glossaryModulePromise: Promise<HanVietGlossaryModule> | null = null;
+
+// Preload once in Vitest so synchronous tests keep passing while prod excludes hanVietGlossary from landing preload.
+if (
+  !import.meta.env.PROD &&
+  import.meta.env.MODE === 'test' &&
+  !(globalThis as { __VM_DISABLE_TEST_GLOSSARY_PRELOAD__?: boolean }).__VM_DISABLE_TEST_GLOSSARY_PRELOAD__
+) {
+  cachedGlossaryModule = await import('../../lib/hanVietGlossary');
+}
+
+function loadGlossaryModule(): Promise<HanVietGlossaryModule> {
+  if (cachedGlossaryModule) return Promise.resolve(cachedGlossaryModule);
+  if (!glossaryModulePromise) {
+    glossaryModulePromise = import('../../lib/hanVietGlossary')
+      .then((mod) => {
+        cachedGlossaryModule = mod;
+        return mod;
+      })
+      .catch((err) => {
+        glossaryModulePromise = null;
+        throw err;
+      });
+  }
+  return glossaryModulePromise;
+}
 
 export function HanVietGlossaryDrawer({
   open,
@@ -47,22 +64,57 @@ export function HanVietGlossaryDrawer({
   const isDesktop = useIsDesktop();
   const [query, setQuery] = React.useState('');
   const [category, setCategory] = React.useState<GlossaryFilterCategory>('all');
+  const [glossaryMod, setGlossaryMod] = React.useState<HanVietGlossaryModule | null>(
+    () => cachedGlossaryModule,
+  );
+  const [loadFailed, setLoadFailed] = React.useState(false);
+
+  React.useEffect(() => {
+    if (!open || glossaryMod) return;
+    let cancelled = false;
+    setLoadFailed(false);
+    loadGlossaryModule()
+      .then((mod) => {
+        if (!cancelled) setGlossaryMod(mod);
+      })
+      .catch(() => {
+        if (!cancelled) setLoadFailed(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [open, glossaryMod]);
+
+  const handleRetryLoad = () => {
+    setLoadFailed(false);
+    loadGlossaryModule()
+      .then((mod) => setGlossaryMod(mod))
+      .catch(() => setLoadFailed(true));
+  };
+
+  const categoryLabelMap = React.useMemo<ReadonlyMap<string, string>>(
+    () =>
+      glossaryMod
+        ? new Map(glossaryMod.GLOSSARY_CATEGORIES.map((c) => [c.id, c.shortLabelVi]))
+        : new Map(),
+    [glossaryMod],
+  );
 
   const chartTerms = React.useMemo(
-    () => (bundle ? extractChartGlossaryTerms(bundle) : undefined),
-    [bundle],
+    () => (glossaryMod && bundle ? glossaryMod.extractChartGlossaryTerms(bundle) : undefined),
+    [glossaryMod, bundle],
   );
   const hasChartTerms = Boolean(chartTerms && chartTerms.size > 0);
 
   React.useEffect(() => {
-    if (!hasChartTerms && category === 'on-chart') {
+    if (glossaryMod && !hasChartTerms && category === 'on-chart') {
       setCategory('all');
     }
-  }, [hasChartTerms, category]);
+  }, [glossaryMod, hasChartTerms, category]);
 
   const entries = React.useMemo(
-    () => searchGlossaryEntries(query, category, chartTerms),
-    [query, category, chartTerms],
+    () => (glossaryMod ? glossaryMod.searchGlossaryEntries(query, category, chartTerms) : []),
+    [glossaryMod, query, category, chartTerms],
   );
 
   const filterChips = React.useMemo(() => {
@@ -76,14 +128,46 @@ export function HanVietGlossaryDrawer({
         isChart: true,
       });
     }
-    for (const cat of GLOSSARY_CATEGORIES) {
-      chips.push({ id: cat.id, label: cat.shortLabelVi });
+    if (glossaryMod) {
+      for (const cat of glossaryMod.GLOSSARY_CATEGORIES) {
+        chips.push({ id: cat.id, label: cat.shortLabelVi });
+      }
     }
     return chips;
-  }, [hasChartTerms, chartTerms]);
+  }, [glossaryMod, hasChartTerms, chartTerms]);
 
-  const gradeQuery = parseGlossaryStarQuery(query);
-  const body = (
+  const effectiveCategory: GlossaryFilterCategory = filterChips.some((c) => c.id === category)
+    ? category
+    : 'all';
+  const gradeQuery = glossaryMod ? glossaryMod.parseGlossaryStarQuery(query) : null;
+  const body = !glossaryMod ? (
+    loadFailed ? (
+      <div
+        role="alert"
+        aria-live="assertive"
+        className="mt-3 flex flex-col items-center gap-3 rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)] px-4 py-8 text-center"
+      >
+        <p className="m-0 text-sm font-semibold text-[var(--ink-deep)]">
+          Không tải được dữ liệu từ điển Hán – Việt.
+        </p>
+        <button
+          type="button"
+          onClick={handleRetryLoad}
+          className="inline-flex min-h-[44px] items-center justify-center rounded-sm border border-[var(--border-strong)] bg-[var(--bg-surface)] px-4 text-sm font-semibold text-[var(--ink-deep)] hover:bg-[var(--bg-elevated)] cursor-pointer"
+        >
+          Thử tải lại
+        </button>
+      </div>
+    ) : (
+      <div
+        role="status"
+        aria-live="polite"
+        className="mt-3 rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)] px-4 py-8 text-center text-sm text-[var(--ink-secondary)]"
+      >
+        Đang tải từ điển Hán – Việt…
+      </div>
+    )
+  ) : (
     <div className="flex flex-col gap-3 pt-3">
       {/* Search bar */}
       <div className="relative">
@@ -99,14 +183,14 @@ export function HanVietGlossaryDrawer({
           placeholder="Tìm thuật ngữ (VD: Hóa Kỵ, Vô Chính Diệu, Đắc địa, Tử Vi...)"
           aria-label="Tìm kiếm thuật ngữ Hán Việt"
           data-testid="glossary-search-input"
-          className="h-10 w-full rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)] pr-9 pl-9 text-sm text-[var(--ink-deep)] placeholder:text-[var(--ink-secondary)]/75 focus:border-[var(--vermilion-anchor)] focus:outline-none"
+          className="min-h-[44px] w-full rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)] pr-12 pl-9 text-sm text-[var(--ink-deep)] placeholder:text-[var(--ink-secondary)]/75 focus:border-[var(--vermilion-ink)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring-ink)]"
         />
         {query && (
           <button
             type="button"
             onClick={() => setQuery('')}
             aria-label="Xóa từ khóa tìm kiếm"
-            className="absolute top-1/2 right-2 inline-flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-sm text-[var(--ink-secondary)] hover:bg-[var(--bg-surface)] hover:text-[var(--ink-deep)] cursor-pointer"
+            className="absolute top-1/2 right-0.5 inline-flex min-h-[44px] min-w-[44px] -translate-y-1/2 items-center justify-center rounded-sm text-[var(--ink-secondary)] hover:bg-[var(--bg-surface)] hover:text-[var(--ink-deep)] cursor-pointer"
           >
             <X size={14} aria-hidden="true" />
           </button>
@@ -119,21 +203,30 @@ export function HanVietGlossaryDrawer({
         aria-label="Lọc theo nhóm thuật ngữ"
         className="flex flex-wrap gap-1.5"
       >
-        {filterChips.map((chip) => {
-          const active = category === chip.id;
+        {filterChips.map((chip, index) => {
+          const active = effectiveCategory === chip.id;
           return (
             <button
               key={chip.id}
+              id={`glossary-tab-${chip.id}`}
               type="button"
               role="tab"
+              tabIndex={active ? 0 : -1}
               aria-selected={active}
+              aria-controls="glossary-results-panel"
               data-testid={`glossary-chip-${chip.id}`}
               onClick={() => setCategory(chip.id)}
+              onKeyDown={(e) =>
+                handleRovingTabKeyDown(e, index, filterChips.length, (nextIdx) => {
+                  const nextChip = filterChips[nextIdx];
+                  if (nextChip) setCategory(nextChip.id);
+                })
+              }
               className={cn(
-                'inline-flex min-h-[32px] items-center gap-1 rounded-sm border px-2.5 py-1 text-xs font-semibold transition-colors cursor-pointer',
+                'inline-flex min-h-[44px] items-center gap-1 rounded-sm border px-2.5 py-1 text-xs font-semibold transition-colors cursor-pointer',
                 active
                   ? 'border-[var(--astral-gold-ink)] bg-[var(--bg-recessed)] text-[var(--ink-deep)]'
-                  : 'border-[var(--border-fine)] bg-[var(--bg-recessed)] text-[var(--ink-secondary)] hover:border-[var(--vermilion-anchor)]/50 hover:text-[var(--ink-deep)]',
+                  : 'border-[var(--border-fine)] bg-[var(--bg-recessed)] text-[var(--ink-secondary)] hover:border-[var(--vermilion-ink)]/50 hover:text-[var(--ink-deep)]',
               )}
             >
               {chip.isChart && <Sparkles size={12} aria-hidden="true" />}
@@ -147,16 +240,16 @@ export function HanVietGlossaryDrawer({
       <div className="flex items-center justify-between text-xs text-[var(--ink-secondary)]">
         <span>
           Hiển thị <strong className="text-[var(--ink-deep)]">{entries.length}</strong> /{' '}
-          {HAN_VIET_GLOSSARY.length} thuật ngữ
+          {glossaryMod.HAN_VIET_GLOSSARY.length} thuật ngữ
         </span>
-        {(query || category !== 'all') && (
+        {(query || effectiveCategory !== 'all') && (
           <button
             type="button"
             onClick={() => {
               setQuery('');
               setCategory('all');
             }}
-            className="text-xs font-semibold text-[var(--ink-deep)] hover:underline cursor-pointer"
+            className="inline-flex min-h-[44px] items-center px-2 text-xs font-semibold text-[var(--ink-deep)] hover:underline cursor-pointer"
           >
             Xem tất cả
           </button>
@@ -164,7 +257,12 @@ export function HanVietGlossaryDrawer({
       </div>
 
       {/* Glossary cards */}
-      <div className="flex max-h-[55dvh] flex-col gap-2 overflow-y-auto pr-0.5">
+      <div
+        id="glossary-results-panel"
+        role="tabpanel"
+        aria-labelledby={`glossary-tab-${effectiveCategory}`}
+        className="flex max-h-[55dvh] flex-col gap-2 overflow-y-auto pr-0.5"
+      >
         {entries.length === 0 ? (
           <div className="rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)] px-4 py-8 text-center">
             <p className="m-0 text-sm font-semibold text-[var(--ink-deep)]">
@@ -177,18 +275,18 @@ export function HanVietGlossaryDrawer({
         ) : (
           entries.map((entry) => {
             const onChart = Boolean(chartTerms?.has(entry.term));
-            const catLabel = CATEGORY_LABEL_MAP.get(entry.category) ?? 'Thuật ngữ';
+            const catLabel = categoryLabelMap.get(entry.category) ?? 'Thuật ngữ';
             const grade = gradeQuery?.entry.id === entry.id ? gradeQuery.brightnessTerm : undefined;
             const isStar = entry.category === 'chinh-tinh' || entry.category === 'phu-tinh';
-            const hoaKyNotes = entry.id === 'tu-hoa-hoa-ky' ? hoaKyPalaceNotes(bundle) : [];
-            const focusNotes = focusPalaceNotes(bundle, entry.term);
-            const occurrences = isStar && (query.trim() || category === 'on-chart')
-              ? extractGlossaryStarPlacements(bundle, entry.term, grade) : [];
+            const hoaKyNotes = entry.id === 'tu-hoa-hoa-ky' ? glossaryMod.hoaKyPalaceNotes(bundle) : [];
+            const focusNotes = glossaryMod.focusPalaceNotes(bundle, entry.term);
+            const occurrences = isStar && (query.trim() || effectiveCategory === 'on-chart')
+              ? glossaryMod.extractGlossaryStarPlacements(bundle, entry.term, grade) : [];
             return (
               <article
                 key={entry.id}
                 data-testid={`glossary-card-${entry.id}`}
-                className="rounded-sm border border-[var(--border-fine)] bg-[var(--bg-surface)] p-3 transition-colors hover:border-[var(--vermilion-anchor)]/45"
+                className="rounded-sm border border-[var(--border-fine)] bg-[var(--bg-surface)] p-3 transition-colors hover:border-[var(--vermilion-ink)]/45"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-baseline gap-2">
@@ -284,7 +382,7 @@ export function HanVietGlossaryDrawer({
         >
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <BookOpen size={18} aria-hidden="true" className="text-[var(--vermilion-anchor)]" />
+              <BookOpen size={18} aria-hidden="true" className="text-[var(--vermilion-ink)]" />
               <span>Từ điển Hán – Việt đời thường</span>
             </DialogTitle>
             <DialogDescription>
@@ -302,7 +400,7 @@ export function HanVietGlossaryDrawer({
       <DrawerContent data-testid="han-viet-glossary-drawer">
         <DrawerHeader>
           <DrawerTitle className="flex items-center gap-2">
-            <BookOpen size={17} aria-hidden="true" className="text-[var(--vermilion-anchor)]" />
+            <BookOpen size={17} aria-hidden="true" className="text-[var(--vermilion-ink)]" />
             <span>Từ điển Hán – Việt đời thường</span>
           </DrawerTitle>
           <DrawerDescription>

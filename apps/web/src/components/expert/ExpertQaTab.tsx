@@ -527,9 +527,9 @@ export function ExpertQaTab({
         aria-labelledby="expert-qa-heading"
       >
         <div className="mb-1.5 flex flex-wrap items-baseline justify-between gap-2">
-          <h2 id="expert-qa-heading" className="m-0 text-lg font-bold tracking-tight text-[var(--ink-deep)]">
+          <h1 id="expert-qa-heading" className="vm-expert-h2 m-0">
             Hỏi Theo Lá Số
-          </h2>
+          </h1>
         </div>
 
         <p className="mb-5 mt-1.5 max-w-[62ch] text-[14.5px] leading-relaxed text-[var(--ink-secondary)]">
@@ -609,7 +609,7 @@ export function ExpertQaTab({
             value={questionText}
             onChange={(e) => setQuestionText(e.target.value)}
             placeholder="Nhập câu hỏi bạn muốn xem theo lá số..."
-            className="w-full min-h-[88px] resize-y rounded-lg border border-[var(--border-fine)] bg-[var(--bg-surface)] px-3.5 py-2.5 text-base leading-relaxed text-[var(--ink-deep)] placeholder:text-[var(--ink-muted)] transition-colors focus:border-[var(--vermilion-anchor)] focus:outline-none"
+            className="w-full min-h-[88px] resize-y rounded-lg border border-[var(--border-fine)] bg-[var(--bg-surface)] px-3.5 py-2.5 text-base leading-relaxed text-[var(--ink-deep)] placeholder:text-[var(--ink-muted)] transition-colors focus:border-[var(--vermilion-ink)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring-ink)]"
           />
 
           {errorMsg && (
@@ -624,7 +624,7 @@ export function ExpertQaTab({
             className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-lg bg-[var(--vermilion-anchor)] px-5 py-2.5 text-sm font-semibold text-[var(--vermilion-cta-text)] transition-colors hover:bg-[var(--vermilion-hover)] disabled:opacity-50 cursor-pointer sm:w-auto sm:self-start"
           >
             {loading ? (
-              <Loader2 size={17} className="animate-spin" aria-hidden="true" />
+              <Loader2 size={17} className="animate-spin motion-reduce:animate-none" aria-hidden="true" />
             ) : (
               <Send size={16} aria-hidden="true" />
             )}
@@ -672,7 +672,7 @@ export function ExpertQaTab({
           aria-live="polite"
         >
           <div className="flex flex-col items-center text-center">
-            <Loader2 size={28} className="mb-3 animate-spin text-[var(--ink-deep)]" aria-hidden="true" />
+            <Loader2 size={28} className="mb-3 animate-spin motion-reduce:animate-none text-[var(--ink-deep)]" aria-hidden="true" />
             <strong className="mb-3 text-base text-[var(--ink-deep)]">
               Đang xét {loadingFocusLabel || 'lá số'}...
             </strong>

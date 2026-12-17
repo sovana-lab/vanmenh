@@ -2,6 +2,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { FeedbackWidget } from '../src/components/FeedbackWidget';
+import { registerFooterFeedbackTrigger } from '../src/components/feedbackBus';
 import { AiThaySoCard } from '../src/components/expert/AiThaySoCard';
 import { DailyBriefingCard } from '../src/components/expert/DailyBriefingCard';
 import { ExpertQaTab } from '../src/components/expert/ExpertQaTab';
@@ -721,7 +722,7 @@ describe('Gen-9 Runtime Audio Isolation, Abort Safety, Dialog A11y & Security P2
       expect(document.activeElement).toBe(trigger);
     });
 
-    it('skips MutationObserver attachment when showFloatingButton is explicitly passed, and attaches + disconnects when omitted', () => {
+    it('never attaches a MutationObserver and hides floating trigger via registerFooterFeedbackTrigger()', () => {
       const observeSpy = vi.fn();
       const disconnectSpy = vi.fn();
 
@@ -736,16 +737,31 @@ describe('Gen-9 Runtime Audio Isolation, Abort Safety, Dialog A11y & Security P2
 
       const first = render(<FeedbackWidget showFloatingButton={true} />);
       expect(observeSpy).not.toHaveBeenCalled();
+      expect(screen.getByTestId('floating-feedback-btn')).toBeTruthy();
       first.unmount();
 
       const second = render(<FeedbackWidget showFloatingButton={false} />);
       expect(observeSpy).not.toHaveBeenCalled();
+      expect(screen.queryByTestId('floating-feedback-btn')).toBeNull();
       second.unmount();
 
       const third = render(<FeedbackWidget />);
-      expect(observeSpy).toHaveBeenCalledTimes(1);
+      expect(observeSpy).not.toHaveBeenCalled();
+      expect(screen.getByTestId('floating-feedback-btn')).toBeTruthy();
+
+      let unregister = () => {};
+      act(() => {
+        unregister = registerFooterFeedbackTrigger();
+      });
+      expect(screen.queryByTestId('floating-feedback-btn')).toBeNull();
+
+      act(() => {
+        unregister();
+      });
+      expect(screen.getByTestId('floating-feedback-btn')).toBeTruthy();
+
       third.unmount();
-      expect(disconnectSpy).toHaveBeenCalledTimes(1);
+      expect(observeSpy).toHaveBeenCalledTimes(0);
     });
   });
 });

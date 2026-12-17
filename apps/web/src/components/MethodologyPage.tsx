@@ -173,7 +173,7 @@ export function MethodologyPage({ onClose }: MethodologyPageProps) {
                       fontSize: '1.05rem',
                     }}
                   >
-                    <Icon size={17} strokeWidth={1.6} aria-hidden="true" style={{ color: 'var(--vermilion-anchor)', flexShrink: 0 }} />
+                    <Icon size={17} strokeWidth={1.6} aria-hidden="true" style={{ color: 'var(--vermilion-ink)', flexShrink: 0 }} />
                     <span>{sec.title}</span>
                   </h3>
                 </div>
@@ -229,7 +229,7 @@ export function MethodologyPage({ onClose }: MethodologyPageProps) {
         <div className="vm-card-header" style={{ marginBottom: 0, alignItems: 'flex-start' }}>
           <div style={{ minWidth: 0 }}>
             <span className="vm-section-index">05 · GIỚI HẠN KIỂM THỬ</span>
-            <h3 className="vm-section-title">Kết quả kiểm thử nội bộ cho biết điều gì?</h3>
+            <h3 id="methodology-benchmark-heading" className="vm-section-title">Kết quả kiểm thử nội bộ cho biết điều gì?</h3>
             <p className="vm-subtitle">
               Các bài kiểm thử đối chiếu kết quả tính toán với đáp án có sẵn trong bộ mẫu.
               Chúng không đo độ chính xác khi dự đoán cuộc sống hay xác nhận giờ sinh của bạn.
@@ -239,7 +239,7 @@ export function MethodologyPage({ onClose }: MethodologyPageProps) {
       </section>
 
       <div className="vm-callout" style={{ display: 'flex', alignItems: 'flex-start', gap: '0.6rem' }}>
-        <BookOpenCheck size={18} strokeWidth={1.6} aria-hidden="true" style={{ color: 'var(--vermilion-anchor)', flexShrink: 0, marginTop: '0.15rem' }} />
+        <BookOpenCheck size={18} strokeWidth={1.6} aria-hidden="true" style={{ color: 'var(--vermilion-ink)', flexShrink: 0, marginTop: '0.15rem' }} />
         <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--ink-secondary)', lineHeight: 1.6 }}>
           Toàn bộ lõi tính toán thiên văn, an sao Tử Vi, chấm điểm vượng suy Bát Tự và bộ kiểm thử lockstep được mở
           nguồn minh bạch dưới giấy phép <strong>AGPL-3.0</strong> tại hệ sinh thái <strong>Sovana Lab</strong> để giới

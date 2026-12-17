@@ -17,9 +17,10 @@ import '../../styles/motto-shimmer.css';
 import '../../styles/landing-sanctuary.css';
 import { copyTextWithFallback } from '../../lib/clipboard';
 import { sacredAudio } from '../../lib/sacredAudio';
+import { getPreferredScrollBehavior } from '../../lib/scroll';
 import type { BirthProfileState } from '../../lib/urlState';
 import type { WebTemporalViewModel } from '../../types/viewModels';
-import { BirthProfileForm } from './BirthProfileForm';
+import { LazyBirthProfileForm } from './LazyBirthProfileForm';
 
 export interface LandingPageProps {
   profile: BirthProfileState;
@@ -64,17 +65,6 @@ const PILLAR_SPECIMEN = [
   { label: 'Ngày', value: 'Mậu Thìn', optional: false },
   { label: 'Giờ', value: 'Tùy chọn', optional: true },
 ] as const;
-
-function getPreferredScrollBehavior(): ScrollBehavior {
-  if (
-    typeof window !== 'undefined' &&
-    typeof window.matchMedia === 'function' &&
-    window.matchMedia('(prefers-reduced-motion: reduce)')?.matches
-  ) {
-    return 'auto';
-  }
-  return 'smooth';
-}
 
 export function LandingPage({
   profile,
@@ -193,7 +183,7 @@ export function LandingPage({
           aria-label="Chỉnh sửa ngày giờ sinh"
           className="vm-sanctuary-form-drawer"
         >
-          <BirthProfileForm
+          <LazyBirthProfileForm
             variant="onboarding"
             title="Chỉnh sửa ngày giờ sinh"
             profile={profile}
@@ -437,7 +427,7 @@ export function LandingPage({
             </button>
           </div>
 
-          <BirthProfileForm
+          <LazyBirthProfileForm
             variant="onboarding"
             title="Lập Lá Số Mới"
             profile={profile}
