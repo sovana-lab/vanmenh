@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { ArrowLeftRight } from 'lucide-react';
 import {
   collectDisplayMinorStars,
@@ -122,11 +123,12 @@ export interface PalaceCellProps {
   tuanBridgeAnchor: CellBridgeAnchor;
   trietBridgeAnchor: CellBridgeAnchor;
   seamAnchors: readonly CellBridgeAnchor[];
+  isTabStop?: boolean;
   onSelectPalace: (branchIndex: number) => void;
   onPreviewBranch: (branchIndex: number) => void;
 }
 
-export function PalaceCell({
+export const PalaceCell = memo(function PalaceCell({
   palace,
   sheet,
   activeBranch,
@@ -150,13 +152,38 @@ export function PalaceCell({
   tuanBridgeAnchor,
   trietBridgeAnchor,
   seamAnchors,
+  isTabStop,
   onSelectPalace,
   onPreviewBranch,
 }: PalaceCellProps) {
   const [col, row] = GRID_POS_BY_BRANCH[palace.branchIndex]!;
   const oppositeBranch = (palace.branchIndex + 6) % 12;
   const isSelected = activeBranch === palace.branchIndex;
+  const effectiveIsTabStop = isTabStop ?? (isSelected || (activeBranch === null && palace.isMenh));
   const isTamPhuong = tamPhuongBranches.has(palace.branchIndex);
+  const identityParts = [`Cung ${palace.palaceName}`, `${palace.stemVi} ${palace.branchVi}`];
+  if (palace.isMenh && palace.palaceName !== 'Mệnh') {
+    identityParts.push('Mệnh');
+  }
+  if (palace.isThan) {
+    identityParts.push('Thân cư');
+  }
+  const majorStarsSummary =
+    palace.majorStars.length > 0
+      ? `Chính tinh: ${palace.majorStars
+          .map(
+            (st) =>
+              `${st.name}${st.brightness ? ` (${st.brightness})` : ''}${st.sihuaTransform ? ` ${st.sihuaTransform}` : ''}`,
+          )
+          .join(', ')}`
+      : showBorrowedVcdStars && palace.borrowedMajorStars.length > 0
+        ? `Vô Chính Diệu, mượn ${palace.borrowedMajorStars.map((st) => st.name).join(', ')}`
+        : 'Vô Chính Diệu';
+  const ariaLabel = [
+    ...identityParts,
+    majorStarsSummary,
+    ...(scoreObj ? [`Điểm ${scoreObj.score}/100 (${scoreObj.tierVi})`] : []),
+  ].join(', ');
 
   const isActiveDaiHan =
     (showDvMenhOverlay || showDvSihuaOverlay) &&
@@ -252,8 +279,9 @@ export function PalaceCell({
         paddingBottom: hasSeamBottom ? '18px' : undefined,
       }}
       className={`laso-palace ${isSelected ? 'selected' : ''} ${palace.isMenh ? 'menh-palace' : ''} ${isActiveDaiHan && showDvMenhOverlay ? 'is-active-daihan' : ''} ${hasSeamBottom ? 'has-seam-bottom' : ''} ${hasSeamTop ? 'has-seam-top' : ''} ${hasSeamRight ? 'has-seam-right' : ''} ${hasSeamLeft ? 'has-seam-left' : ''}`}
-      tabIndex={0}
+      tabIndex={effectiveIsTabStop ? 0 : -1}
       role="button"
+      aria-label={ariaLabel}
       aria-pressed={isSelected}
       onClick={() => onSelectPalace(palace.branchIndex)}
       onKeyDown={(e) => {
@@ -652,4 +680,4 @@ export function PalaceCell({
       )}
     </div>
   );
-}
+});

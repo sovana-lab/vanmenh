@@ -43,6 +43,14 @@ export function readStoredTheme(pathname?: string, search?: string, hash?: strin
 }
 
 let themeChangeRevision = 0;
+const themeListeners = new Set<(theme: SacredTheme) => void>();
+
+export function subscribeSacredTheme(listener: (theme: SacredTheme) => void): () => void {
+  themeListeners.add(listener);
+  return () => {
+    themeListeners.delete(listener);
+  };
+}
 
 export function applySacredThemeToDocument(theme: SacredTheme, persist = true): void {
   if (typeof document !== 'undefined') {
@@ -74,5 +82,8 @@ export function applySacredThemeToDocument(theme: SacredTheme, persist = true): 
     } catch {
       // Ignore private-browsing / quota errors
     }
+  }
+  for (const listener of [...themeListeners]) {
+    listener(theme);
   }
 }

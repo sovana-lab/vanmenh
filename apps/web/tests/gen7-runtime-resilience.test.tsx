@@ -1429,9 +1429,8 @@ describe('Gen-7 Frontend Runtime & Memory-Safety Resilience Suite (Mission B 1â€
       );
 
       const initialObservers = createdCount;
-      expect(initialObservers).toBeGreaterThanOrEqual(1);
-      expect(initialObservers).toBeLessThanOrEqual(2);
-      expect(observeSpy).toHaveBeenCalledTimes(initialObservers);
+      expect(initialObservers).toBe(1);
+      expect(observeSpy).toHaveBeenCalledTimes(2);
       expect(disconnectSpy).toHaveBeenCalledTimes(0);
 
       // Toggle 105-star display and rerender with a new cloned sheet reference -> observers must NOT disconnect or recreate

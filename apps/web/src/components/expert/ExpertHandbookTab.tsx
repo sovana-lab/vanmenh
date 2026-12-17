@@ -12,6 +12,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import type { ReadingModeId } from '../../lib/readingPrefs';
+import { scrollWithReducedMotion } from '../../lib/scroll';
 import type { WebExpertReportViewModel, WebFullBundle } from '../../types/viewModels';
 import { GlossaryText } from '../ui/GlossaryText';
 import { StructuredPatternsPanel } from '../StructuredPatternsPanel';
@@ -48,7 +49,7 @@ export function ExpertHandbookTab({
       <div className="vm-reading-column">
         <section className="border-b border-[var(--border-fine)] pb-6">
           <p className="vm-kicker-label">CẨM NANG CHUYÊN GIA 6 CHƯƠNG</p>
-          <h2 className="vm-expert-h2">{report.invariantFallback.headlineVi}</h2>
+          <h1 className="vm-expert-h2">{report.invariantFallback.headlineVi}</h1>
           <p className="vm-reading-prose">{report.invariantFallback.explanationVi}</p>
           <button
             type="button"
@@ -65,13 +66,12 @@ export function ExpertHandbookTab({
 
   const scrollToChapter = (id: string) => {
     const el = document.getElementById(`chapter-${id}`);
-    if (el && typeof el.scrollIntoView === 'function') {
-      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
+    scrollWithReducedMotion(el, { block: 'start' });
   };
 
   return (
     <div className="vm-reading-column flex flex-col gap-6">
+      <h1 className="sr-only">Cẩm nang luận giải lá số</h1>
       {/* Book Header & Controls */}
       <section className="border-b border-[var(--border-fine)] pb-6">
         <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
@@ -217,7 +217,7 @@ export function ExpertHandbookTab({
                   <button
                     type="button"
                     onClick={() => onInspectPalace(annual.luuNienBranchIndex)}
-                    className="inline-flex min-h-[34px] items-center gap-1 rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs font-semibold text-[var(--ink-deep)] hover:bg-[var(--bg-recessed)] cursor-pointer"
+                    className="inline-flex min-h-[44px] items-center gap-1 rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-xs font-semibold text-[var(--ink-deep)] hover:bg-[var(--bg-recessed)] cursor-pointer"
                   >
                     <span>
                       Lưu Niên: {annual.luuNienPalaceName} ({annual.luuNienBranchVi})

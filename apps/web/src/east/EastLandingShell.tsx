@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import {
   BookOpenCheck,
   Bot,
@@ -6,19 +6,22 @@ import {
   Moon,
   Sun,
 } from 'lucide-react';
-import { openFeedbackModal } from '../components/FeedbackWidget';
+import { ChunkErrorBoundary } from '../components/ChunkErrorBoundary';
+import { openFeedbackModal, registerFooterFeedbackTrigger } from '../components/feedbackBus';
 import '../styles/landing-sanctuary.css';
 import { ImperialAtmosphere } from '../components/studio/ImperialAtmosphere';
 import { LandingPage } from '../components/studio/LandingPage';
 import { ReadingPrefsPopover } from '../components/studio/ReadingPrefsPopover';
 import { SacredAudioPopover } from '../components/studio/SacredAudioPopover';
+import { lazyWithRetry } from '../lib/lazyWithRetry';
 import type { ReadingPrefs } from '../lib/readingPrefs';
 import { sacredAudio } from '../lib/sacredAudio';
+import { scrollWithReducedMotion } from '../lib/scroll';
 import type { SacredTheme } from '../lib/theme';
 import type { BirthProfileState } from '../lib/urlState';
 import type { FiveElementVi, WebFullBundle } from '../types/viewModels';
 
-const AgentsGuidePage = lazy(() =>
+const AgentsGuidePage = lazyWithRetry(() =>
   import('../components/AgentsGuidePage').then((m) => ({ default: m.AgentsGuidePage })),
 );
 
@@ -88,9 +91,17 @@ export function EastLandingShell({
 }: EastLandingShellProps) {
   const [suppressThemeHover, setSuppressThemeHover] = useState(false);
 
+  useEffect(() => registerFooterFeedbackTrigger(), []);
+
   return (
     <div className="vm-app-shell vm-landing-shell relative">
       <ImperialAtmosphere variant="landing" />
+      <a
+        href="#top"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[100] focus:rounded-md focus:border focus:border-[var(--border-strong)] focus:bg-[var(--bg-surface)] focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-[var(--ink-deep)] focus:shadow-lg focus:outline-2 focus:outline-offset-2 focus:outline-[var(--focus-ring-ink)]"
+      >
+        Bỏ qua tới nội dung chính
+      </a>
       {/* Single-Row 52px Ceremonial Header across 360px–1440px */}
       <header className="vm-clean-header vm-landing-header relative z-40">
         <div className="vm-clean-header-inner">
@@ -102,7 +113,7 @@ export function EastLandingShell({
               if (isAgentsRoute) {
                 onNavigateHome();
               } else {
-                window.scrollTo({ top: 0, behavior: 'smooth' });
+                scrollWithReducedMotion(window, { top: 0 });
               }
             }}
           >
@@ -242,15 +253,21 @@ export function EastLandingShell({
 
       <main className="vm-main-container relative z-10" id="top">
         {isAgentsRoute ? (
-          <Suspense
-            fallback={
-              <div style={{ padding: '2rem', textAlign: 'center', color: 'var(--ink-muted)' }}>
-                Đang tải hướng dẫn AI Agents…
-              </div>
-            }
-          >
-            <AgentsGuidePage onBack={onNavigateHome} />
-          </Suspense>
+          <ChunkErrorBoundary fallbackTitle="Không thể tải hướng dẫn AI Agents">
+            <Suspense
+              fallback={
+                <div
+                  role="status"
+                  aria-live="polite"
+                  style={{ padding: '2rem', textAlign: 'center', color: 'var(--ink-muted)' }}
+                >
+                  Đang tải hướng dẫn AI Agents…
+                </div>
+              }
+            >
+              <AgentsGuidePage onBack={onNavigateHome} />
+            </Suspense>
+          </ChunkErrorBoundary>
         ) : (
           <LandingPage
             profile={profile}

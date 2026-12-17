@@ -341,6 +341,7 @@ export function PalaceDetailContent({
   onAskAboutPalace,
 }: PalaceDetailContentProps) {
   const isPlain = readingMode === 'plain';
+  const SectionHeading = hideHeader ? 'h3' : 'h4';
   // ponytail: track expanded branch directly so switching palaces auto-collapses without useEffect
   const [expandedMinorBranch, setExpandedMinorBranch] = useState<number | null>(null);
   const showMinorStars = !isPlain || expandedMinorBranch === palace.branchIndex;
@@ -416,10 +417,10 @@ export function PalaceDetailContent({
             : 'pt-3 border-t border-[var(--border-fine)]'
         }
       >
-        <h4 className="m-0 mb-1.5 text-sm font-bold text-[var(--ink-deep)] flex items-center gap-1.5">
+        <SectionHeading className="m-0 mb-1.5 text-sm font-bold text-[var(--ink-deep)] flex items-center gap-1.5">
           <BookOpen size={15} aria-hidden="true" className="text-[var(--vermilion-anchor)]" />
           <span>Ứng tượng đời thường ({palace.palaceName})</span>
-        </h4>
+        </SectionHeading>
         <p className="m-0 mb-2 text-xs text-[var(--ink-muted)]">
           Quy chiếu từ các sao thực sự có mặt tại cung này {everydayCues.contextVi}:
         </p>
@@ -473,10 +474,10 @@ export function PalaceDetailContent({
       aria-label={`Tổng quan cung ${palace.palaceName}`}
       className="rounded-lg border border-[var(--border-fine)] bg-[var(--bg-recessed)]/65 p-3.5 space-y-2.5"
     >
-      <h4 className="m-0 text-xs font-bold uppercase tracking-[0.08em] text-[var(--astral-gold-ink)] flex items-center gap-1.5">
+      <SectionHeading className="m-0 text-xs font-bold uppercase tracking-[0.08em] text-[var(--astral-gold-ink)] flex items-center gap-1.5">
         <Compass size={14} aria-hidden="true" className="shrink-0 text-[var(--astral-gold-ink)]" />
         <span>TỔNG QUAN CUNG</span>
-      </h4>
+      </SectionHeading>
       <p className="m-0 text-[15px] leading-relaxed text-[var(--ink-deep)] break-words">
         {masterOverview.leadVi}
       </p>
@@ -576,10 +577,10 @@ export function PalaceDetailContent({
         className="min-w-0 rounded-lg border border-[var(--border-fine)] bg-[var(--bg-recessed)]/70 p-3 flex flex-col gap-2.5"
       >
         <div className="flex flex-wrap items-center justify-between gap-1.5">
-          <h4 className="m-0 text-sm font-bold text-[var(--ink-deep)] flex items-center gap-1.5">
+          <SectionHeading className="m-0 text-sm font-bold text-[var(--ink-deep)] flex items-center gap-1.5">
             <BookOpen size={15} aria-hidden="true" className="shrink-0 text-[var(--vermilion-anchor)]" />
             <span>Đối chiếu Tân Biên ({palace.palaceName})</span>
-          </h4>
+          </SectionHeading>
           <span className="mono text-[11px] text-[var(--ink-muted)]">Nam Phái · 1956</span>
         </div>
 
@@ -836,7 +837,7 @@ export function PalaceDetailContent({
 
       {/* Major Stars */}
       <section className="pt-3 border-t border-[var(--border-fine)]">
-        <h4 className="m-0 mb-2 text-sm font-bold text-[var(--ink-deep)]">Chính Tinh Tọa Thủ</h4>
+        <SectionHeading className="m-0 mb-2 text-sm font-bold text-[var(--ink-deep)]">Chính Tinh Tọa Thủ</SectionHeading>
         {palace.voChinhDieu ? (
           <div className="flex flex-col gap-2">
             <div className="flex items-center gap-1.5 self-start">
@@ -892,9 +893,9 @@ export function PalaceDetailContent({
             </button>
           </div>
         ) : (
-          <h4 className="m-0 mb-2 text-sm font-bold text-[var(--ink-deep)]">
+          <SectionHeading className="m-0 mb-2 text-sm font-bold text-[var(--ink-deep)]">
             {isPhiTinh ? 'Tứ Hóa Phụ Tinh (Tả · Hữu · Xương · Khúc)' : 'Phụ Tinh & Sát Tinh'}
-          </h4>
+          </SectionHeading>
         )}
         {showMinorStars && (
           <div className={`grid grid-cols-1 @md:grid-cols-2 gap-3 ${isPlain ? 'mt-3' : ''}`}>
@@ -936,9 +937,9 @@ export function PalaceDetailContent({
           incomingPhiTinhHere.length > 0 ||
           (palace.tuHoaClass && palace.tuHoaClass !== 'NONE')) && (
           <section className="pt-3 border-t border-[var(--border-fine)]">
-            <h4 className="m-0 mb-2 text-sm font-bold text-[var(--ink-deep)]">
+            <SectionHeading className="m-0 mb-2 text-sm font-bold text-[var(--ink-deep)]">
               Phi Tinh &amp; Tự Hóa Cung Can ({palace.stemVi})
-            </h4>
+            </SectionHeading>
             <div className="flex flex-col gap-2 text-xs">
               {palace.tuHoaClass && palace.tuHoaClass !== 'NONE' && (
                 <div className="flex flex-wrap items-center gap-1.5">
@@ -1008,9 +1009,9 @@ export function PalaceDetailContent({
         nguyetHanHere.length > 0) && (
         <section className="pt-3 border-t border-[var(--border-fine)]">
           <div className="mb-2 flex items-center gap-1.5">
-            <h4 className="m-0 text-sm font-bold text-[var(--ink-deep)]">
+            <SectionHeading className="m-0 text-sm font-bold text-[var(--ink-deep)]">
               Tứ Hóa Vận Hạn &amp; Lưu Động Tinh Năm {luuNienSummary?.targetYear ?? ''}
-            </h4>
+            </SectionHeading>
             <TermHelpPopover term="Tứ Hóa là gì?">
               4 năng lượng nổi bật: Hóa Lộc (thuận lợi, tài lộc), Hóa Quyền (chủ động, vị thế), Hóa Khoa (học vấn, quý nhân, hóa giải) và Hóa Kỵ (trở ngại cần chú tâm).
             </TermHelpPopover>
@@ -1068,10 +1069,10 @@ export function PalaceDetailContent({
       {/* Quick-Jump Tam Hợp & Xung Chiếu */}
       <section className="pt-3 border-t border-[var(--border-fine)]">
         <div className="mb-2 flex items-center gap-1.5">
-          <h4 className="m-0 text-sm font-bold text-[var(--ink-deep)] flex items-center gap-1.5">
+          <SectionHeading className="m-0 text-sm font-bold text-[var(--ink-deep)] flex items-center gap-1.5">
             <Compass size={15} aria-hidden="true" />
             <span>Các cung liên quan trên Địa Bàn (Tam Hợp &amp; Đối Cung)</span>
-          </h4>
+          </SectionHeading>
           <TermHelpPopover term="Tam Phương Tứ Chính">
             Mỗi cung luôn chịu ảnh hưởng từ 3 cung liên kết: 2 cung Tam Hợp (nền tảng hỗ trợ) và 1 cung Xung Chiếu đối diện (tác động trực tiếp từ bên ngoài).
           </TermHelpPopover>
@@ -1107,10 +1108,10 @@ export function PalaceDetailContent({
       {/* Matching Domain Provenance Chips (Expert Mode Only) */}
       {!isPlain && matchingChips.length > 0 && (
         <section className="pt-3 border-t border-[var(--border-fine)]">
-          <h4 className="m-0 mb-2 text-sm font-bold text-[var(--ink-deep)] flex items-center gap-1.5">
+          <SectionHeading className="m-0 mb-2 text-sm font-bold text-[var(--ink-deep)] flex items-center gap-1.5">
             <BookOpen size={15} aria-hidden="true" />
             <span>Luận giải chi tiết cho cung này ({matchingChips.length})</span>
-          </h4>
+          </SectionHeading>
           <div className="flex flex-col gap-2.5">
             {matchingChips.slice(0, 6).map((chip) => (
               <div key={chip.nodeId} className="pt-2 border-t border-dashed border-[var(--border-fine)]">

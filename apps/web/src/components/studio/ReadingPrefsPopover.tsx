@@ -113,7 +113,7 @@ export function ReadingPrefsPopover({
           {isCustom && (
             <span
               aria-hidden="true"
-              className="absolute top-1.5 right-1.5 h-1.5 w-1.5 rounded-full bg-[var(--vermilion-anchor)]"
+              className="absolute top-1.5 right-1.5 h-1.5 w-1.5 rounded-full bg-[var(--vermilion-ink)]"
             />
           )}
         </button>
@@ -138,7 +138,7 @@ export function ReadingPrefsPopover({
                 onChange({ ...DEFAULT_READING_PREFS });
                 onChangeWorkspacePrefs?.({ ...DEFAULT_WORKSPACE_PREFS });
               }}
-              className="inline-flex min-h-[36px] items-center gap-1 rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)] px-2 text-xs font-semibold text-[var(--ink-secondary)] hover:text-[var(--ink-deep)] cursor-pointer"
+              className="inline-flex min-h-[44px] items-center gap-1 rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)] px-2.5 text-xs font-semibold text-[var(--ink-secondary)] hover:text-[var(--ink-deep)] cursor-pointer"
             >
               <RotateCcw size={12} aria-hidden="true" />
               <span>Đặt lại</span>
@@ -262,7 +262,7 @@ export function ReadingPrefsPopover({
                           onChangeWorkspacePrefs(applyWorkspacePreset(p.id, workspacePrefs));
                         }}
                         className={cn(
-                          'min-h-[40px] rounded-sm border px-2 py-1 text-xs font-semibold transition-colors cursor-pointer',
+                          'min-h-[44px] rounded-sm border px-2 py-1 text-xs font-semibold transition-colors cursor-pointer',
                           active
                             ? 'border-[var(--vermilion-border)] bg-[var(--vermilion-soft)] text-[var(--vermilion-ink)]'
                             : 'border-[var(--border-fine)] bg-[var(--bg-canvas)] text-[var(--ink-deep)] hover:bg-[var(--bg-recessed)]',
@@ -294,7 +294,7 @@ export function ReadingPrefsPopover({
                             onChangeWorkspacePrefs({ ...workspacePrefs, railMode: opt.id });
                           }}
                           className={cn(
-                            'min-h-[34px] rounded-sm border px-1 text-[11px] font-semibold transition-colors cursor-pointer',
+                            'min-h-[44px] rounded-sm border px-1 text-[11px] font-semibold transition-colors cursor-pointer',
                             active
                               ? 'border-[var(--vermilion-border)] bg-[var(--vermilion-soft)] text-[var(--vermilion-ink)]'
                               : 'border-[var(--border-fine)] bg-[var(--bg-canvas)] text-[var(--ink-deep)] hover:bg-[var(--bg-recessed)]',
@@ -325,7 +325,7 @@ export function ReadingPrefsPopover({
                             onChangeWorkspacePrefs({ ...workspacePrefs, toolbarMode: opt.id });
                           }}
                           className={cn(
-                            'min-h-[34px] rounded-sm border px-1 text-[11px] font-semibold transition-colors cursor-pointer',
+                            'min-h-[44px] rounded-sm border px-1 text-[11px] font-semibold transition-colors cursor-pointer',
                             active
                               ? 'border-[var(--vermilion-border)] bg-[var(--vermilion-soft)] text-[var(--vermilion-ink)]'
                               : 'border-[var(--border-fine)] bg-[var(--bg-canvas)] text-[var(--ink-deep)] hover:bg-[var(--bg-recessed)]',
@@ -352,7 +352,7 @@ export function ReadingPrefsPopover({
                     });
                   }}
                   className={cn(
-                    'min-h-[36px] rounded-sm border px-2 text-xs font-semibold transition-colors cursor-pointer',
+                    'min-h-[44px] rounded-sm border px-2 text-xs font-semibold transition-colors cursor-pointer',
                     workspacePrefs.inspectorOpen
                       ? 'border-[var(--jade-border)] bg-[var(--jade-soft)] text-[var(--jade-ink)]'
                       : 'border-[var(--border-fine)] bg-[var(--bg-canvas)] text-[var(--ink-secondary)]',
@@ -372,7 +372,7 @@ export function ReadingPrefsPopover({
                     });
                   }}
                   className={cn(
-                    'min-h-[36px] rounded-sm border px-2 text-xs font-semibold transition-colors cursor-pointer',
+                    'min-h-[44px] rounded-sm border px-2 text-xs font-semibold transition-colors cursor-pointer',
                     workspacePrefs.showDaiVanBar
                       ? 'border-[var(--jade-border)] bg-[var(--jade-soft)] text-[var(--jade-ink)]'
                       : 'border-[var(--border-fine)] bg-[var(--bg-canvas)] text-[var(--ink-secondary)]',
@@ -401,7 +401,7 @@ export function ReadingPrefsPopover({
                             onChangeWorkspacePrefs({ ...workspacePrefs, chartStarScale: opt.id });
                           }}
                           className={cn(
-                            'min-h-[34px] rounded-sm border px-1 text-[11px] font-semibold transition-colors cursor-pointer',
+                            'min-h-[44px] rounded-sm border px-1 text-[11px] font-semibold transition-colors cursor-pointer',
                             active
                               ? 'border-[var(--vermilion-border)] bg-[var(--vermilion-soft)] text-[var(--vermilion-ink)]'
                               : 'border-[var(--border-fine)] bg-[var(--bg-canvas)] text-[var(--ink-deep)] hover:bg-[var(--bg-recessed)]',
@@ -432,7 +432,7 @@ export function ReadingPrefsPopover({
                             onChangeWorkspacePrefs({ ...workspacePrefs, chartDensity: opt.id });
                           }}
                           className={cn(
-                            'min-h-[34px] rounded-sm border px-1 text-[11px] font-semibold transition-colors cursor-pointer',
+                            'min-h-[44px] rounded-sm border px-1 text-[11px] font-semibold transition-colors cursor-pointer',
                             active
                               ? 'border-[var(--vermilion-border)] bg-[var(--vermilion-soft)] text-[var(--vermilion-ink)]'
                               : 'border-[var(--border-fine)] bg-[var(--bg-canvas)] text-[var(--ink-deep)] hover:bg-[var(--bg-recessed)]',

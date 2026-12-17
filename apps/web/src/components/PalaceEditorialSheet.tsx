@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { SlidersHorizontal } from 'lucide-react';
 import { useReducedMotion } from 'motion/react';
 import type { ReadingDocumentV2 } from '../../../../shared/contracts/index.js';
@@ -37,7 +37,7 @@ import {
 } from './palace-editorial/palaceGeometry';
 import { PalaceSightlineOverlay } from './palace-editorial/PalaceSightlineOverlay';
 
-const SON_MAI_SIGHTLINE_LAYER_OPACITY = '0.58';
+const EMPTY_TAGS: readonly string[] = [];
 
 export interface PalaceEditorialSheetProps {
   profileName?: string;
@@ -217,9 +217,11 @@ export function PalaceEditorialSheet({
   useEffect(() => {
     if (!hasRenderableGrid) return undefined;
     const wrapEl = wrapRef.current;
-    if (!wrapEl) return undefined;
+    const gridEl = gridRef.current;
+    if (!wrapEl && !gridEl) return undefined;
 
     const measureWrap = (entry?: ResizeObserverEntry) => {
+      if (!wrapEl) return;
       const entryW = entry?.contentRect?.width;
       const rawW =
         typeof entryW === 'number' && entryW > 0
@@ -231,39 +233,16 @@ export function PalaceEditorialSheet({
       }
     };
 
-    measureWrap();
-
-    if (typeof ResizeObserver !== 'undefined') {
-      const ro = new ResizeObserver((entries) => {
-        const matched = entries.find((e) => e.target === wrapEl) ?? entries[0];
-        measureWrap(matched);
-      });
-      ro.observe(wrapEl);
-      return () => ro.disconnect();
-    }
-
-    if (typeof window !== 'undefined') {
-      const onResize = () => measureWrap();
-      window.addEventListener('resize', onResize);
-      return () => window.removeEventListener('resize', onResize);
-    }
-
-    return undefined;
-  }, [hasRenderableGrid, mobileBoardMode, isMobileViewport]);
-
-  useEffect(() => {
-    if (!hasRenderableGrid) return undefined;
-    const el = gridRef.current;
-    if (!el) return undefined;
-    const measure = (entry?: ResizeObserverEntry) => {
+    const measureGrid = (entry?: ResizeObserverEntry) => {
+      if (!gridEl) return;
       const entryW = entry?.contentRect?.width ?? entry?.borderBoxSize?.[0]?.inlineSize;
-      const w = el.clientWidth || (typeof entryW === 'number' ? Math.round(entryW) : 0);
+      const w = gridEl.clientWidth || (typeof entryW === 'number' ? Math.round(entryW) : 0);
       const natH =
-        el.offsetHeight ||
+        gridEl.offsetHeight ||
         Math.ceil(
-          entry?.borderBoxSize?.[0]?.blockSize ?? entry?.contentRect?.height ?? el.clientHeight,
+          entry?.borderBoxSize?.[0]?.blockSize ?? entry?.contentRect?.height ?? gridEl.clientHeight,
         );
-      const h = el.clientHeight || natH;
+      const h = gridEl.clientHeight || natH;
       if (w > 0 && h > 0) {
         setGridSize((prev) => (prev.w === w && prev.h === h ? prev : { w, h }));
       }
@@ -271,15 +250,106 @@ export function PalaceEditorialSheet({
         setNaturalGridHeight((prev) => (prev === natH ? prev : natH));
       }
     };
-    measure();
+
+    measureWrap();
+    measureGrid();
+
+    let cancelled = false;
+    let wrapRafId = 0;
+    let gridRafId = 0;
+    let wrapHasTrailing = false;
+    let gridHasTrailing = false;
+    let wrapPendingEntry: ResizeObserverEntry | undefined;
+    let gridPendingEntry: ResizeObserverEntry | undefined;
+    const canRaf =
+      typeof window !== 'undefined' && typeof window.requestAnimationFrame === 'function';
+
+    const scheduleWrap = (entry?: ResizeObserverEntry) => {
+      if (wrapRafId === 0) {
+        measureWrap(entry);
+        if (canRaf) {
+          wrapHasTrailing = false;
+          wrapRafId = window.requestAnimationFrame(() => {
+            wrapRafId = 0;
+            if (cancelled) return;
+            if (wrapHasTrailing) {
+              const pending = wrapPendingEntry;
+              wrapPendingEntry = undefined;
+              wrapHasTrailing = false;
+              measureWrap(pending);
+            }
+          });
+        }
+        return;
+      }
+      wrapPendingEntry = entry;
+      wrapHasTrailing = true;
+    };
+
+    const scheduleGrid = (entry?: ResizeObserverEntry) => {
+      if (gridRafId === 0) {
+        measureGrid(entry);
+        if (canRaf) {
+          gridHasTrailing = false;
+          gridRafId = window.requestAnimationFrame(() => {
+            gridRafId = 0;
+            if (cancelled) return;
+            if (gridHasTrailing) {
+              const pending = gridPendingEntry;
+              gridPendingEntry = undefined;
+              gridHasTrailing = false;
+              measureGrid(pending);
+            }
+          });
+        }
+        return;
+      }
+      gridPendingEntry = entry;
+      gridHasTrailing = true;
+    };
+
     if (typeof ResizeObserver !== 'undefined') {
       const ro = new ResizeObserver((entries) => {
-        const matched = entries.find((e) => e.target === el) ?? entries[0];
-        measure(matched);
+        for (const entry of entries) {
+          if (entry.target === wrapEl) {
+            scheduleWrap(entry);
+          } else if (entry.target === gridEl) {
+            scheduleGrid(entry);
+          }
+        }
       });
-      ro.observe(el);
-      return () => ro.disconnect();
+      if (wrapEl) ro.observe(wrapEl);
+      if (gridEl) ro.observe(gridEl);
+      return () => {
+        cancelled = true;
+        ro.disconnect();
+        if (wrapRafId && typeof window !== 'undefined' && typeof window.cancelAnimationFrame === 'function') {
+          window.cancelAnimationFrame(wrapRafId);
+        }
+        if (gridRafId && typeof window !== 'undefined' && typeof window.cancelAnimationFrame === 'function') {
+          window.cancelAnimationFrame(gridRafId);
+        }
+      };
     }
+
+    if (typeof window !== 'undefined') {
+      const onResize = () => {
+        scheduleWrap();
+        scheduleGrid();
+      };
+      window.addEventListener('resize', onResize);
+      return () => {
+        cancelled = true;
+        window.removeEventListener('resize', onResize);
+        if (wrapRafId && typeof window.cancelAnimationFrame === 'function') {
+          window.cancelAnimationFrame(wrapRafId);
+        }
+        if (gridRafId && typeof window.cancelAnimationFrame === 'function') {
+          window.cancelAnimationFrame(gridRafId);
+        }
+      };
+    }
+
     return undefined;
   }, [hasRenderableGrid, mobileBoardMode, isMobileViewport]);
 
@@ -308,163 +378,217 @@ export function PalaceEditorialSheet({
     showBorrowedVcdStars,
   ]);
 
-  useLayoutEffect(() => {
-    if (!hasRenderableGrid || typeof document === 'undefined') return undefined;
-    const gridEl = gridRef.current;
-    if (!gridEl) return undefined;
-
-    const syncSightlineOpacity = () => {
-      if (document.documentElement.getAttribute('data-theme') === 'hoang-giay') return;
-      const svg = gridEl.querySelector<SVGSVGElement>('[data-testid="laso-sightlines"]');
-      if (!svg) return;
-      if (svg.getAttribute('data-sightline-opacity') !== SON_MAI_SIGHTLINE_LAYER_OPACITY) {
-        svg.setAttribute('data-sightline-opacity', SON_MAI_SIGHTLINE_LAYER_OPACITY);
-      }
-      if (svg.style.opacity !== SON_MAI_SIGHTLINE_LAYER_OPACITY) {
-        svg.style.opacity = SON_MAI_SIGHTLINE_LAYER_OPACITY;
-      }
-    };
-
-    syncSightlineOpacity();
-    if (typeof MutationObserver !== 'function') return undefined;
-
-    const rootObserver = new MutationObserver(syncSightlineOpacity);
-    rootObserver.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ['data-theme'],
-    });
-
-    const gridObserver = new MutationObserver(syncSightlineOpacity);
-    gridObserver.observe(gridEl, {
-      subtree: true,
-      childList: true,
-      attributes: true,
-      attributeFilter: ['data-sightline-theme', 'data-sightline-opacity'],
-    });
-
-    return () => {
-      rootObserver.disconnect();
-      gridObserver.disconnect();
-    };
-  }, [hasRenderableGrid, selectedBranch, internalBranch, activeSilo, sheet.silo, mobileBoardMode]);
-
-  if (!hasRenderableGrid) {
-    return null;
-  }
-
   const activeBranch = selectedBranch ?? internalBranch;
+  const rovingTabBranch = activeBranch ?? sheet.menhBranch;
   const effectiveSilo = activeSilo ?? sheet.silo;
   const isPhiTinh = effectiveSilo === 'bac-phai-phi-tinh';
 
   const effectiveTargetYear =
     sheet.luuNienSummary?.targetYear ?? targetYear ?? new Date().getFullYear();
   const displayTargetYear = targetYear ?? effectiveTargetYear;
+  const lunarBirthYear = temporal?.lunarActive.lunarYear;
   const eastAsianAge =
     sheet.luuNienSummary?.nominalAge ??
-    (temporal ? Math.max(1, effectiveTargetYear - temporal.lunarActive.lunarYear + 1) : 1);
+    (lunarBirthYear !== undefined ? Math.max(1, effectiveTargetYear - lunarBirthYear + 1) : 1);
   const luuNienBranch =
     sheet.luuNienSummary?.luuNienPalaceBranch ?? ((effectiveTargetYear - 4) % 12 + 12) % 12;
-  const serverActiveDaiHanBranch =
-    sheet.luuNienSummary?.activeDaiHanPalaceBranch ??
-    sheet.palacesByBranch.find(
-      (p) => eastAsianAge >= p.daiHanStartAge && eastAsianAge <= p.daiHanEndAge,
-    )?.branchIndex ??
-    null;
+  const serverActiveDaiHanBranch = useMemo(
+    () =>
+      sheet.luuNienSummary?.activeDaiHanPalaceBranch ??
+      sheet.palacesByBranch.find(
+        (p) => eastAsianAge >= p.daiHanStartAge && eastAsianAge <= p.daiHanEndAge,
+      )?.branchIndex ??
+      null,
+    [sheet.luuNienSummary?.activeDaiHanPalaceBranch, sheet.palacesByBranch, eastAsianAge],
+  );
 
-  const daiHanCycles: WebDaiHanCycleViewModel[] =
-    sheet.daiHanCycles && sheet.daiHanCycles.length >= 10
-      ? sheet.daiHanCycles
-      : [...sheet.palacesByBranch]
-          .sort((a, b) => a.daiHanStartAge - b.daiHanStartAge)
-          .slice(0, 10)
-          .map((p, idx) => {
-            const birthYear =
-              temporal?.lunarActive.lunarYear ?? effectiveTargetYear - eastAsianAge + 1;
-            const isCurr =
-              serverActiveDaiHanBranch !== null && p.branchIndex === serverActiveDaiHanBranch;
-            return {
-              index: idx + 1,
-              branchIndex: p.branchIndex,
-              branchVi: p.branchVi,
-              stemIndex: p.stemIndex,
-              stemVi: p.stemVi,
-              palaceName: p.palaceName,
-              startAge: p.daiHanStartAge,
-              endAge: p.daiHanEndAge,
-              startYear: birthYear + p.daiHanStartAge - 1,
-              endYear: birthYear + p.daiHanEndAge - 1,
-              isCurrent: isCurr,
-              transforms: isCurr ? (sheet.daiHanSihua?.transforms ?? []) : [],
-            };
-          });
+  const daiHanCycles: WebDaiHanCycleViewModel[] = useMemo(
+    () =>
+      sheet.daiHanCycles && sheet.daiHanCycles.length >= 10
+        ? sheet.daiHanCycles
+        : [...sheet.palacesByBranch]
+            .sort((a, b) => a.daiHanStartAge - b.daiHanStartAge)
+            .slice(0, 10)
+            .map((p, idx) => {
+              const birthYear = lunarBirthYear ?? effectiveTargetYear - eastAsianAge + 1;
+              const isCurr =
+                serverActiveDaiHanBranch !== null && p.branchIndex === serverActiveDaiHanBranch;
+              return {
+                index: idx + 1,
+                branchIndex: p.branchIndex,
+                branchVi: p.branchVi,
+                stemIndex: p.stemIndex,
+                stemVi: p.stemVi,
+                palaceName: p.palaceName,
+                startAge: p.daiHanStartAge,
+                endAge: p.daiHanEndAge,
+                startYear: birthYear + p.daiHanStartAge - 1,
+                endYear: birthYear + p.daiHanEndAge - 1,
+                isCurrent: isCurr,
+                transforms: isCurr ? (sheet.daiHanSihua?.transforms ?? []) : [],
+              };
+            }),
+    [
+      sheet.daiHanCycles,
+      sheet.palacesByBranch,
+      sheet.daiHanSihua?.transforms,
+      lunarBirthYear,
+      effectiveTargetYear,
+      eastAsianAge,
+      serverActiveDaiHanBranch,
+    ],
+  );
 
   const effectiveDaiHanBranch =
     selectedDaiHanBranch ?? serverActiveDaiHanBranch ?? daiHanCycles[0]?.branchIndex ?? null;
-  const matchedDaiHanCycle =
-    daiHanCycles.find((c) => c.branchIndex === effectiveDaiHanBranch) ?? null;
-  const effectiveDaiHanTransforms =
-    matchedDaiHanCycle && matchedDaiHanCycle.transforms.length > 0
-      ? matchedDaiHanCycle.transforms
-      : effectiveDaiHanBranch === serverActiveDaiHanBranch
-        ? (sheet.daiHanSihua?.transforms ?? [])
-        : [];
+  const matchedDaiHanCycle = useMemo(
+    () => daiHanCycles.find((c) => c.branchIndex === effectiveDaiHanBranch) ?? null,
+    [daiHanCycles, effectiveDaiHanBranch],
+  );
+  const effectiveDaiHanTransforms = useMemo(
+    () =>
+      matchedDaiHanCycle && matchedDaiHanCycle.transforms.length > 0
+        ? matchedDaiHanCycle.transforms
+        : effectiveDaiHanBranch === serverActiveDaiHanBranch
+          ? (sheet.daiHanSihua?.transforms ?? [])
+          : [],
+    [
+      matchedDaiHanCycle,
+      effectiveDaiHanBranch,
+      serverActiveDaiHanBranch,
+      sheet.daiHanSihua?.transforms,
+    ],
+  );
 
-  const nguyetHanByBranch = new Map<number, number>();
-  for (const nh of sheet.nguyetHan) {
-    nguyetHanByBranch.set(nh.branchIndex, nh.lunarMonth);
-  }
-  const luuNienSihuaByBranch = new Map<number, string[]>();
-  if (showLnSihuaOverlay) {
-    for (const sh of sheet.luuNienSihua) {
-      const arr = luuNienSihuaByBranch.get(sh.branchIndex) ?? [];
-      arr.push(`L.${sh.transform.replace('Hóa ', '')}`);
-      luuNienSihuaByBranch.set(sh.branchIndex, arr);
+  const nguyetHanByBranch = useMemo(() => {
+    const map = new Map<number, number>();
+    for (const nh of sheet.nguyetHan) {
+      map.set(nh.branchIndex, nh.lunarMonth);
     }
-  }
-  const daiHanSihuaByBranch = new Map<number, string[]>();
-  if (showDvSihuaOverlay) {
-    for (const sh of effectiveDaiHanTransforms) {
-      const arr = daiHanSihuaByBranch.get(sh.branchIndex) ?? [];
-      arr.push(`ĐV.${sh.transform.replace('Hóa ', '')}`);
-      daiHanSihuaByBranch.set(sh.branchIndex, arr);
+    return map;
+  }, [sheet.nguyetHan]);
+
+  const luuNienSihuaByBranch = useMemo(() => {
+    const map = new Map<number, string[]>();
+    if (showLnSihuaOverlay) {
+      for (const sh of sheet.luuNienSihua) {
+        const arr = map.get(sh.branchIndex) ?? [];
+        arr.push(`L.${sh.transform.replace('Hóa ', '')}`);
+        map.set(sh.branchIndex, arr);
+      }
     }
-  }
+    return map;
+  }, [showLnSihuaOverlay, sheet.luuNienSihua]);
 
-  const palaceScoreByBranch = new Map<number, WebExpertPalaceScore>();
-  if (palaceScores) {
-    for (const sc of palaceScores) {
-      palaceScoreByBranch.set(sc.branchIndex, sc);
+  const daiHanSihuaByBranch = useMemo(() => {
+    const map = new Map<number, string[]>();
+    if (showDvSihuaOverlay) {
+      for (const sh of effectiveDaiHanTransforms) {
+        const arr = map.get(sh.branchIndex) ?? [];
+        arr.push(`ĐV.${sh.transform.replace('Hóa ', '')}`);
+        map.set(sh.branchIndex, arr);
+      }
     }
-  }
+    return map;
+  }, [showDvSihuaOverlay, effectiveDaiHanTransforms]);
 
-  const tamPhuongBranches =
-    activeBranch !== null
-      ? new Set([
-          activeBranch,
-          (activeBranch + 4) % 12,
-          (activeBranch + 8) % 12,
-          (activeBranch + 6) % 12,
-        ])
-      : new Set<number>();
+  const palaceScoreByBranch = useMemo(() => {
+    const map = new Map<number, WebExpertPalaceScore>();
+    if (palaceScores) {
+      for (const sc of palaceScores) {
+        map.set(sc.branchIndex, sc);
+      }
+    }
+    return map;
+  }, [palaceScores]);
 
-  const tuanStart = Math.min(sheet.tuanBranches[0], sheet.tuanBranches[1]);
-  const trietStart = Math.min(sheet.trietBranches[0], sheet.trietBranches[1]);
+  const tamPhuongBranches = useMemo(
+    () =>
+      activeBranch !== null
+        ? new Set([
+            activeBranch,
+            (activeBranch + 4) % 12,
+            (activeBranch + 8) % 12,
+            (activeBranch + 6) % 12,
+          ])
+        : new Set<number>(),
+    [activeBranch],
+  );
+
+  const tuanStart = Math.min(sheet.tuanBranches?.[0] ?? 0, sheet.tuanBranches?.[1] ?? 0);
+  const trietStart = Math.min(sheet.trietBranches?.[0] ?? 0, sheet.trietBranches?.[1] ?? 0);
   const sameTuanTriet = tuanStart === trietStart;
-  const tuanBridgeAnchor = getCellBridgeAnchor(tuanStart);
-  const trietBridgeAnchor = getCellBridgeAnchor(trietStart);
-  const seamAnchors = sameTuanTriet ? [tuanBridgeAnchor] : [tuanBridgeAnchor, trietBridgeAnchor];
+  const tuanBridgeAnchor = useMemo(() => getCellBridgeAnchor(tuanStart), [tuanStart]);
+  const trietBridgeAnchor = useMemo(() => getCellBridgeAnchor(trietStart), [trietStart]);
+  const seamAnchors = useMemo(
+    () => (sameTuanTriet ? [tuanBridgeAnchor] : [tuanBridgeAnchor, trietBridgeAnchor]),
+    [sameTuanTriet, tuanBridgeAnchor, trietBridgeAnchor],
+  );
 
-  function handleSelectPalace(branchIndex: number) {
-    setInternalBranch(branchIndex);
-    if (!hideInternalDrawer || useVaulDrawerOnMobile) {
-      setIsDrawerOpen(true);
-    }
-    onSelectBranch?.(branchIndex);
-  }
+  const handleSelectPalace = useCallback(
+    (branchIndex: number) => {
+      setInternalBranch(branchIndex);
+      if (!hideInternalDrawer || useVaulDrawerOnMobile) {
+        setIsDrawerOpen(true);
+      }
+      onSelectBranch?.(branchIndex);
+    },
+    [hideInternalDrawer, useVaulDrawerOnMobile, onSelectBranch],
+  );
 
-  function handlePreviewBranch(branchIndex: number) {
-    setInternalBranch(branchIndex);
-    onSelectBranch?.(branchIndex);
+  const handlePreviewBranch = useCallback(
+    (branchIndex: number) => {
+      setInternalBranch(branchIndex);
+      onSelectBranch?.(branchIndex);
+    },
+    [onSelectBranch],
+  );
+
+  const focusedPalace =
+    hasRenderableGrid && activeBranch !== null
+      ? (sheet.palacesByBranch[activeBranch] ?? null)
+      : null;
+  const focusedPhiFlows = useMemo(
+    () => (isPhiTinh && focusedPalace ? (focusedPalace.incomingPhiTinh ?? []) : []),
+    [isPhiTinh, focusedPalace],
+  );
+  const focusedLocKyFlows = useMemo(
+    () =>
+      focusedPhiFlows.filter(
+        (inc) => inc.transform === 'Hóa Lộc' || inc.transform === 'Hóa Kỵ',
+      ),
+    [focusedPhiFlows],
+  );
+
+  const sightlineData = useMemo(
+    () => (hasRenderableGrid ? computeSightlineData(activeBranch) : null),
+    [hasRenderableGrid, activeBranch],
+  );
+  const phiArrowPaths = useMemo(
+    () =>
+      hasRenderableGrid
+        ? computePhiArrowPaths(
+            isPhiTinh,
+            activeBranch,
+            focusedPalace,
+            focusedPhiFlows,
+            sheet.palacesByBranch,
+            gridSize,
+          )
+        : [],
+    [
+      hasRenderableGrid,
+      isPhiTinh,
+      activeBranch,
+      focusedPalace,
+      focusedPhiFlows,
+      sheet.palacesByBranch,
+      gridSize,
+    ],
+  );
+
+  if (!hasRenderableGrid) {
+    return null;
   }
 
   function handleStepPalace(delta: -1 | 1) {
@@ -489,23 +613,6 @@ export function PalaceEditorialSheet({
     drawerPalace && readingDocument
       ? (readingDocument.palaceDetailsByBranch[drawerPalace.branchIndex] ?? null)
       : null;
-
-  const focusedPalace = activeBranch !== null ? (sheet.palacesByBranch[activeBranch] ?? null) : null;
-  const focusedPhiFlows =
-    isPhiTinh && focusedPalace ? (focusedPalace.incomingPhiTinh ?? []) : [];
-  const focusedLocKyFlows = focusedPhiFlows.filter(
-    (inc) => inc.transform === 'Hóa Lộc' || inc.transform === 'Hóa Kỵ',
-  );
-
-  const sightlineData = computeSightlineData(activeBranch);
-  const phiArrowPaths = computePhiArrowPaths(
-    isPhiTinh,
-    activeBranch,
-    focusedPalace,
-    focusedPhiFlows,
-    sheet.palacesByBranch,
-    gridSize,
-  );
 
   function handleChangeMobileBoardMode(mode: BoardViewMode) {
     setMobileBoardMode(mode);
@@ -857,12 +964,13 @@ export function PalaceEditorialSheet({
                   luuNienBranch={luuNienBranch}
                   effectiveTargetYear={effectiveTargetYear}
                   nguyetMonth={showLnSihuaOverlay ? nguyetHanByBranch.get(palace.branchIndex) : undefined}
-                  dvSihuaTags={daiHanSihuaByBranch.get(palace.branchIndex) ?? []}
-                  lnSihuaTags={luuNienSihuaByBranch.get(palace.branchIndex) ?? []}
+                  dvSihuaTags={daiHanSihuaByBranch.get(palace.branchIndex) ?? EMPTY_TAGS}
+                  lnSihuaTags={luuNienSihuaByBranch.get(palace.branchIndex) ?? EMPTY_TAGS}
                   sameTuanTriet={sameTuanTriet}
                   tuanBridgeAnchor={tuanBridgeAnchor}
                   trietBridgeAnchor={trietBridgeAnchor}
                   seamAnchors={seamAnchors}
+                  isTabStop={palace.branchIndex === rovingTabBranch}
                   onSelectPalace={handleSelectPalace}
                   onPreviewBranch={handlePreviewBranch}
                 />

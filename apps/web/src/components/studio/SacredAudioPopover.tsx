@@ -203,7 +203,7 @@ export function SacredAudioPopover({
         {isCustom && audioPlaying && (
           <span
             aria-hidden="true"
-            className="absolute top-1.5 right-1.5 h-1.5 w-1.5 rounded-full bg-[var(--vermilion-anchor)]"
+            className="absolute top-1.5 right-1.5 h-1.5 w-1.5 rounded-full bg-[var(--vermilion-ink)]"
           />
         )}
       </button>
@@ -241,7 +241,7 @@ export function SacredAudioPopover({
                 onClick={handleReset}
                 title="Đặt lại âm thanh mặc định"
                 aria-label="Đặt lại âm thanh mặc định"
-                className="inline-flex h-8 w-8 items-center justify-center rounded-sm border border-transparent text-[var(--ink-muted)] hover:bg-[var(--bg-recessed)] hover:text-[var(--ink-deep)] cursor-pointer"
+                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm border border-transparent text-[var(--ink-muted)] hover:bg-[var(--bg-recessed)] hover:text-[var(--ink-deep)] cursor-pointer"
               >
                 <RotateCcw size={13} aria-hidden="true" />
               </button>
@@ -252,7 +252,7 @@ export function SacredAudioPopover({
               aria-pressed={isActive}
               onClick={onToggleAudio}
               className={cn(
-                'inline-flex min-h-[34px] items-center gap-1.5 rounded-sm border px-2.5 text-xs font-semibold transition-colors cursor-pointer',
+                'inline-flex min-h-[44px] items-center gap-1.5 rounded-sm border px-2.5 text-xs font-semibold transition-colors cursor-pointer',
                 isActive
                   ? 'border-[var(--vermilion-border)] bg-[var(--vermilion-soft)] text-[var(--vermilion-ink)]'
                   : 'border-[var(--border-strong)] bg-[var(--bg-recessed)] text-[var(--ink-deep)] hover:border-[var(--vermilion-border)]',
@@ -280,7 +280,7 @@ export function SacredAudioPopover({
               type="button"
               data-testid="audio-element-preset-btn"
               onClick={handleApplyElementPreset}
-              className="shrink-0 rounded-sm border border-[var(--astral-gold-border)] bg-[var(--bg-surface)] px-2 py-1 text-[11px] font-semibold text-[var(--astral-gold-ink)] hover:brightness-95 cursor-pointer"
+              className="inline-flex min-h-[44px] shrink-0 items-center rounded-sm border border-[var(--astral-gold-border)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-[11px] font-semibold text-[var(--astral-gold-ink)] hover:brightness-95 cursor-pointer"
             >
               Áp dụng
             </button>
@@ -301,7 +301,7 @@ export function SacredAudioPopover({
               aria-pressed={prefs.autoScene}
               onClick={() => handleToggleAutoScene(true)}
               className={cn(
-                'inline-flex min-h-[32px] items-center justify-center gap-1 rounded-xs px-2 text-[11.5px] font-semibold transition-colors cursor-pointer',
+                'inline-flex min-h-[44px] items-center justify-center gap-1 rounded-xs px-2 text-[11.5px] font-semibold transition-colors cursor-pointer',
                 prefs.autoScene
                   ? 'bg-[var(--bg-surface)] text-[var(--vermilion-ink)] shadow-xs border border-[var(--vermilion-border)]'
                   : 'text-[var(--ink-secondary)] hover:text-[var(--ink-deep)]',
@@ -315,7 +315,7 @@ export function SacredAudioPopover({
               aria-pressed={!prefs.autoScene}
               onClick={() => handleToggleAutoScene(false)}
               className={cn(
-                'inline-flex min-h-[32px] items-center justify-center gap-1 rounded-xs px-2 text-[11.5px] font-semibold transition-colors cursor-pointer',
+                'inline-flex min-h-[44px] items-center justify-center gap-1 rounded-xs px-2 text-[11.5px] font-semibold transition-colors cursor-pointer',
                 !prefs.autoScene
                   ? 'bg-[var(--bg-surface)] text-[var(--vermilion-ink)] shadow-xs border border-[var(--vermilion-border)]'
                   : 'text-[var(--ink-secondary)] hover:text-[var(--ink-deep)]',
@@ -349,7 +349,7 @@ export function SacredAudioPopover({
                   aria-pressed={isSelected}
                   onClick={() => handleSelectSoundscape(preset.id)}
                   className={cn(
-                    'flex flex-col items-start rounded-md border px-2.5 py-2 text-left transition-colors cursor-pointer min-w-0',
+                    'flex min-h-[44px] flex-col items-start justify-center rounded-md border px-2.5 py-2 text-left transition-colors cursor-pointer min-w-0',
                     isSelected
                       ? 'border-[var(--vermilion-border)] bg-[var(--vermilion-soft)] text-[var(--vermilion-ink)]'
                       : 'border-[var(--border-fine)] bg-[var(--bg-surface)] text-[var(--ink-deep)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-recessed)]',
@@ -400,7 +400,7 @@ export function SacredAudioPopover({
                 sacredAudio.updatePrefs({ bgmEnabled: !prefs.bgmEnabled });
               }}
               className={cn(
-                'inline-flex w-[92px] shrink-0 min-h-[30px] items-center gap-1.5 rounded-sm border px-2 text-[11.5px] font-medium transition-colors cursor-pointer',
+                'inline-flex w-[92px] shrink-0 min-h-[44px] items-center gap-1.5 rounded-sm border px-2 text-[11.5px] font-medium transition-colors cursor-pointer',
                 prefs.bgmEnabled
                   ? 'border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--ink-deep)]'
                   : 'border-[var(--border-fine)] bg-[var(--bg-recessed)] text-[var(--ink-muted)] line-through',
@@ -420,7 +420,7 @@ export function SacredAudioPopover({
                 if (v > 0) ensureAudioEnabled();
                 sacredAudio.updatePrefs({ bgmEnabled: v > 0, bgmVolume: v });
               }}
-              className="flex-1 h-1.5 accent-[var(--vermilion-anchor)] cursor-pointer"
+              className="flex-1 min-h-[44px] py-2 accent-[var(--vermilion-ink)] cursor-pointer"
             />
             <span className="mono w-8 text-right text-[10.5px] text-[var(--ink-muted)]">
               {prefs.bgmEnabled ? Math.round(prefs.bgmVolume * 100) : 0}%
@@ -439,7 +439,7 @@ export function SacredAudioPopover({
                 if (next) sacredAudio.playWoodblockTap();
               }}
               className={cn(
-                'inline-flex w-[92px] shrink-0 min-h-[30px] items-center gap-1.5 rounded-sm border px-2 text-[11.5px] font-medium transition-colors cursor-pointer',
+                'inline-flex w-[92px] shrink-0 min-h-[44px] items-center gap-1.5 rounded-sm border px-2 text-[11.5px] font-medium transition-colors cursor-pointer',
                 prefs.sfxEnabled
                   ? 'border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--ink-deep)]'
                   : 'border-[var(--border-fine)] bg-[var(--bg-recessed)] text-[var(--ink-muted)] line-through',
@@ -458,7 +458,7 @@ export function SacredAudioPopover({
                 const v = Number(e.target.value) / 100;
                 sacredAudio.updatePrefs({ sfxEnabled: v > 0, sfxVolume: v });
               }}
-              className="flex-1 h-1.5 accent-[var(--vermilion-anchor)] cursor-pointer"
+              className="flex-1 min-h-[44px] py-2 accent-[var(--vermilion-ink)] cursor-pointer"
             />
             <span className="mono w-8 text-right text-[10.5px] text-[var(--ink-muted)]">
               {prefs.sfxEnabled ? Math.round(prefs.sfxVolume * 100) : 0}%

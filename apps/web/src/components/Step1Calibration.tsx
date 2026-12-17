@@ -1,6 +1,6 @@
 import { type BirthProfileState } from '../lib/urlState';
 import type { WebTemporalViewModel } from '../types/viewModels';
-import { BirthProfileForm } from './studio/BirthProfileForm';
+import { LazyBirthProfileForm } from './studio/LazyBirthProfileForm';
 
 interface Step1CalibrationProps {
   profile: BirthProfileState;
@@ -36,7 +36,7 @@ export function Step1Calibration({
   onSkipToStep3,
 }: Step1CalibrationProps) {
   return (
-    <BirthProfileForm
+    <LazyBirthProfileForm
       variant="onboarding"
       profile={profile}
       temporal={temporal}

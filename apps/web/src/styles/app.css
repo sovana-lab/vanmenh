@@ -155,6 +155,7 @@
   --vermilion-anchor: #A82616;
   --vermilion-cta-text: #FFFBF4;
   --vermilion-ink: #8E1E11;
+  --focus-ring-ink: var(--vermilion-ink);
   --vermilion-hover: #8E1E11;
   --vermilion-soft: rgba(168, 38, 22, 0.11);
   --vermilion-border: rgba(168, 38, 22, 0.32);
@@ -277,6 +278,7 @@
   --vermilion-anchor: #C83219;
   --vermilion-cta-text: #FFFBF4;
   --vermilion-ink: #F28B77;
+  --focus-ring-ink: var(--vermilion-ink);
   --vermilion-hover: #B12A13;
   --vermilion-soft: rgba(200, 50, 25, 0.18);
   --vermilion-border: rgba(242, 139, 119, 0.34);
@@ -860,7 +862,7 @@ pre {
   border-radius: var(--radius-sm);
   background: var(--bg-recessed);
   border: 1px solid var(--border-fine);
-  border-left: 3px solid var(--vermilion-anchor);
+  border-left: 3px solid var(--vermilion-ink);
   font-family: var(--vm-reading-font);
   font-size: calc(15.68px * var(--vm-reading-scale));
   line-height: var(--vm-reading-leading);
@@ -1134,7 +1136,8 @@ pre {
 .vm-select:focus {
   border-color: var(--ink-deep);
   box-shadow: 0 0 0 3px var(--focus-ring-glow);
-  outline: none;
+  outline: 2px solid transparent;
+  outline-offset: 2px;
 }
 
 .vm-badge,
@@ -1537,8 +1540,14 @@ pre {
   background: var(--bg-recessed);
 }
 
+.laso-palace:focus-visible {
+  outline: 2px solid var(--vermilion-ink);
+  outline-offset: -2px;
+  z-index: 8;
+}
+
 .laso-palace.selected {
-  box-shadow: inset 0 0 0 1.5px var(--vermilion-anchor);
+  box-shadow: inset 0 0 0 1.5px var(--vermilion-ink);
   background: var(--bg-recessed);
 }
 
@@ -1550,7 +1559,7 @@ pre {
   width: 4px;
   height: 4px;
   border-radius: 999px;
-  background: var(--vermilion-anchor);
+  background: var(--vermilion-ink);
   pointer-events: none;
   z-index: 6;
 }
@@ -2446,7 +2455,7 @@ pre {
 }
 
 .dual-layer-stepper-btn:focus-visible {
-  outline: 2px solid var(--vermilion-anchor);
+  outline: 2px solid var(--focus-ring-ink);
   outline-offset: 2px;
 }
 
@@ -3821,4 +3830,15 @@ pre {
 :root[data-theme-changing] *::before,
 :root[data-theme-changing] *::after {
   transition-property: none !important;
+}
+
+@media (forced-colors: active) {
+  :focus-visible {
+    outline: 2px solid Highlight !important;
+    outline-offset: 2px;
+  }
+
+  .laso-palace:focus-visible {
+    outline-offset: -2px;
+  }
 }

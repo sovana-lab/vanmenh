@@ -33,6 +33,41 @@ export const FEEDBACK_STAR_LABELS: Record<number, string> = {
 
 let activeFeedbackListeners = 0;
 let pendingFeedbackDetail: OpenFeedbackDetail | null = null;
+let activeFooterFeedbackTriggers = 0;
+const footerFeedbackListeners = new Set<() => void>();
+
+function notifyFooterFeedbackListeners(): void {
+  for (const listener of [...footerFeedbackListeners]) {
+    listener();
+  }
+}
+
+export function registerFooterFeedbackTrigger(): () => void {
+  activeFooterFeedbackTriggers += 1;
+  if (activeFooterFeedbackTriggers === 1) {
+    notifyFooterFeedbackListeners();
+  }
+  let active = true;
+  return () => {
+    if (!active) return;
+    active = false;
+    activeFooterFeedbackTriggers = Math.max(0, activeFooterFeedbackTriggers - 1);
+    if (activeFooterFeedbackTriggers === 0) {
+      notifyFooterFeedbackListeners();
+    }
+  };
+}
+
+export function hasFooterFeedbackTrigger(): boolean {
+  return activeFooterFeedbackTriggers > 0;
+}
+
+export function subscribeFooterFeedbackTrigger(listener: () => void): () => void {
+  footerFeedbackListeners.add(listener);
+  return () => {
+    footerFeedbackListeners.delete(listener);
+  };
+}
 
 export function registerFeedbackListener(): () => void {
   activeFeedbackListeners += 1;
