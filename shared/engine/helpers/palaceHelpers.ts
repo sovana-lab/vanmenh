@@ -163,6 +163,16 @@ export function stripTrailingPeriod(text: string): string {
   return text.replace(/\.$/, '');
 }
 
+const VIET_PROPER_START_RE =
+  /^(?:Tử Vi|Thiên |Thái |Vũ Khúc|Liêm Trinh|Tham Lang|Cự Môn|Thất Sát|Phá Quân|Văn |Tả |Hữu |Lộc |Kình |Đà La|Hỏa Tinh|Linh Tinh|Địa |Đào Hoa|Hồng Loan|Long Trì|Phượng Các|Tam Thai|Bát Tọa|Ân Quang|Quốc Ấn|Đường Phù|Thanh Long|Giải Thần|Cô Thần|Quả Tú|Tang Môn|Bạch Hổ|Đại Hao|Tiểu Hao|Kiếp Sát|Phục Binh|Lưu Hà|Tuế Phá|Hoa Cái|Thai Phụ|Phong Cáo|Đẩu Quân|Tuần |Triệt |Hóa |Mệnh|Thân|Phúc Đức|Quan Lộc|Tài Bạch|Điền Trạch|Phu Thê|Thiên Di|Tật Ách|Phụ Mẫu|Huynh Đệ|Tử Tức|Nô Bộc|Bát Tự|Tứ Trụ|Toàn Thư|Bắc Phái|Nam Phái|Xuân|Hạ|Thu|Đông|Kim|Mộc|Thủy|Hỏa|Thổ)\b/;
+
+export function lowerFirstVi(text: string): string {
+  const trimmed = text.trim();
+  if (!trimmed) return '';
+  if (VIET_PROPER_START_RE.test(trimmed)) return trimmed;
+  return trimmed.charAt(0).toLocaleLowerCase('vi-VN') + trimmed.slice(1);
+}
+
 export function formatBrightnessVi(raw: string | null | undefined): string | undefined {
   if (!raw) return undefined;
   return BRIGHTNESS_VI[raw.trim()] ?? raw.trim();
@@ -495,20 +505,67 @@ export function describePalacesAbstention(
   return details.length > 0 ? `${prefix} ${details.join(' ')}` : prefix;
 }
 
+const BAC_PHAI_HEALTH_CORE_AUX_SET: ReadonlySet<string> = new Set([
+  'Tả Phù',
+  'Tả Phụ',
+  'Hữu Bật',
+  'Văn Xương',
+  'Văn Khúc',
+]);
+
+function formatHealthStarForSilo(
+  star: TopicStarInput,
+  silo?: 'nam-phai' | 'toan-thu' | 'bac-phai-phi-tinh',
+): string {
+  if (silo === 'bac-phai-phi-tinh') {
+    return star.sihuaTransform ? `${star.name} (${star.sihuaTransform})` : star.name;
+  }
+  const rawBr = formatBrightnessVi(star.brightness);
+  const br =
+    silo === 'toan-thu' && rawBr === 'Lợi địa'
+      ? 'Bình'
+      : silo === 'toan-thu' &&
+          rawBr === 'Miếu' &&
+          (star.name === 'Địa Không' || star.name === 'Địa Kiếp' || star.name === 'Lộc Tồn')
+        ? undefined
+        : rawBr;
+  const parts = [br, star.sihuaTransform].filter(Boolean);
+  return parts.length > 0 ? `${star.name} (${parts.join(', ')})` : star.name;
+}
+
 /** Purely factual chart placement for Tật Ách — zero organ, symptom, disease, or medical claims. */
-export function describeHealthCulturalFacts(palace: TopicPalaceInput | undefined): string | undefined {
+export function describeHealthCulturalFacts(
+  palace: TopicPalaceInput | undefined,
+  silo?: 'nam-phai' | 'toan-thu' | 'bac-phai-phi-tinh',
+): string | undefined {
   if (!palace) return undefined;
-  const marks = [palace.tuanTrung ? 'có Tuần Trung' : '', palace.trietLo ? 'có Triệt Lộ' : ''].filter(Boolean);
+  const isBacPhai = silo === 'bac-phai-phi-tinh';
+  const marks = isBacPhai
+    ? []
+    : [palace.tuanTrung ? 'có Tuần Trung' : '', palace.trietLo ? 'có Triệt Lộ' : ''].filter(Boolean);
   const markSuffix = marks.length > 0 ? `; ${marks.join(', ')}` : '';
+  const coreAux = isBacPhai
+    ? palace.minorStars.filter((s) => BAC_PHAI_HEALTH_CORE_AUX_SET.has(s.name.trim()))
+    : [];
+  const coreAuxLabels = coreAux.map((s) => formatHealthStarForSilo(s, silo));
+  const coreAuxSuffix =
+    coreAuxLabels.length > 0 ? `; phụ tinh thuộc hệ 18 sao cốt lõi: ${coreAuxLabels.join(', ')}` : '';
+
   if (palace.majorStars.length > 0) {
-    const majors = palace.majorStars.map(formatStarLabel).join(', ');
+    const majors = palace.majorStars.map((s) => formatHealthStarForSilo(s, silo)).join(', ');
+    if (isBacPhai) {
+      return `Cung Tật Ách đóng tại chi ${palace.branchVi}, thuộc hệ 18 sao cốt lõi có ${majors}${coreAuxSuffix}. Đây chỉ là vị trí và tên sao trên lá số, không phải nhận định về cơ quan hay thể trạng.`;
+    }
     return `Cung Tật Ách nằm tại chi ${palace.branchVi}; chính tinh cư trực tiếp: ${majors}${markSuffix}. Đây chỉ là vị trí và tên sao trên lá số, không phải nhận định về cơ quan hay thể trạng.`;
   }
   if (palace.borrowedMajorStars.length > 0) {
-    const borrowed = palace.borrowedMajorStars.map(formatStarLabel).join(', ');
-    return `Cung Tật Ách nằm tại chi ${palace.branchVi} (cung Vô Chính Diệu; sao mượn tham khảo từ cung đối chiếu: ${borrowed}${markSuffix}). Đây chỉ là vị trí dữ kiện trên lá số, không phải nhận định về cơ quan hay thể trạng.`;
+    const borrowed = palace.borrowedMajorStars.map((s) => formatHealthStarForSilo(s, silo)).join(', ');
+    if (isBacPhai) {
+      return `Cung Tật Ách đóng tại chi ${palace.branchVi} (Vô Chính Diệu, đối cung xung chiếu: ${borrowed}${coreAuxSuffix}). Đây chỉ là vị trí sao trên lá số, không phải nhận định về cơ quan hay thể trạng.`;
+    }
+    return `Cung Tật Ách nằm tại chi ${palace.branchVi} (cung Vô Chính Diệu; sao mượn tham khảo từ cung đối chiếu: ${borrowed}${markSuffix}). Đây chỉ là vị trí sao trên lá số, không phải nhận định về cơ quan hay thể trạng.`;
   }
-  return `Cung Tật Ách nằm tại chi ${palace.branchVi} (cung Vô Chính Diệu${markSuffix}). Đây chỉ là vị trí dữ kiện trên lá số, không phải nhận định về cơ quan hay thể trạng.`;
+  return `Cung Tật Ách nằm tại chi ${palace.branchVi} (cung Vô Chính Diệu${markSuffix}${coreAuxSuffix}). Đây chỉ là vị trí sao trên lá số, không phải nhận định về cơ quan hay thể trạng.`;
 }
 
 export function collectPalaceFacts(palace: TopicPalaceInput): PalaceFactsBundle {
@@ -1130,7 +1187,7 @@ export const STAR_REAL_LIFE_PROFILE_VI: Readonly<Record<string, StarRealLifeProf
     familyVi: 'gắn kết tốt các thành viên bằng sự nhường nhịn và khéo thu xếp',
     socialVi: 'giao thiệp linh hoạt, dễ nhận được sự tin cậy từ bạn bè lẫn đối tác',
     byPalace: {
-      'Quan Lộc': 'thuận lợi trong điều phối nhân sự và công tác cố vấn, hậu cần',
+      'Quan Lộc': 'thuận lợi trong sắp xếp người việc và công tác cố vấn, hậu cần',
     },
   },
   'Văn Xương': {
@@ -1472,7 +1529,7 @@ export const STAR_REAL_LIFE_PROFILE_VI: Readonly<Record<string, StarRealLifeProf
     familyVi: 'nề nếp gia đình kỷ luật, rõ ràng trách nhiệm nhưng tránh áp đặt quá cứng nhắc',
     socialVi: 'giữ thái độ nghiêm chỉnh, trọng luật lệ và ít chấp nhận sự qua loa',
     byPalace: {
-      'Quan Lộc': 'rất hợp công tác kỹ thuật, kiểm soát chất lượng, kỷ luật quy trình và pháp lý',
+      'Quan Lộc': 'rất hợp công tác kỹ thuật, thẩm định chuẩn mực, phép tắc hành sự và pháp lý',
     },
   },
   'Đẩu Quân': {
@@ -1515,7 +1572,7 @@ export const STAR_REAL_LIFE_PROFILE_VI: Readonly<Record<string, StarRealLifeProf
     kind: 'sat-bien-dong',
     generalVi: 'thẳng tính, không ưa lễ nghi rườm rà và dễ thay đổi giữa chừng nếu thấy không hợp lý',
     workVi: 'hay phản biện thẳng vào chỗ bất cập quy trình, dễ đổi nhịp kế hoạch nếu thiếu kiên trì',
-    wealthVi: 'dễ phát sinh khoản chi lặt vặt làm phân tán tích lũy nếu không gom gọn đầu việc',
+    wealthVi: 'dễ phát sinh khoản chi lặt vặt làm phân tán tích lũy nếu không gom gọn từng món',
     loveVi: 'lời nói thẳng thắn đôi lúc thiếu uyển chuyển khiến không khí dễ gợn sóng nhỏ',
     familyVi: 'ít câu nệ hình thức trong nhà, hợp giao ước đơn giản rõ ràng',
     socialVi: 'khó gượng gạo xã giao, dễ làm mất lòng người chuộng lễ nghi nếu nói quá thẳng',
@@ -1550,7 +1607,7 @@ export const STAR_REAL_LIFE_PROFILE_VI: Readonly<Record<string, StarRealLifeProf
   'Thiên Hư': {
     kind: 'sat-bien-dong',
     generalVi: 'dễ hụt hẫng tinh thần khi kỳ vọng cao mà kết quả chậm tới, cần neo vào việc thực chất',
-    workVi: 'hợp kiểm chứng số liệu thực tế thay vì tin vào lời hứa hẹn hay bề ngoài hào nhoáng',
+    workVi: 'hợp đối chiếu số liệu thực tế thay vì tin vào lời hứa hẹn hay bề ngoài hào nhoáng',
     wealthVi: 'cần rà soát kỹ giá trị thực của cơ hội tài chính để tránh hụt thu ngoài dự kiến',
     loveVi: 'đôi lúc thấy thiếu hụt sự thấu hiểu, cần trao đổi rõ mong muốn thực tế của hai bên',
     familyVi: 'tránh suy nghĩ tiêu cực kéo dài khi việc nhà chưa vào nếp như mong muốn',
@@ -1571,7 +1628,7 @@ export const STAR_REAL_LIFE_PROFILE_VI: Readonly<Record<string, StarRealLifeProf
   'Tiểu Hao': {
     kind: 'sat-bien-dong',
     generalVi: 'hay có nhiều khoản chi nhỏ lẻ phát sinh đều đặn, thích sự linh hoạt và đổi mới',
-    workVi: 'linh hoạt xử lý nhiều đầu việc nhỏ, cần tránh phân tán sức lực và nguồn lực',
+    workVi: 'linh hoạt xử lý nhiều phần việc nhỏ, cần tránh phân tán sức lực và nguồn lực',
     wealthVi: 'tiền dễ tản qua những món chi vụn vặt hằng ngày nếu không ghi chép kiểm soát',
     loveVi: 'chuộng chăm chút niềm vui nhỏ trong đời sống chung, cần cân đối chi tiêu thực tế',
     familyVi: 'việc nhà hay phát sinh chi phí sửa sang, mua sắm lặt vặt thường xuyên',
@@ -1581,7 +1638,7 @@ export const STAR_REAL_LIFE_PROFILE_VI: Readonly<Record<string, StarRealLifeProf
     kind: 'sat-bien-dong',
     generalVi: 'phản ứng lanh lẹ, quyết đoán dứt khoát nhưng dễ nóng vội cắt bỏ khi mất kiên nhẫn',
     workVi: 'xử lý tình huống khẩn rất nhanh, cần tránh quyết định đốt cháy giai đoạn',
-    wealthVi: 'cần giữ thái độ dè dặt với lời mời đầu tư gấp gáp hoặc giao dịch thiếu thời gian kiểm chứng',
+    wealthVi: 'cần giữ thái độ dè dặt với lời mời đầu tư gấp gáp hoặc giao dịch thiếu thời gian xem xét kỹ',
     loveVi: 'dễ phản ứng nhanh khi tự ái, cần khoảng dừng bình tĩnh trước khi nói lời nặng',
     familyVi: 'khi có việc gấp thường đứng ra giải quyết nhanh, tránh gây áp lực tâm lý cho người thân',
     socialVi: 'tinh ý nhận ra ý đồ đối phương, hợp giữ khoảng cách an toàn với người vội vã',
@@ -1841,15 +1898,15 @@ function selectResidentAuxStars(
 }
 
 function formatTraitPhraseVi(desc: string): string {
-  const trimmed = desc.trim();
-  return /^(?:tính|nét|sự|có|tâm|khí|gu|duyên|dòng|lối|nếp)\b/i.test(trimmed)
-    ? trimmed
-    : `nét ${trimmed}`;
+  const lowered = lowerFirstVi(desc.trim());
+  return /^(?:tính|nét|sự|có|tâm|khí|gu|duyên|dòng|lối|nếp)\b/i.test(lowered)
+    ? lowered
+    : `nét ${lowered}`;
 }
 
 function shortenClauseVi(desc: string): string {
   const commaIdx = desc.indexOf(',');
-  return commaIdx > 8 ? desc.slice(0, commaIdx).trim() : desc.trim();
+  return lowerFirstVi(commaIdx > 8 ? desc.slice(0, commaIdx).trim() : desc.trim());
 }
 
 export interface PalaceAuxSynthesisOptions {
@@ -1872,58 +1929,69 @@ export function buildPalaceAuxSynthesisSentence(
   if (chosen.length === 0) return '';
 
   const comboPhrase = describeSpecialAuxComboVi(chosen, palace.palaceName);
-  const catNames = chosen.filter((n) => CAT_PHU_TINH_105_SET.has(n));
-  const satNames = chosen.filter((n) => SAT_BIEN_DONG_105_SET.has(n));
+  const pureCatNames = chosen.filter((n) => CAT_PHU_TINH_105_SET.has(n) && n !== 'Đào Hoa');
+  const satAndDamNames = chosen.filter((n) => SAT_BIEN_DONG_105_SET.has(n) || n === 'Đào Hoa');
+  const satOnlyNames = chosen.filter((n) => SAT_BIEN_DONG_105_SET.has(n));
 
   if (silo === 'bac-phai-phi-tinh') {
     const firstStar = chosen[0]!;
-    const firstDesc =
+    const firstDesc = lowerFirstVi(
       describeAuxStarRealLife(firstStar, palace.palaceName, nominalAge) ??
-      RESIDENT_EXTRA_PROFILE_VI[firstStar] ??
-      'tăng nét hỗ trợ thực tế cho mạch vận hành';
+        RESIDENT_EXTRA_PROFILE_VI[firstStar] ??
+        'tăng nét hỗ trợ thực tế cho mạch vận hành',
+    );
     if (comboPhrase) {
-      return sanitizeNominalAgeProseVi(`Phụ tinh cốt lõi ${chosen.join(', ')} hội tụ, cho thấy ${comboPhrase}.`, nominalAge);
+      return sanitizeNominalAgeProseVi(`Phụ tinh cốt lõi ${chosen.join(', ')} hội tụ, cho thấy ${lowerFirstVi(comboPhrase)}.`, nominalAge);
     }
     return sanitizeNominalAgeProseVi(`Sự hiện diện của ${chosen.join(', ')} cho thấy ${firstDesc}.`, nominalAge);
   }
 
-  const primaryStar = (satNames.length > 0 && catNames.length === 0
-    ? satNames[0]
-    : catNames[0] ?? chosen[0])!;
+  // Strictly separate Cát/Phụ tinh from Sát/Cô/Dâm tinh — NEVER pin a positive gloss onto Sát/Cô/Dâm stars!
+  if (pureCatNames.length > 0 && satAndDamNames.length > 0) {
+    const firstCat = pureCatNames[0]!;
+    const firstSat = satOnlyNames[0] ?? satAndDamNames[0]!;
+    const catCombo = describeSpecialAuxComboVi(pureCatNames, palace.palaceName);
+    const rawCatDesc =
+      catCombo ??
+      describeAuxStarRealLife(firstCat, palace.palaceName, nominalAge) ??
+      RESIDENT_EXTRA_PROFILE_VI[firstCat] ??
+      'tạo điểm tựa thuận lợi trong ứng xử hằng ngày';
+    const rawSatDesc =
+      describeAuxStarRealLife(firstSat, palace.palaceName, nominalAge) ??
+      'dễ phát sinh trắc trở và đòi hỏi giữ chừng mực rõ ràng';
+    const catDesc = compact ? shortenClauseVi(rawCatDesc) : lowerFirstVi(rawCatDesc);
+    const satDesc = compact ? shortenClauseVi(rawSatDesc) : lowerFirstVi(rawSatDesc);
+    return sanitizeNominalAgeProseVi(
+      `${pureCatNames.join(', ')} giúp ${catDesc}; còn ${satAndDamNames.join(', ')} khiến ${satDesc}.`,
+      nominalAge,
+    );
+  }
+
+  const primaryStar = (satAndDamNames.length > 0 ? satOnlyNames[0] ?? satAndDamNames[0] : pureCatNames[0] ?? chosen[0])!;
   const primaryDescRaw =
     describeAuxStarRealLife(primaryStar, palace.palaceName, nominalAge) ??
     RESIDENT_EXTRA_PROFILE_VI[primaryStar] ??
-    'bổ sung sắc thái thực tế cho nhịp sinh hoạt';
-  const primaryDesc = compact ? shortenClauseVi(primaryDescRaw) : primaryDescRaw;
+    'gợi thêm sắc nét riêng trong đời sống hằng ngày';
+  const primaryDesc = compact ? shortenClauseVi(primaryDescRaw) : lowerFirstVi(primaryDescRaw);
 
-  if (catNames.length > 0 && satNames.length > 0) {
-    const firstCat = catNames[0]!;
-    const firstSat = satNames[0]!;
-    const rawCatDesc = comboPhrase ?? describeAuxStarRealLife(firstCat, palace.palaceName, nominalAge);
-    const rawSatDesc = describeAuxStarRealLife(firstSat, palace.palaceName, nominalAge);
-    if (rawCatDesc && rawSatDesc) {
-      const catDesc = compact ? shortenClauseVi(rawCatDesc) : rawCatDesc;
-      const satDesc = compact ? shortenClauseVi(rawSatDesc) : rawSatDesc;
-      return sanitizeNominalAgeProseVi(`${catNames.join(', ')} giúp ${catDesc}; ${satNames.join(', ')} thêm ${satDesc}.`, nominalAge);
-    }
+  if (comboPhrase && satOnlyNames.length === 0) {
+    const label = satAndDamNames.length > 0 ? 'Các sao' : 'Cát phụ tinh';
+    return sanitizeNominalAgeProseVi(`${label} ${chosen.join(', ')} đồng hành, cho thấy ${lowerFirstVi(comboPhrase)}.`, nominalAge);
   }
 
-  if (comboPhrase) {
-    const label = satNames.length > 0 && catNames.length === 0 ? 'Các sao' : 'Cát phụ tinh';
-    return sanitizeNominalAgeProseVi(`${label} ${chosen.join(', ')} đồng hành, cho thấy ${comboPhrase}.`, nominalAge);
+  if (pureCatNames.length > 0) {
+    const label = pureCatNames.length === 1 ? 'Cát tinh' : 'Cát phụ tinh';
+    return sanitizeNominalAgeProseVi(`${label} ${pureCatNames.join(', ')} trợ lực tại đây, nổi bật ${formatTraitPhraseVi(primaryDesc)}.`, nominalAge);
   }
 
-  if (catNames.length > 0) {
-    const label = catNames.length === 1 ? 'Cát tinh' : 'Cát phụ tinh';
-    return sanitizeNominalAgeProseVi(`${label} ${chosen.join(', ')} trợ lực tại đây, nổi bật ${formatTraitPhraseVi(primaryDesc)}.`, nominalAge);
+  if (satAndDamNames.length > 0) {
+    const label = satOnlyNames.length > 0
+      ? (satAndDamNames.length === 1 ? 'Sao biến động' : 'Các sao biến động')
+      : 'Sao duyên cảm';
+    return sanitizeNominalAgeProseVi(`${label} ${satAndDamNames.join(', ')} hiện diện tại đây, biểu hiện ${formatTraitPhraseVi(primaryDesc)}.`, nominalAge);
   }
 
-  if (satNames.length > 0) {
-    const label = satNames.length === 1 ? 'Sao biến động' : 'Các sao biến động';
-    return sanitizeNominalAgeProseVi(`${label} ${chosen.join(', ')} hiện diện tại đây, biểu hiện ${formatTraitPhraseVi(primaryDesc)}.`, nominalAge);
-  }
-
-  return sanitizeNominalAgeProseVi(`Các sao đi cùng như ${chosen.join(', ')} bổ sung ${formatTraitPhraseVi(primaryDesc)}.`, nominalAge);
+  return sanitizeNominalAgeProseVi(`Các sao đi cùng như ${chosen.join(', ')} gợi thêm ${formatTraitPhraseVi(primaryDesc)}.`, nominalAge);
 }
 
 const ASCII_BRIGHTNESS_FALLBACK: Readonly<Record<string, string>> = {
@@ -1945,8 +2013,12 @@ function formatMajorStarForSilo(
   const rawBrightness = (star as { brightness?: string | null }).brightness;
   if (!rawBrightness) return starName;
   const asciiMapped = ASCII_BRIGHTNESS_FALLBACK[rawBrightness.trim().toLowerCase()];
-  const formatted = asciiMapped ?? formatBrightnessVi(rawBrightness as Parameters<typeof formatBrightnessVi>[0]);
-  if (!formatted || formatted.includes('/')) return starName;
+  const rawFormatted = asciiMapped ?? formatBrightnessVi(rawBrightness as Parameters<typeof formatBrightnessVi>[0]);
+  if (!rawFormatted || rawFormatted.includes('/')) return starName;
+  const formatted =
+    silo === 'toan-thu' && (rawFormatted === 'Lợi địa' || rawFormatted === 'Lợi')
+      ? 'Bình'
+      : rawFormatted;
   if (
     silo === 'toan-thu' &&
     formatted === 'Miếu' &&
@@ -1967,7 +2039,7 @@ const MAJOR_STAR_REAL_LIFE_NUDGE: Readonly<Record<string, string>> = {
   'Thiên Phủ': 'biểu hiện sự vững vàng, cẩn trọng và khả năng tích lũy nền tảng chắc chắn',
   'Thái Âm': 'mang nét tinh tế, chu đáo, giàu cảm nhận và biết thu xếp bền bỉ',
   'Tham Lang': 'khơi mở sự tháo vát, quảng giao và đa dạng mối quan tâm trong đời sống',
-  'Cự Môn': 'đề cao năng lực phân tích, diễn đạt rõ ràng và kiểm chứng kỹ lưỡng',
+  'Cự Môn': 'đề cao năng lực phân tích, diễn đạt rõ ràng và xem xét kỹ lưỡng',
   'Thiên Tướng': 'tạo phong thái đàng hoàng, trọng chữ tín và tinh thần giúp đỡ người quanh mình',
   'Thiên Lương': 'biểu hiện sự điềm tĩnh, nguyên tắc chín chắn và tinh thần nâng đỡ ôn hòa',
   'Thất Sát': 'nhấn mạnh bản lĩnh quyết liệt, tự lập mạnh mẽ và khả năng xông pha việc khó',
