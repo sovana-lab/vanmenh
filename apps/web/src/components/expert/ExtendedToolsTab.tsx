@@ -6,6 +6,7 @@ import {
   Compass,
   FileImage,
   FolderHeart,
+  Grid3X3,
   HeartHandshake,
   Layers,
   Link2,
@@ -34,6 +35,9 @@ const BaziLiuyaoPanel = lazyWithRetry(() =>
 );
 const TrachNhatTab = lazyWithRetry(() =>
   import('../TrachNhatTab').then((m) => ({ default: m.TrachNhatTab })),
+);
+const QimenPanel = lazyWithRetry(() =>
+  import('../QimenPanel').then((m) => ({ default: m.QimenPanel })),
 );
 const Step2Rectification = lazyWithRetry(() =>
   import('../Step2Rectification').then((m) => ({ default: m.Step2Rectification })),
@@ -119,6 +123,11 @@ const TOOL_SUBTABS: ReadonlyArray<{
     id: 'chon-ngay',
     label: 'Chọn Ngày Tốt',
     icon: () => <CalendarCheck size={15} aria-hidden="true" />,
+  },
+  {
+    id: 'ky-mon',
+    label: 'Kỳ Môn',
+    icon: () => <Grid3X3 size={15} aria-hidden="true" />,
   },
   {
     id: 'hop-ban',
@@ -369,6 +378,25 @@ export function ExtendedToolsTab({
                 }
               >
                 <TrachNhatTab key={trachNhatProfileKey} profile={profile} />
+              </Suspense>
+            </ChunkErrorBoundary>
+          </div>
+        )}
+
+        {subTab === 'ky-mon' && (
+          <div className="vm-print-hide">
+            <ChunkErrorBoundary fallbackTitle="Không thể tải bàn Kỳ Môn Độn Giáp">
+              <Suspense
+                fallback={
+                  <div className="vm-expert-card" role="status" aria-live="polite">
+                    Đang mở bàn Kỳ Môn Độn Giáp (Cửu Cung Lạc Thư · Chai Bổ)...
+                  </div>
+                }
+              >
+                <QimenPanel
+                  defaultLocation={profile.currentLocation || profile.birthLocation || 'Hà Nội'}
+                  defaultCalendarMode={profile.calendarMode}
+                />
               </Suspense>
             </ChunkErrorBoundary>
           </div>

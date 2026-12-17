@@ -87,7 +87,7 @@ export function useEastBundleAndSync({
     hasBirthDate: hasRealBirthDate, hasBirthTime: profile.hasBirthTime,
   });
   const shouldFetchBundle = route === 'studio' && hasCast &&
-    !(primaryTab === 'cong-cu' && (toolSubTab === 'chon-ngay' || toolSubTab === 'khao-gio')) &&
+    !(primaryTab === 'cong-cu' && (toolSubTab === 'chon-ngay' || toolSubTab === 'ky-mon' || toolSubTab === 'khao-gio')) &&
     (hasRealBirthDate || (isStandaloneToolView && toolSubTab === 'bazi-liuyao'));
 
   const [copiedUrlToast, setCopiedUrlToast] = useState(false);
@@ -244,7 +244,11 @@ export function useEastBundleAndSync({
       } else {
         const hasLoadedProfile = profileRef.current.hasBirthDate !== false;
         const isStandaloneToolDest =
-          view === 'bat-tu' || view === 'chon-ngay' || view === 'gieo-que' || view === 'hop-ban';
+          view === 'bat-tu' ||
+          view === 'chon-ngay' ||
+          view === 'ky-mon' ||
+          view === 'gieo-que' ||
+          view === 'hop-ban';
         const hashHasStep = Boolean(hashParams?.has('step'));
         const shouldResetToBlank =
           !hasLoadedProfile || (!hasExplicitSearchNav && hashHasStep && !isStandaloneToolDest);
@@ -253,7 +257,13 @@ export function useEastBundleAndSync({
           setProfile(createBlankBirthProfile());
           clearRectificationState();
           setSelectedBranch(null);
-          setHasCast(view === 'bat-tu' || view === 'gieo-que' || view === 'chon-ngay' || view === 'hop-ban');
+          setHasCast(
+            view === 'bat-tu' ||
+              view === 'gieo-que' ||
+              view === 'chon-ngay' ||
+              view === 'ky-mon' ||
+              view === 'hop-ban',
+          );
         } else {
           setHasCast(true);
         }

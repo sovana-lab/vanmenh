@@ -49,6 +49,7 @@ export type StudioWorkspaceView =
   | 'bat-tu'
   | 'hop-ban'
   | 'chon-ngay'
+  | 'ky-mon'
   | 'khao-gio'
   | 'hoi-chuyen-gia'
   | 'sau-chuong'
@@ -138,6 +139,13 @@ const TOOL_MENU_ITEMS: ReadonlyArray<{
     label: 'Chọn Ngày Tốt (Trạch Nhật)',
     hint: 'Xem ngày giờ cát lợi theo việc & mệnh',
     icon: CalendarCheck,
+  },
+  {
+    id: 'ky-mon',
+    group: 'mo-rong',
+    label: 'Kỳ Môn Độn Giáp',
+    hint: 'An bàn Cửu Cung Lạc Thư, Cửu Độn & phương vị cát hung',
+    icon: Compass,
   },
   {
     id: 'hop-ban',

@@ -37,6 +37,7 @@ export function readDestination(search: string, hash: string): Destination {
     case 'tong-quan':
     case 'hoi-chuyen-gia':
     case 'chon-ngay':
+    case 'ky-mon':
     case 'gieo-que':
     case 'bat-tu':
     case 'hop-ban':
@@ -58,6 +59,7 @@ export function readDestination(search: string, hash: string): Destination {
       if (
         toolSubTab === 'hoi-chuyen-gia' ||
         toolSubTab === 'chon-ngay' ||
+        toolSubTab === 'ky-mon' ||
         toolSubTab === 'hop-ban' ||
         toolSubTab === 'khao-gio'
       ) {
@@ -79,6 +81,7 @@ export function studioState(view: Destination): StudioDestinationState {
   const toolSubTab: ToolSubTabId =
     view === 'hoi-chuyen-gia' ||
     view === 'chon-ngay' ||
+    view === 'ky-mon' ||
     view === 'hop-ban' ||
     view === 'khao-gio'
       ? view
@@ -86,6 +89,7 @@ export function studioState(view: Destination): StudioDestinationState {
   const isTool =
     view === 'hoi-chuyen-gia' ||
     view === 'chon-ngay' ||
+    view === 'ky-mon' ||
     view === 'gieo-que' ||
     view === 'bat-tu' ||
     view === 'hop-ban' ||
