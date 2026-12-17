@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { Eye, EyeOff, RotateCcw, Sparkles } from 'lucide-react';
+import { Eye, EyeOff, Layers, RotateCcw } from 'lucide-react';
 import { handleRovingTabKeyDown } from '../lib/useDialogA11y';
 import type {
   WebDaiHanCycleViewModel,
@@ -197,7 +197,7 @@ export function DaiVanTimelineScrubber({
             aria-pressed={showDvSihuaOverlay}
             onClick={onToggleDvSihua}
           >
-            <Sparkles size={14} strokeWidth={1.5} aria-hidden="true" />
+            <Layers size={14} strokeWidth={1.5} aria-hidden="true" />
             <span>{showDvSihuaOverlay ? 'Ẩn ĐV.Tứ Hóa' : 'Hiện ĐV.Tứ Hóa'}</span>
           </button>
 

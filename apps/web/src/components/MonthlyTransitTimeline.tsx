@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowUpRight, Calendar, ChevronLeft, ChevronRight, Sparkles } from 'lucide-react';
+import { ArrowUpRight, Calendar, ChevronLeft, ChevronRight, Compass } from 'lucide-react';
 import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 import type { ReadingModeId } from '../lib/readingPrefs';
 import { handleRovingTabKeyDown } from '../lib/useDialogA11y';
@@ -628,7 +628,7 @@ export function MonthlyTransitTimeline({
                   marginBottom: '0.25rem',
                 }}
               >
-                <Sparkles size={16} strokeWidth={1.5} color="var(--vermilion-ink)" aria-hidden="true" />
+                <Compass size={16} strokeWidth={1.5} color="var(--vermilion-ink)" aria-hidden="true" />
                 <span>
                   Gợi ý nhịp hành động Tháng {activeEntry.lunarMonth}
                   {isPlain ? '' : ' · Chi tiết Lưu Nguyệt'}

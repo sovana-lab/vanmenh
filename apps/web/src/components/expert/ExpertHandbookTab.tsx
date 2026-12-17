@@ -8,8 +8,8 @@ import {
   Check,
   Compass,
   Copy,
+  Layers,
   Printer,
-  Sparkles,
 } from 'lucide-react';
 import type { ReadingModeId } from '../../lib/readingPrefs';
 import { scrollWithReducedMotion } from '../../lib/scroll';
@@ -147,7 +147,7 @@ export function ExpertHandbookTab({
               onClick={onOpenXRay}
               className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-2 text-xs font-semibold text-[var(--ink-deep)] transition-colors hover:bg-[var(--bg-recessed)] cursor-pointer"
             >
-              <Sparkles size={15} aria-hidden="true" />
+              <Layers size={15} aria-hidden="true" />
               <span>Xem đủ {bundle.totalKbRulesLoaded} quy tắc cổ thư</span>
             </button>
           )}
