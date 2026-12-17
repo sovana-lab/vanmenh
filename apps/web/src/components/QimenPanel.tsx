@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import {
   AlertTriangle,
   Calendar,
@@ -47,6 +47,128 @@ export const QIMEN_QUICK_CITIES: readonly string[] = [
 
 /** Classical Cửu Cung Lạc Thư 3×3 layout: 4-9-2 / 3-5-7 / 8-1-6 */
 export const LO_SHU_GRID_ORDER: readonly number[] = [4, 9, 2, 3, 5, 7, 8, 1, 6];
+
+const LO_SHU_MATRIX: readonly (readonly number[])[] = [
+  [4, 9, 2],
+  [3, 5, 7],
+  [8, 1, 6],
+];
+
+/**
+ * Deterministic WCAG 2.1 AA 2D spatial roving navigation over the 3×3 Lo Shu grid.
+ * Automatically skips inert center palace 5 so keyboard users glide cleanly across all 8 active palaces.
+ */
+export function resolveNextLoShuPalace(currentPalace: number, key: string): number | null {
+  if (key === 'Home') return 4;
+  if (key === 'End') return 6;
+
+  let row = -1;
+  let col = -1;
+  for (let r = 0; r < LO_SHU_MATRIX.length; r += 1) {
+    const c = LO_SHU_MATRIX[r]!.indexOf(currentPalace);
+    if (c !== -1) {
+      row = r;
+      col = c;
+      break;
+    }
+  }
+  if (row === -1 || col === -1) return null;
+
+  let dr = 0;
+  let dc = 0;
+  if (key === 'ArrowRight') dc = 1;
+  else if (key === 'ArrowLeft') dc = -1;
+  else if (key === 'ArrowDown') dr = 1;
+  else if (key === 'ArrowUp') dr = -1;
+  else return null;
+
+  let nextRow = (row + dr + 3) % 3;
+  let nextCol = (col + dc + 3) % 3;
+  let candidate = LO_SHU_MATRIX[nextRow]![nextCol]!;
+  if (candidate === 5) {
+    nextRow = (nextRow + dr + 3) % 3;
+    nextCol = (nextCol + dc + 3) % 3;
+    candidate = LO_SHU_MATRIX[nextRow]![nextCol]!;
+  }
+  return candidate;
+}
+
+const PLAIN_GATE_HINTS_VI: Readonly<Record<string, string>> = {
+  'Khai Môn': 'thuận mở việc mới, công khai đề xuất và gặp quý nhân',
+  'Hưu Môn': 'thuận gặp gỡ ôn hòa, thương lượng nhẹ nhàng và nghỉ dưỡng',
+  'Sinh Môn': 'thuận cầu tài, kinh doanh, đầu tư và khởi dựng thực tế',
+  'Cảnh Môn': 'thuận trình bày, truyền thông, giấy tờ và thi cử',
+  'Đỗ Môn': 'nên giữ kín kế hoạch, rà soát nội bộ hơn là phô trương',
+  'Thương Môn': 'khí mạnh dễ va chạm, hợp việc đòi quyền lợi hơn là cầu hòa',
+  'Kinh Môn': 'dễ phát sinh lo âu hoặc tranh luận, cần nói chậm và rõ bằng chứng',
+  'Tử Môn': 'khí bế tắc, nên tránh khởi sự mới và ưu tiên kết thúc việc cũ',
+};
+
+function buildQimenQuickRead(
+  data: WebThienThoiWithQimenResponse,
+  analysisPalaceMap: Map<number, WebQimenPalaceAnalysis>,
+): { bestLine: string; trucLine: string; cautionLine: string } {
+  const topDir = data.qimenAnalysis.bestDirections[0];
+  const gateHint = topDir?.gateVi ? PLAIN_GATE_HINTS_VI[topDir.gateVi] : undefined;
+  const combo = topDir
+    ? [topDir.gateVi, topDir.starVi, topDir.deityVi].filter(Boolean).join(' + ')
+    : '';
+  const bestLine = topDir
+    ? `Hướng ưu tiên cho "${data.qimenAnalysis.intentLabelVi}": quay hoặc đi về hướng ${topDir.directionVi} (Cung ${topDir.trigramVi} ${topDir.palace}, ${topDir.score}đ · ${topDir.tierVi}) gặp bộ ${combo}${gateHint ? ` — ${gateHint}` : ''}.`
+    : `Mục đích "${data.qimenAnalysis.intentLabelVi}": chưa nổi bật một hướng vượt trội, nên ưu tiên bước đi thận trọng và kiểm chứng thêm.`;
+
+  const phuTarget = analysisPalaceMap.get(data.qimen.trucPhu.targetPalace);
+  const suTarget = analysisPalaceMap.get(data.qimen.trucSu.targetPalace);
+  const phuLoc = phuTarget
+    ? `hướng ${phuTarget.directionVi} (Cung ${phuTarget.trigramVi} ${phuTarget.palace}, ${phuTarget.tierVi})`
+    : `Cung ${data.qimen.trucPhu.targetPalace}`;
+  const suLoc = suTarget
+    ? `hướng ${suTarget.directionVi} (Cung ${suTarget.trigramVi} ${suTarget.palace}, ${suTarget.tierVi})`
+    : `Cung ${data.qimen.trucSu.targetPalace}`;
+  const trucLine = `Tín hiệu Trực Phù & Trực Sử: Trực Phù (${data.qimen.trucPhu.starVi}, đại diện đại cục & người dẫn dắt) đang đóng tại ${phuLoc}; Trực Sử (${data.qimen.trucSu.gateVi}, đại diện cửa hành động thực tế) mở tại ${suLoc}.`;
+
+  const cautions: string[] = [];
+  const structural = data.qimenAnalysis.structuralPatterns;
+  if (structural.isNguBatNgoThoi) {
+    cautions.push(
+      'Đang phạm Ngũ Bất Ngộ Thời (giờ khắc ngày): việc lớn dễ trục trặc hoặc đổi kế hoạch phút chót, nên ưu tiên chuẩn bị hơn là chốt gấp',
+    );
+  }
+  const tuanKhongPalaces = data.qimen.tuanKhong.palaces
+    .map((pNum) => {
+      const p = analysisPalaceMap.get(pNum);
+      if (!p) return `Cung ${pNum}`;
+      return p.isMaXungKhong
+        ? `${p.directionVi} (Cung ${p.trigramVi} ${p.palace}, có Mã Xung Không giúp giải trống)`
+        : `${p.directionVi} (Cung ${p.trigramVi} ${p.palace})`;
+    })
+    .filter(Boolean);
+  if (tuanKhongPalaces.length > 0) {
+    cautions.push(
+      `Tuần Không (khoảng trống thời gian, khí dễ hụt hoặc chậm ứng) rơi tại ${tuanKhongPalaces.join(' và ')}`,
+    );
+  }
+  if (structural.nhapMoItems.length > 0) {
+    const nmList = structural.nhapMoItems
+      .slice(0, 2)
+      .map((nm) => `${nm.stemVi} tại hướng ${nm.directionVi} (Cung ${nm.trigramVi} ${nm.palace})`)
+      .join(', ');
+    cautions.push(`Nhập Mộ (khí bị kìm giữ, khó bung lực ngay): ${nmList}`);
+  }
+  if (data.qimenAnalysis.lucNghiKichHinh.length > 0) {
+    const khList = data.qimenAnalysis.lucNghiKichHinh
+      .slice(0, 2)
+      .map((kh) => `${kh.stemVi} tại hướng ${kh.directionVi}`)
+      .join(', ');
+    cautions.push(`Kích Hình (dễ căng thẳng, cần rà kỹ điều khoản): ${khList}`);
+  }
+  const cautionLine =
+    cautions.length > 0
+      ? `Lưu ý cần tránh: ${cautions.join('; ')}.`
+      : 'Lưu ý cần tránh: Hiện không kích hoạt cảnh báo nặng (Ngũ Bất Ngộ Thời, Nhập Mộ hay Kích Hình); chỉ cần tránh hướng bất lợi và giữ đúng nhịp cửa cát.';
+
+  return { bestLine, trucLine, cautionLine };
+}
 
 function pad2(n: number): string {
   return String(n).padStart(2, '0');
@@ -97,6 +219,7 @@ export function QimenPanel({
 
   const abortRef = useRef<AbortController | null>(null);
   const requestSeqRef = useRef<number>(0);
+  const palaceBtnRefs = useRef<Record<number, HTMLButtonElement | null>>({});
 
   const runFetch = useCallback(
     async (params: {
@@ -201,6 +324,20 @@ export function QimenPanel({
       ? analysisPalaceMap.get(selectedPalace) ?? null
       : null;
 
+  const activeFocusablePalace =
+    selectedPalace !== null && selectedPalace !== 5
+      ? selectedPalace
+      : (data?.qimenAnalysis.bestDirections[0]?.palace ?? 4);
+
+  const handlePalaceKeyDown = (e: KeyboardEvent<HTMLButtonElement>, palaceNum: number) => {
+    const nextPalace = resolveNextLoShuPalace(palaceNum, e.key);
+    if (nextPalace === null) return;
+    e.preventDefault();
+    setSelectedPalace(nextPalace);
+    palaceBtnRefs.current[nextPalace]?.focus();
+  };
+
+  const quickRead = data ? buildQimenQuickRead(data, analysisPalaceMap) : null;
   const structural = data?.qimenAnalysis.structuralPatterns ?? null;
 
   return (
@@ -507,6 +644,36 @@ export function QimenPanel({
             )}
           </div>
 
+          {/* "Thầy Đọc Nhanh" Plain-Vietnamese Executive Synthesis Box */}
+          {quickRead && (
+            <div
+              data-testid="qimen-quick-read-box"
+              role="region"
+              aria-labelledby="qimen-quick-read-heading"
+              className="vm-expert-card min-w-0 max-w-full border border-gold-border bg-gold-soft/25 flex flex-col gap-2"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3
+                  id="qimen-quick-read-heading"
+                  className="m-0 text-[14.5px] font-bold text-ink flex items-center gap-1.5"
+                >
+                  <Sparkles size={15} aria-hidden="true" className="shrink-0 text-gold-ink" />
+                  <span>Thầy Đọc Nhanh · Tóm tắt cho người mới</span>
+                </h3>
+                <span className="text-[11.5px] font-semibold text-gold-ink">
+                  {data.qimenAnalysis.intentLabelVi} · {data.qimen.juLabelVi}
+                </span>
+              </div>
+              <ol className="m-0 pl-4 flex flex-col gap-1.5 text-[13px] leading-relaxed text-ink-secondary">
+                <li data-testid="qimen-quick-read-best" className="text-ink">
+                  {quickRead.bestLine}
+                </li>
+                <li data-testid="qimen-quick-read-truc">{quickRead.trucLine}</li>
+                <li data-testid="qimen-quick-read-caution">{quickRead.cautionLine}</li>
+              </ol>
+            </div>
+          )}
+
           {/* 3×3 Cửu Cung Lạc Thư Grid (4-9-2 / 3-5-7 / 8-1-6) */}
           <div className="vm-expert-card min-w-0 max-w-full">
             <div className="flex flex-wrap items-baseline justify-between gap-2 mb-2.5">
@@ -514,15 +681,15 @@ export function QimenPanel({
                 Cửu Cung Lạc Thư (4-9-2 / 3-5-7 / 8-1-6)
               </h3>
               <span className="text-[12px] text-ink-muted">
-                Chạm từng cung để xem chi tiết Khắc Ứng &amp; Cách Cục
+                Chạm hoặc dùng phím mũi tên (↑↓←→, Home/End) để xem chi tiết Khắc Ứng &amp; Cách Cục
               </span>
             </div>
 
             <div
               data-testid="qimen-loshu-grid"
               role="group"
-              aria-label="Bàn Cửu Cung Lạc Thư Kỳ Môn Độn Giáp"
-              className="grid grid-cols-3 gap-1.5 sm:gap-2.5 w-full min-w-0"
+              aria-label="Bàn Cửu Cung Lạc Thư Kỳ Môn Độn Giáp — dùng phím mũi tên để di chuyển giữa 8 cung"
+              className="grid grid-cols-3 gap-1 sm:gap-2.5 w-full min-w-0"
             >
               {LO_SHU_GRID_ORDER.map((palaceNum) => {
                 const raw = rawPalaceMap.get(palaceNum);
@@ -532,15 +699,16 @@ export function QimenPanel({
                     <div
                       key={5}
                       data-testid="qimen-palace-5"
-                      className="min-w-0 overflow-hidden rounded-xl border border-dashed border-gold-border bg-canvas/80 p-2 sm:p-3 flex flex-col justify-between gap-1 text-center"
+                      aria-label={`Trung Cung 5, Địa bàn ${center.earthStemVi ?? raw?.earthStemVi ?? 'chưa rõ'}, ${center.conventionVi}`}
+                      className="min-w-0 overflow-hidden rounded-xl border border-dashed border-gold-border bg-canvas/80 p-1.5 sm:p-3 flex flex-col justify-between gap-1 text-center"
                     >
-                      <div className="text-[11px] sm:text-[12px] font-bold text-gold-ink truncate">
+                      <div className="text-[10.5px] sm:text-[12px] font-bold text-gold-ink leading-tight break-words">
                         Trung Cung 5
                       </div>
-                      <div className="text-[11px] sm:text-[12.5px] font-semibold text-ink">
+                      <div className="text-[10.5px] sm:text-[12.5px] font-semibold text-ink leading-tight break-words">
                         Địa: {center.earthStemVi ?? raw?.earthStemVi ?? '—'}
                       </div>
-                      <div className="text-[10px] sm:text-[11px] text-ink-secondary leading-snug">
+                      <div className="text-[10px] sm:text-[11px] text-ink-secondary leading-snug break-words">
                         {center.conventionVi}
                         {center.carrierTrigramVi && center.carrierPalace !== null
                           ? ` → ${center.carrierTrigramVi} ${center.carrierPalace}`
@@ -552,6 +720,7 @@ export function QimenPanel({
 
                 const analysis = analysisPalaceMap.get(palaceNum);
                 const isSelected = selectedPalace === palaceNum;
+                const isRovingTarget = activeFocusablePalace === palaceNum;
                 const heavenLabel = analysis?.heavenStemVi ?? raw?.heavenStemVi ?? '—';
                 const carriedLabel = analysis?.carriedHeavenStemVi ?? raw?.carriedHeavenStemVi;
                 const earthLabel = analysis?.earthStemVi ?? raw?.earthStemVi ?? '—';
@@ -560,20 +729,25 @@ export function QimenPanel({
                 return (
                   <button
                     key={palaceNum}
+                    ref={(el) => {
+                      palaceBtnRefs.current[palaceNum] = el;
+                    }}
                     type="button"
                     data-testid={`qimen-palace-${palaceNum}`}
+                    tabIndex={isRovingTarget ? 0 : -1}
                     aria-pressed={isSelected}
                     aria-label={`Cung ${raw?.trigramVi ?? palaceNum} ${palaceNum}, hướng ${raw?.directionVi ?? ''}, ${raw?.gateVi ?? ''}, ${raw?.starVi ?? ''}, ${raw?.deityVi ?? ''}, điểm ${analysis?.score ?? ''}`}
                     onClick={() => setSelectedPalace(palaceNum)}
-                    className={`min-w-0 min-h-[124px] sm:min-h-[146px] overflow-hidden rounded-xl border p-1.5 sm:p-2.5 text-left flex flex-col justify-between gap-1 transition-all cursor-pointer focus:outline-none focus:ring-2 focus:ring-gold-border ${
+                    onKeyDown={(e) => handlePalaceKeyDown(e, palaceNum)}
+                    className={`min-w-0 min-h-[128px] sm:min-h-[150px] overflow-hidden rounded-xl border p-1.5 sm:p-2.5 text-left flex flex-col justify-between gap-1 transition-all cursor-pointer focus:outline-none focus:ring-2 focus:ring-gold-border ${
                       isSelected
                         ? 'ring-2 ring-gold-border border-gold-border bg-surface shadow-sm'
                         : polarityToneClasses(polarity)
                     }`}
                   >
                     {/* Header: Trigram + Direction + Score */}
-                    <div className="flex items-center justify-between gap-1 min-w-0 w-full">
-                      <span className="text-[10.5px] sm:text-[12px] font-bold text-ink truncate">
+                    <div className="flex flex-wrap items-center justify-between gap-0.5 min-w-0 w-full">
+                      <span className="text-[10.5px] sm:text-[12px] font-bold text-ink leading-tight whitespace-normal break-words">
                         {raw?.trigramVi ?? ''} {palaceNum}
                       </span>
                       {analysis && (
@@ -582,82 +756,82 @@ export function QimenPanel({
                         </span>
                       )}
                     </div>
-                    <div className="text-[10px] sm:text-[11px] text-ink-muted truncate">
+                    <div className="text-[10px] sm:text-[11px] text-ink-muted leading-tight whitespace-normal break-words">
                       {raw?.directionVi ?? ''}
                     </div>
 
-                    {/* Core Triad: Deity / Star / Gate */}
+                    {/* Core Triad: Deity / Star / Gate (zero truncation at 360px/390px) */}
                     <div className="flex flex-col gap-0.5 min-w-0">
-                      <div className="text-[10.5px] sm:text-[12px] font-semibold text-ink-secondary truncate">
+                      <div className="text-[10px] sm:text-[12px] font-semibold text-ink-secondary leading-tight whitespace-normal break-words">
                         {raw?.deityVi ?? '—'}
                       </div>
-                      <div className="text-[10.5px] sm:text-[12px] font-medium text-ink truncate">
+                      <div className="text-[10px] sm:text-[12px] font-medium text-ink leading-tight whitespace-normal break-words">
                         {raw?.starVi ?? '—'}
                         {raw?.carriedStarVi ? (
-                          <span className="ml-1 inline-block rounded bg-gold-soft px-1 text-[9.5px] font-semibold text-gold-ink">
+                          <span className="ml-0.5 inline-block rounded bg-gold-soft px-1 text-[9.5px] font-semibold text-gold-ink">
                             +{raw.carriedStarVi}
                           </span>
                         ) : null}
                       </div>
-                      <div className="text-[11px] sm:text-[12.5px] font-bold text-ink truncate">
+                      <div className="text-[10.5px] sm:text-[12.5px] font-bold text-ink leading-tight whitespace-normal break-words">
                         {raw?.gateVi ?? '—'}
                       </div>
                     </div>
 
                     {/* Heaven / Earth Stems */}
-                    <div className="flex items-center justify-between gap-1 text-[10.5px] sm:text-[11.5px] font-semibold border-t border-hairline/70 pt-1 min-w-0">
-                      <span className="truncate text-ink">
+                    <div className="flex flex-wrap items-center justify-between gap-x-1 gap-y-0.5 text-[10px] sm:text-[11.5px] font-semibold border-t border-hairline/70 pt-1 min-w-0 leading-tight">
+                      <span className="text-ink whitespace-normal break-words">
                         T:{heavenLabel}
                         {carriedLabel ? `+${carriedLabel}` : ''}
                       </span>
-                      <span className="truncate text-ink-secondary">Đ:{earthLabel}</span>
+                      <span className="text-ink-secondary whitespace-normal break-words">Đ:{earthLabel}</span>
                     </div>
 
                     {/* Compact Classical Badges */}
                     <div className="flex flex-wrap gap-0.5 sm:gap-1 min-w-0">
                       {raw?.isTrucPhu && (
-                        <span className="rounded bg-gold-soft px-1 py-0.5 text-[9.5px] font-bold text-gold-ink">
+                        <span className="rounded bg-gold-soft px-1 py-0.5 text-[9.5px] leading-tight font-bold text-gold-ink">
                           Trực Phù
                         </span>
                       )}
                       {raw?.isTrucSu && (
-                        <span className="rounded bg-gold-soft px-1 py-0.5 text-[9.5px] font-bold text-gold-ink">
+                        <span className="rounded bg-gold-soft px-1 py-0.5 text-[9.5px] leading-tight font-bold text-gold-ink">
                           Trực Sử
                         </span>
                       )}
                       {analysis?.isMaXungKhong ? (
-                        <span className="rounded bg-gold-soft px-1 py-0.5 text-[9.5px] font-bold text-gold-ink">
+                        <span className="rounded bg-gold-soft px-1 py-0.5 text-[9.5px] leading-tight font-bold text-gold-ink">
                           Mã Xung Không
                         </span>
                       ) : (
                         <>
                           {raw?.isTuanKhong && (
-                            <span className="rounded bg-recessed px-1 py-0.5 text-[9.5px] font-semibold text-ink-secondary">
+                            <span className="rounded bg-recessed px-1 py-0.5 text-[9.5px] leading-tight font-semibold text-ink-secondary">
                               Tuần Không
                             </span>
                           )}
                           {raw?.isMaTinh && (
-                            <span className="rounded bg-gold-soft px-1 py-0.5 text-[9.5px] font-semibold text-gold-ink">
+                            <span className="rounded bg-gold-soft px-1 py-0.5 text-[9.5px] leading-tight font-semibold text-gold-ink">
                               Mã Tinh
                             </span>
                           )}
                         </>
                       )}
                       {analysis?.isLucNghiKichHinh && (
-                        <span className="rounded bg-vermilion-soft px-1 py-0.5 text-[9.5px] font-bold text-vermilion-ink">
+                        <span className="rounded bg-vermilion-soft px-1 py-0.5 text-[9.5px] leading-tight font-bold text-vermilion-ink">
                           Kích Hình
                         </span>
                       )}
                       {analysis?.cuuDon.map((don) => (
                         <span
                           key={don.id}
-                          className="rounded bg-gold-soft px-1 py-0.5 text-[9.5px] font-bold text-gold-ink"
+                          className="rounded bg-gold-soft px-1 py-0.5 text-[9.5px] leading-tight font-bold text-gold-ink"
                         >
                           {don.nameVi}
                         </span>
                       ))}
                       {(analysis?.isTamKyNhapMo || analysis?.isThoiCanNhapMo) && (
-                        <span className="rounded bg-vermilion-soft px-1 py-0.5 text-[9.5px] font-semibold text-vermilion-ink">
+                        <span className="rounded bg-vermilion-soft px-1 py-0.5 text-[9.5px] leading-tight font-semibold text-vermilion-ink">
                           Nhập Mộ
                         </span>
                       )}
