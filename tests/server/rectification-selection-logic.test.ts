@@ -337,29 +337,27 @@ describe('Server rectification selection, prioritization, skip invariance & no-l
         birthTimeWindow: 'SANG' as const,
       };
       const answers = [
-        { questionId: 'RB-41P-01', optionId: 'S41_Q1_A' },
-        { questionId: 'RB-41P-15', optionId: 'S41_Q15_A' },
-        { questionId: 'RB-41P-20', optionId: 'S41_Q20_C' },
-        { questionId: 'RB-41P-18', optionId: 'S41_Q18_A' },
+        { questionId: 'RB-41P-01', optionId: 'S41_Q1_D' },
+        { questionId: 'RB-41P-08', optionId: 'S41_Q8_B' },
       ];
 
-      // Uncorroborated raw lock keeps strictly highest-IG non-somatic corroboration (RB-41P-05, IG 92 > RB-41P-10, IG 89)
+      // Uncorroborated raw lock keeps strictly highest-IG non-somatic corroboration (RB-41P-04)
       const baseline = await callStep({ birthInput: windowInput, answers });
       expect(baseline.status).toBe('IN_PROGRESS');
       expect(baseline.isInconclusive).toBe(true);
-      expect(baseline.nextQuestion?.id).toBe('RB-41P-05');
+      expect(baseline.nextQuestion?.id).toBe('RB-41P-04');
       expect(axisById[baseline.nextQuestion!.id]).not.toBe('SOMATIC_APPEARANCE');
 
-      // Skipping RB-41P-05 moves cleanly to RB-41P-10 (next highest-IG non-somatic) with zero score drift
+      // Skipping RB-41P-04 moves cleanly to RB-41P-11 (next highest-IG non-somatic) with zero score drift
       const afterSkip = await callStep({
         birthInput: windowInput,
         answers,
-        skippedQuestionIds: ['RB-41P-05'],
+        skippedQuestionIds: ['RB-41P-04'],
       });
       assertZeroScoreDrift(afterSkip, baseline);
       expect(afterSkip.status).toBe('IN_PROGRESS');
       expect(afterSkip.isInconclusive).toBe(true);
-      expect(afterSkip.nextQuestion?.id).toBe('RB-41P-10');
+      expect(afterSkip.nextQuestion?.id).toBe('RB-41P-11');
       expect(axisById[afterSkip.nextQuestion!.id]).not.toBe('SOMATIC_APPEARANCE');
 
       // Skipping all remaining non-somatic 41P questions declines cleanly without ever falling back to SOMATIC_APPEARANCE
@@ -591,14 +589,17 @@ describe('Server rectification selection, prioritization, skip invariance & no-l
         expect(current.status).not.toBe('LOCKED');
 
         for (const choice of ['A', 'B'] as const) {
-          const withH2h = await callStep({
-            birthInput: BASE_SYNTHETIC_INPUT,
-            answers,
-            lifeEvents,
-            headToHeadChoice: choice,
-          });
-          expect(withH2h.status).not.toBe('LOCKED');
-          expect(withH2h.lockedShichenBranch ?? null).toBeNull();
+          const stackedRes = await rectificationStepRoute.fetch(
+            makePost('/api/rectification/step', {
+              birthInput: BASE_SYNTHETIC_INPUT,
+              answers,
+              lifeEvents,
+              headToHeadChoice: choice,
+            }),
+          );
+          expect(stackedRes.status).toBe(400);
+          const stackedErr = (await stackedRes.json()) as { error?: { code?: string } };
+          expect(stackedErr.error?.code).toBe('INVALID_RECTIFICATION_ANSWER');
         }
       }
     });
@@ -628,11 +629,21 @@ describe('Server rectification selection, prioritization, skip invariance & no-l
       });
       const q0 = first.nextQuestion!;
       const naOpt = q0.options.find((o) => o.id.endsWith('_NA')) ?? q0.options[q0.options.length - 1]!;
+      const stackedNaRes = await rectificationStepRoute.fetch(
+        makePost('/api/rectification/step', {
+          birthInput: BASE_SYNTHETIC_INPUT,
+          answers: [{ questionId: q0.id, optionId: naOpt.id }],
+          lifeEvents,
+          headToHeadChoice: 'B',
+          skippedQuestionIds: allIds.filter((id) => id !== q0.id),
+        }),
+      );
+      expect(stackedNaRes.status).toBe(400);
+
       const allSkippedNa = await callStep({
         birthInput: BASE_SYNTHETIC_INPUT,
         answers: [{ questionId: q0.id, optionId: naOpt.id }],
         lifeEvents,
-        headToHeadChoice: 'B',
         skippedQuestionIds: allIds.filter((id) => id !== q0.id),
       });
       expect(allSkippedNa.status).toBe('INVARIANT_INTERSECTION');

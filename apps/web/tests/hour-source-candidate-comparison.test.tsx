@@ -236,7 +236,7 @@ describe('hour source check candidate comparison integration', () => {
     expect(screen.queryByTestId('candidate-comparison-result')).toBeNull();
   });
 
-  it('keeps only the first request outstanding, disables compare while loading, then starts the second after first succeeds', async () => {
+  it('starts both requests in parallel via Promise.all, disables compare while loading, and renders result once both resolve', async () => {
     const update = vi.fn();
     const read = vi.fn();
     const signals: AbortSignal[] = [];
@@ -254,20 +254,21 @@ describe('hour source check candidate comparison integration', () => {
     fireEvent.change(screen.getByLabelText('Đến giờ'), { target: { value: '10:00' } });
     const compareButton = screen.getByRole('button', { name: 'So sánh hai mốc' }) as HTMLButtonElement;
     fireEvent.click(compareButton);
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
     expect(compareButton.disabled).toBe(true);
-    expect(signals).toHaveLength(1);
+    expect(signals).toHaveLength(2);
     expect(signals[0]!.aborted).toBe(false);
-    expect(resolvers).toHaveLength(1);
+    expect(signals[1]!.aborted).toBe(false);
+    expect(resolvers).toHaveLength(2);
 
     await act(async () => {
       resolvers[0]!(new Response(JSON.stringify(fixtures.civil['02:00']), { status: 200 }));
       await Promise.resolve();
       await Promise.resolve();
     });
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
-    expect(signals).toHaveLength(2);
-    expect(signals[1]!.aborted).toBe(false);
+    expect(screen.queryByTestId('candidate-comparison-result')).toBeNull();
+    expect(compareButton.disabled).toBe(true);
+
     await act(async () => {
       resolvers[1]!(new Response(JSON.stringify(fixtures.civil['10:00']), { status: 200 }));
       await Promise.resolve();
@@ -279,7 +280,7 @@ describe('hour source check candidate comparison integration', () => {
     expect(read).not.toHaveBeenCalled();
   });
 
-  it('aborts the pending first request and never starts a second after stale input', async () => {
+  it('aborts both parallel in-flight requests and discards stale responses on input change', async () => {
     const update = vi.fn();
     const read = vi.fn();
     const signals: AbortSignal[] = [];
@@ -296,18 +297,19 @@ describe('hour source check candidate comparison integration', () => {
     fireEvent.change(screen.getByLabelText('Từ giờ'), { target: { value: '02:00' } });
     fireEvent.change(screen.getByLabelText('Đến giờ'), { target: { value: '10:00' } });
     fireEvent.click(screen.getByRole('button', { name: 'So sánh hai mốc' }));
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
-    expect(resolvers).toHaveLength(1);
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    expect(resolvers).toHaveLength(2);
 
     fireEvent.change(screen.getByLabelText('Đến giờ'), { target: { value: '08:00' } });
-    await waitFor(() => expect(signals[0]!.aborted).toBe(true));
+    await waitFor(() => expect(signals.every((s) => s.aborted)).toBe(true));
     await act(async () => {
       resolvers[0]!(new Response(JSON.stringify(fixtures.civil['02:00']), { status: 200 }));
+      resolvers[1]!(new Response(JSON.stringify(fixtures.civil['10:00']), { status: 200 }));
       await Promise.resolve();
       await Promise.resolve();
     });
     expect(screen.queryByTestId('candidate-comparison-result')).toBeNull();
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(update).not.toHaveBeenCalled();
     expect(read).not.toHaveBeenCalled();
   });

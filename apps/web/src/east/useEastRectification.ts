@@ -44,6 +44,10 @@ export function useEastRectification({ profile, setProfile, active, onRead }: Pa
   const current = session?.key === key ? session : null;
   const evidence = current?.evidence ?? emptyEvidence;
   const rectification = current?.result ?? null;
+  const keyRef = useRef(key);
+  keyRef.current = key;
+  const resetFromKeyRef = useRef<string | null>(null);
+  const retryOnKeyChangeRef = useRef(false);
 
   const getLatestEvidence = useCallback((): Evidence => {
     return latestEvidenceRef.current?.key === key ? latestEvidenceRef.current.evidence : evidence;
@@ -53,7 +57,9 @@ export function useEastRectification({ profile, setProfile, active, onRead }: Pa
     requestSeqRef.current += 1;
     controller.current?.abort();
     controller.current = null;
-    latestEvidenceRef.current = null;
+    latestEvidenceRef.current = { key: keyRef.current, evidence: emptyEvidence };
+    resetFromKeyRef.current = null;
+    retryOnKeyChangeRef.current = false;
     setSession(null);
   }, []);
 
@@ -90,12 +96,23 @@ export function useEastRectification({ profile, setProfile, active, onRead }: Pa
     }
   }, [key, profile]);
 
+  const runRef = useRef(run);
+  runRef.current = run;
+
   useEffect(() => {
     setSession(prev => prev?.key === key ? prev : null);
     if (latestEvidenceRef.current?.key !== key) {
       latestEvidenceRef.current = null;
     }
+    const shouldReinit = retryOnKeyChangeRef.current && resetFromKeyRef.current !== key;
+    retryOnKeyChangeRef.current = false;
+    resetFromKeyRef.current = null;
+    let retryTimer: number | undefined;
+    if (shouldReinit) {
+      retryTimer = window.setTimeout(() => void runRef.current(emptyEvidence), 0);
+    }
     return () => {
+      if (retryTimer !== undefined) window.clearTimeout(retryTimer);
       requestSeqRef.current += 1;
       controller.current?.abort();
       controller.current = null;
@@ -135,7 +152,10 @@ export function useEastRectification({ profile, setProfile, active, onRead }: Pa
 
   function handleResetRectification() {
     clearRectificationState();
-    setProfile(prev => ({ ...prev, lockedShichenBranch: null, hospitalVerifiedHour: false }));
+    if (profile.lockedShichenBranch !== null || profile.hospitalVerifiedHour) {
+      resetFromKeyRef.current = key;
+    }
+    setProfile(prev => ({ ...prev, lockedShichenBranch: null, hospitalVerifiedHour: false, hourOrigin: undefined }));
   }
 
   // A proposed hour only becomes a chart input when the reader accepts it.
@@ -150,11 +170,12 @@ export function useEastRectification({ profile, setProfile, active, onRead }: Pa
     clearRectificationState, handleAnswerRectQuestion, handleConfirmHospitalHour,
     handleSelectAndOpenRectificationBranch, handleResetRectification,
     handleSkipRectQuestion: (questionId: string) => {
-      if (current?.pending || evidence.consecutiveSkips >= 3 || rectification?.nextQuestion?.id !== questionId ||
-        evidence.skippedQuestionIds.includes(questionId)) return;
+      const base = getLatestEvidence();
+      if (current?.pending || base.consecutiveSkips >= 3 || rectification?.nextQuestion?.id !== questionId ||
+        base.skippedQuestionIds.includes(questionId)) return;
       const nextEvidence: Evidence = {
-        ...evidence, choice: undefined, consecutiveSkips: evidence.consecutiveSkips + 1,
-        skippedQuestionIds: [...evidence.skippedQuestionIds, questionId],
+        ...base, choice: undefined, consecutiveSkips: base.consecutiveSkips + 1,
+        skippedQuestionIds: [...base.skippedQuestionIds, questionId],
       };
       if (nextEvidence.consecutiveSkips >= 3) {
         requestSeqRef.current += 1;
@@ -172,10 +193,31 @@ export function useEastRectification({ profile, setProfile, active, onRead }: Pa
       }
       return run(nextEvidence);
     },
-    retryRectification: () => run(getLatestEvidence()),
+    retryRectification: () => {
+      if (resetFromKeyRef.current === key) {
+        retryOnKeyChangeRef.current = true;
+      }
+      return run(getLatestEvidence());
+    },
     handleBackRectification: () => {
       const base = getLatestEvidence();
-      return run({ ...base, consecutiveSkips: 0, choice: undefined, answers: base.answers.slice(0, -1) });
+      if (base.consecutiveSkips > 0) {
+        const trimCount = Math.min(base.skippedQuestionIds.length, base.consecutiveSkips);
+        return run({
+          ...base,
+          consecutiveSkips: 0,
+          choice: undefined,
+          skippedQuestionIds: base.skippedQuestionIds.slice(0, base.skippedQuestionIds.length - trimCount),
+        });
+      }
+      const nextAnswers = base.answers.slice(0, -1);
+      return run({
+        ...base,
+        consecutiveSkips: 0,
+        choice: undefined,
+        answers: nextAnswers,
+        skippedQuestionIds: nextAnswers.length === 0 ? [] : base.skippedQuestionIds.slice(0, -1),
+      });
     },
     handleLifeEventsChange: (events: RectificationLifeEventAnchor[]) => {
       const base = getLatestEvidence();

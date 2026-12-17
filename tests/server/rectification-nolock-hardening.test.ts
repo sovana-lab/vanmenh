@@ -50,7 +50,7 @@ describe('Server rectification no-lock hardening (0 substantive answers)', () =>
   });
 
   it.each(['A', 'B'] as const)(
-    'never auto-locks /api/rectification/step with answers: [] + lifeEvent + headToHeadChoice=%s',
+    'rejects /api/rectification/step with answers: [] + lifeEvent + headToHeadChoice=%s (400) and never locks without headToHeadChoice',
     async (choice) => {
       const res = await rectificationStepRoute.fetch(
         makePost(
@@ -64,8 +64,23 @@ describe('Server rectification no-lock hardening (0 substantive answers)', () =>
           `198.51.100.${choice === 'A' ? 201 : 202}`,
         ),
       );
-      expect(res.status).toBe(200);
-      const payload = (await res.json()) as {
+      expect(res.status).toBe(400);
+      const err = (await res.json()) as { error?: { code?: string } };
+      expect(err.error?.code).toBe('INVALID_RECTIFICATION_ANSWER');
+
+      const noH2hRes = await rectificationStepRoute.fetch(
+        makePost(
+          '/api/rectification/step',
+          {
+            birthInput: SYNTHETIC_UNKNOWN_INPUT,
+            answers: [],
+            lifeEvents: [{ year: 2021, category: 'RELOCATION' }],
+          },
+          `198.51.100.${choice === 'A' ? 211 : 212}`,
+        ),
+      );
+      expect(noH2hRes.status).toBe(200);
+      const payload = (await noH2hRes.json()) as {
         status: string;
         isInconclusive: boolean;
         askedCount: number;
@@ -73,15 +88,12 @@ describe('Server rectification no-lock hardening (0 substantive answers)', () =>
       };
       expect(payload.askedCount).toBe(0);
       expect(payload.status).not.toBe('LOCKED');
-      if (choice === 'B') {
-        expect(payload.status).toBe('INVARIANT_INTERSECTION');
-      }
       expect(payload.isInconclusive).toBe(true);
       expect(payload.lockedShichenBranch ?? null).toBeNull();
     },
   );
 
-  it('never auto-locks when every questionnaire answer is _NA + lifeEvent + headToHeadChoice', async () => {
+  it('rejects _NA + lifeEvent + headToHeadChoice (400) and never auto-locks when every questionnaire answer is _NA + lifeEvent', async () => {
     const initRes = await rectificationInitRoute.fetch(
       makePost('/api/rectification/init', { birthInput: SYNTHETIC_UNKNOWN_INPUT }, '198.51.100.203'),
     );
@@ -105,37 +117,57 @@ describe('Server rectification no-lock hardening (0 substantive answers)', () =>
           `198.51.100.${204 + idx}`,
         ),
       );
-      expect(stepRes.status).toBe(200);
-      const payload = (await stepRes.json()) as {
-        status: string;
-        isInconclusive: boolean;
-        lockedShichenBranch?: number | null;
-      };
-      expect(payload.status).not.toBe('LOCKED');
-      if (choice === 'B') {
-        expect(payload.status).toBe('INVARIANT_INTERSECTION');
-      }
-      expect(payload.isInconclusive).toBe(true);
-      expect(payload.lockedShichenBranch ?? null).toBeNull();
+      expect(stepRes.status).toBe(400);
+      const err = (await stepRes.json()) as { error?: { code?: string } };
+      expect(err.error?.code).toBe('INVALID_RECTIFICATION_ANSWER');
     }
+
+    const noH2hRes = await rectificationStepRoute.fetch(
+      makePost(
+        '/api/rectification/step',
+        {
+          birthInput: SYNTHETIC_UNKNOWN_INPUT,
+          answers: [{ questionId: firstQ.id, optionId: naOption.id }],
+          lifeEvents: [{ year: 2021, category: 'RELOCATION' }],
+        },
+        '198.51.100.214',
+      ),
+    );
+    expect(noH2hRes.status).toBe(200);
+    const payload = (await noH2hRes.json()) as {
+      status: string;
+      isInconclusive: boolean;
+      lockedShichenBranch?: number | null;
+    };
+    expect(payload.status).not.toBe('LOCKED');
+    expect(payload.isInconclusive).toBe(true);
+    expect(payload.lockedShichenBranch ?? null).toBeNull();
   });
 
-  it('keeps evaluateRectificationStep internal state and buildServerRectificationPayload unlocked with 0 substantive answers', () => {
+  it('rejects premature evaluateRectificationStep headToHeadChoice and keeps buildServerRectificationPayload unlocked with 0 substantive answers', () => {
     const parsed = validateBirthInput(SYNTHETIC_UNKNOWN_INPUT);
     if (!parsed.ok) throw new Error('invalid synthetic input');
 
-    const evaluated = evaluateRectificationStep({
+    const premature = evaluateRectificationStep({
       birthInput: parsed.data,
       answers: [],
       lifeEvents: [{ year: 2021, category: 'RELOCATION' }],
       headToHeadChoice: 'B',
       skippedQuestionIds: [],
     });
+    expect(premature.ok).toBe(false);
+
+    const evaluated = evaluateRectificationStep({
+      birthInput: parsed.data,
+      answers: [],
+      lifeEvents: [{ year: 2021, category: 'RELOCATION' }],
+      skippedQuestionIds: [],
+    });
     expect(evaluated.ok).toBe(true);
     if (!evaluated.ok) return;
-    expect(evaluated.payload.status).toBe('INVARIANT_INTERSECTION');
+    expect(evaluated.payload.status).not.toBe('LOCKED');
     expect(evaluated.payload.isInconclusive).toBe(true);
-    expect(evaluated.payload.lockedShichenBranch).toBeNull();
+    expect(evaluated.payload.lockedShichenBranch ?? null).toBeNull();
     expect(evaluated.state.status).not.toBe('LOCKED');
     expect(evaluated.state.lockedShichenBranch).toBeNull();
 

@@ -12,7 +12,7 @@ import type { WebFullBundle } from '../../types/viewModels';
 export const CANDIDATE_TIME_CONTRACT =
   'Caller fixes date, place, calendar, time mode and all other settings; only the two sampled HH:mm values may differ.';
 
-export type CandidatePalaceName = 'Quan Lộc' | 'Phu Thê';
+export type CandidatePalaceName = 'Mệnh' | 'Thân' | 'Quan Lộc' | 'Phu Thê';
 export type EvidenceComparisonStatus = 'same' | 'differs' | 'missing';
 export type CandidateComparisonRefusalReason =
   | 'INVALID_SAMPLE_TIME'
@@ -30,6 +30,7 @@ export interface CandidateEvidence {
 
 export interface CandidatePalaceSide {
   cungChi: string;
+  thanPalaceName?: string;
   majorStars: string[];
   evidence: CandidateEvidence[];
 }
@@ -56,7 +57,7 @@ export interface CandidateTimeSample {
 }
 
 const SAMPLE_TIME = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
-const PALACES: readonly CandidatePalaceName[] = ['Quan Lộc', 'Phu Thê'];
+const PALACES: readonly CandidatePalaceName[] = ['Mệnh', 'Thân', 'Quan Lộc', 'Phu Thê'];
 const INVALID_PILLAR_TEXT = /^(?:—|Chưa rõ|Chưa khóa giờ)$/i;
 
 function refusal(reason: CandidateComparisonRefusalReason): CandidateTimeComparisonResult {
@@ -92,17 +93,42 @@ function hasUsableHour(bundle: WebFullBundle | null | undefined): boolean {
   );
 }
 
+const PALACE_FALLBACK: Readonly<
+  Record<
+    string,
+    {
+      chapterId: 'ban-than' | 'nghe' | 'tinh-cam' | 'tai-dien';
+      topicKey: 'ban-than' | 'nghe-nghiep' | 'phu-the' | 'tai-dien';
+    }
+  >
+> = {
+  Mệnh: { chapterId: 'ban-than', topicKey: 'ban-than' },
+  'Quan Lộc': { chapterId: 'nghe', topicKey: 'nghe-nghiep' },
+  'Phu Thê': { chapterId: 'tinh-cam', topicKey: 'phu-the' },
+  'Tài Bạch': { chapterId: 'tai-dien', topicKey: 'tai-dien' },
+};
+
 function extractServerEvidence(
   bundle: WebFullBundle,
   palace: CandidatePalaceName,
   branchIndex: number | undefined,
+  resolvedPalaceName?: string,
 ): CandidateEvidence[] {
+  if (palace === 'Thân' && branchIndex === undefined) {
+    return [];
+  }
+  const targetPalace = palace === 'Thân' ? (resolvedPalaceName ?? 'Thân') : palace;
+  const fallback = PALACE_FALLBACK[targetPalace] ?? {
+    chapterId: 'ban-than' as const,
+    topicKey: 'ban-than' as const,
+  };
+
   const doc = bundle.readingDocument;
   if (doc) {
     const detail =
       branchIndex !== undefined
         ? doc.palaceDetailsByBranch[branchIndex]
-        : Object.values(doc.palaceDetailsByBranch).find((d) => d.palaceName === palace);
+        : Object.values(doc.palaceDetailsByBranch).find((d) => d.palaceName === targetPalace);
     if (detail && detail.notes.length > 0) {
       return detail.notes.map((n) => ({
         term: n.term,
@@ -113,10 +139,11 @@ function extractServerEvidence(
       }));
     }
 
-    const chapterId = palace === 'Quan Lộc' ? 'nghe' : 'tinh-cam';
-    const chapter = doc.chapters.find((c) => c.id === chapterId);
+    const chapter = doc.chapters.find((c) => c.id === fallback.chapterId);
     if (chapter && chapter.provenance.rules.length > 0) {
-      const palaceRules = chapter.provenance.rules.filter((r) => r.palace === palace);
+      const palaceRules = chapter.provenance.rules.filter(
+        (r) => r.palace === targetPalace || (palace === 'Thân' && r.palace === 'Thân'),
+      );
       if (palaceRules.length > 0) {
         return palaceRules.map((r) => ({
           term: r.term,
@@ -129,10 +156,9 @@ function extractServerEvidence(
     }
   }
 
-  const topicKey = palace === 'Quan Lộc' ? 'nghe-nghiep' : 'phu-the';
-  const matchedRules = bundle.groundedReadings?.[topicKey]?.packet?.matchedRules ?? [];
+  const matchedRules = bundle.groundedReadings?.[fallback.topicKey]?.packet?.matchedRules ?? [];
   return matchedRules
-    .filter((r) => r.palace === palace)
+    .filter((r) => r.palace === targetPalace || (palace === 'Thân' && r.palace === 'Thân'))
     .map((r) => ({
       term: r.term,
       section: r.section,
@@ -143,13 +169,27 @@ function extractServerEvidence(
 }
 
 function sideFor(bundle: WebFullBundle, palace: CandidatePalaceName): CandidatePalaceSide {
-  const palaceVm = bundle.activeSheet.palacesByBranch.find((p) => p.palaceName === palace);
+  const palaceVm =
+    palace === 'Mệnh'
+      ? bundle.activeSheet.palacesByBranch.find((p) => p.isMenh || p.palaceName === 'Mệnh')
+      : palace === 'Thân'
+        ? bundle.activeSheet.palacesByBranch.find(
+            (p) => p.isThan || p.branchIndex === bundle.activeSheet.thanBranch,
+          )
+        : bundle.activeSheet.palacesByBranch.find((p) => p.palaceName === palace);
   const cungChi = palaceVm?.branchVi ?? '—';
   const majorStars = (palaceVm?.majorStars ?? []).map((s) =>
     s.brightness ? `${s.name} (${s.brightness})` : s.name,
   );
-  const evidence = extractServerEvidence(bundle, palace, palaceVm?.branchIndex);
-  return { cungChi, majorStars, evidence };
+  const evidence = extractServerEvidence(
+    bundle,
+    palace,
+    palaceVm?.branchIndex,
+    palaceVm?.palaceName,
+  );
+  return palace === 'Thân' && palaceVm?.palaceName
+    ? { cungChi, thanPalaceName: palaceVm.palaceName, majorStars, evidence }
+    : { cungChi, majorStars, evidence };
 }
 
 function canonicalEvidence(evidence: CandidateEvidence[]): string {
