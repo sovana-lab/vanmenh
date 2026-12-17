@@ -432,7 +432,7 @@ export async function handleRemoteMcp(request: Request): Promise<Response> {
         transport: 'streamable-http',
         authentication: auth.keysConfigured ? 'optional-api-key' : 'none',
         endpoint: MCP_ENDPOINT_URL,
-        tools: REMOTE_MCP_TOOLS.map((t) => ({ name: t.name, title: t.title })),
+        tools: REMOTE_MCP_TOOLS.map((t) => ({ name: t.name, title: t.title, annotations: t.annotations })),
         resourceTemplates: RESOURCE_TEMPLATES,
         prompts: MCP_PROMPTS.map((p) => ({
           name: p.name,
@@ -440,7 +440,7 @@ export async function handleRemoteMcp(request: Request): Promise<Response> {
           description: p.description,
         })),
         howToConnect:
-          'Paste https://vanmenh-tuvi.vercel.app/api/mcp into ChatGPT Custom Connectors, Claude.ai Custom Connectors, Cursor, VS Code, or Antigravity (Auth: None).',
+          'Paste https://vanmenh-tuvi.vercel.app/api/mcp into ChatGPT Custom Connectors, Claude.ai Custom Connectors, Claude Code, Cursor, VS Code, Goose, Zed, Cline, Roo Code, or Antigravity (Auth: None).',
       },
       200,
       buildHeaders(effectiveHeaderProto, echoRequestId, tierHeaders),

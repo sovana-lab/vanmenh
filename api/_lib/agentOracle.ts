@@ -27,7 +27,7 @@ import { computeServerChartBundle } from './bundle.js';
 import { getZhouyiHexagramMap } from './data.js';
 import { computeServerExpertAsk } from './expertQa.js';
 import type { ExpertReportViewModel } from './expertTypes.js';
-import { computeServerHopBan } from './hopban.js';
+import { computeServerHopBan, type ExtendedHopBanMode } from './hopban.js';
 import { lookupGlobalCityCoords, normalizeVietnamLocationAlias } from './mcp/birthInputNormalizer.js';
 import { synthesizeGroundedTopicReadingSync } from './readingAgent.js';
 import { attachBirthTimeZone } from './rectification.js';
@@ -36,7 +36,6 @@ import type {
   BirthTimeMode,
   ValidatedBirthInput,
   ValidatedExpertQaTopicId,
-  ValidatedHopBanMode,
 } from './validation.js';
 
 export const AGENT_WEB_URL = 'https://vanmenh-tuvi.vercel.app';
@@ -150,14 +149,20 @@ function parseTimeMode(raw: unknown): { ok: true; timeMode: BirthTimeMode } | { 
 
 function parseHopBanMode(
   raw: unknown,
-): { ok: true; mode?: ValidatedHopBanMode } | { ok: false; message: string } {
+): { ok: true; mode?: ExtendedHopBanMode } | { ok: false; message: string } {
   if (raw === undefined || raw === null || raw === '') return { ok: true };
-  if (raw === 'HON_NHAN' || raw === 'HOP_TAC' || raw === 'CHA_ME_CON_CAI') {
+  if (
+    raw === 'HON_NHAN' ||
+    raw === 'HOP_TAC' ||
+    raw === 'CHA_ME_CON_CAI' ||
+    raw === 'BAN_BE_DONG_NGHIEP'
+  ) {
     return { ok: true, mode: raw };
   }
   return {
     ok: false,
-    message: "Field 'mode' must be 'HON_NHAN', 'HOP_TAC', or 'CHA_ME_CON_CAI'.",
+    message:
+      "Field 'mode' must be 'HON_NHAN', 'HOP_TAC', 'CHA_ME_CON_CAI', or 'BAN_BE_DONG_NGHIEP'.",
   };
 }
 
@@ -500,7 +505,7 @@ export function buildAgentManifest(): Record<string, unknown> {
       },
       synastry: {
         description:
-          'Compute deterministic 3-mode synastry (Hợp Bàn: partnership, romance, and parentChild) between two agents, timestamps, or people.',
+          'Compute deterministic 4-mode synastry (Hợp Bàn: partnership, romance, parentChild, and peerColleague / BAN_BE_DONG_NGHIEP) between two agents, timestamps, or people.',
         example: {
           action: 'synastry',
           agentA: { name: 'ClawBot-Alpha', createdAt: '2026-01-15T10:00:00Z' },
@@ -965,6 +970,7 @@ function runSynastryAction(body: Record<string, unknown>): AgentOracleResult {
       partnership: compactEval(report.hopTac),
       romance: compactEval(report.honNhan),
       parentChild: compactEval(report.chaMeConCai),
+      peerColleague: compactEval(report.banBeDongNghiep),
       topCrossSihuaFlights: report.crossPhiHoaFlights.slice(0, 4).map((f) => ({
         direction: f.direction,
         star: f.starName,
@@ -1450,6 +1456,7 @@ export function renderAgentMarkdown(res: AgentOracleSuccess): string {
     const part = p.partnership as Record<string, unknown>;
     const rom = p.romance as Record<string, unknown>;
     const fam = p.parentChild as Record<string, unknown> | undefined;
+    const peer = p.peerColleague as Record<string, unknown> | undefined;
     const ver = p.verification as Record<string, unknown>;
     const modeLine = p.mode ? [`- **Mode:** ${String(p.mode)} · **School:** ${String(p.school ?? 'nam-phai')}`] : [];
     return [
@@ -1461,6 +1468,11 @@ export function renderAgentMarkdown(res: AgentOracleSuccess): string {
       ...(fam
         ? [
             `- **Parent–Child (Cha Mẹ – Con Cái):** **${String(fam.totalScore)}/100** (${String(fam.starRating)}/5 · ${String(fam.rating)}) — ${String(fam.headline)}`,
+          ]
+        : []),
+      ...(peer
+        ? [
+            `- **Peer / Colleague (Bạn Bè – Đồng Nghiệp):** **${String(peer.totalScore)}/100** (${String(peer.starRating)}/5 · ${String(peer.rating)}) — ${String(peer.headline)}`,
           ]
         : []),
       `- **Verification SHA-256:** \`${String(ver.synastrySha256)}\``,

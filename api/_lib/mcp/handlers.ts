@@ -44,12 +44,8 @@ import {
   canonicalizeBirthInputForInvariant,
   projectInvariantThreePillarBazi,
 } from '../invariantSanitizer.js';
-import {
-  buildQimenClassicalAnalysis,
-  parseQimenIntent,
-  type QimenIntent,
-  type QimenWasmChart,
-} from '../qimenAnalysis.js';
+import type { QimenWasmChart } from '../qimenAnalysis.js';
+import { resolveMcpQimenAnalysis } from './qimenMcpIntents.js';
 import { synthesizeGroundedTopicReadingSync } from '../readingAgent.js';
 import { buildReadingDocumentForBundle } from '../readingEvidenceBuilder.js';
 import { retrieveVerifiedSupportingExcerptsSync } from '../readingSourceRetriever.js';
@@ -3915,16 +3911,6 @@ async function handleDirectTool(
 
     case 'cast_qimen_chart': {
       await ensureGeoTimeReady();
-      let intent: QimenIntent = 'tong-quat';
-      if (args.intent !== undefined && args.intent !== null && args.intent !== '') {
-        const parsedIntent = parseQimenIntent(args.intent);
-        if (!parsedIntent) {
-          return toolError(
-            "Field 'intent' must be one of: tong-quat, tong-quan, xuat-hanh, cau-tai, cong-danh, dam-phan, ky-ket, thi-cu.",
-          );
-        }
-        intent = parsedIntent;
-      }
       const norm = normalizeBirthInputV2(args, { defaultLocation: 'Hà Nội' });
       if (!norm.ok) return toolError(norm.message);
       if (!norm.value.hourKnown) {
@@ -3946,11 +3932,14 @@ async function handleDirectTool(
         timeMode: bi.timeMode,
       });
       const chart = callQimenWasmFromTemporal(temporal) as unknown as QimenWasmChart;
-      const qimenAnalysis = buildQimenClassicalAnalysis(chart, intent);
+      const resolvedQimen = resolveMcpQimenAnalysis(chart, args.intent);
+      if (!resolvedQimen.ok) {
+        return toolError(resolvedQimen.message);
+      }
       return okResult(toolName, {
         ...chart,
-        intent: qimenAnalysis.intent,
-        qimenAnalysis,
+        intent: resolvedQimen.intent,
+        qimenAnalysis: resolvedQimen.qimenAnalysis,
       });
     }
 
