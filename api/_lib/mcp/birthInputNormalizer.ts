@@ -128,6 +128,50 @@ const TIME_HM_RE = /^(\d{1,2}):(\d{2})(?::(\d{2}))?$/;
 const ISO_OFFSET_RE =
   /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?(Z|([+-])(\d{2}):(\d{2}))$/i;
 
+export function resolveIanaTimezoneOffsetMinutes(
+  year: number,
+  month: number,
+  day: number,
+  hour: number,
+  minute: number,
+  second: number,
+  ianaTimeZone: string,
+): number {
+  const fmt = new Intl.DateTimeFormat('en-US', {
+    timeZone: ianaTimeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hourCycle: 'h23',
+  });
+  const wallAsUtcMs = Date.UTC(year, month - 1, day, hour, minute, second);
+  const offsetAtUtcMs = (utcMs: number): number => {
+    const parts = fmt.formatToParts(new Date(utcMs));
+    let py = 0;
+    let pm = 1;
+    let pd = 1;
+    let ph = 0;
+    let pmi = 0;
+    let ps = 0;
+    for (const part of parts) {
+      if (part.type === 'year') py = Number(part.value);
+      else if (part.type === 'month') pm = Number(part.value);
+      else if (part.type === 'day') pd = Number(part.value);
+      else if (part.type === 'hour') ph = Number(part.value) % 24;
+      else if (part.type === 'minute') pmi = Number(part.value);
+      else if (part.type === 'second') ps = Number(part.value);
+    }
+    const zonedAsUtcMs = Date.UTC(py, pm - 1, pd, ph, pmi, ps);
+    return Math.round((zonedAsUtcMs - utcMs) / 60_000);
+  };
+  const est1 = offsetAtUtcMs(wallAsUtcMs);
+  const est2 = offsetAtUtcMs(wallAsUtcMs - est1 * 60_000);
+  return est2 === 0 ? 0 : est2;
+}
+
 export function parseIsoOffsetMinutes(iso: string): number | null {
   const m = ISO_OFFSET_RE.exec(iso.trim());
   if (!m) return null;
@@ -941,13 +985,23 @@ export function toWestNatalInput(
     tzOffsetMinutes = v.timezoneOffsetMinutes;
   } else if (hasIso) {
     tzOffsetMinutes = 0;
+  } else if (v.ianaTimeZone) {
+    tzOffsetMinutes = resolveIanaTimezoneOffsetMinutes(
+      v.birthInput.year,
+      v.birthInput.month,
+      v.birthInput.day,
+      v.birthInput.hour,
+      v.birthInput.minute,
+      v.second,
+      v.ianaTimeZone,
+    );
   } else if (isVietnamLocation) {
     tzOffsetMinutes = 420;
   } else {
     return {
       ok: false,
       message:
-        "Provide explicit 'timezoneOffsetMinutes' (or ISO-8601 'utcIso') for non-Vietnam civil birth inputs.",
+        "Provide explicit 'timezoneOffsetMinutes', 'timezoneId' (IANA), or ISO-8601 'utcIso' for non-Vietnam civil birth inputs.",
     };
   }
 

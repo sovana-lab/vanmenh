@@ -35,6 +35,7 @@ import {
 } from '../../../shared/contracts/groundedReadingTypes.js';
 import type { ChapterDocumentV2, ReadingChapterId } from '../../../shared/contracts/readingDocument.js';
 import type { SiloMatchedRuleInput } from '../../../shared/engine/composer/readingDocumentBuilder.js';
+import { resolveEffectiveBaziDungThan } from '../../../shared/engine/helpers/baziPolicyGuard.js';
 import { executeAgentOracleAction } from '../agentOracle.js';
 import { evaluateChartRules } from '../chartRules.js';
 import { ensureKbRulesReady, getKbRuleMap, getRectificationQuestions } from '../data.js';
@@ -53,6 +54,7 @@ import { synthesizeGroundedTopicReadingSync } from '../readingAgent.js';
 import { buildReadingDocumentForBundle } from '../readingEvidenceBuilder.js';
 import { retrieveVerifiedSupportingExcerptsSync } from '../readingSourceRetriever.js';
 import { evaluateRectificationStep, resolveChartTime } from '../readingHour.js';
+import { attachBirthTimeZone } from '../rectification.js';
 import { BRANCH_ELEMENTS, STEM_ELEMENTS, type FiveElementVi } from '../starMetadata.js';
 import type {
   ActiveSiloMode,
@@ -1035,6 +1037,7 @@ function toOracleBirthPayload(
       hourCertaintyMode: bi.hourCertaintyMode,
       gender: bi.gender,
       location: bi.birthLocation,
+      ...(norm.value.ianaTimeZone ? { timezoneId: norm.value.ianaTimeZone } : {}),
       calendarMode: bi.calendarMode,
       leapMonthPolicy: bi.leapMonthPolicy,
       lateZiPolicy: bi.lateZiPolicy,
@@ -1353,6 +1356,76 @@ function compactTransitsResult(raw: Record<string, unknown>): Record<string, unk
   };
 }
 
+function normalizeEffectiveBaziForMcp(b: BaziChartIR): BaziChartIR {
+  const dayMasterElement = (STEM_ELEMENTS[b.dayMasterStemIndex] ?? b.dayMasterElementVi ?? 'Thổ') as FiveElementVi;
+  const effective = resolveEffectiveBaziDungThan({
+    dayMasterStemVi: b.dayMasterStemVi,
+    dayMasterElement,
+    strengthClass: b.strengthClass,
+    yearPillar: b.yearPillar,
+    monthPillar: b.monthPillar,
+    dayPillar: b.dayPillar,
+    hourPillar: b.hourPillar,
+    phuUcDungThan: b.phuUcDungThan,
+    dungThanSynthesis: b.dungThanSynthesis,
+    strengthBreakdown: b.strengthBreakdown as unknown as Record<string, unknown>,
+  });
+
+  const dungThanSynthesis = b.dungThanSynthesis
+    ? {
+        ...b.dungThanSynthesis,
+        priorityMode: (effective.priorityMode ??
+          b.dungThanSynthesis.priorityMode) as BaziChartIR['dungThanSynthesis']['priorityMode'],
+        dungThanElementVi: effective.dungThanElementVi ?? b.dungThanSynthesis.dungThanElementVi,
+        hyThanElementVi: effective.hyThanElementVi ?? b.dungThanSynthesis.hyThanElementVi,
+        kyThanElementsVi:
+          effective.kyThanElementsVi.length > 0
+            ? [...effective.kyThanElementsVi]
+            : b.dungThanSynthesis.kyThanElementsVi,
+        specialPattern:
+          effective.specialPattern as BaziChartIR['dungThanSynthesis']['specialPattern'],
+        benhDuocSummaryVi: effective.benhDuocSummaryVi || b.dungThanSynthesis.benhDuocSummaryVi,
+      }
+    : b.dungThanSynthesis;
+
+  const phuUcDungThan = b.phuUcDungThan
+    ? {
+        ...b.phuUcDungThan,
+        method: (effective.method ??
+          b.phuUcDungThan.method) as BaziChartIR['phuUcDungThan']['method'],
+        dungThanElementVi: effective.dungThanElementVi ?? b.phuUcDungThan.dungThanElementVi,
+        hyThanElementVi: effective.hyThanElementVi ?? b.phuUcDungThan.hyThanElementVi,
+        kyThanElementsVi:
+          effective.kyThanElementsVi.length > 0
+            ? [...effective.kyThanElementsVi]
+            : b.phuUcDungThan.kyThanElementsVi,
+        summaryVi:
+          effective.wasDowngradedFromFalseTong ||
+          effective.isTrueTongCach ||
+          (effective.wasHyThanReconciled &&
+            b.phuUcDungThan.hyThanElementVi !== effective.hyThanElementVi)
+            ? effective.benhDuocSummaryVi || b.phuUcDungThan.summaryVi
+            : b.phuUcDungThan.summaryVi,
+      }
+    : b.phuUcDungThan;
+
+  const strengthBreakdown =
+    b.strengthBreakdown && effective.wasDowngradedFromFalseTong
+      ? {
+          ...b.strengthBreakdown,
+          specialPattern: 'NONE' as BaziChartIR['strengthBreakdown']['specialPattern'],
+          specialPatternLabelVi: 'Bình thường (Chính Cách)',
+        }
+      : b.strengthBreakdown;
+
+  return {
+    ...b,
+    dungThanSynthesis,
+    phuUcDungThan,
+    strengthBreakdown,
+  };
+}
+
 function compactBaziInteractions(inter: BaziChartIR['interactions']) {
   return {
     branchInteractions: inter.branchInteractions.map((bi) => ({
@@ -1588,7 +1661,9 @@ async function handleCastZiweiBaziChart(args: Record<string, unknown>): Promise<
     ianaTimeZone,
   );
   const sheet = selectZiweiSheet(chart, birthInput.activeSilo);
-  const effectiveBazi = hourKnown ? chart.bazi : projectInvariantThreePillarBazi(chart.bazi);
+  const effectiveBazi = hourKnown
+    ? normalizeEffectiveBaziForMcp(chart.bazi)
+    : projectInvariantThreePillarBazi(chart.bazi);
   const isBacPhai = birthInput.activeSilo === 'bac-phai-phi-tinh';
   const isNonNamPhaiSilo = birthInput.activeSilo !== 'nam-phai';
 
@@ -2237,7 +2312,7 @@ async function handleInspectZiweiDetail(args: Record<string, unknown>): Promise<
   }
 
   if (includeRaw.includes('bazi_cycles')) {
-    const b = chart.bazi;
+    const b = normalizeEffectiveBaziForMcp(chart.bazi);
     const compactLuuNien =
       compact && b.luuNien
         ? {
@@ -2437,7 +2512,9 @@ async function handleGetGroundedReading(args: Record<string, unknown>): Promise<
     ianaTimeZone,
   );
   const sheet = selectZiweiSheet(chart, birthInput.activeSilo);
-  const effectiveBazi = hourKnown ? chart.bazi : projectInvariantThreePillarBazi(chart.bazi);
+  const effectiveBazi = hourKnown
+    ? normalizeEffectiveBaziForMcp(chart.bazi)
+    : projectInvariantThreePillarBazi(chart.bazi);
   const isNonNamPhaiSilo =
     birthInput.activeSilo === 'toan-thu' || birthInput.activeSilo === 'bac-phai-phi-tinh';
 
@@ -3296,14 +3373,17 @@ async function handleRectifyBirthHour(args: Record<string, unknown>): Promise<Mc
     }
   }
 
-  const rectBirthInput: ValidatedBirthInput = {
-    ...birthInput,
-    hour: 12,
-    minute: 0,
-    hourCertaintyMode: 'UNKNOWN',
-    hospitalVerifiedHour: false,
-    lockedShichenBranch: null,
-  };
+  const rectBirthInput: ValidatedBirthInput = attachBirthTimeZone(
+    {
+      ...birthInput,
+      hour: 12,
+      minute: 0,
+      hourCertaintyMode: 'UNKNOWN',
+      hospitalVerifiedHour: false,
+      lockedShichenBranch: null,
+    },
+    norm.value.ianaTimeZone,
+  );
 
   // Unverified guard: ensure an active headToHeadChallenge actually exists for current posteriors before applying headToHeadChoice
   if (hasIncomingH2h) {
@@ -3360,6 +3440,8 @@ async function handleRectifyBirthHour(args: Record<string, unknown>): Promise<Mc
     evidenceTrace: p.evidenceTrace,
     headToHeadChallenge: p.headToHeadChallenge ?? null,
     invariantSummaryVi: p.invariantSummaryVi,
+    resolvedLocation: step.temporal.location.canonicalName,
+    timezoneId: step.temporal.timezone.zoneId,
     rectToken: nextToken,
     verification: {
       rectificationSha256: sha256Canonical({
@@ -3708,6 +3790,7 @@ async function handleDirectTool(
           minute: bi.minute,
           second: bNorm.value.second,
           location: bNorm.value.locationQuery,
+          ...(bNorm.value.ianaTimeZone ? { ianaTimeZone: bNorm.value.ianaTimeZone } : {}),
           calendarMode: bi.calendarMode,
           leapMonthPolicy: bi.leapMonthPolicy,
           lateZiPolicy: bi.lateZiPolicy,
@@ -3715,7 +3798,8 @@ async function handleDirectTool(
         });
         const chart = compileChartIR({ temporal, gender: bi.gender });
         if (bNorm.value.hourKnown) {
-          const syn = chart.bazi.dungThanSynthesis;
+          const effectiveBazi = normalizeEffectiveBaziForMcp(chart.bazi);
+          const syn = effectiveBazi.dungThanSynthesis;
           personal = {
             natalYearStemIndex: temporal.pillars.baziYearPillar.stemIndex,
             natalYearBranchIndex: temporal.pillars.baziYearPillar.branchIndex,

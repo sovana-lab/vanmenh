@@ -448,7 +448,7 @@ describe('Milestone M1 Regression Suite (R1 Audio, Blockers 1–3, R4 Social & E
     expect(execCommandMock).toHaveBeenCalledWith('copy');
 
     let optimisticFired = false;
-    await copyTextWithFallback('0834310806', {
+    await copyTextWithFallback('https://vanmenh-tuvi.vercel.app/#sample', {
       onOptimisticStart: () => {
         optimisticFired = true;
       },
