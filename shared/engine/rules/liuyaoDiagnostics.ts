@@ -843,6 +843,98 @@ function describePhiPhucRelation(pt: LiuyaoPhucThanDiagnosticInput): string {
   return 'Phi – Phục bình hòa';
 }
 
+function classifyBranchPressure(
+  srcIdx: number | undefined,
+  targetIdx: number | undefined,
+  targetElementVi: string | undefined,
+): { branchVi: string; verbVi: string } | null {
+  const srcBranchVi = branchFromIndex(srcIdx);
+  if (!srcBranchVi || srcIdx === undefined || targetIdx === undefined) return null;
+  const srcEl = BRANCH_ELEMENT[srcBranchVi];
+  const isClash = (srcIdx + 6) % 12 === targetIdx;
+  const isControl = Boolean(srcEl && targetElementVi && ELEMENT_CONTROLS[srcEl] === targetElementVi);
+  if (!isClash && !isControl) return null;
+  const verbVi = isClash && isControl ? 'xung khắc' : isClash ? 'xung phá' : 'khắc chế';
+  return { branchVi: srcBranchVi, verbVi };
+}
+
+function describeDaySupportVerbs(
+  dayIdx: number | undefined,
+  targetIdx: number | undefined,
+  targetBranchVi: string,
+  targetElementVi: string,
+): string | null {
+  const dayBranchVi = branchFromIndex(dayIdx);
+  if (!dayBranchVi || dayIdx === undefined || targetIdx === undefined) return null;
+  const dayEl = BRANCH_ELEMENT[dayBranchVi];
+  const verbs: string[] = [];
+  if (dayIdx === targetIdx) verbs.push('lâm trị');
+  if (dayEl && ELEMENT_PRODUCES[dayEl] === targetElementVi) verbs.push('sinh trợ');
+  if (LUC_HOP_PARTNER[dayBranchVi] === targetBranchVi) verbs.push('lục hợp');
+  return verbs.length > 0 ? verbs.join(' & ') : 'lâm / sinh / hợp';
+}
+
+/**
+ * Disambiguates Nhật thần vs Nguyệt kiến attribution inside Phục Thần `reasonsVi`
+ * so a single array never pairs vague `"Nhật/Nguyệt"` pressure with `"Nhật thần"` support.
+ * Pure & idempotent.
+ */
+export function disambiguatePhucThanReasonsVi(
+  pt: LiuyaoPhucThanDiagnosticInput,
+  monthBranchIndex?: number,
+  nhatThanBranch?: number,
+): string[] {
+  const monthBranchVi = branchFromIndex(monthBranchIndex);
+  const dayBranchVi = branchFromIndex(nhatThanBranch);
+  const phucIdx = pt.branchIndex ?? BRANCH_TO_INDEX[pt.branchVi];
+  const phucEl = pt.elementVi || BRANCH_ELEMENT[pt.branchVi] || '';
+  const phiIdx = BRANCH_TO_INDEX[pt.phiThanBranchVi];
+  const phiEl = pt.phiThanElementVi ?? BRANCH_ELEMENT[pt.phiThanBranchVi];
+
+  return pt.reasonsVi.map((reason) => {
+    if (reason === 'Phục đắc Nhật thần lâm / sinh / hợp' && dayBranchVi) {
+      const verb = describeDaySupportVerbs(nhatThanBranch, phucIdx, pt.branchVi, phucEl);
+      return `Phục đắc Nhật thần (${dayBranchVi}) ${verb ?? 'lâm / sinh / hợp'}`;
+    }
+
+    if (reason === 'Phục đắc Nguyệt kiến sinh phù / vượng tướng' && monthBranchVi) {
+      return `Phục đắc Nguyệt kiến (${monthBranchVi}) sinh phù / vượng tướng`;
+    }
+
+    if (reason === 'Phục bị Nhật/Nguyệt xung khắc suy tổn') {
+      const dayHit = classifyBranchPressure(nhatThanBranch, phucIdx, phucEl);
+      const monthHit = classifyBranchPressure(monthBranchIndex, phucIdx, phucEl);
+      if (dayHit && monthHit) {
+        return `Phục bị Nhật thần (${dayHit.branchVi}) và Nguyệt kiến (${monthHit.branchVi}) xung khắc suy tổn`;
+      }
+      if (monthHit) {
+        return `Phục bị Nguyệt kiến (${monthHit.branchVi}) ${monthHit.verbVi} suy tổn`;
+      }
+      if (dayHit) {
+        return `Phục bị Nhật thần (${dayHit.branchVi}) ${dayHit.verbVi} suy tổn`;
+      }
+      return reason;
+    }
+
+    if (reason === 'Phi Thần bị Nhật/Nguyệt xung khắc mở đường') {
+      const dayHit = classifyBranchPressure(nhatThanBranch, phiIdx, phiEl);
+      const monthHit = classifyBranchPressure(monthBranchIndex, phiIdx, phiEl);
+      if (dayHit && monthHit) {
+        return `Phi Thần (${pt.phiThanBranchVi}) bị Nhật thần (${dayHit.branchVi}) và Nguyệt kiến (${monthHit.branchVi}) xung khắc mở đường`;
+      }
+      if (monthHit) {
+        return `Phi Thần (${pt.phiThanBranchVi}) bị Nguyệt kiến (${monthHit.branchVi}) ${monthHit.verbVi} mở đường`;
+      }
+      if (dayHit) {
+        return `Phi Thần (${pt.phiThanBranchVi}) bị Nhật thần (${dayHit.branchVi}) ${dayHit.verbVi} mở đường`;
+      }
+      return reason;
+    }
+
+    return reason;
+  });
+}
+
 function resolveFallbackAnalysis(liuyao: LiuyaoDiagnosticsChartInput): LiuyaoDungThanAnalysisInput {
   const theLine = liuyao.lines.find((ln) => ln.isThe) ?? liuyao.lines[0];
   const dtEl = theLine?.elementVi || 'Thổ';
@@ -882,6 +974,21 @@ export function computeDungThanDynamics(
   const lines = [...liuyao.lines].sort((a, b) => a.lineNumber - b.lineNumber);
   const lineByNum = new Map(lines.map((ln) => [ln.lineNumber, ln]));
   const phucList = liuyao.phucThan ?? [];
+  for (const pt of phucList) {
+    if (Array.isArray(pt.reasonsVi) && !Object.isFrozen(pt.reasonsVi)) {
+      const refined = disambiguatePhucThanReasonsVi(
+        pt,
+        liuyao.monthBranchIndex,
+        liuyao.nhatThanBranch,
+      );
+      const changed =
+        refined.length !== pt.reasonsVi.length ||
+        refined.some((r, idx) => r !== pt.reasonsVi[idx]);
+      if (changed) {
+        (pt.reasonsVi as string[]).splice(0, pt.reasonsVi.length, ...refined);
+      }
+    }
+  }
   const effectiveTamHop = tamHop ?? computeTamHopCuc(lines);
 
   const buildRole = (

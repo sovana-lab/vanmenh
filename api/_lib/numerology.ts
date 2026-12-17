@@ -164,7 +164,9 @@ export interface VietnamesePythagoreanTokenResult {
 /**
  * Recompute Pythagorean Expression, Soul Urge, and Personality per Vietnamese
  * syllable token before stripping diacritics so `yê` vowels (Nguyễn, Huyền, Yên)
- * route Y=7 into Soul Urge rather than Personality.
+ * and `qu+y` syllables (Quỳnh, Quý, Quyên, Quyết — where `qu` is the `/kw/`
+ * labialized consonant onset and `y` is the vowel nucleus) route vowels and
+ * consonants accurately.
  */
 export function recomputeVietnamesePythagoreanFromTokens(
   fullName?: string | null,
@@ -190,6 +192,7 @@ export function recomputeVietnamesePythagoreanFromTokens(
   let consonantSum = 0;
 
   for (const tok of tokens) {
+    const isQuYOnset = tok.startsWith('QUY');
     for (let i = 0; i < tok.length; i += 1) {
       const ch = tok.charAt(i);
       const val = PYTHAGOREAN_VALUES[ch] ?? 0;
@@ -200,9 +203,10 @@ export function recomputeVietnamesePythagoreanFromTokens(
         ch === 'E' ||
         ch === 'I' ||
         ch === 'O' ||
-        ch === 'U' ||
+        (ch === 'U' && !(isQuYOnset && i === 1)) ||
         (ch === 'Y' &&
-          (tok[i + 1] === 'E' ||
+          ((isQuYOnset && i === 2) ||
+            tok[i + 1] === 'E' ||
             !/[AEIOU]/.test(tok) ||
             (i === tok.length - 1 && i > 0 && !/[AEIOU]/.test(tok.charAt(i - 1)))));
       if (isVowel) {

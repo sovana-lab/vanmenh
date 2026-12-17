@@ -40,7 +40,7 @@ for (let run = 1; run <= (coldRuns || (sustainedMinutes ? 1 : 5)); run++) {
         const body = JSON.stringify({birthInput: {
           name: 'Demo', year, month: 8, day: 12, hour: seq % 24, minute: 15,
           gender: seq % 2 ? 'female' : 'male', activeSilo: seq % 3 ? 'nam-phai' : 'toan-thu',
-          calendarMode: 'VN_HISTORICAL', birthLocation: 'Thái Bình', currentLocation: 'Hà Nội',
+          calendarMode: 'VN_HISTORICAL', birthLocation: 'Hà Nội', currentLocation: 'Hà Nội',
           birthTimeMode: 'EXACT_TIME', targetYear: 2026, hospitalVerifiedHour: true,
           leapMonthPolicy: 'keep', lateZiPolicy: 'next-day', lockedShichenBranch: null,
         }});
