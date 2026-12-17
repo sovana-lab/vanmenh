@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { BookOpen, Search, Sparkles, X } from 'lucide-react';
+import { BookOpen, Search, Star, X } from 'lucide-react';
 import { useIsDesktop } from '../../hooks/useIsDesktop';
 import { cn } from '../../lib/cn';
 import type { GlossaryFilterCategory } from '../../lib/hanVietGlossary';
@@ -229,7 +229,7 @@ export function HanVietGlossaryDrawer({
                   : 'border-[var(--border-fine)] bg-[var(--bg-recessed)] text-[var(--ink-secondary)] hover:border-[var(--vermilion-ink)]/50 hover:text-[var(--ink-deep)]',
               )}
             >
-              {chip.isChart && <Sparkles size={12} aria-hidden="true" />}
+              {chip.isChart && <Star size={12} aria-hidden="true" />}
               <span>{chip.label}</span>
             </button>
           );
@@ -302,7 +302,7 @@ export function HanVietGlossaryDrawer({
                   <div className="flex items-center gap-1.5">
                     {onChart && (
                       <span className="inline-flex items-center gap-1 rounded-sm border border-[var(--border-strong)] bg-[var(--bg-recessed)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--ink-deep)]">
-                        <Sparkles size={10} aria-hidden="true" />
+                        <Star size={10} aria-hidden="true" />
                         Trên lá số
                       </span>
                     )}

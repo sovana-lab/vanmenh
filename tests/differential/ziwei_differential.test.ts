@@ -200,7 +200,7 @@ print(json.dumps(results, ensure_ascii=False))
 describe('Tử Vi Differential Suite vs Canonical Nam Phái (lasotuvi-vn) & Toàn Thư', () => {
   const demoFixture = JSON.parse(readFileSync(DEMO_FIXTURE_PATH, 'utf8')) as DemoFixture;
 
-  it('matches canonical demo-profile.json fixture (2006-08-31 01:45 Thái Bình, nam-phai, yr=2026)', () => {
+  it('matches canonical synthetic demo-profile.json fixture (1995-09-28 03:30 Đà Nẵng, nam-phai, yr=2026)', () => {
     const temporal = normalizeBirthTemporal({
       year: demoFixture.input.year,
       month: demoFixture.input.month,
@@ -290,13 +290,13 @@ describe('Tử Vi Differential Suite vs Canonical Nam Phái (lasotuvi-vn) & Toà
         calendarMode?: 'VN_HISTORICAL' | 'VN_UTC7';
       }> = [
         {
-          year: 2006,
-          month: 8,
-          day: 31,
-          hour: 1,
-          minute: 45,
-          location: 'Thái Bình',
-          gender: 'male',
+          year: demoFixture.input.year,
+          month: demoFixture.input.month,
+          day: demoFixture.input.day,
+          hour: demoFixture.input.hour,
+          minute: demoFixture.input.minute,
+          location: demoFixture.input.location,
+          gender: demoFixture.input.gender,
           calendarMode: 'VN_HISTORICAL',
         },
       ];
@@ -423,20 +423,20 @@ describe('Tử Vi Differential Suite vs Canonical Nam Phái (lasotuvi-vn) & Toà
     expect(findStarInfo(ttTy, 'Hỏa Tinh')?.branchIndex).toBe(3);
     expect(findStarInfo(ttTy, 'Linh Tinh')?.branchIndex).toBe(10);
 
-    // Demo profile in toan-thu (2006-08-31 01:45 Thái Bình, hBranch=1): Hỏa Tinh=Dần (2), Linh Tinh=Thìn (4)
+    // Synthetic reference profile in toan-thu (1995-09-28 03:30 Đà Nẵng, hBranch=2): Hỏa Tinh=Hợi (11), Linh Tinh=Tý (0)
     const tDemo = normalizeBirthTemporal({
-      year: 2006,
-      month: 8,
-      day: 31,
-      hour: 1,
-      minute: 45,
-      location: 'Thái Bình',
-      calendarMode: 'VN_HISTORICAL',
-      leapMonthPolicy: 'keep',
+      year: demoFixture.input.year,
+      month: demoFixture.input.month,
+      day: demoFixture.input.day,
+      hour: demoFixture.input.hour,
+      minute: demoFixture.input.minute,
+      location: demoFixture.input.location,
+      calendarMode: demoFixture.input.calendarMode,
+      leapMonthPolicy: demoFixture.input.leapMonthPolicy,
     });
-    const ttDemo = castZiweiChart(tDemo, 'male', 'toan-thu');
-    expect(findStarInfo(ttDemo, 'Hỏa Tinh')?.branchIndex).toBe(2);
-    expect(findStarInfo(ttDemo, 'Linh Tinh')?.branchIndex).toBe(4);
+    const ttDemo = castZiweiChart(tDemo, demoFixture.input.gender, 'toan-thu');
+    expect(findStarInfo(ttDemo, 'Hỏa Tinh')?.branchIndex).toBe(11);
+    expect(findStarInfo(ttDemo, 'Linh Tinh')?.branchIndex).toBe(0);
   });
 
   it.runIf(HAS_IZTRO)(
@@ -469,7 +469,7 @@ describe('Tử Vi Differential Suite vs Canonical Nam Phái (lasotuvi-vn) & Toà
         { year: 2001, month: 6, day: 15 }, // Tỵ
         { year: 2007, month: 6, day: 15 }, // Hợi
         { year: 1960, month: 1, day: 15 }, // Kỷ Hợi (direction=-1)
-        { year: 2006, month: 8, day: 31 }, // Bính Tuất (demo)
+        { year: 1995, month: 9, day: 28 }, // Ất Hợi (synthetic leap-month reference)
       ];
 
       for (const dt of dates) {
@@ -504,41 +504,41 @@ describe('Tử Vi Differential Suite vs Canonical Nam Phái (lasotuvi-vn) & Toà
     },
   );
 
-  it('handles leap months (2006-08-31 and 1985-04-16) across keep, split-15, and next-month policies', () => {
-    // 2006-08-31 = 08/07 Nhuận (lunarDay = 8 <= 15)
-    const keep2006 = normalizeBirthTemporal({
-      year: 2006,
-      month: 8,
-      day: 31,
-      hour: 1,
-      minute: 45,
-      location: 'Thái Bình',
+  it('handles leap months (1995-09-28 and 1985-04-16) across keep, split-15, and next-month policies', () => {
+    // 1995-09-28 = 05/08 Nhuận (lunarDay = 5 <= 15)
+    const keep1995 = normalizeBirthTemporal({
+      year: 1995,
+      month: 9,
+      day: 28,
+      hour: 3,
+      minute: 30,
+      location: 'Đà Nẵng',
       leapMonthPolicy: 'keep',
     });
-    const split2006 = normalizeBirthTemporal({
-      year: 2006,
-      month: 8,
-      day: 31,
-      hour: 1,
-      minute: 45,
-      location: 'Thái Bình',
+    const split1995 = normalizeBirthTemporal({
+      year: 1995,
+      month: 9,
+      day: 28,
+      hour: 3,
+      minute: 30,
+      location: 'Đà Nẵng',
       leapMonthPolicy: 'split-15',
     });
-    const next2006 = normalizeBirthTemporal({
-      year: 2006,
-      month: 8,
-      day: 31,
-      hour: 1,
-      minute: 45,
-      location: 'Thái Bình',
+    const next1995 = normalizeBirthTemporal({
+      year: 1995,
+      month: 9,
+      day: 28,
+      hour: 3,
+      minute: 30,
+      location: 'Đà Nẵng',
       leapMonthPolicy: 'next-month',
     });
-    expect(keep2006.lunarActive.isLeapMonth).toBe(true);
-    expect(keep2006.lunarActive.effectiveLunarMonth).toBe(7);
-    expect(split2006.lunarActive.effectiveLunarMonth).toBe(7);
-    expect(next2006.lunarActive.effectiveLunarMonth).toBe(8);
-    expect(castZiweiChart(next2006, 'male', 'nam-phai').menhBranch).not.toBe(
-      castZiweiChart(keep2006, 'male', 'nam-phai').menhBranch,
+    expect(keep1995.lunarActive.isLeapMonth).toBe(true);
+    expect(keep1995.lunarActive.effectiveLunarMonth).toBe(8);
+    expect(split1995.lunarActive.effectiveLunarMonth).toBe(8);
+    expect(next1995.lunarActive.effectiveLunarMonth).toBe(9);
+    expect(castZiweiChart(next1995, 'male', 'nam-phai').menhBranch).not.toBe(
+      castZiweiChart(keep1995, 'male', 'nam-phai').menhBranch,
     );
 
     // 1985-04-16 = 27/02 Nhuận (lunarDay = 27 > 15)
@@ -567,18 +567,18 @@ describe('Tử Vi Differential Suite vs Canonical Nam Phái (lasotuvi-vn) & Toà
 
   it('handles midnight / late-Zishi boundaries (22:50..01:05) and 1968 Sài Gòn UTC+8 historical timezone', () => {
     const tLate = normalizeBirthTemporal({
-      year: 2006,
-      month: 8,
-      day: 30,
+      year: 1995,
+      month: 9,
+      day: 27,
       hour: 23,
       minute: 15,
       location: 'Hà Nội',
       lateZiPolicy: 'next-day',
     });
     const tEarly = normalizeBirthTemporal({
-      year: 2006,
-      month: 8,
-      day: 31,
+      year: 1995,
+      month: 9,
+      day: 28,
       hour: 0,
       minute: 30,
       location: 'Hà Nội',

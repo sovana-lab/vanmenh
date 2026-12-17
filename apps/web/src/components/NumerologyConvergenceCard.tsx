@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ChevronDown, ChevronUp, Compass, Layers, Minus, Plus, Sparkles } from 'lucide-react';
+import { ChevronDown, ChevronUp, Compass, Layers, Minus, Plus, Star } from 'lucide-react';
 import type {
   WebConvergenceViewModel,
   WebNumerologyViewModel,
@@ -217,7 +217,7 @@ export function NumerologyConvergenceCard({
                 data-testid="convergence-score-badge"
                 className="inline-flex items-center gap-1 rounded-md border border-[var(--vermilion-border)] bg-[var(--vermilion-soft)] px-2 py-0.5 text-xs font-bold text-[var(--vermilion-ink)]"
               >
-                <Sparkles size={12} aria-hidden="true" />
+                <Compass size={12} aria-hidden="true" />
                 <span>Hội tụ {score}/100</span>
               </span>
             )}
@@ -317,7 +317,7 @@ export function NumerologyConvergenceCard({
               </div>
               <div className="rounded-lg border border-[var(--border-fine)] bg-[var(--bg-canvas)] p-3">
                 <div className="mb-1 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[var(--vermilion-ink)]">
-                  <Sparkles size={13} aria-hidden="true" />
+                  <Star size={13} aria-hidden="true" />
                   <span>Thần Số Học</span>
                 </div>
                 <p className="m-0 text-[13px] leading-relaxed text-[var(--ink-secondary)]">

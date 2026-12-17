@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { AlertTriangle, Award, CheckCircle2, ChevronDown, ChevronUp, Compass, ShieldAlert, Sparkles } from 'lucide-react';
+import { AlertTriangle, Award, CheckCircle2, ChevronDown, ChevronUp, Compass, ShieldAlert, Star } from 'lucide-react';
 import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 import { isRestrictedMedicalText } from '../lib/textDossier';
 import type {
@@ -184,7 +184,7 @@ export function StructuredPatternsPanel({
                           marginBottom: '0.25rem',
                         }}
                       >
-                        <Sparkles size={14} strokeWidth={1.5} aria-hidden="true" />
+                        <Star size={14} strokeWidth={1.5} aria-hidden="true" />
                         <span>Cát hóa nâng cấp (+{pat.conditions.bonus.length})</span>
                       </div>
                       <ul style={{ margin: 0, paddingLeft: '1.1rem', color: 'var(--ink-secondary)', lineHeight: 1.5 }}>

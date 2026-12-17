@@ -111,7 +111,19 @@
   border-inline-start: 2px solid var(--vermilion-anchor);
   border-radius: 0;
   background: rgba(168, 38, 22, 0.035);
-  background: color-mix(in srgb, var(--vermilion-anchor) 3.5%, transparent);
+}
+
+[data-theme="son-mai"] .vm-plain-action,
+[data-scroll-theme="son-mai"] .vm-plain-action {
+  background: rgba(200, 50, 25, 0.035);
+}
+
+@supports (color: color-mix(in srgb, red, blue)) {
+  .vm-plain-action,
+  [data-theme="son-mai"] .vm-plain-action,
+  [data-scroll-theme="son-mai"] .vm-plain-action {
+    background: color-mix(in srgb, var(--vermilion-anchor) 3.5%, transparent);
+  }
 }
 
 .vm-plain-action > p {
@@ -380,9 +392,13 @@
   border-block: 1px solid var(--border-fine);
   border-inline-start: 2px solid var(--astral-gold);
   border-radius: 0;
-  background: rgba(140, 98, 31, 0.035);
-  background: color-mix(in srgb, var(--astral-gold) 4%, transparent);
+  background: rgba(140, 98, 31, 0.04);
   padding: 1rem 0 1rem 1.05rem;
+}
+
+[data-theme="son-mai"] .vm-bazi-crosscheck-card,
+[data-scroll-theme="son-mai"] .vm-bazi-crosscheck-card {
+  background: rgba(216, 179, 101, 0.04);
 }
 
 /* Flattened Tân Biên birth context & Silo scope note */
@@ -396,8 +412,31 @@
   border-inline-start: 2px solid var(--astral-gold);
   border-radius: 0;
   background: rgba(140, 98, 31, 0.03);
-  background: color-mix(in srgb, var(--astral-gold) 3%, transparent);
   padding: 0.9rem 0 0.9rem 1rem;
+}
+
+[data-theme="son-mai"] .vm-tan-bien-context,
+[data-scroll-theme="son-mai"] .vm-tan-bien-context,
+[data-theme="son-mai"] .vm-silo-scope-note,
+[data-scroll-theme="son-mai"] .vm-silo-scope-note {
+  background: rgba(216, 179, 101, 0.03);
+}
+
+@supports (color: color-mix(in srgb, red, blue)) {
+  .vm-bazi-crosscheck-card,
+  [data-theme="son-mai"] .vm-bazi-crosscheck-card,
+  [data-scroll-theme="son-mai"] .vm-bazi-crosscheck-card {
+    background: color-mix(in srgb, var(--astral-gold) 4%, transparent);
+  }
+
+  .vm-tan-bien-context,
+  .vm-silo-scope-note,
+  [data-theme="son-mai"] .vm-tan-bien-context,
+  [data-scroll-theme="son-mai"] .vm-tan-bien-context,
+  [data-theme="son-mai"] .vm-silo-scope-note,
+  [data-scroll-theme="son-mai"] .vm-silo-scope-note {
+    background: color-mix(in srgb, var(--astral-gold) 3%, transparent);
+  }
 }
 
 /* Flattened provenance list inside <details> */
@@ -748,13 +787,25 @@
   border-block: 1px solid var(--border-fine);
   border-inline-start: 2px solid var(--astral-gold);
   border-radius: 0;
-  background: rgba(140, 98, 31, 0.035);
-  background: color-mix(in srgb, var(--astral-gold) 4%, transparent);
+  background: rgba(140, 98, 31, 0.04);
   color: var(--ink-deep);
   display: flex;
   flex-direction: column;
   gap: 0.95em;
   overflow-wrap: anywhere;
+}
+
+[data-theme="son-mai"] .vm-ai-enhance-panel,
+[data-scroll-theme="son-mai"] .vm-ai-enhance-panel {
+  background: rgba(216, 179, 101, 0.04);
+}
+
+@supports (color: color-mix(in srgb, red, blue)) {
+  .vm-ai-enhance-panel,
+  [data-theme="son-mai"] .vm-ai-enhance-panel,
+  [data-scroll-theme="son-mai"] .vm-ai-enhance-panel {
+    background: color-mix(in srgb, var(--astral-gold) 4%, transparent);
+  }
 }
 
 .vm-ai-enhance-panel[hidden] {

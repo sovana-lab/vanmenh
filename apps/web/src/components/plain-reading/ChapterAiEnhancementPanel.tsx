@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { ChevronDown, Sparkles } from 'lucide-react';
+import { BookOpen, ChevronDown } from 'lucide-react';
 import type {
   GroundedReadingTopic,
   GroundedTopicReading,
@@ -154,7 +154,7 @@ export function ChapterAiEnhancementPanel({
         aria-disabled={isLoading ? 'true' : undefined}
         onClick={handleToggleOrRequest}
       >
-        <Sparkles size={16} aria-hidden="true" className="shrink-0" />
+        <BookOpen size={16} aria-hidden="true" className="shrink-0" />
         <span>{buttonLabel}</span>
         {enhancement && (
           <ChevronDown

@@ -621,4 +621,33 @@ describe('Gen-18D Android Chrome 110 (color-mix=false) CSS Fallback Parity Gate'
 
     expect(css).toContain('@supports (color: color-mix(in srgb, red, blue))');
   });
+
+  it('plainReading.css guards all 4 color-mix() declarations inside @supports with dual-theme (Hoàng Giấy + Sơn Mài) fallbacks', () => {
+    const cssPath = path.join(SRC_ROOT, 'components/plain-reading/plainReading.css');
+    const css = fs.readFileSync(cssPath, 'utf8');
+    const { totalColorMixDecls, totalColorMixCalls, guardedBySupportsDecls, violations } =
+      auditCssColorMixFallbacks(css, 'components/plain-reading/plainReading.css');
+
+    expect(totalColorMixDecls).toBe(4);
+    expect(totalColorMixCalls).toBe(4);
+    expect(guardedBySupportsDecls).toBe(4);
+    expect(violations).toEqual([]);
+
+    // Hoàng Giấy light fallbacks outside @supports
+    expect(css).toContain('rgba(168, 38, 22, 0.035)');
+    expect(css).toContain('rgba(140, 98, 31, 0.04)');
+    expect(css).toContain('rgba(140, 98, 31, 0.03)');
+
+    // Sơn Mài dark fallbacks outside @supports
+    expect(css).toContain('[data-theme="son-mai"] .vm-plain-action');
+    expect(css).toContain('[data-theme="son-mai"] .vm-bazi-crosscheck-card');
+    expect(css).toContain('[data-theme="son-mai"] .vm-tan-bien-context');
+    expect(css).toContain('[data-theme="son-mai"] .vm-silo-scope-note');
+    expect(css).toContain('[data-theme="son-mai"] .vm-ai-enhance-panel');
+    expect(css).toContain('rgba(200, 50, 25, 0.035)');
+    expect(css).toContain('rgba(216, 179, 101, 0.04)');
+    expect(css).toContain('rgba(216, 179, 101, 0.03)');
+
+    expect(css).toContain('@supports (color: color-mix(in srgb, red, blue))');
+  });
 });
