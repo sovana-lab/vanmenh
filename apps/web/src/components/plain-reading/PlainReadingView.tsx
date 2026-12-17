@@ -175,6 +175,55 @@ function normalizeComparableText(value: string | undefined): string {
   return (value ?? '').trim().replace(/\s+/g, ' ').toLowerCase();
 }
 
+export function formatHeroCalendarBasis(
+  temporal: WebFullBundle['temporal'] | undefined,
+  showClock: boolean,
+): string | null {
+  const iso = temporal?.inputEcho?.isoWallClock;
+  const lunar = temporal?.lunarActive;
+  if (!iso || !lunar) return null;
+
+  const [datePart = '', timePart = ''] = iso.split('T');
+  const [yearPart, monthPart, dayPart] = datePart.split('-');
+  if (!yearPart || !monthPart || !dayPart) return null;
+
+  const solarDate = `DL ${dayPart.padStart(2, '0')}/${monthPart.padStart(2, '0')}/${yearPart}`;
+  const [hourPart = '', minutePart = ''] = timePart.split(':');
+  const hasWallClock = /^\d{1,2}$/.test(hourPart) && /^\d{1,2}$/.test(minutePart);
+  const clockLabel =
+    showClock && hasWallClock
+      ? `${hourPart.padStart(2, '0')}:${minutePart.padStart(2, '0')}`
+      : null;
+
+  const lunarDay = String(lunar.lunarDay).padStart(2, '0');
+  const lunarMonth = String(lunar.lunarMonth).padStart(2, '0');
+  const lunarLeap = lunar.isLeapMonth ? ' Nhuận' : '';
+  const lunarDate = `ÂL ${lunarDay}/${lunarMonth}${lunarLeap}/${lunar.lunarYear}`;
+
+  const timeMode = temporal.timeMode ?? temporal.inputEcho.timeMode ?? 'civil';
+  const civilFormatted = temporal.civilTime?.formattedTime ?? '';
+  const isWallLateZi =
+    timePart.startsWith('23:') ||
+    (hasWallClock && Number(hourPart) === 23) ||
+    civilFormatted.startsWith('23:');
+  const isLateZiNextDayShift =
+    showClock &&
+    temporal.inputEcho.lateZiPolicy === 'next-day' &&
+    (timeMode === 'true-solar' ? Boolean(temporal.trueSolarTime?.isLateZi) : isWallLateZi);
+
+  const metaParts: string[] = [];
+  if (isLateZiNextDayShift) {
+    metaParts.push('Tý muộn');
+  }
+  const utcOffsetLabel = temporal.timezone?.utcOffsetLabel?.trim();
+  if (utcOffsetLabel) {
+    metaParts.push(utcOffsetLabel);
+  }
+  const metaSuffix = metaParts.length > 0 ? ` (${metaParts.join(' · ')})` : '';
+
+  return `${solarDate}${clockLabel ? ` · ${clockLabel}` : ''} · ${lunarDate}${metaSuffix}`;
+}
+
 export function formatCulturalScopeNote(raw: string): string {
   const trimmed = raw.trim();
   if (!trimmed) return '';
@@ -313,6 +362,10 @@ function DateReading({
   onOpenBaziLiuyao: () => void;
 }) {
   const dateReading = doc?.dateReading ?? buildFallbackDateReading(bundle);
+  const calendarBasis = useMemo(
+    () => formatHeroCalendarBasis(bundle.temporal, false),
+    [bundle.temporal],
+  );
   const dateSpeechText = useMemo(() => {
     if (doc?.dateReading) {
       return buildDateReadingSpeechText(doc);
@@ -324,6 +377,14 @@ function DateReading({
     <article data-testid="plain-reading-view" aria-label="Đọc theo ngày sinh" className={COLUMN_CLASS}>
       <header data-testid="date-reading-hero" className="space-y-3">
         <span className={EYEBROW_CLASS}>Khi chưa rõ giờ sinh</span>
+        {calendarBasis && (
+          <p
+            data-testid="plain-hero-calendar-basis"
+            className="mono m-0 text-[13px] font-medium leading-snug text-[var(--ink-secondary)]"
+          >
+            {calendarBasis}
+          </p>
+        )}
         <h1 className="vm-plain-heading">{dateReading.headlineVi}</h1>
         <p className="vm-plain-prose text-[var(--ink-secondary)]">{dateReading.explanationVi}</p>
       </header>
@@ -1112,11 +1173,22 @@ export function PlainReadingView(props: PlainReadingViewProps) {
     );
   }
 
+  const birthHour = describeBirthHour(profile);
+  const calendarBasis = formatHeroCalendarBasis(bundle.temporal, birthHour.showClock);
+
   if (!doc) {
     return (
       <article data-testid="plain-reading-view" aria-label="Luận giải" className={COLUMN_CLASS}>
         <header data-testid="plain-hero-verdict" className="space-y-3">
           <p className={EYEBROW_CLASS}>Luận lá số</p>
+          {calendarBasis && (
+            <p
+              data-testid="plain-hero-calendar-basis"
+              className="mono m-0 text-[13px] font-medium leading-snug text-[var(--ink-secondary)]"
+            >
+              {calendarBasis}
+            </p>
+          )}
           <h1 className="vm-plain-heading">Lá số {bundle.activeSheet.cucNameVi}</h1>
           <p className="vm-plain-prose text-[var(--ink-secondary)]">
             Bài luận giải 6 chương đang chờ dữ liệu từ máy chủ. Bạn vẫn có thể xem Toàn bàn 12 cung
@@ -1153,7 +1225,6 @@ export function PlainReadingView(props: PlainReadingViewProps) {
     );
   }
 
-  const birthHour = describeBirthHour(profile);
   const takeaways = doc.hero.keyTakeawaysVi.slice(0, 3);
   const showBasisMeta =
     Boolean(doc.hero.chartBasisMetaVi?.trim()) &&
@@ -1184,6 +1255,14 @@ export function PlainReadingView(props: PlainReadingViewProps) {
               </span>
             )}
           </div>
+          {calendarBasis && (
+            <p
+              data-testid="plain-hero-calendar-basis"
+              className="mono m-0 text-[13px] font-medium leading-snug text-[var(--ink-secondary)]"
+            >
+              {calendarBasis}
+            </p>
+          )}
           {!birthHour.showClock && (
             <p className="m-0 text-sm text-[var(--ink-secondary)]">{birthHour.label}</p>
           )}

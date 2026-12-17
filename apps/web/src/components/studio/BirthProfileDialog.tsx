@@ -59,12 +59,20 @@ export function BirthProfileDialog({
       ? 'Nhập thông tin ngày giờ sinh mới mà không làm gián đoạn phiên xem hiện tại.'
       : 'Cập nhật ngày giờ sinh, múi giờ hoặc nơi sinh và an sao lại tức thì.';
 
+  const draftSolarIso = `${String(draft.year).padStart(4, '0')}-${String(draft.month).padStart(2, '0')}-${String(draft.day).padStart(2, '0')}`;
+  const temporalIsoDate = temporal?.inputEcho?.isoWallClock?.slice(0, 10) ?? '';
+  const showAlignedTemporal =
+    mode === 'edit' &&
+    draft.hasBirthDate !== false &&
+    Boolean(temporal) &&
+    temporalIsoDate === draftSolarIso;
+
   const body = (
     <BirthProfileForm
       variant="dialog"
       profile={draft}
-      temporal={mode === 'edit' ? temporal : null}
-      isLunarDivergentVnCn={mode === 'edit' ? isLunarDivergentVnCn : false}
+      temporal={showAlignedTemporal ? temporal : null}
+      isLunarDivergentVnCn={showAlignedTemporal ? isLunarDivergentVnCn : false}
       showScholarlyXRay={showScholarlyXRay}
       onUpdateProfile={(patch) => {
         const next = mergeBirthProfileUpdate(draftRef.current, patch);

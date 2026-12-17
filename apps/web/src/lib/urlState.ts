@@ -910,12 +910,7 @@ export function parseProfileFromUrl(input: string): {
           : params.get('cal') === 'CN_UTC8'
             ? 'CN_UTC8'
             : 'VN_HISTORICAL',
-      leapMonthPolicy:
-        params.get('leap') === 'split-15'
-          ? 'split-15'
-          : params.get('leap') === 'next-month'
-            ? 'next-month'
-            : 'keep',
+      leapMonthPolicy: normalizeLeapMonthPolicy(params.get('leap')),
       timeMode: params.get('tm') === 'solar' ? 'true-solar' : 'civil',
       hospitalVerifiedHour: false,
       lockedShichenBranch,
