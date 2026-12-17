@@ -4,6 +4,30 @@ import { BRANCHES_VI } from '../../lib/constants';
 import { SHICHEN_TIME_RANGES } from '../../lib/starMetadata';
 import type { WebCandidatePosterior } from '../../types/viewModels';
 import type { ExtendedRectificationViewModel, Step2RectificationProps } from '../Step2Rectification';
+import { getQuestionCopy } from './questionCopy';
+
+export function getFriendlyQuestionCopy(item: {
+  questionId: string;
+  answerId: string;
+  promptVi?: string;
+  answerLabelVi?: string;
+}): { questionId: string; answerId: string; promptVi: string; answerLabelVi: string } {
+  const fallbackPrompt = item.promptVi ?? '';
+  const fallbackLabel = item.answerLabelVi ?? '';
+  const mapped = getQuestionCopy({
+    id: item.questionId,
+    category: '',
+    categoryLabelVi: '',
+    promptVi: fallbackPrompt,
+    options: [{ id: item.answerId, labelVi: fallbackLabel }],
+  });
+  return {
+    questionId: item.questionId,
+    answerId: item.answerId,
+    promptVi: mapped.promptVi,
+    answerLabelVi: mapped.options[0]?.labelVi ?? fallbackLabel,
+  };
+}
 
 function hour(index: number) {
   return `Giờ ${BRANCHES_VI[index]} · ${SHICHEN_TIME_RANGES[index]}`;
@@ -70,9 +94,12 @@ function Evidence({ vm }: { vm: ExtendedRectificationViewModel }) {
       {Number.isFinite(vm.top1ToTop2Ratio) && (
         <p>Tỷ lệ điểm giữa hai giờ đứng đầu · {vm.top1ToTop2Ratio.toLocaleString('vi-VN', { maximumFractionDigits: 2 })} lần</p>
       )}
-      {vm.answeredHistory.map((item) => (
-        <p key={item.questionId}>{item.promptVi} <strong>{item.answerLabelVi}</strong></p>
-      ))}
+      {vm.answeredHistory.map((item) => {
+        const friendly = getFriendlyQuestionCopy(item);
+        return (
+          <p key={item.questionId}>{friendly.promptVi} <strong>{friendly.answerLabelVi}</strong></p>
+        );
+      })}
       {vm.evidenceTrace?.map((entry, index) => (
         <article key={entry.questionId + index}>
           <strong>{entry.answerLabelVi}</strong>

@@ -568,15 +568,15 @@ describe('Track A Blind QA — Rectification Selection Logic, Skip Invariance & 
 
       for (const ans of [[], [{ questionId: firstQ.id, optionId: firstNa.id }]] as const) {
         for (const h2h of ['A', 'B'] as const) {
-          const stepRes = await callStep({
-            birthInput: BLIND_UNKNOWN_1,
-            answers: [...ans],
-            lifeEvents: heavyEvents,
-            headToHeadChoice: h2h,
-          });
-          expect(stepRes.status).not.toBe('LOCKED');
-          expect(stepRes.isInconclusive).toBe(true);
-          expect(stepRes.lockedShichenBranch ?? null).toBeNull();
+          const stepHttpRes = await rectificationStepRoute.fetch(
+            makePostRequest('/api/rectification/step', {
+              birthInput: BLIND_UNKNOWN_1,
+              answers: [...ans],
+              lifeEvents: heavyEvents,
+              headToHeadChoice: h2h,
+            }),
+          );
+          expect(stepHttpRes.status).toBe(400);
 
           const internal = evaluateRectificationStep({
             birthInput: toValidated(BLIND_UNKNOWN_1),
@@ -584,11 +584,7 @@ describe('Track A Blind QA — Rectification Selection Logic, Skip Invariance & 
             lifeEvents: heavyEvents,
             headToHeadChoice: h2h,
           });
-          expect(internal.ok).toBe(true);
-          if (internal.ok) {
-            expect(internal.payload.status).not.toBe('LOCKED');
-            expect(internal.state.lockedShichenBranch).toBeNull();
-          }
+          expect(internal.ok).toBe(false);
         }
       }
     });

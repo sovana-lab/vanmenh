@@ -55,7 +55,7 @@ describe('hour source check',()=>{
   fireEvent.change(screen.getByLabelText('Đến giờ'),{target:{value:'00:00'}});
   expect(screen.getByTestId('family-range-result').textContent).toBe('Tý 00:00–00:00');
  });
- it('drops invalid, reversed and overnight ranges and clears stale results',()=>{
+ it('drops invalid and reversed daytime ranges, wraps valid overnight ranges, and clears stale results',()=>{
   render(<HourSourceCheck profile={createBlankBirthProfile()} onChange={vi.fn()} onRead={vi.fn()}/>);
   fireEvent.click(screen.getByRole('button',{name:/Người nhà nhớ khoảng/i}));
   fireEvent.change(screen.getByLabelText('Từ giờ'),{target:{value:'06:30'}});
@@ -66,7 +66,7 @@ describe('hour source check',()=>{
   expect(screen.queryByTestId('family-range-result')).toBeNull();
   fireEvent.change(screen.getByLabelText('Từ giờ'),{target:{value:'23:00'}});
   fireEvent.change(screen.getByLabelText('Đến giờ'),{target:{value:'01:00'}});
-  expect(screen.queryByTestId('family-range-result')).toBeNull();
+  expect(screen.getByTestId('family-range-result').textContent).toMatch(/Tý 23:00–23:59.*Tý 00:00–00:59.*Sửu 01:00–01:00/);
   fireEvent.change(screen.getByLabelText('Từ giờ'),{target:{value:''}});
   fireEvent.change(screen.getByLabelText('Đến giờ'),{target:{value:''}});
   expect(screen.queryByTestId('family-range-result')).toBeNull();

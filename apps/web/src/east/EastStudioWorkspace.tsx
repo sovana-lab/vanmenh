@@ -40,6 +40,9 @@ const PalaceEditorialSheet = lazy(() =>
 const ExtendedToolsTab = lazy(() =>
   import('../components/expert/ExtendedToolsTab').then((m) => ({ default: m.ExtendedToolsTab })),
 );
+const Step2Rectification = lazy(() =>
+  import('../components/Step2Rectification').then((m) => ({ default: m.Step2Rectification })),
+);
 
 export interface EastStudioWorkspaceProps {
   isDesktop: boolean;
@@ -194,12 +197,31 @@ export function EastStudioWorkspace({
   const birthHour = describeBirthHour(profile);
   const xrayEnabled = isXrayQueryEnabled();
   const [demoBannerDismissed, setDemoBannerDismissed] = useState(false);
+  const [khaoGioPhase, setKhaoGioPhase] = useState<'source-check' | 'bayesian'>('source-check');
 
   useEffect(() => {
     if (!isDemoChart) {
       setDemoBannerDismissed(false);
     }
   }, [isDemoChart]);
+
+  useEffect(() => {
+    if (primaryTab !== 'cong-cu' || toolSubTab !== 'khao-gio') {
+      setKhaoGioPhase('source-check');
+    }
+  }, [primaryTab, toolSubTab]);
+
+  const handleOpenBayesianPhase = () => {
+    setKhaoGioPhase('bayesian');
+    if (!rectification && !rectBusy) {
+      onRetryRectification();
+    }
+  };
+
+  const handleResetPhase2 = () => {
+    onResetRectification();
+    onRetryRectification();
+  };
 
   return (
     <div className="mx-auto w-full max-w-[1280px] px-2 sm:px-4 py-2">
@@ -326,7 +348,84 @@ export function EastStudioWorkspace({
           )}
 
           {primaryTab === 'cong-cu' && toolSubTab === 'khao-gio' && (
-            <HourSourceCheck profile={profile} onChange={onUpdateProfile} onRead={onProceedToReading} />
+            khaoGioPhase === 'source-check' ? (
+              <HourSourceCheck
+                profile={profile}
+                bundle={bundle}
+                onChange={onUpdateProfile}
+                onRead={onProceedToReading}
+                onOpenBayesianRectification={hasRealBirthDate ? handleOpenBayesianPhase : undefined}
+              />
+            ) : (
+              <div data-testid="khao-gio-bayesian-phase" className="mx-auto max-w-[760px] space-y-4 px-4 py-6">
+                <button
+                  type="button"
+                  data-testid="back-to-hour-source-btn"
+                  className="vm-plain-link min-h-[44px]"
+                  onClick={() => setKhaoGioPhase('source-check')}
+                >
+                  Quay lại kiểm tra nguồn giờ
+                </button>
+                {rectError ? (
+                  <div className="vm-card space-y-3" role="alert">
+                    <h3 className="vm-expert-h3">Chưa thể cập nhật câu trả lời</h3>
+                    <p className="vm-reading-prose">{rectError}</p>
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        className="vm-btn vm-btn-primary min-h-[44px]"
+                        onClick={onRetryRectification}
+                      >
+                        Thử lại
+                      </button>
+                      <button type="button" className="vm-btn min-h-[44px]" onClick={onReadGeneral}>
+                        Đọc phần chung
+                      </button>
+                    </div>
+                  </div>
+                ) : rectification ? (
+                  <Suspense
+                    fallback={
+                      <div role="status" className="vm-card py-6 text-center text-sm text-[var(--ink-secondary)]">
+                        Đang mở bộ câu hỏi đối chiếu mốc đời thực…
+                      </div>
+                    }
+                  >
+                    <Step2Rectification
+                      rectification={rectification}
+                      userAge={userAge}
+                      birthInputBranch={
+                        rectification.posteriors.find((item) => item.isBirthInput)?.branchIndex ?? -1
+                      }
+                      onReadGeneral={onReadGeneral}
+                      timeMode={profile.timeMode}
+                      busy={rectBusy}
+                      consecutiveSkips={consecutiveSkips}
+                      onBack={onBackRectification}
+                      hourCertaintyMode={profile.hourCertaintyMode}
+                      chartSha256={bundle?.chartSha256 ?? null}
+                      rectAnswers={rectAnswers}
+                      lifeEvents={rectLifeEvents}
+                      onLifeEventsChange={onLifeEventsChange}
+                      onHeadToHeadChoice={onHeadToHeadChoice}
+                      onAnswerQuestion={onAnswerRectQuestion}
+                      onSkipQuestion={onSkipRectQuestion}
+                      onConfirmHospitalHour={onConfirmHospitalHour}
+                      onManualLockBranch={onManualLockBranch}
+                      onResetRectification={handleResetPhase2}
+                      onProceedStep3={onProceedToReading}
+                    />
+                  </Suspense>
+                ) : (
+                  <div role="status" className="vm-card space-y-3 py-6 text-center text-sm">
+                    <p className="m-0">Đang chuẩn bị câu hỏi đối chiếu mốc đời thực…</p>
+                    <button type="button" className="vm-btn min-h-[44px]" onClick={onReadGeneral}>
+                      Đọc phần chung
+                    </button>
+                  </div>
+                )}
+              </div>
+            )
           )}
           {primaryTab === 'cong-cu' && toolSubTab !== 'khao-gio' && (
             <div className={hasRealBirthDate ? 'mx-auto max-w-[1040px] vm-screen-workspace' : 'mx-auto max-w-[1040px]'}>

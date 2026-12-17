@@ -73,12 +73,12 @@ export function Step2Rectification(props: Step2RectificationProps) {
   const checkpoint = count === 3 || count === 5;
   const question = !finished && !refining && canAsk && (!checkpoint || count < round)
     ? getQuestionCopy(canAsk) : null;
-  const allowPortrait = mode !== 'UNKNOWN' || !props.onSkipQuestion;
+  const activeEvents = props.lifeEvents ?? events;
+  const allowPortrait = (mode !== 'UNKNOWN' || !props.onSkipQuestion) && activeEvents.length === 0;
   const canRefine = props.onLifeEventsChange || (allowPortrait && props.onHeadToHeadChoice && vm.headToHeadChallenge);
   const reveal = finished || (!refining && !canAsk && (Boolean(props.onSkipQuestion) || !canRefine));
   const showGeneralFirst = reveal && !verified && (mode === 'UNKNOWN' || !hasSuggestion(vm));
-  const activeEvents = props.lifeEvents ?? events;
-  const canUndo = onBack && (rectAnswers ?? vm.answeredHistory).length > 0;
+  const canUndo = Boolean(onBack && ((rectAnswers ?? vm.answeredHistory).length > 0 || skips > 0));
   const heading = useRef<HTMLHeadingElement>(null);
   const phase = reveal ? 'result' : refining ? 'refinement' : question?.id ?? 'checkpoint';
   useEffect(() => {
@@ -189,7 +189,7 @@ export function Step2Rectification(props: Step2RectificationProps) {
       </fieldset>
 
       <footer className="flex flex-wrap items-center gap-2">
-        {!reveal && (canUndo || refining || (question && checkpoint)) && (
+        {((!reveal && (canUndo || refining || (question && checkpoint))) || (stoppedForSkips && Boolean(onBack))) && (
           <button type="button" disabled={busy} className="vm-btn" onClick={back}>
             <ArrowLeft size={16} aria-hidden="true" /> Quay lại
           </button>
