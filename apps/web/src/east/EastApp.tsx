@@ -60,6 +60,11 @@ import { EastModalsLayer } from './EastModalsLayer';
 const EastStudioWorkspace = lazyWithRetry(() =>
   import('./EastStudioWorkspace').then(({ EastStudioWorkspace }) => ({ default: EastStudioWorkspace })),
 );
+const FloatingAiChatWidget = lazyWithRetry(() =>
+  import('../components/expert/FloatingAiChatWidget').then(({ FloatingAiChatWidget }) => ({
+    default: FloatingAiChatWidget,
+  })),
+);
 
 let cachedStudioShell: ComponentType<StudioShellProps> | null = null;
 const LazyStudioShell = lazyWithRetry(() =>
@@ -825,6 +830,22 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
           onCopyTextDossier={() => void handleCopyTextDossier()}
           onCommitProfileDialog={handleCommitProfileDialog}
         />
+
+        {route === 'studio' && hasCast && bundle?.expertReport && (
+          <ChunkErrorBoundary fallbackTitle="Trợ lý AI tạm thời không khả dụng">
+            <Suspense fallback={null}>
+              <FloatingAiChatWidget
+                profile={profile}
+                bundle={bundle}
+                report={bundle.expertReport}
+                readingMode={readingPrefs.mode}
+                rectAnswers={rectAnswers}
+                rectStatus={effectiveRectStatus}
+                onInspectPalace={handleInspectPalace}
+              />
+            </Suspense>
+          </ChunkErrorBoundary>
+        )}
     </>
   );
 }

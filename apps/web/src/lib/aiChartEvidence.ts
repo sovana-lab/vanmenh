@@ -159,6 +159,73 @@ export interface WorkerAiChatResponse {
   readonly guardCategory?: string;
 }
 
+export interface WorkerAiChatStreamCallbacks {
+  readonly onStatus?: (stage: string) => void;
+  readonly onDelta?: (accumulatedText: string) => void;
+}
+
+const MIN_TARGET_YEAR = 1900;
+const MAX_TARGET_YEAR = 2100;
+
+function clampTargetYear(year: number): number {
+  if (!Number.isFinite(year)) return 2026;
+  return Math.min(MAX_TARGET_YEAR, Math.max(MIN_TARGET_YEAR, Math.trunc(year)));
+}
+
+/**
+ * Extracts a target consultation year from a Vietnamese question, falling back to `fallbackYear`.
+ * Recognizes explicit 4-digit years (1900..2100) and relative Vietnamese phrases
+ * ("năm sau"/"năm tới" -> +1, "năm ngoái"/"năm trước" -> -1), always clamped to [1900, 2100].
+ */
+export function extractTargetYearFromQuestion(question: string, fallbackYear: number): number {
+  const safeFallback = clampTargetYear(fallbackYear);
+  const text = question.trim();
+  if (!text) return safeFallback;
+
+  // Prefer explicit years associated with year/transit keywords (ignoring "sinh năm YYYY")
+  const contextualRe = /(?:sinh\s+)?(?:năm|vận(?:\s+hạn)?|lưu\s+niên)\s*(19\d{2}|20\d{2}|2100)(?!\d)/giu;
+  let match: RegExpExecArray | null;
+  while ((match = contextualRe.exec(text)) !== null) {
+    if (/^sinh\s+/iu.test(match[0])) continue;
+    const parsed = Number(match[1]);
+    if (Number.isFinite(parsed)) {
+      return clampTargetYear(parsed);
+    }
+  }
+
+  // Fallback to any standalone 4-digit year in [1900, 2100] (skipping birth year mentions)
+  const standaloneRe = /(?:^|[^\d])(19\d{2}|20\d{2}|2100)(?!\d)/gu;
+  while ((match = standaloneRe.exec(text)) !== null) {
+    const prefix = text.slice(Math.max(0, match.index - 12), match.index);
+    if (/sinh(?:\s+năm)?\s*$/iu.test(prefix)) continue;
+    const parsed = Number(match[1]);
+    if (Number.isFinite(parsed)) {
+      return clampTargetYear(parsed);
+    }
+  }
+
+  // Relative Vietnamese year phrases
+  if (/(?:^|[^\p{L}\p{N}])(?:năm\s+sau|năm\s+tới|sang\s+năm)(?=$|[^\p{L}\p{N}])/iu.test(text)) {
+    return clampTargetYear(safeFallback + 1);
+  }
+  if (/(?:^|[^\p{L}\p{N}])(?:năm\s+ngoái|năm\s+trước|năm\s+vừa\s+rồi)(?=$|[^\p{L}\p{N}])/iu.test(text)) {
+    return clampTargetYear(safeFallback - 1);
+  }
+
+  return safeFallback;
+}
+
+function stripResidualThinkBlocks(text: string): string {
+  if (!text.includes('<think')) return text;
+  const withoutClosed = text.replace(/<think\b[^>]*>[\s\S]*?<\/think>/gi, '');
+  const openIdx = withoutClosed.search(/<think\b/i);
+  return openIdx >= 0 ? withoutClosed.slice(0, openIdx) : withoutClosed;
+}
+
+function sanitizeStreamingText(raw: string): string {
+  return sanitizeLegacyTuViScoreText(stripResidualThinkBlocks(raw));
+}
+
 export async function requestWorkerAiChat(
   params: {
     chartEvidence: string;
@@ -218,6 +285,215 @@ export async function requestWorkerAiChat(
     return null;
   } finally {
     window.clearTimeout(timeoutId);
+    if (signal) {
+      signal.removeEventListener('abort', onExternalAbort);
+    }
+  }
+}
+
+export async function streamWorkerAiChat(
+  params: {
+    chartEvidence: string;
+    deterministicContext?: string;
+    messages: readonly WorkerAiChatMessage[];
+    readingMode: ReadingModeId;
+    tone?: 'thay-so' | 'chuyen-gia';
+  },
+  callbacks: WorkerAiChatStreamCallbacks = {},
+  signal?: AbortSignal,
+): Promise<WorkerAiChatResponse | null> {
+  const baseUrl = getAiWorkerBaseUrl().replace(/\/+$/, '');
+  const timeoutController = new AbortController();
+  const timeoutId = globalThis.setTimeout(() => timeoutController.abort(), 22_000);
+
+  const onExternalAbort = () => timeoutController.abort();
+  if (signal) {
+    if (signal.aborted) {
+      globalThis.clearTimeout(timeoutId);
+      return null;
+    }
+    signal.addEventListener('abort', onExternalAbort, { once: true });
+  }
+
+  let reader: ReadableStreamDefaultReader<Uint8Array> | null = null;
+  try {
+    const turnstileToken = await getTurnstileToken('ai_chat', timeoutController.signal).catch(
+      () => undefined,
+    );
+    if (timeoutController.signal.aborted) return null;
+
+    const resp = await fetch(`${baseUrl}/ai/chat`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'text/event-stream',
+      },
+      body: JSON.stringify({
+        chartEvidence: params.chartEvidence,
+        deterministicContext: params.deterministicContext,
+        messages: params.messages,
+        readingMode: params.readingMode,
+        tone: params.tone ?? (params.readingMode === 'expert' ? 'chuyen-gia' : 'thay-so'),
+        stream: true,
+        ...(turnstileToken ? { turnstileToken } : {}),
+      }),
+      signal: timeoutController.signal,
+    });
+    if (!resp.ok) return null;
+
+    const contentType = (resp.headers.get('Content-Type') ?? '').toLowerCase();
+    if (contentType.includes('application/json') || !resp.body) {
+      const data = (await resp.json()) as {
+        ok?: unknown;
+        replyMarkdown?: unknown;
+        model?: unknown;
+        guarded?: unknown;
+        guardCategory?: unknown;
+      };
+      if (data?.ok !== true || typeof data.replyMarkdown !== 'string' || !data.replyMarkdown.trim()) {
+        return null;
+      }
+      const safe = sanitizeStreamingText(data.replyMarkdown).trim();
+      if (!safe) return null;
+      callbacks.onDelta?.(safe);
+      return {
+        ok: true,
+        replyMarkdown: safe,
+        model: typeof data.model === 'string' ? data.model : undefined,
+        guarded: data.guarded === true,
+        guardCategory: typeof data.guardCategory === 'string' ? data.guardCategory : undefined,
+      };
+    }
+
+    reader = resp.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+    let rawAccumulated = '';
+    let lastEmittedSafe = '';
+    let model: string | undefined;
+    let guarded = false;
+    let guardCategory: string | undefined;
+
+    const processEventBlock = (block: string) => {
+      const lines = block.split('\n');
+      let eventName = 'message';
+      const dataParts: string[] = [];
+
+      for (const rawLine of lines) {
+        const line = rawLine.trimEnd();
+        if (!line || line.startsWith(':')) continue;
+        if (line.startsWith('event:')) {
+          eventName = line.slice(6).trim().toLowerCase() || 'message';
+        } else if (line.startsWith('data:')) {
+          dataParts.push(line.slice(5).trimStart());
+        }
+      }
+
+      if (dataParts.length === 0) return;
+      const dataStr = dataParts.join('\n').trim();
+      if (!dataStr || dataStr === '[DONE]') return;
+
+      let parsed: Record<string, unknown> | null = null;
+      try {
+        const json = JSON.parse(dataStr) as unknown;
+        if (json && typeof json === 'object' && !Array.isArray(json)) {
+          parsed = json as Record<string, unknown>;
+        }
+      } catch {
+        return;
+      }
+      if (!parsed) return;
+
+      if (eventName === 'status') {
+        if (typeof parsed.stage === 'string' && parsed.stage.trim()) {
+          callbacks.onStatus?.(parsed.stage.trim());
+        }
+        return;
+      }
+
+      if (eventName === 'done') {
+        if (typeof parsed.model === 'string') model = parsed.model;
+        if (parsed.guarded === true) guarded = true;
+        if (typeof parsed.guardCategory === 'string') guardCategory = parsed.guardCategory;
+        if (typeof parsed.replyMarkdown === 'string' && !rawAccumulated) {
+          rawAccumulated = parsed.replyMarkdown;
+          const safe = sanitizeStreamingText(rawAccumulated);
+          if (safe && safe !== lastEmittedSafe) {
+            lastEmittedSafe = safe;
+            callbacks.onDelta?.(safe);
+          }
+        }
+        return;
+      }
+
+      const deltaChunk =
+        typeof parsed.delta === 'string'
+          ? parsed.delta
+          : typeof parsed.response === 'string'
+            ? parsed.response
+            : null;
+      if (deltaChunk !== null) {
+        rawAccumulated += deltaChunk;
+        const safe = sanitizeStreamingText(rawAccumulated);
+        if (safe !== lastEmittedSafe) {
+          lastEmittedSafe = safe;
+          callbacks.onDelta?.(safe);
+        }
+        return;
+      }
+
+      if (typeof parsed.stage === 'string' && parsed.stage.trim()) {
+        callbacks.onStatus?.(parsed.stage.trim());
+      }
+    };
+
+    while (true) {
+      if (timeoutController.signal.aborted) return null;
+      const { value, done } = await reader.read();
+      if (done) break;
+      if (value) {
+        buffer += decoder.decode(value, { stream: true }).replace(/\r\n?/g, '\n');
+        let boundaryIdx: number;
+        while ((boundaryIdx = buffer.indexOf('\n\n')) !== -1) {
+          const block = buffer.slice(0, boundaryIdx);
+          buffer = buffer.slice(boundaryIdx + 2);
+          if (block.trim()) {
+            processEventBlock(block);
+          }
+        }
+      }
+    }
+
+    buffer += decoder.decode().replace(/\r\n?/g, '\n');
+    if (buffer.trim()) {
+      for (const block of buffer.split('\n\n')) {
+        if (block.trim()) {
+          processEventBlock(block);
+        }
+      }
+    }
+
+    if (timeoutController.signal.aborted) return null;
+    const finalReply = sanitizeStreamingText(rawAccumulated).trim();
+    if (!finalReply) return null;
+    if (finalReply !== lastEmittedSafe) {
+      callbacks.onDelta?.(finalReply);
+    }
+
+    return {
+      ok: true,
+      replyMarkdown: finalReply,
+      model,
+      guarded,
+      guardCategory,
+    };
+  } catch {
+    return null;
+  } finally {
+    if (reader) {
+      void reader.cancel().catch(() => undefined);
+    }
+    globalThis.clearTimeout(timeoutId);
     if (signal) {
       signal.removeEventListener('abort', onExternalAbort);
     }

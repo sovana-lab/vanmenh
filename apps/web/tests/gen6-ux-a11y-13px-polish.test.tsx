@@ -660,16 +660,13 @@ describe('Gen-6 UX, Accessibility & >= 13px Readability Polish Verification Suit
       expect(suggestionBtn.className).toContain('min-h-[44px]');
       expect(suggestionBtn.className).not.toContain('rounded-lg');
 
-      // Expanding optional AI details shows honest offline-friendly local-engine status note with hairline rule
-      const aiSummary = screen.getByText('Mở rộng cùng AI Thầy Số').closest('summary')!;
-      const aiDetails = aiSummary.closest('details') as HTMLDetailsElement;
-      aiDetails.open = true;
-      fireEvent(aiDetails, new Event('toggle'));
-      const statusNote = screen.getByTestId('expert-qa-ai-status-note');
-      expect(statusNote.textContent).toContain('bộ máy đối chiếu lá số cục bộ');
-      expect(statusNote.textContent).toContain('không phụ thuộc kết nối AI đám mây');
-      expect(statusNote.className).toContain('border-l-2');
-      expect(statusNote.className).toContain('max-w-[62ch]');
+      // Clean 1-click floating AI chat launcher replaces the bloated inline AiThaySoCard accordion
+      const floatingChatCta = screen.getByTestId('expert-qa-floating-chat-cta');
+      expect(floatingChatCta.textContent).toContain('bộ máy lá số cục bộ');
+      const launchBtn = screen.getByTestId('expert-qa-open-floating-chat');
+      expect(launchBtn.className).toContain('min-h-[44px]');
+      expect(screen.queryByTestId('expert-qa-ai-details')).toBeNull();
+      expect(screen.queryByTestId('ai-thay-so-card')).toBeNull();
     });
   });
 });

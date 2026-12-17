@@ -583,36 +583,43 @@ describe('ExpertQaTab — Deterministic Localhost Q&A, Palace Jump, History & Of
     expect(screen.getByText(/Nên giữ nền tảng trước quý 3/i)).toBeTruthy();
   });
 
-  it('tucks optional AI expansion behind toggle with friendly offline status note and handles unreachable CF Worker gracefully', async () => {
+  it('replaces redundant inline AI accordion with 1-click floating chat launcher without triggering network calls', () => {
     const bundle = makeBundleWithReport();
     const report = bundle.expertReport!;
-    vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('Failed to fetch'));
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('Failed to fetch'));
+    const receivedEvents: Array<{ prefillQuestion?: string; topicId?: string }> = [];
+    const onOpenChat = (ev: Event) => {
+      receivedEvents.push((ev as CustomEvent<{ prefillQuestion?: string; topicId?: string }>).detail);
+    };
+    window.addEventListener('vm:open-floating-ai-chat', onOpenChat);
 
-    render(
-      <ExpertQaTab
-        profile={DEMO_PRESETS[0]!.profile}
-        bundle={bundle}
-        report={report}
-        onInspectPalace={vi.fn()}
-      />,
-    );
+    try {
+      render(
+        <ExpertQaTab
+          profile={DEMO_PRESETS[0]!.profile}
+          bundle={bundle}
+          report={report}
+          onInspectPalace={vi.fn()}
+        />,
+      );
 
-    expect(screen.queryByTestId('ai-thay-so-card')).toBeNull();
+      expect(screen.queryByTestId('ai-thay-so-card')).toBeNull();
+      expect(screen.queryByTestId('expert-qa-ai-details')).toBeNull();
 
-    // Open optional AI toggle
-    fireEvent.click(screen.getByText('Mở rộng cùng AI Thầy Số'));
-    const statusNote = await screen.findByTestId('expert-qa-ai-status-note');
-    expect(statusNote.textContent).toContain(
-      'AI mở rộng cần kết nối máy chủ AI; phần trả lời theo lá số phía trên luôn hoạt động ngay lập tức',
-    );
-    expect(screen.getByTestId('ai-thay-so-card')).toBeTruthy();
+      // Clicking 1-click floating chat CTA emits bus event with current draft/topic without fetching
+      fireEvent.change(screen.getByLabelText(/Câu hỏi của bạn/i), {
+        target: { value: 'Năm 2027 công việc thế nào?' },
+      });
+      fireEvent.click(screen.getByTestId('expert-qa-open-floating-chat'));
+      expect(receivedEvents).toHaveLength(1);
+      expect(receivedEvents[0]?.prefillQuestion).toBe('Năm 2027 công việc thế nào?');
+      expect(receivedEvents[0]?.topicId).toBe('cong-danh');
+      expect(fetchSpy).not.toHaveBeenCalled();
 
-    // Attempting AI synthesize when offline shows a calm error and does not crash
-    fireEvent.click(screen.getByRole('button', { name: 'Gửi cho AI' }));
-    await waitFor(() => {
-      expect(screen.getByText(/Failed to fetch/i)).toBeTruthy();
-    });
-    // Deterministic Q&A form above remains completely intact
-    expect(screen.getByText('Hỏi Theo Lá Số')).toBeTruthy();
+      // Deterministic Q&A form above remains completely intact
+      expect(screen.getByText('Hỏi Theo Lá Số')).toBeTruthy();
+    } finally {
+      window.removeEventListener('vm:open-floating-ai-chat', onOpenChat);
+    }
   });
 });

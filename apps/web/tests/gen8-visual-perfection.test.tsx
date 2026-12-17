@@ -607,11 +607,13 @@ describe('Gen-8 Visual & Mobile Ergonomics Perfection Verification Suite', () =>
       expect(hint.className).toContain('w-full');
       expect(hint.className).not.toMatch(/\bmax-w-/);
 
-      // 2. Single divider between [Xem luận giải] and Mở rộng cùng AI Thầy Số
+      // 2. Single divider between [Xem luận giải] and Floating AI Chat launcher CTA
       const formSection = container.querySelector('section.vm-qa-form-card') as HTMLElement;
-      const aiDetails = screen.getByTestId('expert-qa-ai-details');
+      const floatingCta = screen.getByTestId('expert-qa-floating-chat-cta');
       expect(formSection.className).not.toContain('border-b');
-      expect(aiDetails.className).toContain('border-y');
+      expect(floatingCta.className).toContain('border-y');
+      expect(screen.getByTestId('expert-qa-open-floating-chat')).toBeTruthy();
+      expect(screen.queryByTestId('expert-qa-ai-details')).toBeNull();
 
       // 3. Strict topic-scoped suggested prompts: Công danh NEVER leaks Hôn nhân / Phu Thê
       const suggestedList = screen.getByTestId('expert-qa-suggested-list');

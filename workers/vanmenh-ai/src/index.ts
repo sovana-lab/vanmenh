@@ -56,6 +56,7 @@ interface ChatRequest {
   messages?: unknown;
   tone?: unknown;
   readingMode?: unknown;
+  stream?: unknown;
   turnstileToken?: unknown;
 }
 
@@ -535,6 +536,289 @@ function normalizeReadingMarkdown(raw: string): string {
     .trim();
 }
 
+const THINK_OPEN_TAG = '<think>';
+const THINK_CLOSE_TAG = '</think>';
+const THINK_OPEN_RE = /<think>/i;
+const THINK_CLOSE_RE = /<\/think>/i;
+const STREAM_LEAKAGE_WINDOW_CHARS = 180;
+
+function trailingTagPrefixLength(buf: string, targetLower: string): number {
+  const maxLen = Math.min(buf.length, targetLower.length - 1);
+  for (let len = maxLen; len >= 1; len -= 1) {
+    let matched = true;
+    const start = buf.length - len;
+    for (let i = 0; i < len; i += 1) {
+      let code = buf.charCodeAt(start + i);
+      if (code >= 65 && code <= 90) code += 32;
+      if (code !== targetLower.charCodeAt(i)) {
+        matched = false;
+        break;
+      }
+    }
+    if (matched) return len;
+  }
+  return 0;
+}
+
+export class StreamingThinkStripper {
+  private inThink = false;
+  private pending = '';
+  private hasEmittedVisible = false;
+
+  push(chunk: string): string {
+    if (!chunk) return '';
+    let buf = this.pending + chunk;
+    this.pending = '';
+    let out = '';
+
+    while (buf.length > 0) {
+      if (this.inThink) {
+        const closeMatch = THINK_CLOSE_RE.exec(buf);
+        if (closeMatch) {
+          buf = buf.slice(closeMatch.index + closeMatch[0].length);
+          this.inThink = false;
+          continue;
+        }
+        const keep = trailingTagPrefixLength(buf, THINK_CLOSE_TAG);
+        this.pending = keep > 0 ? buf.slice(buf.length - keep) : '';
+        break;
+      }
+
+      const openMatch = THINK_OPEN_RE.exec(buf);
+      if (openMatch) {
+        out += buf.slice(0, openMatch.index);
+        buf = buf.slice(openMatch.index + openMatch[0].length);
+        this.inThink = true;
+        continue;
+      }
+
+      const keep = trailingTagPrefixLength(buf, THINK_OPEN_TAG);
+      if (keep > 0) {
+        out += buf.slice(0, buf.length - keep);
+        this.pending = buf.slice(buf.length - keep);
+      } else {
+        out += buf;
+      }
+      break;
+    }
+
+    return this.applyLeadingTrim(out);
+  }
+
+  flush(): string {
+    if (this.inThink) {
+      this.pending = '';
+      return '';
+    }
+    const rest = this.pending;
+    this.pending = '';
+    return this.applyLeadingTrim(rest);
+  }
+
+  private applyLeadingTrim(text: string): string {
+    if (!text) return '';
+    if (this.hasEmittedVisible) return text;
+    const trimmed = text.trimStart();
+    if (trimmed.length > 0) {
+      this.hasEmittedVisible = true;
+    }
+    return trimmed;
+  }
+}
+
+function formatSseEvent(event: string, data: unknown): string {
+  return `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
+}
+
+function sseHeaders(baseHeaders: Record<string, string>): Record<string, string> {
+  return {
+    ...baseHeaders,
+    'Content-Type': 'text/event-stream; charset=utf-8',
+    'Cache-Control': 'private, no-store',
+    'X-Accel-Buffering': 'no',
+  };
+}
+
+function isReadableStream(value: unknown): value is ReadableStream<Uint8Array> {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    typeof (value as ReadableStream<Uint8Array>).getReader === 'function'
+  );
+}
+
+function extractStreamDelta(parsed: unknown): string {
+  if (!parsed || typeof parsed !== 'object') return '';
+  const obj = parsed as Record<string, unknown>;
+  if (typeof obj.response === 'string') return obj.response;
+  const choices = obj.choices as
+    | Array<{ delta?: { content?: unknown }; message?: { content?: unknown } }>
+    | undefined;
+  const deltaContent = choices?.[0]?.delta?.content;
+  if (typeof deltaContent === 'string') return deltaContent;
+  const msgContent = choices?.[0]?.message?.content;
+  if (typeof msgContent === 'string') return msgContent;
+  return '';
+}
+
+function createStaticSseResponse(
+  events: Array<{ event: string; data: unknown }>,
+  baseHeaders: Record<string, string>,
+): Response {
+  const payload = events.map((item) => formatSseEvent(item.event, item.data)).join('');
+  return new Response(payload, {
+    status: 200,
+    headers: sseHeaders(baseHeaders),
+  });
+}
+
+function createAiSseResponse(
+  upstream: ReadableStream<Uint8Array>,
+  model: string,
+  turnsUsed: number,
+  baseHeaders: Record<string, string>,
+): Response {
+  const encoder = new TextEncoder();
+  let cancelled = false;
+  let reader: ReadableStreamDefaultReader<Uint8Array> | null = null;
+
+  const stream = new ReadableStream<Uint8Array>({
+    async start(controller) {
+      const send = (event: string, data: unknown): boolean => {
+        if (cancelled) return false;
+        try {
+          controller.enqueue(encoder.encode(formatSseEvent(event, data)));
+          return true;
+        } catch {
+          cancelled = true;
+          return false;
+        }
+      };
+
+      const decoder = new TextDecoder('utf-8');
+      const stripper = new StreamingThinkStripper();
+      let sseBuffer = '';
+      let leakageTail = '';
+      let leakageDetected = false;
+      let streamDone = false;
+
+      const emitCleanDelta = (cleanText: string): boolean => {
+        if (!cleanText || cancelled || leakageDetected) return !leakageDetected;
+        const candidateWindow = leakageTail + cleanText;
+        if (hasPromptLeakage(candidateWindow)) {
+          leakageDetected = true;
+          return false;
+        }
+        leakageTail = candidateWindow.slice(-STREAM_LEAKAGE_WINDOW_CHARS);
+        return send('delta', { delta: cleanText });
+      };
+
+      const processSseLine = (rawLine: string): boolean => {
+        const line = rawLine.trim();
+        if (!line || !line.startsWith('data:')) return true;
+        const payload = line.slice(5).trim();
+        if (!payload) return true;
+        if (payload === '[DONE]') {
+          streamDone = true;
+          return false;
+        }
+        let parsed: unknown;
+        try {
+          parsed = JSON.parse(payload);
+        } catch {
+          return true;
+        }
+        const rawDelta = extractStreamDelta(parsed);
+        if (!rawDelta) return true;
+        const cleanDelta = stripper.push(rawDelta);
+        if (!cleanDelta) return true;
+        return emitCleanDelta(cleanDelta);
+      };
+
+      try {
+        if (!send('status', { stage: 'reasoning' })) {
+          return;
+        }
+
+        reader = upstream.getReader();
+        while (!cancelled && !streamDone && !leakageDetected) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          if (!value || value.byteLength === 0) continue;
+
+          sseBuffer += decoder.decode(value, { stream: true });
+          const lines = sseBuffer.split(/\r?\n/);
+          sseBuffer = lines.pop() ?? '';
+
+          for (const line of lines) {
+            if (!processSseLine(line)) {
+              break;
+            }
+          }
+        }
+
+        if (leakageDetected || streamDone || cancelled) {
+          await reader.cancel().catch(() => {});
+        }
+
+        if (!cancelled && !leakageDetected) {
+          const trailingDecoded = decoder.decode();
+          if (trailingDecoded) {
+            sseBuffer += trailingDecoded;
+          }
+          if (sseBuffer.trim() && !streamDone) {
+            for (const line of sseBuffer.split(/\r?\n/)) {
+              if (!processSseLine(line)) break;
+            }
+          }
+          if (!leakageDetected) {
+            const flushed = stripper.flush();
+            if (flushed) {
+              emitCleanDelta(flushed);
+            }
+          }
+        }
+
+        if (!cancelled) {
+          send('done', { model, turnsUsed, guarded: false });
+        }
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        console.error('[handleChat] stream error:', redactForLog(msg).slice(0, 120));
+        if (reader) {
+          await reader.cancel().catch(() => {});
+        }
+      } finally {
+        if (reader) {
+          try {
+            reader.releaseLock();
+          } catch {
+            // ignore if already released
+          }
+        }
+        if (!cancelled) {
+          try {
+            controller.close();
+          } catch {
+            // already closed
+          }
+        }
+      }
+    },
+    cancel() {
+      cancelled = true;
+      if (reader) {
+        void reader.cancel().catch(() => {});
+      }
+    },
+  });
+
+  return new Response(stream, {
+    status: 200,
+    headers: sseHeaders(baseHeaders),
+  });
+}
+
 /**
  * Cloudflare's Cache API (`caches.default`) only persists entries on custom
  * domains attached to a Cloudflare zone; on `*.workers.dev` it silently no-ops
@@ -961,6 +1245,10 @@ async function handleChat(
     return jsonResponse({ ok: false, error: turnstile.error }, 403, baseHeaders);
   }
 
+  const wantsStream =
+    body.stream === true ||
+    (request.headers.get('Accept') ?? '').toLowerCase().includes('text/event-stream');
+
   const readingMode = body.readingMode === 'expert' ? 'expert' : 'plain';
   const tone = body.tone === 'chuyen-gia' || readingMode === 'expert' ? 'chuyen-gia' : 'thay-so';
 
@@ -1036,6 +1324,16 @@ async function handleChat(
       }
       if (msgSafety !== 'ok') {
         const safeText = getSafeReplyForCategory(msgSafety);
+        if (wantsStream) {
+          const turnsUsed = normalizedMessages.filter((m) => m.role === 'user').length + 1;
+          return createStaticSseResponse(
+            [
+              { event: 'delta', data: { delta: safeText } },
+              { event: 'done', data: { model: 'guarded', turnsUsed, guarded: true } },
+            ],
+            baseHeaders,
+          );
+        }
         return jsonResponse(
           {
             ok: true,
@@ -1088,6 +1386,42 @@ async function handleChat(
     { role: 'system', content: systemPrompt },
     ...normalizedMessages,
   ];
+  const turnsUsed = normalizedMessages.filter((m) => m.role === 'user').length;
+
+  if (wantsStream) {
+    for (const model of MODEL_CANDIDATES) {
+      try {
+        const raw = await env.AI.run(model, {
+          messages: aiMessages,
+          max_tokens: 900,
+          temperature: 0.28,
+          stream: true,
+        });
+        if (isReadableStream(raw)) {
+          return createAiSseResponse(raw, model, turnsUsed, baseHeaders);
+        }
+        const cleaned = normalizeReadingMarkdown(extractAiText(raw));
+        if (cleaned.length > 0 && !hasPromptLeakage(cleaned)) {
+          return createStaticSseResponse(
+            [
+              { event: 'status', data: { stage: 'reasoning' } },
+              { event: 'delta', data: { delta: cleaned } },
+              { event: 'done', data: { model, turnsUsed, guarded: false } },
+            ],
+            baseHeaders,
+          );
+        }
+      } catch {
+        // try next candidate silently
+      }
+    }
+
+    return jsonResponse(
+      { ok: false, error: 'Trợ lý AI tạm thời bận, hệ thống chuyển sang bản đối chiếu tất định.' },
+      503,
+      baseHeaders,
+    );
+  }
 
   let text = '';
   let usedModel = '';
@@ -1123,7 +1457,7 @@ async function handleChat(
       ok: true,
       tone,
       model: usedModel,
-      turnsUsed: normalizedMessages.filter((m) => m.role === 'user').length,
+      turnsUsed,
       replyMarkdown: text,
       speechText,
     },
