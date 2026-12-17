@@ -249,14 +249,14 @@ describe('Gen-7 Mission A: Bắc Phái Wire Diet (<= 240 KB), CR #23 Unknown-Hou
     const unknownDates = [
       ...DENSE_BAC_PHAI_CHARTS,
       {
-        label: '2006-08-31 male',
-        year: 2006,
-        month: 8,
-        day: 31,
-        hour: 1,
-        minute: 45,
+        label: '1994-04-18 male',
+        year: 1994,
+        month: 4,
+        day: 18,
+        hour: 9,
+        minute: 30,
         gender: 'male' as const,
-        birthLocation: 'Thái Bình',
+        birthLocation: 'Hải Phòng',
         currentLocation: 'Hà Nội',
       },
     ];

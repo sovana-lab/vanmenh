@@ -291,12 +291,12 @@ describe('Phase 3 & PR A2 — Combinatorial Synthesis, Citation Discipline & 2-T
 
   it('respects Bazi effectiveStrengthClass and isBorderline, filtering contradictory Thân Vượng vs Thân Nhược claims', () => {
     const temporal = normalizeBirthTemporal({
-      year: 2006,
-      month: 8,
-      day: 31,
-      hour: 1,
-      minute: 45,
-      location: 'Thái Bình',
+      year: 1994,
+      month: 4,
+      day: 18,
+      hour: 9,
+      minute: 30,
+      location: 'Hải Phòng',
       calendarMode: 'VN_HISTORICAL',
       leapMonthPolicy: 'keep',
       lateZiPolicy: 'next-day',

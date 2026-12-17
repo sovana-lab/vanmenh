@@ -327,12 +327,12 @@ describe('Gen4 Runtime Integrity — 5 P0 Regression Guarantees', () => {
 
   describe('Bug #3 [P0] — Unknown-hour (date_only / UNKNOWN) withholds 3-pillar Thân Vượng/Nhược & Dụng Thần across all 4 endpoints', () => {
     const unknownBirth = makeBirthInput({
-      year: 2006,
-      month: 8,
-      day: 31,
+      year: 1994,
+      month: 4,
+      day: 18,
       hour: 12,
       minute: 0,
-      birthLocation: 'Thái Bình',
+      birthLocation: 'Hải Phòng',
       birthTimeMode: 'UNKNOWN',
       hourCertaintyMode: 'UNKNOWN',
       hospitalVerifiedHour: false,
@@ -402,7 +402,7 @@ describe('Gen4 Runtime Integrity — 5 P0 Regression Guarantees', () => {
 
       expect(data.personalized).toBe(true);
       expect(data.personalProfile?.hourUnknown).toBe(true);
-      expect(data.personalProfile?.natalYearCanChi).toContain('Bính Tuất');
+      expect(data.personalProfile?.natalYearCanChi).toContain('Giáp Tuất');
       expect(data.personalProfile?.natalDayCanChi.length).toBeGreaterThan(0);
       expect(FIVE_ELEMENTS_RE.test(data.personalProfile?.dungThanElementVi ?? '')).toBe(false);
       expect(FIVE_ELEMENTS_RE.test(data.personalProfile?.hyThanElementVi ?? '')).toBe(false);
@@ -432,17 +432,17 @@ describe('Gen4 Runtime Integrity — 5 P0 Regression Guarantees', () => {
         {
           action: 'chart',
           name: 'DateOnly-Agent-Str',
-          date: '2006-08-31',
-          location: 'Thái Bình',
+          date: '1994-04-18',
+          location: 'Hải Phòng',
           targetYear: 2026,
         },
         {
           action: 'chart',
           name: 'DateOnly-Agent-Num',
-          year: 2006,
-          month: 8,
-          day: 31,
-          location: 'Thái Bình',
+          year: 1994,
+          month: 4,
+          day: 18,
+          location: 'Hải Phòng',
           targetYear: 2026,
         },
       ]) {
@@ -473,9 +473,9 @@ describe('Gen4 Runtime Integrity — 5 P0 Regression Guarantees', () => {
         postJson('agent', {
           action: 'chart',
           name: 'KnownHour-Agent',
-          date: '2006-08-31',
-          time: '01:45',
-          location: 'Thái Bình',
+          date: '1994-04-18',
+          time: '09:30',
+          location: 'Hải Phòng',
           targetYear: 2026,
         }),
       );
@@ -496,7 +496,7 @@ describe('Gen4 Runtime Integrity — 5 P0 Regression Guarantees', () => {
       const heavyCharts = [
         makeBirthInput({ year: 1990, month: 7, day: 7, hour: 19, minute: 20, birthLocation: 'TP. Hồ Chí Minh', activeSilo: 'nam-phai' }),
         makeBirthInput({ year: 1996, month: 5, day: 14, hour: 8, minute: 30, birthLocation: 'Hà Nội', activeSilo: 'nam-phai' }),
-        makeBirthInput({ year: 2006, month: 8, day: 31, hour: 1, minute: 45, birthLocation: 'Thái Bình', activeSilo: 'nam-phai' }),
+        makeBirthInput({ year: 1994, month: 4, day: 18, hour: 9, minute: 30, birthLocation: 'Hải Phòng', activeSilo: 'nam-phai' }),
       ];
 
       for (const birthInput of heavyCharts) {
@@ -551,7 +551,7 @@ describe('Gen4 Runtime Integrity — 5 P0 Regression Guarantees', () => {
       expect(Array.isArray(classic6.allLines)).toBe(true);
 
       const twoMoving = await fetchBundle({
-        birthInput: makeBirthInput({ year: 2006, month: 8, day: 31, hour: 1, minute: 45, birthLocation: 'Thái Bình' }),
+        birthInput: makeBirthInput({ year: 1994, month: 4, day: 18, hour: 9, minute: 30, birthLocation: 'Hải Phòng' }),
         customCoinLines: [9, 7, 8, 7, 8, 6],
         inquiryNowMs: Date.UTC(2026, 5, 1, 12, 0, 0),
       });

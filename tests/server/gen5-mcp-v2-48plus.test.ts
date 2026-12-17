@@ -194,7 +194,7 @@ describe('Gen-5 MCP v2 48+ Context-Window Discipline & DX Polish Suite', () => {
     it('keeps 5-topic default wire size <= 26,000 B with all resourceUris intact, zero text truncation, and supports includeExcerpts override & 1-2 topic inline excerpts', async () => {
       const fiveTopicCharts = [
         { date: '1991-01-12', time: '22:00', gender: 'male', location: 'Huế', targetYear: 2026 },
-        { date: '2006-08-31', time: '01:45', gender: 'male', location: 'Thái Bình', targetYear: 2026 },
+        { date: '1994-04-18', time: '09:30', gender: 'male', location: 'Hải Phòng', targetYear: 2026 },
       ];
 
       for (const [idx, birth] of fiveTopicCharts.entries()) {
@@ -285,7 +285,7 @@ describe('Gen-5 MCP v2 48+ Context-Window Discipline & DX Polish Suite', () => {
   describe('Deliverable 3a & 3b: inspect_ziwei_detail (<= 28,000 B) & compute_transits (<= 12,000 B)', () => {
     it('keeps 6-slice batched inspect_ziwei_detail default <= 28,000 B and restores incomingPhiTinhByBranch with phiTinhDirection: both or compact: false', async () => {
       const baseArgs = {
-        date: '2006-08-31',
+        date: '1994-04-18',
         time: '01:45',
         gender: 'male',
         location: 'Hà Nội',

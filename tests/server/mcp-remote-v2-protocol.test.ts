@@ -203,7 +203,7 @@ describe('Task 4: Streamable HTTP 2025-06-18 Transport Conformance & Telemetry',
         jsonrpc: '2.0',
         id: 16,
         method: 'prompts/get',
-        params: { name: 'read_full_chart_vi', arguments: { date: '2006-08-31', time: '01:45' } },
+        params: { name: 'read_full_chart_vi', arguments: { date: '1994-04-18', time: '09:30' } },
       }),
     );
     const promptGetJson = (await promptGet.json()) as {
@@ -234,9 +234,9 @@ describe('Task 4: Streamable HTTP 2025-06-18 Transport Conformance & Telemetry',
             name: 'cast_ziwei_bazi_chart',
             arguments: {
               name: 'Super Secret PII Name',
-              date: '2006-08-31',
-              time: '01:45',
-              location: 'Thái Bình',
+              date: '1994-04-18',
+              time: '09:30',
+              location: 'Hải Phòng',
             },
           },
         },
@@ -253,8 +253,8 @@ describe('Task 4: Streamable HTTP 2025-06-18 Transport Conformance & Telemetry',
 
     const logLine = mcpLogs[0]!;
     expect(logLine).not.toContain('Super Secret PII Name');
-    expect(logLine).not.toContain('2006-08-31');
-    expect(logLine).not.toContain('Thái Bình');
+    expect(logLine).not.toContain('1994-04-18');
+    expect(logLine).not.toContain('Hải Phòng');
 
     const parsed = JSON.parse(logLine) as Record<string, unknown>;
     // Major #7 (CWE-532): telemetry logs server-generated ID, NEVER raw client-supplied X-Request-Id
@@ -296,7 +296,7 @@ describe('Task 4: Streamable HTTP 2025-06-18 Transport Conformance & Telemetry',
         jsonrpc: '2.0',
         id: 25,
         method: 'prompts/get',
-        params: { name: 'read_full_chart_vi', arguments: { date: '2006-08-31' } },
+        params: { name: 'read_full_chart_vi', arguments: { date: '1994-04-18' } },
       }),
     );
     const missingPromptJson = (await missingPromptArg.json()) as { error?: { code: number } };
@@ -308,7 +308,7 @@ describe('Task 4: Streamable HTTP 2025-06-18 Transport Conformance & Telemetry',
         jsonrpc: '2.0',
         id: 26,
         method: 'prompts/get',
-        params: { name: 'read_full_chart_vi', arguments: { date: {}, time: '01:45' } },
+        params: { name: 'read_full_chart_vi', arguments: { date: {}, time: '09:30' } },
       }),
     );
     const objectPromptJson = (await objectPromptArg.json()) as { error?: { code: number } };
@@ -350,13 +350,13 @@ describe('Task 4: Streamable HTTP 2025-06-18 Transport Conformance & Telemetry',
           jsonrpc: '2.0',
           id: 5,
           method: 'tools/call',
-          params: { name: 'pii_2006-08-31_leak', arguments: {} },
+          params: { name: 'pii_1994-04-18_leak', arguments: {} },
         },
-        { 'X-Request-Id': 'secret-dob-2006-08-31' },
+        { 'X-Request-Id': 'secret-dob-1994-04-18' },
       ),
     );
     const allLogs = infoSpy.mock.calls.map((c) => String(c[0] ?? '')).join('\n');
-    expect(allLogs).not.toContain('pii_2006-08-31_leak');
-    expect(allLogs).not.toContain('secret-dob-2006-08-31');
+    expect(allLogs).not.toContain('pii_1994-04-18_leak');
+    expect(allLogs).not.toContain('secret-dob-1994-04-18');
   });
 });

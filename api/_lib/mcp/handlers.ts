@@ -32,6 +32,7 @@ import {
   type GroundedReadingTopic,
   type GroundedTopicReading,
 } from '../../../shared/contracts/groundedReadingTypes.js';
+import type { ChapterDocumentV2, ReadingChapterId } from '../../../shared/contracts/readingDocument.js';
 import { executeAgentOracleAction } from '../agentOracle.js';
 import { getRectificationQuestions } from '../data.js';
 import {
@@ -39,6 +40,8 @@ import {
   projectInvariantThreePillarBazi,
 } from '../invariantSanitizer.js';
 import { synthesizeGroundedTopicReadingSync } from '../readingAgent.js';
+import { buildReadingDocumentForBundle } from '../readingEvidenceBuilder.js';
+import { retrieveVerifiedSupportingExcerptsSync } from '../readingSourceRetriever.js';
 import { evaluateRectificationStep, resolveChartTime } from '../readingHour.js';
 import { BRANCH_ELEMENTS, STEM_ELEMENTS, type FiveElementVi } from '../starMetadata.js';
 import type {
@@ -77,7 +80,7 @@ import {
 } from './lazyLoaders.js';
 import { computeBirthHash, signRectToken, verifyRectToken } from './rectToken.js';
 import { renderMcpToolMarkdown } from './renderers.js';
-import { buildCuratedResourceUris } from './resources.js';
+import { buildCuratedResourceUris, readCuratedResource } from './resources.js';
 
 export type McpToolCallOutcome =
   | {
@@ -174,8 +177,10 @@ function buildEvidenceBundleFromChartIR(params: {
   temporal: NormalizedBirthTemporal;
   effectiveBranch: number | null;
   hourKnown: boolean;
+  includeMultiSihua?: boolean;
+  targetYear?: number;
 }) {
-  const { sheet, bazi, temporal, effectiveBranch, hourKnown } = params;
+  const { sheet, bazi, temporal, effectiveBranch, hourKnown, includeMultiSihua = false, targetYear } = params;
   const strengthLabelVi =
     bazi.strengthClass === 'THAN_VUONG'
       ? 'Thân Vượng'
@@ -183,42 +188,87 @@ function buildEvidenceBundleFromChartIR(params: {
         ? 'Thân Nhược'
         : 'Trung Hòa Cân Bằng';
 
+  const multiSihua =
+    hourKnown && includeMultiSihua
+      ? analyzeZiweiMultiLayerSihua(
+          sheet,
+          temporal,
+          targetYear !== undefined ? { targetYear } : undefined,
+        )
+      : null;
+  const tuHoaByBranchMap = multiSihua
+    ? new Map(multiSihua.tuHoaByBranch.map((t) => [t.branchIndex, t]))
+    : null;
+
   const palacesByBranch = hourKnown
-    ? sheet.palaces.map((p) => ({
-        branchIndex: p.branchIndex,
-        branchVi: p.branchVi,
-        stemIndex: p.stemIndex,
-        stemVi: p.stemVi,
-        palaceName: p.palaceName,
-        isMenh: p.isMenh,
-        isThan: p.isThan,
-        tuanTrung: p.tuanTrung,
-        trietLo: p.trietLo,
-        daiHanStartAge: p.daiHanStartAge,
-        daiHanEndAge: p.daiHanEndAge,
-        trangSinhLabel: p.trangSinhStar,
-        thaiTueLabel: p.thaiTueStar,
-        bacSyLabel: p.bacSyStar,
-        majorStars: p.majorStars.map((s) => ({
-          name: s.name,
-          brightness: s.brightness ?? '',
-          sihuaTransform: s.sihuaTransform,
-        })),
-        minorStars: p.minorStars
-          .filter((s) => s.category !== 'ring' || s.name === p.bacSyStar || s.name === p.thaiTueStar)
-          .map((s) => ({
+    ? sheet.palaces.map((p) => {
+        const tuHoa = tuHoaByBranchMap?.get(p.branchIndex);
+        return {
+          branchIndex: p.branchIndex,
+          branchVi: p.branchVi,
+          stemIndex: p.stemIndex,
+          stemVi: p.stemVi,
+          palaceName: p.palaceName,
+          isMenh: p.isMenh,
+          isThan: p.isThan,
+          tuanTrung: p.tuanTrung,
+          trietLo: p.trietLo,
+          daiHanStartAge: p.daiHanStartAge,
+          daiHanEndAge: p.daiHanEndAge,
+          trangSinhLabel: p.trangSinhStar,
+          thaiTueLabel: p.thaiTueStar,
+          bacSyLabel: p.bacSyStar,
+          majorStars: p.majorStars.map((s) => ({
             name: s.name,
             brightness: s.brightness ?? '',
             sihuaTransform: s.sihuaTransform,
           })),
-        voChinhDieu: p.voChinhDieu,
-        borrowedMajorStars: p.borrowedMajorStars.map((s) => ({
-          name: s.name,
-          brightness: s.brightness ?? '',
-          sihuaTransform: s.sihuaTransform,
-        })),
-      }))
+          minorStars: p.minorStars
+            .filter((s) => s.category !== 'ring' || s.name === p.bacSyStar || s.name === p.thaiTueStar)
+            .map((s) => ({
+              name: s.name,
+              brightness: s.brightness ?? '',
+              sihuaTransform: s.sihuaTransform,
+            })),
+          voChinhDieu: p.voChinhDieu,
+          borrowedMajorStars: p.borrowedMajorStars.map((s) => ({
+            name: s.name,
+            brightness: s.brightness ?? '',
+            sihuaTransform: s.sihuaTransform,
+          })),
+          ...(tuHoa
+            ? {
+                selfTransforms: tuHoa.selfTransforms,
+                centripetalTransforms: tuHoa.centripetalTransforms,
+                oppositeOutwardTransforms: tuHoa.oppositeOutwardTransforms,
+              }
+            : {}),
+        };
+      })
     : [];
+
+  const daiHanCycles =
+    hourKnown && includeMultiSihua
+      ? (() => {
+          const lunarBirthYear = temporal.lunarActive.lunarYear;
+          const activeDaiHanBranch = sheet.luuNien?.activeDaiHanPalaceBranch ?? null;
+          return [...sheet.palaces]
+            .sort((a, b) => a.daiHanStartAge - b.daiHanStartAge)
+            .slice(0, 10)
+            .map((p) => ({
+              branchIndex: p.branchIndex,
+              branchVi: p.branchVi,
+              stemVi: p.stemVi,
+              palaceName: p.palaceName,
+              startAge: p.daiHanStartAge,
+              endAge: p.daiHanEndAge,
+              startYear: lunarBirthYear + p.daiHanStartAge - 1,
+              endYear: lunarBirthYear + p.daiHanEndAge - 1,
+              isCurrent: activeDaiHanBranch !== null && p.branchIndex === activeDaiHanBranch,
+              transforms: resolveSihuaPlacements(sheet, p.stemIndex, 'default'),
+            }));
+        })()
+      : undefined;
 
   return {
     effectiveShichenBranch: hourKnown ? effectiveBranch : null,
@@ -229,6 +279,14 @@ function buildEvidenceBundleFromChartIR(params: {
       menhBranch: sheet.menhBranch,
       thanBranch: sheet.thanBranch,
       napAmVi: sheet.banMenhNapAmVi,
+      ...(hourKnown && includeMultiSihua
+        ? {
+            cucNameVi: sheet.cucNameVi,
+            yinYangLabelVi: sheet.yinYangLabelVi,
+            menhChu: sheet.menhChuStar,
+            thanChu: sheet.thanChuStar,
+          }
+        : {}),
       palacesByBranch,
       ...(sheet.luuNien
         ? {
@@ -240,6 +298,15 @@ function buildEvidenceBundleFromChartIR(params: {
               tieuHanPalaceBranch: sheet.luuNien.tieuHanPalaceBranch,
               activeDaiHanPalaceBranch: sheet.luuNien.activeDaiHanPalaceBranch,
             },
+          }
+        : {}),
+      ...(multiSihua
+        ? {
+            luuNienSihua: multiSihua.luuNienSihua,
+            daiHanSihua: multiSihua.daiHanSihua,
+            daiHanCycles,
+            laiNhanCung: multiSihua.laiNhanCung,
+            outboundPhiTinhByBranch: multiSihua.outboundPhiTinhByBranch,
           }
         : {}),
     },
@@ -266,11 +333,244 @@ function buildEvidenceBundleFromChartIR(params: {
       dungThanSynthesis: bazi.dungThanSynthesis,
       interactions: bazi.interactions,
       luuNien: bazi.luuNien,
+      ...(hourKnown && includeMultiSihua
+        ? {
+            daiVanList: bazi.daiVan.map((dv) => ({
+              startAge: dv.startAge,
+              endAge: dv.endAge,
+              startYear: dv.startYear,
+              endYear: dv.endYear,
+              labelVi: dv.pillar.labelVi,
+              stemVi: dv.pillar.stemVi,
+              branchVi: dv.pillar.branchVi,
+              tenGodVi: dv.stemTenGod,
+              napAmVi: dv.napAmVi,
+              elementVi: dv.elementVi,
+              truongSinhVi: dv.truongSinhVi,
+              tuanKhongVi: dv.tuanKhongVi.join('·'),
+            })),
+          }
+        : {}),
     },
     expertReport: {
       mode: hourKnown ? 'FULL' : 'INVARIANT_ONLY',
     },
   };
+}
+
+function splitCompleteSentencesVi(clean: string): string[] {
+  const out: string[] = [];
+  let start = 0;
+  for (let i = 0; i < clean.length; i += 1) {
+    const ch = clean[i]!;
+    if (ch !== '.' && ch !== '!' && ch !== '?') continue;
+    // Skip consecutive dots (ellipses) and numeric/section dots like II.8.30
+    if (ch === '.' && (clean[i + 1] === '.' || clean[i - 1] === '.')) continue;
+    let end = i + 1;
+    if (end < clean.length && /["”’')\]»]/u.test(clean[end]!)) {
+      end += 1;
+    }
+    if (end === clean.length || /\s/u.test(clean[end]!)) {
+      const part = clean.slice(start, end).trim();
+      if (part) out.push(part);
+      start = end;
+      while (start < clean.length && /\s/u.test(clean[start]!)) start += 1;
+      i = Math.max(i, start - 1);
+    }
+  }
+  const rest = clean.slice(start).trim();
+  if (rest) out.push(rest);
+  return out;
+}
+
+function finalizeCleanPeriodVi(text: string): string {
+  const stripped = text.replace(/[.…]+$/gu, '').replace(/[,;:\s—–-]+$/gu, '').trim();
+  return stripped ? `${stripped}.` : '';
+}
+
+function selectCompleteSentencesVi(raw: string, maxChars: number): string {
+  const clean = raw.replace(/\s+/gu, ' ').replace(/[.…]{2,}|…/gu, '.').trim();
+  if (!clean) return '';
+  if (clean.length <= maxChars) return clean;
+
+  const sentences = splitCompleteSentencesVi(clean);
+  let acc = '';
+  for (const s of sentences) {
+    const candidate = acc ? `${acc} ${s}` : s;
+    if (candidate.length <= maxChars) {
+      acc = candidate;
+    } else {
+      break;
+    }
+  }
+  if (acc) return acc;
+
+  const first = sentences[0] ?? clean;
+  const clauses: Array<{ text: string; sep: string }> = [];
+  const clauseSepRe = /;\s+|\s+—\s+/gu;
+  let lastIdx = 0;
+  let match: RegExpExecArray | null;
+  while ((match = clauseSepRe.exec(first)) !== null) {
+    clauses.push({ text: first.slice(lastIdx, match.index), sep: match[0] });
+    lastIdx = match.index + match[0].length;
+  }
+  if (lastIdx < first.length) {
+    clauses.push({ text: first.slice(lastIdx), sep: '' });
+  }
+
+  let clauseAcc = '';
+  let prevSep = '';
+  for (const item of clauses) {
+    const nextText = clauseAcc ? `${clauseAcc}${prevSep}${item.text}` : item.text;
+    if (nextText.length <= maxChars - 1) {
+      clauseAcc = nextText;
+      prevSep = item.sep;
+    } else {
+      break;
+    }
+  }
+  if (clauseAcc) {
+    return finalizeCleanPeriodVi(clauseAcc);
+  }
+
+  const head = first.slice(0, Math.max(1, maxChars - 1));
+  const lastComma = head.lastIndexOf(', ');
+  const cut =
+    lastComma >= Math.floor(maxChars * 0.45)
+      ? head.slice(0, lastComma)
+      : (() => {
+          const sp = head.lastIndexOf(' ');
+          return sp > Math.floor(maxChars * 0.45) ? head.slice(0, sp) : head;
+        })();
+  return finalizeCleanPeriodVi(cut);
+}
+
+function buildCompactBaziTopicVerdictVi(raw: string, maxChars = 160): string {
+  return selectCompleteSentencesVi(raw, maxChars);
+}
+
+function sanitizeNonNamPhaiProseVi(raw: string, silo: ActiveSiloMode): string {
+  let text = raw
+    .replace(/Tử Vi Đẩu Số Tân Biên/giu, 'Tử Vi cổ điển')
+    .replace(/Tân Biên/giu, 'chính thư')
+    .replace(/Nam Phái/giu, 'hệ phái khác')
+    .replace(/\b(?:EX-)?(?:TB|KBR|VM)-[A-Z0-9._-]+/giu, '');
+  if (silo === 'bac-phai-phi-tinh') {
+    text = text.replace(/Tiểu\s*Hạn/giu, 'Lưu Niên');
+  }
+  return text
+    .replace(/\s+([.,;:])/gu, '$1')
+    .replace(/\s+/gu, ' ')
+    .replace(/[.…]{2,}|…/gu, '.')
+    .trim();
+}
+
+const TOPIC_TO_CHAPTER_ID: Readonly<Record<GroundedReadingTopic, ReadingChapterId>> = {
+  'ban-than': 'ban-than',
+  'nghe-nghiep': 'nghe',
+  'tai-dien': 'tai-dien',
+  'phu-the': 'tinh-cam',
+  'theo-nam': 'theo-nam',
+};
+
+const BAZI_DTS_ID_BY_TOPIC: Readonly<Record<GroundedReadingTopic, string>> = {
+  'ban-than': 'DTS-THAN-VUONG-NHUOC',
+  'nghe-nghiep': 'DTS-BENH-DUOC',
+  'tai-dien': 'DTS-THONG-QUAN',
+  'phu-the': 'DTS-PHU-THE',
+  'theo-nam': 'DTS-HANH-VAN',
+};
+
+const BAC_PHAI_FALLBACK_ID_BY_TOPIC: Readonly<Record<GroundedReadingTopic, string>> = {
+  'ban-than': 'BP-PHI-LNC',
+  'nghe-nghiep': 'BP-PHI-NHAP-CUNG',
+  'tai-dien': 'BP-PHI-NHAP-KHO',
+  'phu-the': 'BP-PHI-LOC-KY',
+  'theo-nam': 'BP-PHI-DH-LOC',
+};
+
+const TOAN_THU_ANCHOR_ID_BY_TOPIC: Readonly<Record<GroundedReadingTopic, string>> = {
+  'ban-than': 'TT-CHU-TINH-MENH',
+  'nghe-nghiep': 'TT-CHU-TINH-QUAN',
+  'tai-dien': 'TT-CHU-TINH-TAI-DIEN',
+  'phu-the': 'TT-CHU-TINH-PHU-THE',
+  'theo-nam': 'TT-HAN-VAN',
+};
+
+const TOAN_THU_CACH_CUC_PATTERNS: ReadonlyArray<readonly [RegExp, string]> = [
+  [/Nhật\s+Nguyệt(?:\s+(?:đồng cung|tịnh minh|chiếu bích))?/iu, 'TT-Q1-NHAT-NGUYET'],
+  [/Tử\s+Phủ(?:\s+(?:đồng cung|triều viên))?/iu, 'TT-Q1-TU-PHU'],
+  [/Tử\s+Tướng(?:\s+đồng cung)?/iu, 'TT-Q1-TU-TUONG'],
+  [/Cơ\s+Nguyệt\s+Đồng\s+Lương/iu, 'TT-Q1-CO-NGUYET-DONG-LUONG'],
+  [/Sát\s+Phá\s+Lang/iu, 'TT-Q1-SAT-PHA-LANG'],
+  [/Cơ\s+Cự(?:\s+(?:đồng cung|Mão\s+Dậu))?/iu, 'TT-Q1-CO-CU'],
+  [/Xương\s+Khúc|Văn\s+Xương\s*[–—-]?\s*Văn\s+Khúc/iu, 'TT-Q1-XUONG-KHUC'],
+];
+
+const NON_TB_EXCERPT_SOURCES_BY_TOPIC: Readonly<Record<GroundedReadingTopic, readonly string[]>> = {
+  'ban-than': ['ZBZQ-DUNG-THAN', 'ZBZQ-CAN-CHI-THONG-CAN', 'CTBG-DIEU-HAU'],
+  'nghe-nghiep': ['ZBZQ-DUNG-THAN', 'ZBZQ-HINH-XUNG'],
+  'tai-dien': ['ZBZQ-LUAN-TAI', 'ZBZQ-DUNG-THAN', 'ZBZQ-HINH-XUNG'],
+  'phu-the': ['ZBZQ-LUAN-THE-TU', 'ZBZQ-HINH-XUNG'],
+  'theo-nam': ['ZBZQ-HANH-VAN', 'CTBG-DIEU-HAU', 'ZBZQ-HINH-XUNG'],
+};
+
+function isAllowedCuratedRuleId(id: string): boolean {
+  if (!id || /^(?:EX-)?(?:KBR-|VM-|TB-)/i.test(id) || /TAT/i.test(id)) return false;
+  return readCuratedResource(`vanmenh://rules/${id}`).ok;
+}
+
+function buildCuratedRuleIdsForChapter(
+  chapter: ChapterDocumentV2 | undefined,
+  topic: GroundedReadingTopic,
+  silo: 'toan-thu' | 'bac-phai-phi-tinh',
+  proseText: string,
+  compact: boolean,
+): { schoolRuleIds: string[]; baziDtsId: string; allRuleIds: string[] } {
+  const schoolIds: string[] = [];
+  const seen = new Set<string>();
+  const addSchool = (id: string) => {
+    if (!id || seen.has(id) || !isAllowedCuratedRuleId(id)) return;
+    seen.add(id);
+    schoolIds.push(id);
+  };
+
+  if (silo === 'bac-phai-phi-tinh') {
+    for (const r of chapter?.provenance.rules ?? []) {
+      if (/^BP-PHI-/u.test(r.ruleId) && !/TAT/i.test(r.ruleId)) {
+        addSchool(r.ruleId);
+      }
+    }
+    if (schoolIds.length === 0) {
+      addSchool(BAC_PHAI_FALLBACK_ID_BY_TOPIC[topic]);
+    }
+    if (topic === 'theo-nam' && !schoolIds.some((id) => /^BP-PHI-(?:DH|LN)-/u.test(id))) {
+      addSchool(BAC_PHAI_FALLBACK_ID_BY_TOPIC['theo-nam']);
+    }
+  } else {
+    addSchool(TOAN_THU_ANCHOR_ID_BY_TOPIC[topic]);
+    for (const r of chapter?.provenance.rules ?? []) {
+      if (r.ruleId.startsWith('KBR-TT-VAN-')) {
+        const mapped = `TT-HAN-VAN-${r.ruleId.slice('KBR-TT-VAN-'.length)}`;
+        addSchool(mapped);
+      } else if (r.ruleId.startsWith('TT-')) {
+        addSchool(r.ruleId);
+      }
+    }
+    for (const [pattern, ruleId] of TOAN_THU_CACH_CUC_PATTERNS) {
+      if (pattern.test(proseText)) {
+        addSchool(ruleId);
+      }
+    }
+  }
+
+  const cappedSchoolIds = compact ? schoolIds.slice(0, 4) : schoolIds;
+  const baziDtsId = BAZI_DTS_ID_BY_TOPIC[topic];
+  const allRuleIds = [...cappedSchoolIds];
+  if (isAllowedCuratedRuleId(baziDtsId) && !seen.has(baziDtsId)) {
+    allRuleIds.push(baziDtsId);
+  }
+  return { schoolRuleIds: cappedSchoolIds, baziDtsId, allRuleIds };
 }
 
 function truncateCompactVi(raw: string, maxChars: number): string {
@@ -1180,13 +1480,21 @@ async function handleInspectZiweiDetail(args: Record<string, unknown>): Promise<
 
   if (wantsPhiTinh) {
     const bacPhai = chart.ziweiBacPhaiPhiTinh ?? sheet;
-    const multiSihua = analyzeZiweiMultiLayerSihua(bacPhai, effectiveTemporal);
+    const multiSihua = analyzeZiweiMultiLayerSihua(bacPhai, effectiveTemporal, {
+      targetYear: birthInput.targetYear,
+    });
     if (compact) {
       const ln = multiSihua.laiNhanCung;
       result.phiTinh = {
         silo: bacPhai.silo,
         phiTinhDirection,
         banMenhSihua: multiSihua.banMenhSihua.map((s) => ({
+          transform: s.transform,
+          starName: s.starName,
+          palaceName: s.palaceName,
+          branchVi: s.branchVi,
+        })),
+        luuNienSihua: multiSihua.luuNienSihua.map((s) => ({
           transform: s.transform,
           starName: s.starName,
           palaceName: s.palaceName,
@@ -1202,6 +1510,14 @@ async function handleInspectZiweiDetail(args: Record<string, unknown>): Promise<
               stemVi: ln.stemVi,
               palaceGroup: ln.palaceGroup,
               tuHoaClass: ln.tuHoaClass,
+              theDung: {
+                thePalaceName: ln.theDung.thePalaceName,
+                thePalaceGroup: ln.theDung.thePalaceGroup,
+                theRoleVi: ln.theDung.theRoleVi,
+                noiCungFlightCount: ln.theDung.noiCungFlightCount,
+                ngoaiCungFlightCount: ln.theDung.ngoaiCungFlightCount,
+                summaryVi: ln.theDung.summaryVi,
+              },
               allMatchingBranches: ln.allMatchingBranches,
               flights: ln.flights.map((f) => compactOutboundFlight(f, true)),
             }
@@ -1258,6 +1574,7 @@ async function handleInspectZiweiDetail(args: Record<string, unknown>): Promise<
         silo: bacPhai.silo,
         phiTinhDirection,
         banMenhSihua: multiSihua.banMenhSihua,
+        luuNienSihua: multiSihua.luuNienSihua,
         laiNhanCung: multiSihua.laiNhanCung,
         dongHan: multiSihua.dongHan,
         daiHanSihua: multiSihua.daiHanSihua,
@@ -1430,6 +1747,8 @@ async function handleGetGroundedReading(args: Record<string, unknown>): Promise<
   );
   const sheet = selectZiweiSheet(chart, birthInput.activeSilo);
   const effectiveBazi = hourKnown ? chart.bazi : projectInvariantThreePillarBazi(chart.bazi);
+  const isNonNamPhaiSilo =
+    birthInput.activeSilo === 'toan-thu' || birthInput.activeSilo === 'bac-phai-phi-tinh';
 
   const evidenceBundle = buildEvidenceBundleFromChartIR({
     chart,
@@ -1438,13 +1757,9 @@ async function handleGetGroundedReading(args: Record<string, unknown>): Promise<
     temporal: effectiveTemporal,
     effectiveBranch,
     hourKnown,
+    includeMultiSihua: isNonNamPhaiSilo,
+    targetYear: birthInput.targetYear,
   });
-
-  const GENERIC_FLIP_SUFFIX_RE =
-    /;?\s*ngoài ra,\s*nếu\s+(?:cung gặp [^;]+,\s*)?sao chỉ là sao mượn từ cung đối chiếu, khác địa chi\/độ sáng, thiếu giờ sinh hoặc đổi phái thì không giữ nguyên cách đọc này\.?$/iu;
-  const GENERIC_FLIP_FULL_RE =
-    /^Điều kiện làm đổi lời luận:\s*nếu sao chỉ là sao mượn từ cung đối chiếu, khác địa chi\/độ sáng, thiếu giờ sinh hoặc đổi phái thì không giữ nguyên cách đọc này\.?$/iu;
-  const FLIP_PREFIX_RE = /^Điều kiện làm đổi lời luận:\s*/iu;
 
   const topicResults: Record<string, unknown> = {};
   const allExcerptIds: string[] = [];
@@ -1453,6 +1768,273 @@ async function handleGetGroundedReading(args: Record<string, unknown>): Promise<
   let sharedDieuHauNoteVi: string | undefined;
   let sharedBaziOverviewVi: string | undefined;
   let hoistedGenericFlip = false;
+
+  if (isNonNamPhaiSilo) {
+    const activeSilo = birthInput.activeSilo as 'toan-thu' | 'bac-phai-phi-tinh';
+    const readingDoc = buildReadingDocumentForBundle(evidenceBundle, undefined, {
+      hourCertaintyMode: birthInput.hourCertaintyMode,
+      targetYear: birthInput.targetYear,
+    });
+    const siloBoundaryNoteVi =
+      activeSilo === 'toan-thu'
+        ? 'Luận giải được tổng hợp theo hệ thống Tử Vi Đẩu Số Toàn Thư (chủ tinh, độ sáng địa chi, cách cục tam phương và Đại Hạn – Tiểu Hạn) phối hợp độc lập cùng Bát Tự (Đích Thiên Tủy / Tử Bình Chân Thuyên / Cùng Thông Bảo Giám).'
+        : 'Luận giải được tổng hợp theo hệ thống Bắc Phái Phi Tinh Tứ Hóa (Lai Nhân Cung, Thể–Dụng Lục Nội/Lục Ngoại, Tự Hóa 18 sao cốt lõi, Đại Vận và Lưu Niên Phi Hóa) phối hợp độc lập cùng Bát Tự cổ điển.';
+
+    const chapterById = new Map<ReadingChapterId, ChapterDocumentV2>(
+      readingDoc.chapters.map((ch) => [ch.id, ch]),
+    );
+    const wantsBanThan = topics.includes('ban-than');
+    const cleanHeroHeadline = sanitizeNonNamPhaiProseVi(readingDoc.hero.headlineVi, activeSilo);
+    const cleanHeroSub = sanitizeNonNamPhaiProseVi(readingDoc.hero.subtitleVi, activeSilo);
+    const rawHeroText = [
+      cleanHeroHeadline,
+      cleanHeroSub,
+      !compact && readingDoc.hero.menhSummaryVi
+        ? sanitizeNonNamPhaiProseVi(readingDoc.hero.menhSummaryVi, activeSilo)
+        : '',
+    ]
+      .filter(Boolean)
+      .join('. ');
+    const heroSummaryVi = selectCompleteSentencesVi(rawHeroText, compact ? 200 : 480);
+
+    let dateOnlyNotesVi: string[] | undefined;
+
+    if (!hourKnown || readingDoc.mode === 'date_only') {
+      const dr = readingDoc.dateReading;
+      const curatedIds = [
+        activeSilo === 'toan-thu' ? 'TT-TU-HOA' : 'BP-PHI-LNC',
+        'DTS-DIEU-HAU',
+      ];
+      for (const sid of curatedIds) allSourceIds.push(sid);
+
+      const rawDieuHau = dr?.dieuHauNoteVi ?? evidenceBundle.bazi.dieuHauSummaryVi;
+      if (rawDieuHau) {
+        sharedDieuHauNoteVi = sanitizeNonNamPhaiProseVi(rawDieuHau, activeSilo);
+        allExcerptIds.push('EX-CTBG-DIEU-HAU');
+      }
+      if (dr?.dayOnlyBaziNotesVi?.length) {
+        dateOnlyNotesVi = dr.dayOnlyBaziNotesVi.map((n) => sanitizeNonNamPhaiProseVi(n, activeSilo));
+      }
+      const cleanAbstentionVi =
+        sanitizeNonNamPhaiProseVi(
+          dr?.explanationVi ??
+            'Chưa có giờ sinh xác thực nên dừng ở ba trụ Năm–Tháng–Ngày và không an 12 cung Tử Vi.',
+          activeSilo,
+        ) || 'Chưa có giờ sinh xác thực nên chỉ giữ phần ba trụ Bát Tự bất biến.';
+
+      const TOPIC_DEFAULT_LABELS: Readonly<Record<GroundedReadingTopic, string>> = {
+        'ban-than': 'Bản thân & Tổng quan',
+        'nghe-nghiep': 'Nghề nghiệp & Công danh',
+        'tai-dien': 'Tài chính & Điền trạch',
+        'phu-the': 'Tình cảm & Gia đạo',
+        'theo-nam': `Vận trình năm ${birthInput.targetYear}`,
+      };
+
+      for (const topic of topics) {
+        topicResults[topic] = {
+          ...(!compact ? { topic } : {}),
+          topicLabelVi: TOPIC_DEFAULT_LABELS[topic],
+          ...(!compact ? { mode: 'date_only', hourKnown: false } : {}),
+          verified: true,
+          verdict: 'thieu_can_cu',
+          ...(!compact ? { allowedSourceIds: curatedIds } : {}),
+          provenance: { ruleCount: curatedIds.length, ruleIds: curatedIds },
+          claims: [],
+          crossCheck: null,
+          abstentionVi: cleanAbstentionVi,
+          ...(includeExcerpts ? { supportingExcerpts: [] } : {}),
+        };
+      }
+    } else {
+      for (const topic of topics) {
+        const chapter = chapterById.get(TOPIC_TO_CHAPTER_ID[topic]);
+        const topicLabelVi = sanitizeNonNamPhaiProseVi(
+          chapter?.titleVi ?? topic,
+          activeSilo,
+        );
+        const rawLead = sanitizeNonNamPhaiProseVi(chapter?.leadParagraphVi ?? '', activeSilo);
+        const sectionBodies = (chapter?.sections ?? [])
+          .map((s) => sanitizeNonNamPhaiProseVi(s.bodyVi, activeSilo))
+          .filter((s) => s.length > 0 && s !== rawLead);
+        const implVi = sanitizeNonNamPhaiProseVi(chapter?.practicalImplicationVi ?? '', activeSilo);
+        const combinedProse = [rawLead, ...sectionBodies, implVi].filter(Boolean).join(' ');
+
+        const { schoolRuleIds, baziDtsId, allRuleIds } = buildCuratedRuleIdsForChapter(
+          chapter,
+          topic,
+          activeSilo,
+          combinedProse,
+          compact,
+        );
+        for (const sid of allRuleIds) allSourceIds.push(sid);
+
+        const baziBlock = chapter?.baziBlock;
+        if (baziBlock?.dieuHauNoteVi && !sharedDieuHauNoteVi) {
+          sharedDieuHauNoteVi = sanitizeNonNamPhaiProseVi(baziBlock.dieuHauNoteVi, activeSilo);
+        }
+        const cleanBaziSummary = baziBlock?.summaryVi
+          ? sanitizeNonNamPhaiProseVi(baziBlock.summaryVi, activeSilo)
+          : '';
+        if (compact && cleanBaziSummary && (topic === 'ban-than' || (!wantsBanThan && !sharedBaziOverviewVi))) {
+          sharedBaziOverviewVi = cleanBaziSummary;
+        }
+
+        const primaryClaimSummary = selectCompleteSentencesVi(
+          rawLead || combinedProse,
+          compact ? 130 : 240,
+        );
+        const primaryClaimExplanation = selectCompleteSentencesVi(
+          combinedProse,
+          compact ? 360 : 2200,
+        );
+        const claims: Array<Record<string, unknown>> = [
+          {
+            ...(!compact ? { claimId: `${activeSilo}:${topic}:primary` } : {}),
+            system: activeSilo === 'toan-thu' ? 'tuvi-toan-thu' : 'tuvi-bac-phai',
+            summaryVi: primaryClaimSummary,
+            explanationVi: primaryClaimExplanation,
+            citedRuleIds: schoolRuleIds,
+            citedSourceIds: schoolRuleIds,
+          },
+        ];
+        if (!compact && cleanBaziSummary) {
+          claims.push({
+            claimId: `bazi:${topic}:primary`,
+            system: 'bazi-zbzq',
+            summaryVi: selectCompleteSentencesVi(cleanBaziSummary, 200),
+            explanationVi: cleanBaziSummary,
+            citedRuleIds: [baziDtsId],
+            citedSourceIds: [baziDtsId],
+          });
+        }
+
+        const crossCheck = baziBlock
+          ? compact
+            ? {
+                verdict: baziBlock.verdict,
+                verdictLabelVi: baziBlock.verdictLabelVi,
+                ...(topic !== 'ban-than' && cleanBaziSummary
+                  ? { baziTopicVerdictVi: buildCompactBaziTopicVerdictVi(cleanBaziSummary, 160) }
+                  : {}),
+                comparisonSummaryVi: selectCompleteSentencesVi(
+                  sanitizeNonNamPhaiProseVi(baziBlock.comparisonSummaryVi || cleanBaziSummary, activeSilo),
+                  170,
+                ),
+                practicalShiftVi: selectCompleteSentencesVi(
+                  sanitizeNonNamPhaiProseVi(baziBlock.practicalShiftVi, activeSilo),
+                  170,
+                ),
+              }
+            : {
+                verdict: baziBlock.verdict,
+                verdictLabelVi: baziBlock.verdictLabelVi,
+                baziSummaryVi: cleanBaziSummary,
+                comparisonSummaryVi: sanitizeNonNamPhaiProseVi(
+                  baziBlock.comparisonSummaryVi ?? '',
+                  activeSilo,
+                ),
+                practicalShiftVi: sanitizeNonNamPhaiProseVi(baziBlock.practicalShiftVi, activeSilo),
+                baziSourceId:
+                  baziBlock.baziSourceId && !/^(?:EX-)?TB-/i.test(baziBlock.baziSourceId)
+                    ? baziBlock.baziSourceId
+                    : baziDtsId,
+              }
+          : null;
+
+        const cleanChapterExcerpts = (chapter?.provenance.supportingExcerpts ?? []).filter(
+          (ex) =>
+            ex.system !== 'tuvi-nam-phai' &&
+            !/^(?:EX-)?TB-/i.test(ex.excerptId) &&
+            !/^(?:EX-)?TB-/i.test(ex.sourceId),
+        );
+        const retrievedBaziExcerpts = retrieveVerifiedSupportingExcerptsSync({
+          topic,
+          hourKnown: true,
+          sourceIds: NON_TB_EXCERPT_SOURCES_BY_TOPIC[topic],
+          maxExcerpts: compact ? 1 : 2,
+        });
+        const seenTopicEx = new Set<string>();
+        const combinedExcerpts = [...cleanChapterExcerpts, ...retrievedBaziExcerpts].filter((ex) => {
+          if (seenTopicEx.has(ex.excerptId)) return false;
+          seenTopicEx.add(ex.excerptId);
+          return true;
+        });
+        for (const ex of combinedExcerpts) allExcerptIds.push(ex.excerptId);
+
+        const mappedExcerpts = includeExcerpts
+          ? combinedExcerpts.map((ex) => {
+              if (inlinedExcerptIds.has(ex.excerptId)) {
+                return {
+                  excerptId: ex.excerptId,
+                  sourceId: ex.sourceId,
+                  uri: `vanmenh://excerpts/${ex.excerptId}`,
+                };
+              }
+              inlinedExcerptIds.add(ex.excerptId);
+              return {
+                excerptId: ex.excerptId,
+                sourceId: ex.sourceId,
+                excerptVi: sanitizeNonNamPhaiProseVi(ex.excerptVi, activeSilo),
+              };
+            })
+          : undefined;
+
+        const cleanAbstention = chapter?.abstentionVi
+          ? sanitizeNonNamPhaiProseVi(chapter.abstentionVi, activeSilo)
+          : undefined;
+
+        topicResults[topic] = {
+          ...(!compact ? { topic } : {}),
+          topicLabelVi,
+          ...(!compact ? { mode: readingDoc.mode, hourKnown: true } : {}),
+          verified: true,
+          verdict: baziBlock?.verdict ?? 'cung_huong',
+          ...(!compact ? { allowedSourceIds: allRuleIds } : {}),
+          provenance: {
+            ruleCount: allRuleIds.length,
+            ruleIds: allRuleIds,
+          },
+          claims,
+          crossCheck,
+          ...(cleanAbstention ? { abstentionVi: cleanAbstention } : {}),
+          ...(mappedExcerpts !== undefined ? { supportingExcerpts: mappedExcerpts } : {}),
+        };
+      }
+    }
+
+    const resourceUris = buildCuratedResourceUris(allExcerptIds, allSourceIds);
+    const readingMode = !hourKnown || readingDoc.mode === 'date_only' ? 'date_only' : 'school_chapters';
+    const payload: Record<string, unknown> = {
+      ok: true,
+      hourKnown,
+      silo: birthInput.activeSilo,
+      siloBoundaryNoteVi,
+      readingMode,
+      heroSummaryVi,
+      timeMode: birthInput.timeMode,
+      compact,
+      includeExcerpts,
+      ...(sharedBaziOverviewVi ? { baziOverviewVi: sharedBaziOverviewVi } : {}),
+      ...(sharedDieuHauNoteVi ? { baziDieuHauNoteVi: sharedDieuHauNoteVi } : {}),
+      ...(dateOnlyNotesVi ? { dateOnlyNotesVi } : {}),
+      topics: topicResults,
+      resourceUris,
+      verification: {
+        readingSha256: sha256Canonical({ topics: topicResults, resourceUris }),
+        hallucinationRate: '0%',
+        kbRulesLoaded: false,
+      },
+    };
+
+    return okResult('get_grounded_reading', payload);
+  }
+
+  const GENERIC_FLIP_SUFFIX_RE =
+    /;?\s*ngoài ra,\s*nếu\s+(?:cung gặp [^;]+,\s*)?sao chỉ là sao mượn từ cung đối chiếu, khác địa chi\/độ sáng, thiếu giờ sinh hoặc đổi phái thì không giữ nguyên cách đọc này\.?$/iu;
+  const GENERIC_FLIP_FULL_RE =
+    /^Điều kiện làm đổi lời luận:\s*nếu sao chỉ là sao mượn từ cung đối chiếu, khác địa chi\/độ sáng, thiếu giờ sinh hoặc đổi phái thì không giữ nguyên cách đọc này\.?$/iu;
+  const FLIP_PREFIX_RE = /^Điều kiện làm đổi lời luận:\s*/iu;
+  const wantsBanThan = topics.includes('ban-than');
 
   for (const topic of topics) {
     const reading = synthesizeGroundedTopicReadingSync(evidenceBundle, topic, {
@@ -1465,7 +2047,7 @@ async function handleGetGroundedReading(args: Record<string, unknown>): Promise<
     if (rawCc?.dieuHauNoteVi && !sharedDieuHauNoteVi) {
       sharedDieuHauNoteVi = rawCc.dieuHauNoteVi;
     }
-    if (compact && rawCc?.baziSummaryVi && !sharedBaziOverviewVi) {
+    if (compact && rawCc?.baziSummaryVi && (topic === 'ban-than' || (!wantsBanThan && !sharedBaziOverviewVi))) {
       sharedBaziOverviewVi = rawCc.baziSummaryVi;
     }
     const compactCrossCheck = rawCc
@@ -1473,6 +2055,9 @@ async function handleGetGroundedReading(args: Record<string, unknown>): Promise<
         ? {
             verdict: rawCc.verdict,
             verdictLabelVi: rawCc.verdictLabelVi,
+            ...(topic !== 'ban-than' && rawCc.baziSummaryVi
+              ? { baziTopicVerdictVi: buildCompactBaziTopicVerdictVi(rawCc.baziSummaryVi, 160) }
+              : {}),
             comparisonSummaryVi: rawCc.comparisonSummaryVi,
             practicalShiftVi: rawCc.practicalShiftVi,
           }

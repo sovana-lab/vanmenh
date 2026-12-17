@@ -10,7 +10,7 @@ import { resetRateLimitStore } from '../../api/_lib/rateLimit.js';
 const REPO_ROOT = resolve(process.cwd());
 
 const DEMO_BIRTH_INPUT = {
-  name: 'Nguyễn Thanh Thế',
+  name: 'Lê Quang Minh',
   gender: 'male',
   year: 2006,
   month: 8,
