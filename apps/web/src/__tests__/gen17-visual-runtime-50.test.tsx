@@ -105,7 +105,7 @@ afterEach(() => {
 });
 
 describe('Gen-17D Visual Craft, Real-Phone, Runtime & Interactive UI 50/50 Suite', () => {
-  it('1. MobilePalaceDeck renders properly spaced score/tier pill ("59/100 · Trung Hòa") & dark-mode astrolabe muted metadata meets WCAG AA >= 4.5:1', () => {
+  it('1. MobilePalaceDeck renders properly spaced classical tier pill ("Trung Hòa") + 2-axis pill (zero /100) & dark-mode astrolabe muted metadata meets WCAG AA >= 4.5:1', () => {
     const bundle = createMockBundle('saigon-1968');
     const menhPalace = bundle.activeSheet.palacesByBranch[bundle.activeSheet.menhBranch]!;
     const scores: WebExpertPalaceScore[] = [
@@ -136,10 +136,13 @@ describe('Gen-17D Visual Craft, Real-Phone, Runtime & Interactive UI 50/50 Suite
     );
 
     const scorePill = screen.getByTestId(`mobile-palace-score-pill-${menhPalace.branchIndex}`);
-    expect(scorePill.textContent).toBe('59/100 · Trung Hòa');
+    expect(scorePill.textContent).toBe('Trung Hòa');
     expect(scorePill.childNodes).toHaveLength(1);
     expect(scorePill.style.wordSpacing).toBe('normal');
     expect(scorePill.style.letterSpacing).toBe('normal');
+    const axisPill = screen.getByTestId(`mobile-palace-2axis-pill-${menhPalace.branchIndex}`);
+    expect(axisPill.textContent).toBe('Nội lực Trung bình · Thông thoáng');
+    expect(screen.getByTestId('mobile-palace-deck').textContent).not.toMatch(/\/100/);
 
     const appCss = fs.readFileSync(APP_CSS_PATH, 'utf8');
     expect(appCss).toMatch(

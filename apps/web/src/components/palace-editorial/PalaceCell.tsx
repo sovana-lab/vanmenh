@@ -14,6 +14,7 @@ import type {
 import {
   GRID_POS_BY_BRANCH,
   ORDERED_GRID_BRANCHES,
+  deriveClassicalPalaceProfile,
   getTierBarColor,
   isCoreOverviewAuxStar,
   isTuanTrietVariant,
@@ -225,10 +226,15 @@ export const PalaceCell = memo(function PalaceCell({
       : showBorrowedVcdStars && palace.borrowedMajorStars.length > 0
         ? `Vô Chính Diệu, mượn ${palace.borrowedMajorStars.map((st) => st.name).join(', ')}`
         : 'Vô Chính Diệu';
+  const classicalProfile = scoreObj ? deriveClassicalPalaceProfile(scoreObj) : null;
   const ariaLabel = [
     ...identityParts,
     majorStarsSummary,
-    ...(scoreObj ? [`Điểm ${scoreObj.score}/100 (${scoreObj.tierVi})`] : []),
+    ...(classicalProfile
+      ? [
+          `Bậc ${classicalProfile.tierLabelVi} · Nội lực ${classicalProfile.strengthVi} · Áp lực ${classicalProfile.pressureVi}`,
+        ]
+      : []),
   ].join(', ');
 
   const isActiveDaiHan =

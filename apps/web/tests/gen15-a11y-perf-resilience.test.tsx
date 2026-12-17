@@ -582,11 +582,12 @@ describe('Gen-15 A11y, Performance & Resilience Verification Suite', () => {
       expect(cells.filter((el) => el.getAttribute('tabindex') === '0')).toHaveLength(1);
       expect(cells.filter((el) => el.getAttribute('tabindex') === '-1')).toHaveLength(11);
 
-      // Every palace cell has descriptive aria-label including palace, stem/branch, stars, score
+      // Every palace cell has descriptive aria-label including palace, stem/branch, stars, classical 2-axis assessment (zero /100)
       for (const cell of cells) {
         const label = cell.getAttribute('aria-label') ?? '';
         expect(label).toMatch(/^Cung\s+/);
-        expect(label).toMatch(/Điểm\s+\d+\/100/);
+        expect(label).toMatch(/Bậc\s+.+\s+·\s+Nội lực\s+.+\s+·\s+Áp lực\s+.+/);
+        expect(label).not.toMatch(/\/100/);
       }
       const menhLabel = cells.find((c) => c.classList.contains('menh-palace'))?.getAttribute('aria-label') ?? '';
       expect(menhLabel).toContain('Cung Mệnh');

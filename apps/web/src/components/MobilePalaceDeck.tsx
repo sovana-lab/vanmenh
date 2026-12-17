@@ -8,6 +8,11 @@ import type {
   WebPalaceViewModel,
   WebZiweiSheetViewModel,
 } from '../types/viewModels';
+import {
+  annualPulseBadgeClass,
+  deriveClassicalPalaceProfile,
+} from './palace-editorial/palaceGeometry';
+import { scoreTierBadgeClass } from './studio/PalaceDetailContent';
 
 export interface MobilePalaceDeckProps {
   sheet: WebZiweiSheetViewModel;
@@ -117,6 +122,7 @@ function PalaceMobileCard({
   dvSihuaTags,
   lnSihuaTags,
   palaceScore,
+  fallbackAnnualYear,
   onSelect,
   onInspect,
 }: {
@@ -131,11 +137,22 @@ function PalaceMobileCard({
   dvSihuaTags: readonly string[];
   lnSihuaTags: readonly string[];
   palaceScore?: WebExpertPalaceScore;
+  fallbackAnnualYear?: number | null;
   onSelect: () => void;
   onInspect?: () => void;
 }) {
   const effectiveMajors = palace.voChinhDieu ? palace.borrowedMajorStars : palace.majorStars;
   const starBranch = palace.voChinhDieu ? (palace.branchIndex + 6) % 12 : palace.branchIndex;
+  const classicalProfile = palaceScore ? deriveClassicalPalaceProfile(palaceScore) : null;
+  const resolvedAnnualYear = palaceScore?.annualYear ?? fallbackAnnualYear ?? null;
+  const showAnnualPulse = Boolean(
+    palaceScore &&
+      classicalProfile &&
+      (resolvedAnnualYear !== null ||
+        typeof palaceScore.annualDelta === 'number' ||
+        Boolean(palaceScore.classicalProfile?.annualPulseVi) ||
+        Boolean(palaceScore.annualBreakdown)),
+  );
   // ponytail: card header already renders Tuần/Triệt badges, so strip all variants from minor stars
   const visibleMinorStars = collectDisplayMinorStars(palace, isPhiTinh).filter(
     (s) => !isTuanTrietVariant(s.name),
@@ -181,9 +198,9 @@ function PalaceMobileCard({
         </div>
 
         <div style={{ display: 'flex', gap: '0.3rem', flexWrap: 'wrap', alignItems: 'center', minWidth: 0, maxWidth: '100%' }}>
-          {palaceScore && (
+          {palaceScore && classicalProfile && (
             <span
-              className="mono vm-badge"
+              className={`mono ${scoreTierBadgeClass(palaceScore.tierVi)} whitespace-nowrap`}
               data-testid={`mobile-palace-score-pill-${palace.branchIndex}`}
               style={{
                 fontSize: '0.8125rem',
@@ -194,7 +211,7 @@ function PalaceMobileCard({
                 maxWidth: '100%',
               }}
             >
-              {`${palaceScore.score}/100 · ${palaceScore.tierVi}`}
+              {classicalProfile.tierLabelVi}
             </span>
           )}
           {palace.isMenh && <span className="vm-badge vm-badge-vermilion whitespace-nowrap" style={{ fontSize: '0.8125rem' }}>Mệnh</span>}
@@ -232,6 +249,56 @@ function PalaceMobileCard({
           {palace.trietLo && <span className="tuan-triet-pill triet">TRIỆT</span>}
         </div>
       </div>
+
+      {/* Classical 2-Axis Natal Summary + Separated Annual Rhythm Tag */}
+      {palaceScore && classicalProfile && (
+        <div
+          data-testid={`mobile-palace-classical-strip-${palace.branchIndex}`}
+          style={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            gap: '0.35rem',
+            minWidth: 0,
+            maxWidth: '100%',
+          }}
+        >
+          <span
+            data-testid={`mobile-palace-2axis-pill-${palace.branchIndex}`}
+            className="vm-badge whitespace-nowrap"
+            style={{
+              fontSize: '0.75rem',
+              wordSpacing: 'normal',
+              letterSpacing: 'normal',
+              whiteSpace: 'nowrap',
+              maxWidth: '100%',
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+            }}
+          >
+            {`Nội lực ${classicalProfile.strengthVi} · ${classicalProfile.pressureVi}`}
+          </span>
+          {showAnnualPulse && (
+            <span
+              data-testid={`mobile-palace-annual-pill-${palace.branchIndex}`}
+              className={`${annualPulseBadgeClass(classicalProfile.annualPulseVi)} whitespace-nowrap`}
+              style={{
+                fontSize: '0.75rem',
+                wordSpacing: 'normal',
+                letterSpacing: 'normal',
+                whiteSpace: 'nowrap',
+                maxWidth: '100%',
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+              }}
+            >
+              {resolvedAnnualYear
+                ? `Nhịp năm ${resolvedAnnualYear}: ${classicalProfile.annualPulseVi}`
+                : `Nhịp năm: ${classicalProfile.annualPulseVi}`}
+            </span>
+          )}
+        </div>
+      )}
 
       {/* Major Stars Row — Clean 17px Display Typography + Element Dot + Inline Hóa Seal */}
       <div className="vm-mobile-major-stars" data-testid="mobile-major-stars">
@@ -419,6 +486,7 @@ export function MobilePalaceDeck({
     dvSihuaTags: daiHanSihuaByBranch?.get(branchIndex) ?? [],
     lnSihuaTags: showLnSihuaOverlay ? (luuNienSihuaByBranch?.get(branchIndex) ?? []) : [],
     palaceScore: scoreMap.get(branchIndex),
+    fallbackAnnualYear: sheet.luuNienSummary?.targetYear ?? null,
   });
 
   const corePalaces = CORE_PALACE_NAMES.map((name) =>

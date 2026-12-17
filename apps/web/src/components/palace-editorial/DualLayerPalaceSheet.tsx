@@ -17,12 +17,10 @@ import {
   sihuaBadgeStyle,
 } from './palaceGeometry';
 import {
+  ClassicalPalaceAssessmentCard,
   PalaceDetailContent,
   buildMasterPalaceOverview,
   formatCueStarLabel,
-  formatHumanAnnualLabel,
-  scoreTierBadgeClass,
-  scoreTierColor,
 } from '../studio/PalaceDetailContent';
 import {
   Dialog,
@@ -158,82 +156,13 @@ function DualLayerBody({
 
   return (
     <div className="flex flex-col gap-5 pt-3 pb-4">
-      {/* CALIBRATED CLASSICAL SCORE + BREAKDOWN + HUMAN 2026 BADGE (Visible Immediately!) */}
+      {/* CLASSICAL 2-AXIS ASSESSMENT CARD + SEPARATED ANNUAL RHYTHM (Visible Immediately!) */}
       {palaceScore && (
-        <section
-          aria-label="Chỉ số tổng hợp cung"
-          data-testid="dual-sheet-score-card"
-          className="flex flex-col gap-1.5 rounded-lg border border-[var(--border-fine)] bg-[var(--bg-recessed)]/80 px-3.5 py-2.5"
-        >
-          <div className="flex items-center justify-between flex-wrap gap-1.5">
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="mono text-sm font-bold text-[var(--ink-deep)]">
-                {palaceScore.score}/100
-              </span>
-              <span className={scoreTierBadgeClass(palaceScore.tierVi)}>
-                {palaceScore.tierVi}
-              </span>
-            </div>
-            {(typeof palaceScore.annualDelta === 'number' ||
-              Boolean(palaceScore.annualBreakdown?.labelVi)) && (
-              <span
-                data-testid="palace-annual-badge"
-                className={`mono vm-badge ${
-                  (palaceScore.annualDelta ?? 0) > 0
-                    ? 'vm-badge-consensus'
-                    : (palaceScore.annualDelta ?? 0) < 0
-                      ? 'vm-badge-vermilion'
-                      : ''
-                }`}
-              >
-                {formatHumanAnnualLabel(palaceScore, targetYear)}
-              </span>
-            )}
-          </div>
-          <div className="vm-score-track" aria-hidden="true">
-            <div
-              className="vm-score-fill"
-              style={{
-                width: `${Math.max(4, Math.min(100, palaceScore.score))}%`,
-                background: scoreTierColor(palaceScore.tierVi),
-              }}
-            />
-          </div>
-          {palaceScore.breakdown && palaceScore.breakdown.factorsVi.length > 0 && (
-            <div
-              data-testid="palace-score-breakdown"
-              className="flex flex-wrap gap-1.5 pt-1"
-              aria-label="Cấu phần điểm cung"
-            >
-              {palaceScore.breakdown.factorsVi.map((factor, idx) => (
-                <span
-                  key={`${idx}-${factor}`}
-                  className="inline-flex items-center rounded-full border border-[var(--border-fine)] bg-[var(--bg-surface)] px-2 py-0.5 text-[11px] font-medium text-[var(--ink-secondary)]"
-                >
-                  {factor}
-                </span>
-              ))}
-            </div>
-          )}
-          {palaceScore.annualBreakdown && palaceScore.annualBreakdown.triggersVi.length > 0 && (
-            <div
-              data-testid="palace-annual-triggers"
-              className="flex flex-wrap items-center gap-1.5 pt-0.5 text-[11px] text-[var(--ink-secondary)]"
-            >
-              <span className="font-semibold text-[var(--ink-deep)]">
-                Kích hoạt năm {palaceScore.annualYear ?? targetYear ?? ''}:
-              </span>
-              {palaceScore.annualBreakdown.triggersVi.map((trig, idx) => (
-                <span
-                  key={`${idx}-${trig}`}
-                  className="inline-flex items-center rounded-full border border-[var(--border-fine)] bg-[var(--bg-surface)] px-2 py-0.5 text-[11px] font-medium text-[var(--ink-secondary)]"
-                >
-                  {trig}
-                </span>
-              ))}
-            </div>
-          )}
-        </section>
+        <ClassicalPalaceAssessmentCard
+          palaceScore={palaceScore}
+          fallbackYear={targetYear ?? null}
+          silo={sheet.silo}
+        />
       )}
 
       {/* LAYER 1 (TOP): Ý NGHĨA ĐỜI THƯỜNG — THẦY BÓI ĐỌC VANH VÁCH */}
@@ -569,6 +498,7 @@ function DualLayerBody({
               showScholarlyXRay={showScholarlyXRay || showScholarly}
               readingMode="expert"
               hideHeader
+              hideAssessmentCard
               onSelectBranch={onSelectBranch}
             />
           </div>

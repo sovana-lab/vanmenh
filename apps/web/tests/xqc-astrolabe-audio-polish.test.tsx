@@ -494,11 +494,18 @@ describe('XQC Track VM-4 — 12-Palace Astrolabe, Mobile Deck, Toolbar & Sacred 
     fireEvent.click(screen.getByTestId('mobile-quick-jump-8'));
     expect(onSelectBranch).toHaveBeenCalledWith(8);
 
-    // Non-wrapping score pill on Mệnh card
+    // Non-wrapping classical tier pill + 2-axis pill + separated annual pulse pill on Mệnh card (zero /100)
     const scorePill = screen.getByTestId('mobile-palace-score-pill-2');
-    expect(scorePill.textContent).toBe('86/100 · Đại Cát');
+    expect(scorePill.textContent).toBe('Đại Cát');
     expect(scorePill.style.whiteSpace).toBe('nowrap');
     expect(scorePill.style.flexShrink).toBe('0');
+    const axisPill = screen.getByTestId('mobile-palace-2axis-pill-2');
+    expect(axisPill.textContent).toMatch(/^Nội lực .+ · .+$/);
+    expect(axisPill.style.whiteSpace).toBe('nowrap');
+    const annualPill = screen.getByTestId('mobile-palace-annual-pill-2');
+    expect(annualPill.textContent).toMatch(/^Nhịp năm \d{4}: .+$/);
+    expect(annualPill.style.whiteSpace).toBe('nowrap');
+    expect(deck.textContent).not.toMatch(/\/100/);
 
     // Tapping a card selects it; swiping left advances branch (2 -> 3); swiping right rewinds (2 -> 1)
     onSelectBranch.mockClear();

@@ -301,7 +301,7 @@ describe('Gen-13 Mission B — Master Astrologer Palace Drawer & Everyday Symbol
     expect(comboSummary.comboNoteVi).toContain('Không – Kiếp');
   });
 
-  it('renders human 2026 annual badge (+5 Thuận khí / -4 Cần thủ / Bình ổn), score breakdown chips without .vm-badge, and annual triggers', () => {
+  it('renders Classical 2-Axis assessment card (Bậc tổng quan, Nội lực/Áp lực star lists without .vm-badge, separated Nhịp năm pulse, and annual triggers) with zero /100', () => {
     const taiBach = makeSyntheticPalace({
       branchIndex: 10,
       branchVi: 'Tuất',
@@ -357,16 +357,20 @@ describe('Gen-13 Mission B — Master Astrologer Palace Drawer & Everyday Symbol
       />,
     );
 
-    expect(screen.getByTestId('palace-annual-badge').textContent).toBe('+5 · Năm 2026 Thuận khí');
+    expect(screen.getByTestId('palace-classical-2axis-card')).toBeTruthy();
+    expect(screen.getByTestId('palace-annual-badge').textContent).toBe('Vượng khí');
+    expect(container.textContent).not.toMatch(/\/100/);
     const breakdownEl = screen.getByTestId('palace-score-breakdown');
-    expect(breakdownEl.textContent).toContain('Chính tinh +72');
-    expect(breakdownEl.textContent).toContain('Cát tinh +8');
-    expect(breakdownEl.textContent).toContain('Tuần Trung -2');
+    expect(breakdownEl.textContent).toContain('Nội lực');
+    expect(breakdownEl.textContent).toContain('Vũ Khúc (Miếu), Lộc Tồn');
+    expect(breakdownEl.textContent).toContain('Áp lực');
+    expect(breakdownEl.textContent).toContain('Tuần Trung');
     expect(breakdownEl.querySelectorAll('.vm-badge')).toHaveLength(0);
 
     const triggersEl = screen.getByTestId('palace-annual-triggers');
     expect(triggersEl.textContent).toContain('L.Hóa Lộc nhập cung');
     expect(triggersEl.textContent).toContain('ĐH Hóa Khoa tam hợp');
+    expect(screen.getByTestId('palace-stage-note').textContent).toContain('Tuần án ngữ');
 
     // Negative delta without explicit annualBreakdown fallback
     rerender(
@@ -377,10 +381,11 @@ describe('Gen-13 Mission B — Master Astrologer Palace Drawer & Everyday Symbol
         readingMode="expert"
       />,
     );
-    expect(screen.getByTestId('palace-annual-badge').textContent).toBe('-4 · Năm 2026 Cần thủ');
+    expect(screen.getByTestId('palace-annual-badge').textContent).toBe('Chậm lại');
     expect(container.textContent).not.toContain('0 (2026)');
+    expect(container.textContent).not.toMatch(/\/100/);
 
-    // Zero delta fallback -> NEVER raw "0 (2026)"
+    // Zero delta fallback -> calm classical Bình hòa (NEVER raw "0 (2026)")
     rerender(
       <PalaceDetailContent
         palace={taiBach}
@@ -389,8 +394,9 @@ describe('Gen-13 Mission B — Master Astrologer Palace Drawer & Everyday Symbol
         readingMode="expert"
       />,
     );
-    expect(screen.getByTestId('palace-annual-badge').textContent).toBe('Năm 2026 Bình ổn (±0)');
+    expect(screen.getByTestId('palace-annual-badge').textContent).toBe('Bình hòa');
     expect(container.textContent).not.toContain('0 (2026)');
+    expect(container.textContent).not.toMatch(/\/100/);
   });
 
   it('maintains Gen-11 Tật Ách security symmetry in BOTH plain and expert modes with 0 symbolism block and 0 medical/II.11 words', () => {

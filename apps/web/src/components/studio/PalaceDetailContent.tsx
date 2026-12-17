@@ -21,6 +21,12 @@ import type {
   WebStarViewModel,
   WebZiweiSheetViewModel,
 } from '../../types/viewModels';
+import {
+  annualPulseBadgeClass,
+  deriveClassicalPalaceProfile,
+  getSchoolShortLabel,
+  getTierBarColor,
+} from '../palace-editorial/palaceGeometry';
 
 const ROBOTIC_ABSTENTION_RE =
   /bị chặn không áp dụng|các quy tắc đơn thủ\/đồng cung yêu cầu|tạm dừng quy tắc nguồn|chưa nằm trong tập quy tắc nguồn|điều kiện sạch sao cho quy tắc chính tinh bị chặn/i;
@@ -183,15 +189,177 @@ export function formatHumanAnnualLabel(
   palaceScore: WebExpertPalaceScore,
   fallbackYear?: number | null,
 ): string {
-  if (palaceScore.annualBreakdown?.labelVi) {
-    return palaceScore.annualBreakdown.labelVi;
-  }
-  const delta = palaceScore.annualDelta ?? 0;
-  const year = palaceScore.annualYear ?? fallbackYear ?? '';
-  const yearPart = year ? `Năm ${year}` : 'Năm xem';
-  if (delta > 0) return `+${delta} · ${yearPart} Thuận khí`;
-  if (delta < 0) return `${delta} · ${yearPart} Cần thủ`;
-  return `${yearPart} Bình ổn (±0)`;
+  const pulse = deriveClassicalPalaceProfile(palaceScore).annualPulseVi;
+  const year = palaceScore.annualYear ?? fallbackYear ?? null;
+  return year ? `Nhịp năm ${year}: ${pulse}` : `Nhịp năm: ${pulse}`;
+}
+
+function strengthAxisColorClass(strengthVi: string): string {
+  const norm = strengthVi.normalize('NFC').trim().toLowerCase();
+  if (norm.includes('vững')) return 'text-[var(--jade-ink)]';
+  if (norm.includes('mỏng') || norm.includes('yếu')) return 'text-[var(--astral-gold-ink)]';
+  return 'text-[var(--ink-deep)]';
+}
+
+function pressureAxisColorClass(pressureVi: string): string {
+  const norm = pressureVi.normalize('NFC').trim().toLowerCase();
+  if (norm.includes('thông thoáng')) return 'text-[var(--jade-ink)]';
+  if (norm.includes('áp lực cao') || norm.includes('nặng')) return 'text-[var(--vermilion-ink)]';
+  if (norm.includes('cản trở')) return 'text-[var(--astral-gold-ink)]';
+  return 'text-[var(--ink-secondary)]';
+}
+
+export function ClassicalPalaceAssessmentCard({
+  palaceScore,
+  fallbackYear = null,
+  silo,
+  showSummary = false,
+}: {
+  palaceScore: WebExpertPalaceScore;
+  fallbackYear?: number | null;
+  silo?: WebZiweiSheetViewModel['silo'];
+  showSummary?: boolean;
+}) {
+  const profile = deriveClassicalPalaceProfile(palaceScore);
+  const resolvedAnnualYear = palaceScore.annualYear ?? fallbackYear ?? null;
+  const showAnnualRow =
+    resolvedAnnualYear !== null ||
+    typeof palaceScore.annualDelta === 'number' ||
+    Boolean(palaceScore.classicalProfile?.annualPulseVi) ||
+    Boolean(palaceScore.annualBreakdown);
+  const strengthStarsText =
+    profile.strengthStarsVi.length > 0
+      ? profile.strengthStarsVi.join(', ')
+      : palaceScore.isVoChinhDieu
+        ? 'Vô Chính Diệu — nương lực tam phương, đối cung'
+        : 'Chính phụ tinh phân bố ở mức trung hòa';
+  const pressureStarsText =
+    profile.pressureStarsVi.length > 0
+      ? profile.pressureStarsVi.join(', ')
+      : 'Không có sát tinh cản trở trực tiếp';
+
+  return (
+    <section
+      aria-label="Đánh giá cung theo 2 trục cổ điển"
+      data-testid="palace-classical-2axis-card"
+      className="flex flex-col gap-2.5 rounded-lg border border-[var(--border-fine)] bg-[var(--bg-recessed)]/80 px-3.5 py-3"
+    >
+      {/* Row 1 — Bậc tổng quan */}
+      <div className="flex items-center justify-between flex-wrap gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
+          <span className="text-[11px] font-bold uppercase tracking-[0.07em] text-[var(--ink-secondary)]">
+            Bậc tổng quan
+          </span>
+          <span
+            data-testid="palace-tier-badge"
+            className={`${scoreTierBadgeClass(palaceScore.tierVi)} whitespace-nowrap`}
+          >
+            <span
+              aria-hidden="true"
+              className="inline-block h-2 w-2 rounded-full shrink-0"
+              style={{ background: getTierBarColor(palaceScore.tierVi) }}
+            />
+            <span>{profile.tierLabelVi}</span>
+          </span>
+        </div>
+        {silo && (
+          <span className="mono text-[11px] font-medium text-[var(--ink-muted)] whitespace-nowrap">
+            {getSchoolShortLabel(silo)}
+          </span>
+        )}
+      </div>
+
+      {/* Row 2 — 2 Trục Nền Bẩm Sinh (bất biến trọn đời) */}
+      <div
+        data-testid="palace-score-breakdown"
+        aria-label="Hai trục nền bẩm sinh của cung"
+        className="flex flex-col gap-1.5 rounded-md border border-[var(--border-fine)] bg-[var(--bg-surface)]/85 px-3 py-2"
+      >
+        <div className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--ink-muted)]">
+          2 Trục Nền Bẩm Sinh · bất biến trọn đời
+        </div>
+        <div
+          data-testid="palace-axis-strength"
+          className="text-[12.5px] leading-relaxed text-[var(--ink-deep)] break-words"
+        >
+          <span className="font-semibold text-[var(--ink-secondary)]">Nội lực </span>
+          <span className={`font-bold ${strengthAxisColorClass(profile.strengthVi)}`}>
+            ({profile.strengthVi}):
+          </span>{' '}
+          <span>{strengthStarsText}</span>
+        </div>
+        <div
+          data-testid="palace-axis-pressure"
+          className="text-[12.5px] leading-relaxed text-[var(--ink-deep)] break-words"
+        >
+          <span className="font-semibold text-[var(--ink-secondary)]">Áp lực </span>
+          <span className={`font-bold ${pressureAxisColorClass(profile.pressureVi)}`}>
+            ({profile.pressureVi}):
+          </span>{' '}
+          <span className={profile.pressureStarsVi.length === 0 ? 'text-[var(--ink-secondary)]' : ''}>
+            {pressureStarsText}
+          </span>
+        </div>
+      </div>
+
+      {/* Row 3 — Nhịp năm (tách riêng với nền bẩm sinh) */}
+      {showAnnualRow && (
+        <div
+          data-testid="palace-annual-section"
+          className="flex flex-col gap-1.5 border-t border-[var(--border-fine)] pt-2"
+        >
+          <div className="flex items-center justify-between flex-wrap gap-1.5">
+            <span className="text-xs font-semibold text-[var(--ink-deep)]">
+              {resolvedAnnualYear ? `Nhịp năm ${resolvedAnnualYear}` : 'Nhịp lưu niên'}{' '}
+              <span className="font-normal text-[11px] text-[var(--ink-muted)]">
+                (tách riêng nền bẩm sinh)
+              </span>
+            </span>
+            <span
+              data-testid="palace-annual-badge"
+              className={`${annualPulseBadgeClass(profile.annualPulseVi)} whitespace-nowrap`}
+            >
+              {profile.annualPulseVi}
+            </span>
+          </div>
+
+          {palaceScore.annualBreakdown && palaceScore.annualBreakdown.triggersVi.length > 0 && (
+            <div
+              data-testid="palace-annual-triggers"
+              className="flex flex-wrap items-center gap-1.5 pt-0.5 text-[11px] text-[var(--ink-secondary)]"
+            >
+              <span className="font-semibold text-[var(--ink-deep)]">
+                Kích hoạt năm {resolvedAnnualYear ?? ''}:
+              </span>
+              {palaceScore.annualBreakdown.triggersVi.map((trig, idx) => (
+                <span
+                  key={`${idx}-${trig}`}
+                  className="inline-flex items-center rounded-full border border-[var(--border-fine)] bg-[var(--bg-surface)] px-2 py-0.5 text-[11px] font-medium text-[var(--ink-secondary)]"
+                >
+                  {trig}
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {profile.stageNoteVi && (
+        <p
+          data-testid="palace-stage-note"
+          className="m-0 text-xs italic leading-relaxed text-[var(--ink-secondary)]"
+        >
+          {profile.stageNoteVi}
+        </p>
+      )}
+
+      {showSummary && palaceScore.summaryVi && (
+        <p className="m-0 text-xs leading-relaxed text-[var(--ink-secondary)]">
+          {palaceScore.summaryVi}
+        </p>
+      )}
+    </section>
+  );
 }
 
 function renderCueListItem(item: EverydayCueItem, isPlain: boolean) {
@@ -216,6 +384,7 @@ export interface PalaceDetailContentProps {
   readingMode?: ReadingModeId;
   showScholarlyXRay?: boolean;
   hideHeader?: boolean;
+  hideAssessmentCard?: boolean;
   onSelectBranch?: (branchIndex: number) => void;
   onAskAboutPalace?: (palaceName: string, suggestedQuestion: string) => void;
 }
@@ -337,6 +506,7 @@ export function PalaceDetailContent({
   readingMode = 'plain',
   showScholarlyXRay = false,
   hideHeader = false,
+  hideAssessmentCard = false,
   onSelectBranch,
   onAskAboutPalace,
 }: PalaceDetailContentProps) {
@@ -701,86 +871,14 @@ export function PalaceDetailContent({
           {askPalaceBlock}
         </>
       )}
-      {/* Palace Score Strip (Expert Mode Only) */}
-      {!isPlain && palaceScore && (
-        <section
-          aria-label="Chỉ số tổng hợp cung"
-          className="flex flex-col gap-1.5 rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)] px-3 py-2.5"
-        >
-          <div className="flex items-center justify-between flex-wrap gap-1.5">
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="mono text-sm font-bold text-[var(--ink-deep)]">
-                {palaceScore.score}/100
-              </span>
-              <span className={scoreTierBadgeClass(palaceScore.tierVi)}>
-                {palaceScore.tierVi}
-              </span>
-            </div>
-            {(typeof palaceScore.annualDelta === 'number' ||
-              Boolean(palaceScore.annualBreakdown?.labelVi)) && (
-              <span
-                data-testid="palace-annual-badge"
-                className={`mono vm-badge ${
-                  (palaceScore.annualDelta ?? 0) > 0
-                    ? 'vm-badge-consensus'
-                    : (palaceScore.annualDelta ?? 0) < 0
-                      ? 'vm-badge-vermilion'
-                      : ''
-                }`}
-              >
-                {formatHumanAnnualLabel(palaceScore, luuNienSummary?.targetYear)}
-              </span>
-            )}
-          </div>
-          <div className="vm-score-track" aria-hidden="true">
-            <div
-              className="vm-score-fill"
-              style={{
-                width: `${Math.max(4, Math.min(100, palaceScore.score))}%`,
-                background: scoreTierColor(palaceScore.tierVi),
-              }}
-            />
-          </div>
-          {palaceScore.breakdown && palaceScore.breakdown.factorsVi.length > 0 && (
-            <div
-              data-testid="palace-score-breakdown"
-              className="flex flex-wrap gap-1.5 pt-1"
-              aria-label="Cấu phần điểm cung"
-            >
-              {palaceScore.breakdown.factorsVi.map((factor, idx) => (
-                <span
-                  key={`${idx}-${factor}`}
-                  className="inline-flex items-center rounded-full border border-[var(--border-fine)] bg-[var(--bg-surface)] px-2 py-0.5 text-[11px] font-medium text-[var(--ink-secondary)]"
-                >
-                  {factor}
-                </span>
-              ))}
-            </div>
-          )}
-          {palaceScore.annualBreakdown && palaceScore.annualBreakdown.triggersVi.length > 0 && (
-            <div
-              data-testid="palace-annual-triggers"
-              className="flex flex-wrap items-center gap-1.5 pt-0.5 text-[11px] text-[var(--ink-secondary)]"
-            >
-              <span className="font-semibold text-[var(--ink-deep)]">
-                Kích hoạt năm {palaceScore.annualYear ?? luuNienSummary?.targetYear ?? ''}:
-              </span>
-              {palaceScore.annualBreakdown.triggersVi.map((trig, idx) => (
-                <span
-                  key={`${idx}-${trig}`}
-                  className="inline-flex items-center rounded-full border border-[var(--border-fine)] bg-[var(--bg-surface)] px-2 py-0.5 text-[11px] font-medium text-[var(--ink-secondary)]"
-                >
-                  {trig}
-                </span>
-              ))}
-            </div>
-          )}
-          {palaceScore.summaryVi && (
-            <p className="m-0 text-xs leading-relaxed text-[var(--ink-secondary)]">
-              {palaceScore.summaryVi}
-            </p>
-          )}
-        </section>
+      {/* Classical 2-Axis Assessment Card */}
+      {!hideAssessmentCard && palaceScore && (
+        <ClassicalPalaceAssessmentCard
+          palaceScore={palaceScore}
+          fallbackYear={luuNienSummary?.targetYear ?? null}
+          silo={sheet.silo}
+          showSummary={!isPlain}
+        />
       )}
 
       {/* Verified Grounded Tân Biên Readings for 5 Non-Default Palaces (Phụ Mẫu, Nô Bộc, Thiên Di, Tử Tức, Huynh Đệ) */}

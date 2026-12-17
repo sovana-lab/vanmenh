@@ -1166,6 +1166,16 @@ export interface WebExpertPalaceAnnualBreakdown {
   triggersVi: string[];
 }
 
+export interface WebExpertClassicalPalaceProfile {
+  tierLabelVi?: string;
+  strengthVi: string;
+  pressureVi: string;
+  strengthStarsVi: string[];
+  pressureStarsVi: string[];
+  annualPulseVi?: string;
+  stageNoteVi?: string | null;
+}
+
 export interface WebExpertPalaceScore {
   branchIndex: number;
   branchVi: string;
@@ -1186,6 +1196,7 @@ export interface WebExpertPalaceScore {
   catTrungTangSatVi?: string | null;
   breakdown?: WebExpertPalaceScoreBreakdown | undefined;
   annualBreakdown?: WebExpertPalaceAnnualBreakdown | undefined;
+  classicalProfile?: WebExpertClassicalPalaceProfile | undefined;
 }
 
 export interface WebExpertTuHuyetAlert {
@@ -1225,6 +1236,7 @@ export interface WebExpertMonthlyWaveEntry {
   palaceName: string;
   score: number;
   tag: 'DINH_LOC' | 'THUAN' | 'BINH' | 'DAY_HAN';
+  pulseLabelVi?: string | undefined;
   sihuaTags: string[];
   headlineVi: string;
   plainSummaryVi?: string;

@@ -3,6 +3,7 @@ import { getStarElement } from '../../lib/starMetadata';
 import type { ActiveSiloMode } from '../../lib/urlState';
 import type {
   FiveElementVi,
+  WebExpertClassicalPalaceProfile,
   WebExpertPalaceScore,
   WebPalaceViewModel,
 } from '../../types/viewModels';
@@ -118,6 +119,192 @@ export function getTierBarColor(tierVi: WebExpertPalaceScore['tierVi']): string 
     case 'Báo Động':
       return 'var(--vermilion-anchor)';
   }
+}
+
+export interface ResolvedClassicalPalaceProfile extends WebExpertClassicalPalaceProfile {
+  tierLabelVi: string;
+  annualPulseVi: string;
+  stageNoteVi: string | null;
+}
+
+const HEAVY_CLASSICAL_PRESSURE_STARS: ReadonlySet<string> = new Set([
+  'kình dương',
+  'đà la',
+  'hỏa tinh',
+  'hoả tinh',
+  'linh tinh',
+  'địa không',
+  'địa kiếp',
+  'hóa kỵ',
+  'hoá kỵ',
+]);
+
+function dedupeStarLabels(labels: readonly string[]): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const raw of labels) {
+    const clean = raw.normalize('NFC').trim();
+    if (!clean) continue;
+    const key = normalizeStarLabel(clean);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(clean);
+  }
+  return out;
+}
+
+export function formatClassicalTierLabel(
+  tierVi: WebExpertPalaceScore['tierVi'],
+  overrideLabel?: string | null,
+): string {
+  const custom = overrideLabel?.trim();
+  if (custom) return custom === 'Báo Động' ? 'Có Thử Thách' : custom;
+  if (tierVi === 'Báo Động') return 'Có Thử Thách';
+  return tierVi;
+}
+
+export function deriveAnnualPulseVi(
+  annualDelta?: number | null,
+  overridePulse?: string | null,
+): string {
+  const custom = overridePulse?.trim();
+  if (custom) return custom;
+  const delta = annualDelta ?? 0;
+  if (delta >= 5) return 'Vượng khí';
+  if (delta >= 1) return 'Thuận nhịp';
+  if (delta <= -5) return 'Áp lực cao';
+  if (delta <= -1) return 'Chậm lại';
+  return 'Bình hòa';
+}
+
+export function annualPulseBadgeClass(pulseVi: string): string {
+  const norm = normalizeStarLabel(pulseVi);
+  if (norm === 'vượng khí' || norm === 'thuận nhịp') {
+    return 'vm-badge vm-badge-consensus';
+  }
+  if (norm === 'áp lực cao') {
+    return 'vm-badge vm-badge-vermilion';
+  }
+  if (norm === 'chậm lại') {
+    return 'vm-badge vm-badge-gold';
+  }
+  return 'vm-badge';
+}
+
+function deriveStrengthAxisVi(palaceScore: WebExpertPalaceScore): string {
+  const majors = palaceScore.effectiveMajorStars ?? [];
+  const cats = palaceScore.catStars ?? [];
+  const hasMieuVuong = majors.some((s) => /\((miếu|vượng)\b/i.test(s));
+  const hasDac = majors.some((s) => /\((đắc|lợi)\b/i.test(s));
+  const hasHam = majors.length > 0 && majors.every((s) => /\((hãm|bất)\b/i.test(s));
+
+  let points = 0;
+  if (hasMieuVuong) points += 3;
+  else if (hasDac) points += 2;
+  else if (majors.length > 0 && !hasHam) points += 1;
+  else if (hasHam) points -= 1;
+
+  if (palaceScore.isVoChinhDieu) points -= 1;
+  if (cats.length >= 3) points += 2;
+  else if (cats.length >= 1) points += 1;
+  if ((palaceScore.externalSupports?.length ?? 0) >= 2) points += 1;
+
+  if (points >= 5 || (hasMieuVuong && cats.length >= 1) || (palaceScore.score >= 82 && !hasHam)) {
+    return 'Rất vững';
+  }
+  if (points >= 2 || (palaceScore.score >= 70 && !hasHam)) {
+    return 'Vững';
+  }
+  if (points <= -1 || palaceScore.score < 48) {
+    return 'Mỏng';
+  }
+  return 'Trung bình';
+}
+
+function derivePressureAxisVi(palaceScore: WebExpertPalaceScore): string {
+  const ttFlags = palaceScore.tuanTrietFlags ?? [];
+  const satStars = palaceScore.satStars ?? [];
+  const extPressures = palaceScore.externalPressures ?? [];
+
+  const hasTuan = ttFlags.some((f) => normalizeStarLabel(f).includes('tuần'));
+  const hasTriet = ttFlags.some((f) => normalizeStarLabel(f).includes('triệt'));
+  const hasTuanOrTriet = hasTuan || hasTriet;
+
+  let heavyCount = 0;
+  let secondaryCount = 0;
+  for (const star of satStars) {
+    const norm = normalizeStarLabel(star);
+    if (HEAVY_CLASSICAL_PRESSURE_STARS.has(norm)) {
+      heavyCount += 1;
+    } else if (norm) {
+      secondaryCount += 1;
+    }
+  }
+
+  if (
+    heavyCount >= 2 ||
+    (heavyCount >= 1 && hasTuanOrTriet) ||
+    (hasTuan && hasTriet && secondaryCount >= 1) ||
+    (palaceScore.tierVi === 'Báo Động' && (heavyCount >= 1 || hasTuanOrTriet || secondaryCount >= 1))
+  ) {
+    return 'Áp lực cao';
+  }
+  if (hasTuanOrTriet || heavyCount >= 1 || secondaryCount >= 2) {
+    return 'Có cản trở';
+  }
+  if (secondaryCount >= 1 || extPressures.length > 0) {
+    return 'Nhẹ';
+  }
+  return 'Thông thoáng';
+}
+
+function deriveTuanTrietStageNoteVi(tuanTrietFlags: readonly string[]): string | null {
+  const hasTuan = tuanTrietFlags.some((f) => normalizeStarLabel(f).includes('tuần'));
+  const hasTriet = tuanTrietFlags.some((f) => normalizeStarLabel(f).includes('triệt'));
+  if (hasTuan && hasTriet) {
+    return 'Tuần – Triệt đồng cung: tiền vận nhiều thử thách mở lối, trung hậu vận vào quỹ đạo ổn định hơn.';
+  }
+  if (hasTriet) {
+    return 'Triệt án ngữ: nhịp đầu đời (nhất là trước 30 tuổi) dễ gặp độ trễ, rồi mở thoáng dần từ trung vận.';
+  }
+  if (hasTuan) {
+    return 'Tuần án ngữ: bước đầu đi chậm để giữ nền chắc, càng về hậu vận càng bền nhịp.';
+  }
+  return null;
+}
+
+export function deriveClassicalPalaceProfile(
+  palaceScore: WebExpertPalaceScore,
+): ResolvedClassicalPalaceProfile {
+  const explicit = palaceScore.classicalProfile;
+  const derivedStrengthStars = dedupeStarLabels([
+    ...(palaceScore.effectiveMajorStars ?? []),
+    ...(palaceScore.catStars ?? []),
+  ]);
+  const derivedPressureStars = dedupeStarLabels([
+    ...(palaceScore.tuanTrietFlags ?? []),
+    ...(palaceScore.satStars ?? []),
+  ]);
+  const derivedStageNote = deriveTuanTrietStageNoteVi(palaceScore.tuanTrietFlags ?? []);
+
+  return {
+    tierLabelVi: formatClassicalTierLabel(palaceScore.tierVi, explicit?.tierLabelVi),
+    strengthVi: explicit?.strengthVi?.trim() || deriveStrengthAxisVi(palaceScore),
+    pressureVi: explicit?.pressureVi?.trim() || derivePressureAxisVi(palaceScore),
+    strengthStarsVi:
+      explicit?.strengthStarsVi && explicit.strengthStarsVi.length > 0
+        ? dedupeStarLabels(explicit.strengthStarsVi)
+        : derivedStrengthStars,
+    pressureStarsVi:
+      explicit?.pressureStarsVi !== undefined
+        ? dedupeStarLabels(explicit.pressureStarsVi)
+        : derivedPressureStars,
+    annualPulseVi: deriveAnnualPulseVi(palaceScore.annualDelta, explicit?.annualPulseVi),
+    stageNoteVi:
+      explicit && explicit.stageNoteVi !== undefined
+        ? explicit.stageNoteVi?.trim() || null
+        : derivedStageNote,
+  };
 }
 
 export function getSchoolShortLabel(silo: ActiveSiloMode): string {

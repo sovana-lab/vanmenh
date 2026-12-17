@@ -434,7 +434,7 @@ describe('Vận Mệnh v3 Mobile-First UX, School Purity, Ngũ Hành & Vietnames
     expect(cssText).toMatch(/\.laso-center-content\s*\{[^}]*z-index:\s*4;/);
   });
 
-  it('renders natal /100 score + annualDelta in SelectedPalaceDrawer and enforces Địa Bàn terminology', () => {
+  it('renders Classical 2-Axis assessment + separated annual pulse in SelectedPalaceDrawer (zero /100) and enforces Địa Bàn terminology', () => {
     const bundle = createMockBundle('saigon-1968');
     const menhPalace = bundle.activeSheet.palacesByBranch[bundle.activeSheet.menhBranch]!;
 
@@ -470,9 +470,12 @@ describe('Vận Mệnh v3 Mobile-First UX, School Purity, Ngũ Hành & Vietnames
     );
 
     const drawer = screen.getByRole('dialog');
-    expect(drawer.textContent).toContain('78/100');
+    expect(drawer.textContent).not.toMatch(/\/100/);
     expect(drawer.textContent).toContain('Thuận Lợi');
-    expect(drawer.textContent).toContain('+6 · Năm 2026');
+    expect(drawer.textContent).toContain('Nội lực');
+    expect(drawer.textContent).toContain('Áp lực');
+    expect(drawer.textContent).toContain('Nhịp năm 2026');
+    expect(drawer.textContent).toContain('Vượng khí');
     expect(drawer.textContent).toContain('Cung Mệnh vững vàng, vận năm tăng nhẹ.');
     expect(drawer.textContent).toContain('Địa Bàn');
     unmount();
