@@ -17,6 +17,12 @@ import {
   toBirthInputPayload,
   type RectificationAnswerInput,
 } from '../../lib/apiClient';
+import {
+  buildCompactChartSummary,
+  buildDeterministicEvidenceSummary,
+  requestWorkerAiChat,
+  type WorkerAiChatMessage,
+} from '../../lib/aiChartEvidence';
 import { copyTextWithFallback } from '../../lib/clipboard';
 import { sanitizeLegacyTuViScoreText } from '../../lib/classicalPulseLabels';
 import { cn } from '../../lib/cn';
@@ -47,16 +53,24 @@ export interface ExpertQaTabProps {
 const AI_OFFLINE_FRIENDLY_NOTE =
   'AI mở rộng cần kết nối máy chủ AI; phần trả lời theo lá số phía trên luôn hoạt động ngay lập tức qua bộ máy đối chiếu lá số cục bộ, không phụ thuộc kết nối AI đám mây.';
 
-function formatDeterministicAnswerForCopy(answer: WebExpertQaAnswer): string {
+function formatDeterministicAnswerForCopy(
+  answer: WebExpertQaAnswer,
+  aiReplyMarkdown?: string | null,
+): string {
   const parts = [
     `HỎI CHUYÊN GIA · ${answer.topicLabelVi.trim()} (${answer.code})`,
     `Câu hỏi: ${answer.questionEchoVi}`,
+  ];
+  if (aiReplyMarkdown?.trim()) {
+    parts.push('', 'ĐỐI THOẠI AI BÁM LÁ SỐ:', sanitizeLegacyTuViScoreText(aiReplyMarkdown.trim()));
+  }
+  parts.push(
     '',
     sanitizeLegacyTuViScoreText(answer.verdictVi),
     sanitizeLegacyTuViScoreText(answer.starAnalysisVi),
     sanitizeLegacyTuViScoreText(answer.timingAnalysisVi),
     sanitizeLegacyTuViScoreText(answer.cautionAndAdviceVi),
-  ];
+  );
   if (answer.specialNoticeVi) {
     parts.push('', `${answer.specialNoticeVi.titleVi}: ${answer.specialNoticeVi.bodyVi}`);
   }
@@ -64,6 +78,68 @@ function formatDeterministicAnswerForCopy(answer: WebExpertQaAnswer): string {
     parts.push('', answer.disclaimerVi);
   }
   return parts.filter((line) => line !== undefined).join('\n');
+}
+
+interface HybridChatTurn {
+  readonly id: string;
+  readonly question: string;
+  readonly answer: WebExpertQaAnswer;
+  readonly aiReplyMarkdown: string | null;
+  readonly aiStatus: 'idle' | 'loading' | 'ready' | 'fallback';
+  readonly aiGuarded?: boolean;
+}
+
+const MAX_CHAT_TURNS = 6;
+
+function renderSafeAiMarkdown(markdown: string, glossaryEnabled: boolean): ReactNode {
+  const safe = sanitizeLegacyTuViScoreText(markdown).replace(/\r\n?/g, '\n').trim();
+  const lines = safe.split('\n');
+  const blocks: ReactNode[] = [];
+  let bulletBuffer: string[] = [];
+
+  const flushBullets = (keyPrefix: string) => {
+    if (bulletBuffer.length === 0) return;
+    blocks.push(
+      <ul key={`${keyPrefix}-ul`} className="my-2 list-disc space-y-1.5 pl-5">
+        {bulletBuffer.map((item, idx) => (
+          <li key={`${keyPrefix}-li-${idx}`} className="leading-[1.72]">
+            <GlossaryText text={item} enabled={glossaryEnabled} />
+          </li>
+        ))}
+      </ul>,
+    );
+    bulletBuffer = [];
+  };
+
+  lines.forEach((rawLine, index) => {
+    const line = rawLine.trim();
+    if (!line) {
+      flushBullets(`b-${index}`);
+      return;
+    }
+    const bulletMatch = /^[-•*]\s+(.+)$/.exec(line);
+    if (bulletMatch?.[1]) {
+      bulletBuffer.push(bulletMatch[1].replace(/\*\*/g, ''));
+      return;
+    }
+    flushBullets(`p-${index}`);
+    const headingMatch = /^\*\*([^*]+)\*\*:?$/.exec(line);
+    if (headingMatch?.[1]) {
+      blocks.push(
+        <p key={`h-${index}`} className="mb-1 mt-3 font-semibold text-[var(--ink-deep)] first:mt-0">
+          {headingMatch[1]}
+        </p>,
+      );
+      return;
+    }
+    blocks.push(
+      <p key={`t-${index}`} className="my-1.5 leading-[1.76] first:mt-0">
+        <GlossaryText text={line.replace(/\*\*/g, '')} enabled={glossaryEnabled} />
+      </p>,
+    );
+  });
+  flushBullets('end');
+  return blocks;
 }
 
 /**
@@ -388,15 +464,20 @@ export function ExpertQaTab({
   const [progressStep, setProgressStep] = useState(0);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [activeAnswer, setActiveAnswer] = useState<WebExpertQaAnswer | null>(null);
+  const [chatTurns, setChatTurns] = useState<HybridChatTurn[]>([]);
   const [history, setHistory] = useState<WebExpertQaAnswer[]>([]);
   const [copiedAnswerCode, setCopiedAnswerCode] = useState<string | null>(null);
   const askAbortRef = useRef<AbortController | null>(null);
+  const chatAbortRef = useRef<AbortController | null>(null);
+  const chatTurnsRef = useRef<HybridChatTurn[]>([]);
   const askSeqRef = useRef(0);
   const isMountedRef = useRef(true);
   const progressTimersRef = useRef<number[]>([]);
   const copyTimerRef = useRef<number | null>(null);
   const chartSha256 = bundle?.chartSha256 ?? null;
   const prevChartShaRef = useRef<string | null>(chartSha256);
+
+  chatTurnsRef.current = chatTurns;
 
   const clearProgressTimers = () => {
     for (const timerId of progressTimersRef.current) {
@@ -419,6 +500,8 @@ export function ExpertQaTab({
       askSeqRef.current += 1;
       askAbortRef.current?.abort();
       askAbortRef.current = null;
+      chatAbortRef.current?.abort();
+      chatAbortRef.current = null;
       clearProgressTimers();
       clearCopyTimer();
     };
@@ -430,12 +513,15 @@ export function ExpertQaTab({
     askSeqRef.current += 1;
     askAbortRef.current?.abort();
     askAbortRef.current = null;
+    chatAbortRef.current?.abort();
+    chatAbortRef.current = null;
     clearProgressTimers();
     clearCopyTimer();
     setLoading(false);
     setProgressStep(0);
     setErrorMsg(null);
     setActiveAnswer(null);
+    setChatTurns([]);
     setHistory([]);
     setCopiedAnswerCode(null);
   }, [chartSha256]);
@@ -467,6 +553,7 @@ export function ExpertQaTab({
     }
 
     askAbortRef.current?.abort();
+    chatAbortRef.current?.abort();
     clearProgressTimers();
 
     const controller = new AbortController();
@@ -501,12 +588,71 @@ export function ExpertQaTab({
         controller.signal,
       );
       if (!isMountedRef.current || askSeqRef.current !== seq) return;
+      const canRunHybridAi = Boolean(bundle && report.mode === 'FULL');
+      const turnId = `${res.answer.code}-${seq}`;
+      const priorTurns = chatTurnsRef.current.slice(-(MAX_CHAT_TURNS - 1));
+      const newTurn: HybridChatTurn = {
+        id: turnId,
+        question: clean,
+        answer: res.answer,
+        aiReplyMarkdown: null,
+        aiStatus: canRunHybridAi ? 'loading' : 'fallback',
+      };
+
       setActiveAnswer(res.answer);
       setSelectedTopic(res.answer.topicId);
+      setChatTurns([...priorTurns, newTurn]);
       setHistory((prev) => {
         const filtered = prev.filter((item) => item.code !== res.answer.code);
-        return [res.answer, ...filtered].slice(0, 6);
+        return [res.answer, ...filtered].slice(0, MAX_CHAT_TURNS);
       });
+
+      if (canRunHybridAi && bundle) {
+        const chatController = new AbortController();
+        chatAbortRef.current = chatController;
+        const chartEvidence = buildCompactChartSummary(bundle, report, readingMode);
+        const deterministicContext = buildDeterministicEvidenceSummary(res.answer);
+        const wireMessages: WorkerAiChatMessage[] = [];
+        for (const prevTurn of priorTurns) {
+          wireMessages.push({ role: 'user', content: prevTurn.question });
+          const assistantEcho =
+            prevTurn.aiReplyMarkdown?.trim() ||
+            sanitizeLegacyTuViScoreText(prevTurn.answer.verdictVi);
+          if (assistantEcho) {
+            wireMessages.push({ role: 'assistant', content: assistantEcho.slice(0, 1200) });
+          }
+        }
+        wireMessages.push({ role: 'user', content: clean });
+
+        void requestWorkerAiChat(
+          {
+            chartEvidence,
+            deterministicContext,
+            messages: wireMessages,
+            readingMode,
+          },
+          chatController.signal,
+        ).then((aiRes) => {
+          if (chatAbortRef.current === chatController) {
+            chatAbortRef.current = null;
+          }
+          if (!isMountedRef.current || askSeqRef.current !== seq) return;
+          setChatTurns((prev) =>
+            prev.map((turn) => {
+              if (turn.id !== turnId) return turn;
+              if (aiRes?.ok && aiRes.replyMarkdown) {
+                return {
+                  ...turn,
+                  aiReplyMarkdown: aiRes.replyMarkdown,
+                  aiStatus: 'ready',
+                  aiGuarded: aiRes.guarded,
+                };
+              }
+              return { ...turn, aiStatus: 'fallback' };
+            }),
+          );
+        });
+      }
     } catch (err) {
       if (!isMountedRef.current || askSeqRef.current !== seq) return;
       if (
@@ -551,8 +697,15 @@ export function ExpertQaTab({
     void runAsk(q, topicId);
   };
 
-  const handleCopyAnswer = async (answer: WebExpertQaAnswer) => {
-    const ok = await copyTextWithFallback(formatDeterministicAnswerForCopy(answer));
+  const activeTurn = activeAnswer
+    ? [...chatTurns].reverse().find((t) => t.answer.code === activeAnswer.code) ?? null
+    : null;
+  const priorChatTurns = activeTurn
+    ? chatTurns.filter((t) => t.id !== activeTurn.id)
+    : chatTurns;
+
+  const handleCopyAnswer = async (answer: WebExpertQaAnswer, aiReplyMarkdown?: string | null) => {
+    const ok = await copyTextWithFallback(formatDeterministicAnswerForCopy(answer, aiReplyMarkdown));
     if (!isMountedRef.current || !ok) return;
     setCopiedAnswerCode(answer.code);
     clearCopyTimer();
@@ -562,6 +715,24 @@ export function ExpertQaTab({
         setCopiedAnswerCode((prev) => (prev === answer.code ? null : prev));
       }
     }, 2200);
+  };
+
+  const handleResetChat = () => {
+    askSeqRef.current += 1;
+    askAbortRef.current?.abort();
+    askAbortRef.current = null;
+    chatAbortRef.current?.abort();
+    chatAbortRef.current = null;
+    clearProgressTimers();
+    setLoading(false);
+    setProgressStep(0);
+    setErrorMsg(null);
+    setActiveAnswer(null);
+    setChatTurns([]);
+    setHistory([]);
+    setQuestionText('');
+    const el = document.getElementById('vm-expert-question-input');
+    el?.focus();
   };
 
   return (
@@ -585,7 +756,7 @@ export function ExpertQaTab({
             Hỏi Theo Lá Số
           </h1>
           <p className="mb-0 mt-1.5 max-w-[62ch] text-[14.5px] leading-relaxed text-[var(--ink-secondary)]">
-            Chọn chủ đề rồi nhập câu hỏi — hệ thống đối chiếu trực tiếp cung, sao và lưu niên trên lá số của bạn để trả lời tức thì.
+            Chọn chủ đề rồi nhập câu hỏi — hệ thống đối chiếu trực tiếp cung, sao và lưu niên trên lá số của bạn để trả lời tức thì, đồng thời hỗ trợ đối thoại nhiều lượt cùng AI Thầy Số (tối đa 6 lượt/phiên).
           </p>
         </header>
 
@@ -661,7 +832,14 @@ export function ExpertQaTab({
             maxLength={600}
             value={questionText}
             onChange={(e) => setQuestionText(e.target.value)}
-            placeholder="Nhập câu hỏi bạn muốn xem theo lá số..."
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && !e.shiftKey && !loading) {
+                e.preventDefault();
+                const query = questionText.trim() || activeTopicMeta?.defaultQuestionVi || '';
+                void runAsk(query, activeTopicId);
+              }
+            }}
+            placeholder="Nhập câu hỏi bạn muốn trao đổi theo lá số (nhấn Enter để gửi)..."
             className="w-full min-h-[88px] resize-y rounded-lg border border-[var(--border-fine)] bg-[var(--bg-surface)] px-3.5 py-2.5 text-base leading-relaxed text-[var(--ink-deep)] placeholder:text-[var(--ink-muted)] transition-colors focus:border-[var(--vermilion-ink)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring-ink)]"
           />
 
@@ -671,20 +849,33 @@ export function ExpertQaTab({
             </div>
           )}
 
-          <button
-            type="submit"
-            disabled={loading}
-            className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-lg bg-[var(--vermilion-anchor)] px-5 py-2.5 text-sm font-semibold text-[var(--vermilion-cta-text)] transition-colors hover:bg-[var(--vermilion-hover)] disabled:opacity-50 cursor-pointer sm:w-auto sm:self-start"
-          >
-            {loading ? (
-              <Loader2 size={17} className="animate-spin motion-reduce:animate-none" aria-hidden="true" />
-            ) : (
-              <Send size={16} aria-hidden="true" />
+          <div className="flex flex-wrap items-center gap-2.5">
+            <button
+              type="submit"
+              disabled={loading}
+              className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-lg bg-[var(--vermilion-anchor)] px-5 py-2.5 text-sm font-semibold text-[var(--vermilion-cta-text)] transition-colors hover:bg-[var(--vermilion-hover)] disabled:opacity-50 cursor-pointer sm:w-auto"
+            >
+              {loading ? (
+                <Loader2 size={17} className="animate-spin motion-reduce:animate-none" aria-hidden="true" />
+              ) : (
+                <Send size={16} aria-hidden="true" />
+              )}
+              <span>
+                {loading ? 'Đang soi cung & đối chiếu lưu niên...' : 'Xem luận giải'}
+              </span>
+            </button>
+            {chatTurns.length > 0 && (
+              <button
+                type="button"
+                data-testid="qa-reset-chat-btn"
+                onClick={handleResetChat}
+                className="inline-flex min-h-[46px] items-center justify-center gap-1.5 rounded-lg border border-[var(--border-fine)] bg-transparent px-3.5 py-2 text-xs font-semibold text-[var(--ink-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--ink-deep)] cursor-pointer"
+              >
+                <RotateCcw size={14} aria-hidden="true" />
+                <span>Bắt đầu hội thoại mới ({chatTurns.length}/{MAX_CHAT_TURNS})</span>
+              </button>
             )}
-            <span>
-              {loading ? 'Đang soi cung & đối chiếu lưu niên...' : 'Xem luận giải'}
-            </span>
-          </button>
+          </div>
         </form>
       </section>
 
@@ -757,7 +948,56 @@ export function ExpertQaTab({
         </section>
       )}
 
-      {/* Structured Deterministic Grounded Answer Sheet */}
+      {/* Earlier Multi-Turn Chat Context */}
+      {priorChatTurns.length > 0 && (
+        <section
+          data-testid="expert-qa-chat-thread"
+          aria-label="Mạch hội thoại trước đó trong phiên"
+          className="flex flex-col gap-3"
+        >
+          <div className="text-xs font-bold uppercase tracking-wider text-[var(--ink-muted)]">
+            Mạch hội thoại trước đó ({priorChatTurns.length} lượt)
+          </div>
+          {priorChatTurns.map((turn) => (
+            <div
+              key={turn.id}
+              className="rounded-xl border border-[var(--border-fine)] bg-[var(--bg-recessed)]/35 p-3.5 sm:p-4"
+            >
+              <div className="mb-2 border-l-2 border-[var(--vermilion-anchor)] pl-3 text-sm text-[var(--ink-deep)]">
+                <strong>Bạn hỏi:</strong> {turn.question}
+              </div>
+              <div className="text-sm leading-relaxed text-[var(--ink-secondary)]">
+                {turn.aiStatus === 'ready' && turn.aiReplyMarkdown ? (
+                  renderSafeAiMarkdown(turn.aiReplyMarkdown, isPlain)
+                ) : (
+                  <p className="m-0">
+                    <GlossaryText
+                      text={sanitizeLegacyTuViScoreText(turn.answer.verdictVi)}
+                      enabled={isPlain}
+                    />
+                  </p>
+                )}
+              </div>
+              <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--ink-muted)]">
+                <span>
+                  {turn.aiStatus === 'ready'
+                    ? 'AI Thầy Số · Đã đối chiếu lá số'
+                    : 'Đối chiếu lá số tất định'}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setActiveAnswer(turn.answer)}
+                  className="min-h-[36px] bg-transparent px-1 font-semibold text-[var(--vermilion-ink)] hover:underline cursor-pointer"
+                >
+                  Xem lại bằng chứng đầy đủ
+                </button>
+              </div>
+            </div>
+          ))}
+        </section>
+      )}
+
+      {/* Structured Hybrid AI + Deterministic Grounded Answer Sheet */}
       {!loading && activeAnswer && (
         <article
           data-testid="expert-qa-deterministic-answer"
@@ -770,8 +1010,20 @@ export function ExpertQaTab({
                 .filter(Boolean)
                 .join(' · ')}
             </p>
-            <span className="text-xs font-semibold text-[var(--jade-ink)]">
-              Đối chiếu lá số tất định · Đã luận xong
+            <span
+              data-testid="expert-qa-answer-mode-badge"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--jade-ink)]"
+            >
+              {activeTurn?.aiStatus === 'loading' ? (
+                <>
+                  <Loader2 size={13} className="animate-spin motion-reduce:animate-none" aria-hidden="true" />
+                  <span>Đang tổng hợp AI bám lá số...</span>
+                </>
+              ) : activeTurn?.aiStatus === 'ready' ? (
+                <span>AI Thầy Số · Đã đối chiếu lá số</span>
+              ) : (
+                <span>Đối chiếu lá số tất định · Đã luận xong</span>
+              )}
             </span>
           </div>
 
@@ -779,7 +1031,25 @@ export function ExpertQaTab({
             <strong>Câu hỏi:</strong> {activeAnswer.questionEchoVi}
           </div>
 
+          {activeTurn?.aiStatus === 'ready' && activeTurn.aiReplyMarkdown && (
+            <div
+              data-testid="expert-qa-ai-reply"
+              className="mb-5 max-w-[62ch] rounded-lg border border-[var(--border-fine)] bg-[var(--bg-recessed)]/45 p-4 text-[15.5px] text-[var(--ink-deep)]"
+            >
+              <div className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[var(--vermilion-ink)]">
+                <MessageSquare size={14} aria-hidden="true" />
+                <span>Đối thoại AI bám lá số (lượt {chatTurns.length}/{MAX_CHAT_TURNS})</span>
+              </div>
+              {renderSafeAiMarkdown(activeTurn.aiReplyMarkdown, isPlain)}
+            </div>
+          )}
+
           <div className="space-y-3.5 text-[15.5px] leading-[1.78] text-[var(--ink-deep)] max-w-[62ch]">
+            {activeTurn?.aiStatus === 'ready' && (
+              <p className="m-0 text-xs font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
+                Bằng chứng đối chiếu tất định
+              </p>
+            )}
             <p className="m-0 font-medium">
               <GlossaryText text={sanitizeLegacyTuViScoreText(activeAnswer.verdictVi)} enabled={isPlain} />
             </p>
@@ -850,7 +1120,7 @@ export function ExpertQaTab({
               <button
                 type="button"
                 data-testid="qa-copy-answer-btn"
-                onClick={() => void handleCopyAnswer(activeAnswer)}
+                onClick={() => void handleCopyAnswer(activeAnswer, activeTurn?.aiReplyMarkdown)}
                 className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[var(--border-fine)] bg-transparent px-3 py-2 text-[13px] font-semibold text-[var(--ink-deep)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-recessed)]/60 cursor-pointer"
               >
                 {copiedAnswerCode === activeAnswer.code ? (

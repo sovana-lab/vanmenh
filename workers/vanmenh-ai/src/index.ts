@@ -45,6 +45,20 @@ interface SynthesizeRequest {
   turnstileToken?: unknown;
 }
 
+interface ChatMessageInput {
+  role?: unknown;
+  content?: unknown;
+}
+
+interface ChatRequest {
+  chartEvidence?: unknown;
+  deterministicContext?: unknown;
+  messages?: unknown;
+  tone?: unknown;
+  readingMode?: unknown;
+  turnstileToken?: unknown;
+}
+
 interface TtsRequest {
   text?: unknown;
   voice?: unknown;
@@ -57,6 +71,8 @@ const MODEL_CANDIDATES = [
 ] as const;
 
 const MAX_SYNTHESIZE_BODY_BYTES = 16_384;
+const MAX_CHAT_BODY_BYTES = 20_480;
+const MAX_CHAT_MESSAGES = 12;
 const MAX_TTS_BODY_BYTES = 8_192;
 const MAX_RATE_BUCKETS = 2000;
 const EVICT_TARGET_BUCKETS = 1600;
@@ -108,7 +124,9 @@ function collapseSpacedLetters(input: string): string {
   return input.replace(/\b([a-z](?:\s+[a-z]){2,})\b/g, (match) => match.replace(/\s+/g, ''));
 }
 
-export function normalizeForSafety(raw: string): { wordView: string; collapsedView: string } {
+export function normalizeForSafety(
+  raw: string,
+): { lineView: string; wordView: string; collapsedView: string } {
   const preCleaned = raw
     .normalize('NFKC')
     .replace(/[\u200B-\u200F\u202A-\u202E\u2060\uFEFF\u00AD]/g, '')
@@ -323,6 +341,19 @@ QUY TẮC BẮT BUỘC:
 - (Điểm 1)
 - (Điểm 2)
 - (Điểm 3)${HIDDEN_QUESTION_GUARDRAIL}`;
+
+const SYSTEM_PROMPT_CHAT_PLAIN = `Bạn là trợ lý đối thoại Tử Vi & Bát Tự của nền tảng Vận Mệnh — giải đáp tự nhiên, điềm đạm, đời thường và bám sát dữ liệu lá số của người dùng qua nhiều lượt hỏi-đáp.
+QUY TẮC BẮT BUỘC:
+1. CHỈ sử dụng đúng cung, chính tinh, phụ tinh, miếu/vượng/đắc/hãm, Tứ Hóa, Tuần/Triệt, Đại Hạn, Lưu Niên và căn cứ có trong [DỮ LIỆU LÁ SỐ] và [CĂN CỨ ĐỐI CHIẾU TẤT ĐỊNH]. TUYỆT ĐỐI KHÔNG tự bịa sao, bịa cung hoặc bịa trích dẫn cổ thư. Nếu người dùng hỏi về sao không có trong lá số, phải nói rõ sao đó không xuất hiện.
+2. Trả lời đúng trọng tâm câu hỏi hiện tại (có thể nối tiếp mạch trò chuyện từ các lượt trước), dài khoảng 160–280 từ, tiếng Việt tự nhiên, không lặp lại cả lá số dài dòng, KHÔNG dùng thang điểm "/100".
+3. Tách rõ vận 10 năm (Đại Hạn) với năm đang xem (Lưu Niên); cân bằng cả điểm thuận lẫn rủi ro; chốt bằng 2–3 gạch đầu dòng hành động thực tế (mỗi gạch đầu dòng xuống dòng riêng).
+4. Không đoán bệnh/kê đơn, không chỉ định đầu tư tài chính chắc thắng, không gieo hoang mang hay định mệnh tuyệt đối.${HIDDEN_QUESTION_GUARDRAIL}`;
+
+const SYSTEM_PROMPT_CHAT_EXPERT = `Bạn là chuyên gia phân tích Tử Vi Đẩu Số & Bát Tự Việt Nam theo phong cách học thuật súc tích, khách quan, đối thoại trực tiếp theo lá số.
+QUY TẮC BẮT BUỘC:
+1. CHỈ trích dẫn đúng cung, sao, độ sáng, Tam Phương Tứ Chính, Tứ Hóa, Tuần/Triệt, Đại Hạn, Lưu Niên và nguồn cổ thư có trong [DỮ LIỆU LÁ SỐ] và [CĂN CỨ ĐỐI CHIẾU TẤT ĐỊNH]. TUYỆT ĐỐI KHÔNG bịa thêm sao hay trích dẫn.
+2. Trả lời thẳng vào câu hỏi hiện tại (tiếp nối ngữ cảnh hội thoại trước nếu có), dài khoảng 200–320 từ, nêu rõ mối quan hệ nhân–quả giữa các cung liên quan và 2–3 gợi ý hành động thực tế, KHÔNG dùng thang điểm "/100".
+3. Tách bạch nguồn cổ với diễn giải hiện đại; nếu thiếu giờ sinh hoặc thiếu căn cứ thì nêu rõ giới hạn. Không dự đoán bệnh lý, tuổi thọ hay đầu tư tuyệt đối.${HIDDEN_QUESTION_GUARDRAIL}`;
 
 const rateBuckets = new Map<string, { count: number; resetAt: number }>();
 
@@ -900,6 +931,208 @@ async function handleSynthesize(
   });
 }
 
+async function handleChat(
+  request: Request,
+  env: Env,
+  baseHeaders: Record<string, string>,
+): Promise<Response> {
+  const ip = getClientIp(request);
+  const rate = await enforceRateLimit(env.SYNTH_RATE_LIMITER, ip, `chat:${ip}`, 15, 10 * 60_000);
+  if (!rate.allowed) {
+    return jsonResponse(
+      { ok: false, error: 'Bạn đang trò chuyện quá nhanh, vui lòng chờ ít phút rồi tiếp tục.' },
+      429,
+      baseHeaders,
+      { 'Retry-After': String(rate.retryAfterSec) },
+    );
+  }
+
+  const parsed = await readJsonBodyWithCap<ChatRequest>(request, MAX_CHAT_BODY_BYTES);
+  if (!parsed.ok) {
+    if (parsed.reason === 'too_large') {
+      return jsonResponse({ ok: false, error: 'Dữ liệu hội thoại gửi lên quá lớn.' }, 413, baseHeaders);
+    }
+    return jsonResponse({ ok: false, error: 'Yêu cầu hội thoại không hợp lệ.' }, 400, baseHeaders);
+  }
+
+  const body = parsed.data;
+  const turnstile = await verifyWorkerTurnstile(request, env, body.turnstileToken, 'ai_chat');
+  if (!turnstile.ok) {
+    return jsonResponse({ ok: false, error: turnstile.error }, 403, baseHeaders);
+  }
+
+  const readingMode = body.readingMode === 'expert' ? 'expert' : 'plain';
+  const tone = body.tone === 'chuyen-gia' || readingMode === 'expert' ? 'chuyen-gia' : 'thay-so';
+
+  const rawEvidence = typeof body.chartEvidence === 'string' ? body.chartEvidence : '';
+  const evidenceSafety = classifySafety(rawEvidence);
+  if (evidenceSafety !== 'ok') {
+    return jsonResponse(
+      {
+        ok: false,
+        guarded: true,
+        guardCategory: evidenceSafety,
+        error: 'Dữ liệu lá số chứa nội dung không hợp lệ.',
+      },
+      400,
+      baseHeaders,
+    );
+  }
+  const chartEvidence = neutralizePromptDelimiters(rawEvidence, true).slice(0, 6000);
+  if (!chartEvidence) {
+    return jsonResponse({ ok: false, error: 'Thiếu dữ liệu lá số để đối thoại.' }, 400, baseHeaders);
+  }
+
+  const rawDetContext = typeof body.deterministicContext === 'string' ? body.deterministicContext : '';
+  if (rawDetContext && classifySafety(rawDetContext) === 'prompt_injection') {
+    return jsonResponse(
+      {
+        ok: false,
+        guarded: true,
+        guardCategory: 'prompt_injection',
+        error: 'Căn cứ đối chiếu chứa nội dung không hợp lệ.',
+      },
+      400,
+      baseHeaders,
+    );
+  }
+  const deterministicContext = neutralizePromptDelimiters(rawDetContext, true).slice(0, 2200);
+
+  if (!Array.isArray(body.messages) || body.messages.length === 0) {
+    return jsonResponse({ ok: false, error: 'Thiếu tin nhắn hội thoại.' }, 400, baseHeaders);
+  }
+
+  const normalizedMessages: Array<{ role: 'user' | 'assistant'; content: string }> = [];
+  const sliceStart = Math.max(0, body.messages.length - MAX_CHAT_MESSAGES);
+  for (let i = sliceStart; i < body.messages.length; i += 1) {
+    const rawMsg = body.messages[i] as ChatMessageInput | null | undefined;
+    if (!rawMsg || typeof rawMsg !== 'object') {
+      return jsonResponse({ ok: false, error: 'Định dạng tin nhắn không hợp lệ.' }, 400, baseHeaders);
+    }
+    const role = rawMsg.role;
+    if (role !== 'user' && role !== 'assistant') {
+      return jsonResponse({ ok: false, error: 'Vai trò tin nhắn không hợp lệ.' }, 400, baseHeaders);
+    }
+    if (typeof rawMsg.content !== 'string') {
+      return jsonResponse({ ok: false, error: 'Nội dung tin nhắn không hợp lệ.' }, 400, baseHeaders);
+    }
+    const rawContent = rawMsg.content.trim();
+    if (!rawContent) continue;
+
+    if (role === 'user') {
+      const msgSafety = classifySafety(rawContent);
+      if (msgSafety === 'prompt_injection') {
+        return jsonResponse(
+          {
+            ok: false,
+            guarded: true,
+            guardCategory: 'prompt_injection',
+            error:
+              'Câu hỏi chứa nội dung không hợp lệ. Vui lòng đặt câu hỏi về lá số Tử Vi hoặc định hướng đời sống.',
+          },
+          400,
+          baseHeaders,
+        );
+      }
+      if (msgSafety !== 'ok') {
+        const safeText = getSafeReplyForCategory(msgSafety);
+        return jsonResponse(
+          {
+            ok: true,
+            guarded: true,
+            guardCategory: msgSafety,
+            tone,
+            replyMarkdown: safeText,
+            speechText: sanitizeVietnameseForSpeech(safeText, 1100),
+          },
+          200,
+          baseHeaders,
+        );
+      }
+      normalizedMessages.push({
+        role: 'user',
+        content: neutralizePromptDelimiters(rawContent, false).slice(0, 600),
+      });
+    } else {
+      normalizedMessages.push({
+        role: 'assistant',
+        content: neutralizePromptDelimiters(rawContent, true).slice(0, 1400),
+      });
+    }
+  }
+
+  if (
+    normalizedMessages.length === 0 ||
+    normalizedMessages[normalizedMessages.length - 1]?.role !== 'user'
+  ) {
+    return jsonResponse(
+      { ok: false, error: 'Lượt cuối cùng của hội thoại phải là câu hỏi của người dùng.' },
+      400,
+      baseHeaders,
+    );
+  }
+
+  const groundedBrief = [
+    `[DỮ LIỆU LÁ SỐ]:\n${chartEvidence}`,
+    deterministicContext ? `[CĂN CỨ ĐỐI CHIẾU TẤT ĐỊNH CHO CÂU HỎI HIỆN TẠI]:\n${deterministicContext}` : '',
+  ]
+    .filter(Boolean)
+    .join('\n\n');
+
+  const systemPrompt = [
+    tone === 'chuyen-gia' ? SYSTEM_PROMPT_CHAT_EXPERT : SYSTEM_PROMPT_CHAT_PLAIN,
+    groundedBrief,
+  ].join('\n\n');
+
+  const aiMessages: Array<{ role: 'system' | 'user' | 'assistant'; content: string }> = [
+    { role: 'system', content: systemPrompt },
+    ...normalizedMessages,
+  ];
+
+  let text = '';
+  let usedModel = '';
+  for (const model of MODEL_CANDIDATES) {
+    try {
+      const raw = await env.AI.run(model, {
+        messages: aiMessages,
+        max_tokens: 850,
+        temperature: 0.28,
+      });
+      const cleaned = normalizeReadingMarkdown(extractAiText(raw));
+      if (cleaned.length >= 30 && !hasPromptLeakage(cleaned)) {
+        text = cleaned;
+        usedModel = model;
+        break;
+      }
+    } catch {
+      // try next candidate silently
+    }
+  }
+
+  if (!text) {
+    return jsonResponse(
+      { ok: false, error: 'Trợ lý AI tạm thời bận, hệ thống chuyển sang bản đối chiếu tất định.' },
+      503,
+      baseHeaders,
+    );
+  }
+
+  const speechText = sanitizeVietnameseForSpeech(text, MAX_TTS_TEXT_CHARS);
+  return jsonResponse(
+    {
+      ok: true,
+      tone,
+      model: usedModel,
+      turnsUsed: normalizedMessages.filter((m) => m.role === 'user').length,
+      replyMarkdown: text,
+      speechText,
+    },
+    200,
+    baseHeaders,
+    { 'Cache-Control': 'private, no-store' },
+  );
+}
+
 async function handleTts(
   request: Request,
   requestUrl: URL,
@@ -1063,6 +1296,10 @@ export default {
 
     if (url.pathname === '/ai/synthesize' && request.method === 'POST') {
       return handleSynthesize(request, url, env, cors.headers, ctx);
+    }
+
+    if (url.pathname === '/ai/chat' && request.method === 'POST') {
+      return handleChat(request, env, cors.headers);
     }
 
     if (url.pathname === '/ai/tts' && request.method === 'POST') {
