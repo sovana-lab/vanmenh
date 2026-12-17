@@ -465,7 +465,7 @@ export function LandingPage({
             </button>
 
             <a
-              href="/vi/east"
+              href="/vi/east?demo=1"
               data-testid="landing-demo-chart-btn"
               className="vm-sanctuary-cta-secondary"
               onClick={(e) => {
@@ -837,6 +837,13 @@ export function LandingPage({
             className="vm-sanctuary-dev-link"
           >
             Hướng dẫn MCP
+          </a>
+
+          <a
+            href="/guides"
+            className="vm-sanctuary-dev-link"
+          >
+            Thư viện học thuật
           </a>
 
           <a

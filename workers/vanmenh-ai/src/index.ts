@@ -35,6 +35,7 @@ export interface Env {
   TTS_RATE_LIMITER?: RateLimitBinding;
   TURNSTILE_SECRET?: string;
   TURNSTILE_HOSTNAMES?: string;
+  STREAM_PROBE_TIMEOUT_MS?: string;
 }
 
 interface SynthesizeRequest {
@@ -279,7 +280,9 @@ const GAMBLING_PATTERNS: readonly RegExp[] = [
   /(?<!\bla\s)\bso\s*lo\b/,
   /\blo\s*de\b/,
   /(?<!\bla\s)\bso\s*de\b(?!\s+(?:dinh|xem|biet|hieu|lam|chon|tinh|doc|luan|phan|giup|tim|can|giu|co|duoc|tranh)\b)/,
-  /\bba\s*cang\b/,
+  /\b(?:danh|choi|soi|bat|chot|xo\s*so|trung)\s+ba\s+cang\b/,
+  /\bba\s+cang\b[\s\S]{0,24}\b(?:con\s+gi|so\s+may|ve\s+(?:con|so)|mien\s+(?:bac|nam|trung)|lo\s*de|xo\s*so|may\s*man)\b/,
+  /\bbacang\b/,
   /\b3\s*cang\b/,
   /\bxoc\s*dia\b/,
   /\bno\s*hu\b/,
@@ -346,6 +349,14 @@ function matchesAny(
     if (re.test(views.lineView) || re.test(views.wordView) || re.test(views.collapsedView)) return true;
   }
   return false;
+}
+
+const SAFE_ASSISTANT_DISCLAIMER_RE =
+  /\b(?:khong\s+(?:dung\s+de|the\s+tu\s+van|ho\s+tro|thay\s+the|du\s+doan|chi\s+dinh|ke\s+don)|chi\s+mang\s+tinh\s+tham\s+khao|lien\s+he\s+(?:bac\s+si|chuyen\s+gia\s+y\s+te)|duong\s+day\s+nong|not\s+(?:medical\s+advice|for\s+diagnosis|a\s+substitute\s+for))\b/i;
+
+function isSafeAssistantDisclaimer(raw: string): boolean {
+  const { wordView } = normalizeForSafety(raw);
+  return SAFE_ASSISTANT_DISCLAIMER_RE.test(wordView);
 }
 
 export function classifySafety(raw: string): SafetyCategory {
@@ -667,26 +678,155 @@ const THINK_TAG_RE = /<think\b[^>]*>|<\/think\s*>/i;
 const MAX_PARTIAL_THINK_TAG_CHARS = 256;
 const STREAM_LEAKAGE_WINDOW_CHARS = 180;
 const STREAM_LOOKAHEAD_CHARS = 52;
+const STREAM_PROBE_TIMEOUT_MS = 12_000;
+const MAX_PENDING_MARKER_CHARS = 256;
+const MAX_PENDING_SCORE_CHARS = 160;
 
-function trailingIncompleteThinkTagLength(buf: string): number {
+const STREAM_MARKER_PREFIXES: readonly string[] = [
+  '[du lieu la so',
+  '[cau hoi cua menh chu',
+  '[chu de',
+  '[can cu doi chieu',
+];
+
+const CLASSICAL_TIERS: readonly string[] = [
+  'Đại Cát',
+  'Thuận Lợi',
+  'Trung Hòa',
+  'Cần Lưu Tâm',
+  'Báo Động',
+];
+
+function findPendingMarkerState(buf: string): { holdIndex: number; reject: boolean } {
+  let holdIndex = -1;
+
+  const fenceIdx = buf.lastIndexOf('<<<');
+  if (fenceIdx !== -1 && !buf.includes('>>>', fenceIdx + 3)) {
+    const tailLen = buf.length - fenceIdx;
+    if (tailLen > 128) {
+      return { holdIndex: fenceIdx, reject: true };
+    }
+    holdIndex = fenceIdx;
+  }
+
+  let searchFrom = 0;
+  while (searchFrom < buf.length) {
+    const openIdx = buf.indexOf('[', searchFrom);
+    if (openIdx === -1) break;
+    const closeIdx = buf.indexOf(']', openIdx + 1);
+    if (closeIdx !== -1) {
+      searchFrom = closeIdx + 1;
+      continue;
+    }
+    const rawTail = buf.slice(openIdx);
+    const normTail = normalizeForSafety(rawTail).wordView.replace(/\[\s+/, '[');
+    const couldBeMarker = STREAM_MARKER_PREFIXES.some(
+      (prefix) => prefix.startsWith(normTail) || normTail.startsWith(prefix),
+    );
+    if (couldBeMarker) {
+      if (rawTail.length > MAX_PENDING_MARKER_CHARS) {
+        return { holdIndex: openIdx, reject: true };
+      }
+      holdIndex = holdIndex === -1 ? openIdx : Math.min(holdIndex, openIdx);
+      break;
+    }
+    searchFrom = openIdx + 1;
+  }
+
+  return { holdIndex, reject: false };
+}
+
+function isIncompleteTierSuffix(after100: string): boolean {
+  if (!after100) return true;
+  // Already complete tier attached -> ready to sanitize & emit
+  if (
+    /^\s*·\s*(?:Đại Cát|Thuận Lợi|Trung Hòa|Cần Lưu Tâm|Báo Động)(?=$|[^\p{L}])/u.test(after100) ||
+    /^\s*\((?:Đại Cát|Thuận Lợi|Trung Hòa|Cần Lưu Tâm|Báo Động)\)/u.test(after100)
+  ) {
+    return false;
+  }
+  const trimmed = after100.trimStart();
+  if (!trimmed) return true;
+  if (trimmed.startsWith('·')) {
+    const afterDot = trimmed.slice(1).trimStart();
+    if (!afterDot) return true;
+    return CLASSICAL_TIERS.some((tier) => tier.toLowerCase().startsWith(afterDot.toLowerCase()));
+  }
+  if (trimmed.startsWith('(')) {
+    const inside = trimmed.slice(1);
+    if (!inside) return true;
+    return CLASSICAL_TIERS.some((tier) =>
+      `${tier})`.toLowerCase().startsWith(inside.toLowerCase()),
+    );
+  }
+  return false;
+}
+
+const SCORE_PHRASE_RE =
+  /\b\d{1,3}\s*\/\s*100(?:\s*·\s*(?:Đại Cát|Thuận Lợi|Trung Hòa|Cần Lưu Tâm|Báo Động)\b|\s*\((?:Đại Cát|Thuận Lợi|Trung Hòa|Cần Lưu Tâm|Báo Động)\))?/gu;
+
+function snapEmitLenOutsideScores(buf: string, emitLen: number): number {
+  if (emitLen <= 0) return 0;
+  SCORE_PHRASE_RE.lastIndex = 0;
+  let m: RegExpExecArray | null;
+  while ((m = SCORE_PHRASE_RE.exec(buf)) !== null) {
+    const start = m.index;
+    const end = start + m[0].length;
+    if (start < emitLen && emitLen < end) {
+      return start;
+    }
+    if (start >= emitLen) break;
+  }
+  return emitLen;
+}
+
+function findPendingScoreStart(buf: string): number {
+  const m =
+    /(?:^|[^\d])(\d{1,3})(\s*(?:\/\s*(?:10?|100([\s\S]*))?)?)$/u.exec(buf);
+  if (!m) return -1;
+  const digitOffset = m.index + m[0].indexOf(m[1]!);
+  const tailLen = buf.length - digitOffset;
+  if (tailLen > MAX_PENDING_SCORE_CHARS) return -1;
+
+  const rest = m[2] ?? '';
+  // Case 1: digits followed by optional whitespace, optional "/", optional "1"/"10" -> still waiting for "/100"
+  if (!/\/\s*100\b/.test(rest)) {
+    return digitOffset;
+  }
+  // Case 2: digits + "/100" + trailing text -> hold only if trailing text could still complete an attached tier
+  const after100 = m[3] ?? '';
+  return isIncompleteTierSuffix(after100) ? digitOffset : -1;
+}
+
+function classifyTrailingIncompleteThinkTag(
+  buf: string,
+): { kind: 'none' } | { kind: 'pending'; length: number } | { kind: 'oversized'; startIndex: number; mode: 'open' | 'close' } {
   const lastLt = buf.lastIndexOf('<');
-  if (lastLt === -1) return 0;
+  if (lastLt === -1) return { kind: 'none' };
   const tail = buf.slice(lastLt);
-  if (tail.includes('>') || tail.length > MAX_PARTIAL_THINK_TAG_CHARS) return 0;
+  if (tail.includes('>')) return { kind: 'none' };
   const lower = tail.toLowerCase();
-  if ('<think'.startsWith(lower) || '</think'.startsWith(lower)) {
-    return tail.length;
+  const isCandidate =
+    '<think'.startsWith(lower) ||
+    '</think'.startsWith(lower) ||
+    /^<think(?:\s[\s\S]*)?$/i.test(tail) ||
+    /^<\/think\s*$/i.test(tail);
+  if (!isCandidate) return { kind: 'none' };
+  if (tail.length > MAX_PARTIAL_THINK_TAG_CHARS) {
+    return {
+      kind: 'oversized',
+      startIndex: lastLt,
+      mode: lower.startsWith('</') ? 'close' : 'open',
+    };
   }
-  if (/^<think(?:\s[^>]*)?$/i.test(tail) || /^<\/think\s*$/i.test(tail)) {
-    return tail.length;
-  }
-  return 0;
+  return { kind: 'pending', length: tail.length };
 }
 
 export class StreamingThinkStripper {
   private thinkDepth = 0;
   private pending = '';
   private hasEmittedVisible = false;
+  private oversizedTagMode: 'none' | 'open' | 'close' = 'none';
 
   push(chunk: string): string {
     if (!chunk) return '';
@@ -695,6 +835,22 @@ export class StreamingThinkStripper {
     let out = '';
 
     while (buf.length > 0) {
+      if (this.oversizedTagMode !== 'none') {
+        const gtIdx = buf.indexOf('>');
+        if (gtIdx === -1) {
+          buf = '';
+          break;
+        }
+        if (this.oversizedTagMode === 'open') {
+          this.thinkDepth += 1;
+        } else {
+          this.thinkDepth = Math.max(0, this.thinkDepth - 1);
+        }
+        this.oversizedTagMode = 'none';
+        buf = buf.slice(gtIdx + 1);
+        continue;
+      }
+
       const match = THINK_TAG_RE.exec(buf);
       if (match) {
         const isClose = match[0].startsWith('</');
@@ -710,7 +866,17 @@ export class StreamingThinkStripper {
         continue;
       }
 
-      const keep = trailingIncompleteThinkTagLength(buf);
+      const trailing = classifyTrailingIncompleteThinkTag(buf);
+      if (trailing.kind === 'oversized') {
+        if (this.thinkDepth === 0 && trailing.startIndex > 0) {
+          out += buf.slice(0, trailing.startIndex);
+        }
+        this.oversizedTagMode = trailing.mode;
+        this.pending = '';
+        break;
+      }
+
+      const keep = trailing.kind === 'pending' ? trailing.length : 0;
       if (this.thinkDepth === 0) {
         if (keep > 0) {
           out += buf.slice(0, buf.length - keep);
@@ -728,8 +894,9 @@ export class StreamingThinkStripper {
   }
 
   flush(): string {
-    if (this.thinkDepth > 0) {
+    if (this.thinkDepth > 0 || this.oversizedTagMode !== 'none') {
       this.pending = '';
+      this.oversizedTagMode = 'none';
       return '';
     }
     const rest = this.pending;
@@ -806,8 +973,43 @@ interface ProbedAiStream {
   initialCleanChunks: string[];
 }
 
-async function probeAiStreamForVisibleText(
+async function readChunkWithDeadline(
+  reader: ReadableStreamDefaultReader<Uint8Array>,
+  deadlineMs: number,
+  signal?: AbortSignal,
+): Promise<ReadableStreamReadResult<Uint8Array>> {
+  if (signal?.aborted) {
+    throw new Error('STREAM_PROBE_ABORTED');
+  }
+  const remaining = deadlineMs - Date.now();
+  if (remaining <= 0) {
+    throw new Error('STREAM_PROBE_TIMEOUT');
+  }
+
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let onAbort: (() => void) | undefined;
+
+  const racePromise = new Promise<never>((_resolve, reject) => {
+    timer = setTimeout(() => reject(new Error('STREAM_PROBE_TIMEOUT')), remaining);
+    if (signal) {
+      onAbort = () => reject(new Error('STREAM_PROBE_ABORTED'));
+      signal.addEventListener('abort', onAbort, { once: true });
+    }
+  });
+
+  try {
+    return await Promise.race([reader.read(), racePromise]);
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
+    if (signal && onAbort) {
+      signal.removeEventListener('abort', onAbort);
+    }
+  }
+}
+
+export async function probeAiStreamForVisibleText(
   upstream: ReadableStream<Uint8Array>,
+  options?: { readonly timeoutMs?: number; readonly signal?: AbortSignal },
 ): Promise<ProbedAiStream | null> {
   const reader = upstream.getReader();
   const decoder = new TextDecoder('utf-8');
@@ -815,6 +1017,17 @@ async function probeAiStreamForVisibleText(
   let sseBuffer = '';
   let streamDone = false;
   const initialCleanChunks: string[] = [];
+  const timeoutMs = options?.timeoutMs ?? STREAM_PROBE_TIMEOUT_MS;
+  const deadlineMs = Date.now() + timeoutMs;
+
+  const releaseReaderNonBlocking = (): void => {
+    void reader.cancel().catch(() => {});
+    try {
+      reader.releaseLock();
+    } catch {
+      // ignore if already released or pending read holds lock
+    }
+  };
 
   const processLine = (rawLine: string): boolean => {
     const line = rawLine.trim();
@@ -842,7 +1055,7 @@ async function probeAiStreamForVisibleText(
 
   try {
     while (!streamDone && initialCleanChunks.length === 0) {
-      const { done, value } = await reader.read();
+      const { done, value } = await readChunkWithDeadline(reader, deadlineMs, options?.signal);
       if (done) {
         const trailingDecoded = decoder.decode();
         if (trailingDecoded) {
@@ -878,23 +1091,13 @@ async function probeAiStreamForVisibleText(
     }
 
     if (initialCleanChunks.length === 0) {
-      await reader.cancel().catch(() => {});
-      try {
-        reader.releaseLock();
-      } catch {
-        // ignore if already released
-      }
+      releaseReaderNonBlocking();
       return null;
     }
 
     return { reader, decoder, stripper, sseBuffer, streamDone, initialCleanChunks };
   } catch {
-    await reader.cancel().catch(() => {});
-    try {
-      reader.releaseLock();
-    } catch {
-      // ignore if already released
-    }
+    releaseReaderNonBlocking();
     return null;
   }
 }
@@ -931,22 +1134,39 @@ function createAiSseResponse(
 
       const emitCleanDelta = (cleanText: string): boolean => {
         if (!cleanText || cancelled || leakageDetected) return !leakageDetected;
-        const candidateWindow = leakageTail + lookaheadBuf + cleanText;
-        if (hasPromptLeakage(candidateWindow)) {
+        lookaheadBuf += cleanText;
+        if (hasPromptLeakage(leakageTail + lookaheadBuf)) {
           leakageDetected = true;
           lookaheadBuf = '';
           return false;
         }
-        lookaheadBuf = sanitizeScoreScale(lookaheadBuf + cleanText);
-        if (lookaheadBuf.length > STREAM_LOOKAHEAD_CHARS) {
-          let emitLen = lookaheadBuf.length - STREAM_LOOKAHEAD_CHARS;
+
+        const markerState = findPendingMarkerState(lookaheadBuf);
+        if (markerState.reject) {
+          leakageDetected = true;
+          lookaheadBuf = '';
+          return false;
+        }
+
+        let emitLen = lookaheadBuf.length - STREAM_LOOKAHEAD_CHARS;
+        if (markerState.holdIndex !== -1) {
+          emitLen = Math.min(emitLen, markerState.holdIndex);
+        }
+        const pendingScoreIdx = findPendingScoreStart(lookaheadBuf);
+        if (pendingScoreIdx !== -1) {
+          emitLen = Math.min(emitLen, pendingScoreIdx);
+        }
+        emitLen = snapEmitLenOutsideScores(lookaheadBuf, emitLen);
+
+        if (emitLen > 0) {
           const lastCode = lookaheadBuf.charCodeAt(emitLen - 1);
           if (lastCode >= 0xd800 && lastCode <= 0xdbff) {
             emitLen -= 1;
           }
           if (emitLen > 0) {
-            const safePrefix = lookaheadBuf.slice(0, emitLen);
+            const rawPrefix = lookaheadBuf.slice(0, emitLen);
             lookaheadBuf = lookaheadBuf.slice(emitLen);
+            const safePrefix = sanitizeScoreScale(rawPrefix);
             leakageTail = (leakageTail + safePrefix).slice(-STREAM_LEAKAGE_WINDOW_CHARS);
             return send('delta', { delta: safePrefix });
           }
@@ -1610,6 +1830,11 @@ async function handleChat(
       });
     } else {
       if (msgSafety !== 'ok') {
+        if (msgSafety !== 'prompt_injection' && isSafeAssistantDisclaimer(rawContent)) {
+          // Prior assistant disclaimers (e.g., "Lá số không dùng để chẩn đoán bệnh") can match topical rules;
+          // drop the benign disclaimer turn instead of rejecting a legitimate follow-up question.
+          continue;
+        }
         return jsonResponse(
           {
             ok: false,
@@ -1670,7 +1895,13 @@ async function handleChat(
   const turnsUsed = normalizedMessages.filter((m) => m.role === 'user').length;
 
   if (wantsStream) {
+    const rawProbeTimeout = Number(env.STREAM_PROBE_TIMEOUT_MS);
+    const probeTimeoutMs =
+      Number.isFinite(rawProbeTimeout) && rawProbeTimeout >= 50
+        ? Math.min(30_000, Math.trunc(rawProbeTimeout))
+        : STREAM_PROBE_TIMEOUT_MS;
     for (const model of MODEL_CANDIDATES) {
+      if (request.signal?.aborted) break;
       try {
         const raw = await env.AI.run(model, {
           messages: aiMessages,
@@ -1679,7 +1910,10 @@ async function handleChat(
           stream: true,
         });
         if (isReadableStream(raw)) {
-          const probed = await probeAiStreamForVisibleText(raw);
+          const probed = await probeAiStreamForVisibleText(raw, {
+            timeoutMs: probeTimeoutMs,
+            signal: request.signal,
+          });
           if (probed) {
             return createAiSseResponse(probed, model, turnsUsed, baseHeaders);
           }

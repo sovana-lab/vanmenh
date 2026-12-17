@@ -50,7 +50,12 @@ import type { QimenPresetInput } from '../components/expert/ExtendedToolsTab';
 import { ChunkErrorBoundary } from '../components/ChunkErrorBoundary';
 import { LazyBirthProfileForm } from '../components/studio/LazyBirthProfileForm';
 import { useIsDesktop } from '../hooks/useIsDesktop';
-import { buildFeedbackChartContext, getInitialEastState } from './eastInitialState';
+import {
+  buildFeedbackChartContext,
+  createDemoBirthProfile,
+  DEMO_PROFILE_ID,
+  getInitialEastState,
+} from './eastInitialState';
 import { useEastRectification } from './useEastRectification';
 import { useEastBundleAndSync } from './useEastBundleAndSync';
 import { EastLandingShell } from './EastLandingShell';
@@ -84,40 +89,7 @@ if (
   cachedStudioShell = (await import('../components/studio/StudioShell')).StudioShell;
 }
 
-export const DEMO_PROFILE_ID = 'demo-minh-an-1995';
-
-export function createDemoBirthProfile(): BirthProfileState {
-  return {
-    ...createBlankBirthProfile(),
-    id: DEMO_PROFILE_ID,
-    fullName: 'Lá Số Mẫu · Minh An',
-    gender: 'male',
-    year: 1995,
-    month: 6,
-    day: 15,
-    hour: 10,
-    minute: 0,
-    inputCalendarType: 'solar',
-    lunarYear: 1995,
-    lunarMonth: 5,
-    lunarDay: 18,
-    lunarIsLeapMonth: false,
-    hourCertaintyMode: 'EXACT_TIME',
-    birthTimeWindow: 'SANG',
-    birthLocation: 'Hà Nội',
-    currentLocation: 'Hà Nội',
-    calendarMode: 'VN_HISTORICAL',
-    leapMonthPolicy: 'keep',
-    lateZiPolicy: 'next-day',
-    timeMode: 'civil',
-    activeSilo: 'nam-phai',
-    hospitalVerifiedHour: false,
-    lockedShichenBranch: null,
-    hasBirthDate: true,
-    hasBirthTime: true,
-    hourOrigin: 'entered',
-  };
-}
+export { DEMO_PROFILE_ID, createDemoBirthProfile };
 
 export interface EastAppProps {
   route: 'landing' | 'studio' | 'agents';
@@ -141,7 +113,9 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
   const profileRef = useRef<BirthProfileState>(profile);
   profileRef.current = profile;
   const [hasCast, setHasCast] = useState<boolean>(initialRef.current.hasCast);
-  const [isDemoChart, setIsDemoChart] = useState<boolean>(false);
+  const [isDemoChart, setIsDemoChart] = useState<boolean>(
+    initialRef.current.profile.id === DEMO_PROFILE_ID,
+  );
   const [destination, setDestination] = useState<Destination>(() =>
     typeof window === 'undefined' ? 'plain' : readDestination(location.search, location.hash));
   const { primaryTab, studioTier, toolSubTab, section, inspectorTab, isInspectorFocused } =

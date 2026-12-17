@@ -146,7 +146,9 @@ describe('V5-02 RootRouter (/, /vi/east, /en/west, /agents), /app* -> /vi/east* 
     await waitFor(() => {
       expect(window.location.pathname).toBe('/vi/east');
     });
-    expect(screen.getByTestId('birth-profile-onboarding-card')).toBeTruthy();
-    expect(window.location.hash).toBe('');
+    expect(screen.queryByTestId('birth-profile-onboarding-card')).toBeNull();
+    await waitFor(() => {
+      expect(screen.getByText(/Lá Số Mẫu · Minh An/i)).toBeTruthy();
+    });
   });
 });

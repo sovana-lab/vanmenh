@@ -697,4 +697,39 @@ describe('Red-Team AppSec, API, MCP & Multi-Year Hardening Suite', () => {
       expect(missingSecretResult.code).toBe('RECT_TOKEN_MISSING_SECRET');
     }
   });
+
+  it('10. CodeRabbit PR #34 fixes: scheme-aware port normalization in http.ts and NFD Vietnamese location normalization in prompts/get', () => {
+    // #1: http://localhost:443 preserves non-default port 443 across Host, Origin, and Referer
+    delete process.env.VERCEL;
+    const httpPort443 = new Request('http://localhost:443/api/calendar/convert', {
+      method: 'POST',
+      headers: {
+        Host: 'localhost:443',
+        Origin: 'http://localhost:443',
+        Referer: 'http://localhost:443/vi/east',
+      },
+    });
+    expect(enforceSameOriginForWebUi(httpPort443)).toBeNull();
+
+    // https://example.com:80 preserves non-default port 80 across Host and Origin
+    const httpsPort80 = new Request('https://example.com:80/api/calendar/convert', {
+      method: 'POST',
+      headers: {
+        Host: 'example.com:80',
+        Origin: 'https://example.com:80',
+      },
+    });
+    expect(enforceSameOriginForWebUi(httpsPort80)).toBeNull();
+
+    // #2: NFD-decomposed Vietnamese location ('Hà Nội'.normalize('NFD')) succeeds in prompts/get
+    const nfdPrompt = getPromptMessages('trach_nhat_date_picker', {
+      startDate: '2027-06-01',
+      activity: 'khai-truong',
+      location: 'Hà Nội'.normalize('NFD'),
+    });
+    expect(nfdPrompt.ok).toBe(true);
+    if (nfdPrompt.ok) {
+      expect(nfdPrompt.messages[0]?.content.text).toContain('Hà Nội'.normalize('NFC'));
+    }
+  });
 });

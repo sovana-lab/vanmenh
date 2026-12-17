@@ -40,12 +40,35 @@ export function methodNotAllowed(allowed: readonly string[]): Response {
   );
 }
 
-function normalizeHeaderHost(raw: string | null): string | null {
+function normalizeHeaderHost(raw: string | null, protocol?: 'http:' | 'https:'): string | null {
   if (!raw) return null;
   const first = raw.split(',')[0]?.trim().toLowerCase();
   if (!first) return null;
-  // Strip default HTTP/HTTPS ports so Host: vanmenh.app:443 matches URL.host ("vanmenh.app")
-  return first.replace(/(?!^):(?:80|443)$/, '') || null;
+  if (protocol === 'http:') {
+    return first.replace(/(?!^):80$/, '') || null;
+  }
+  if (protocol === 'https:') {
+    return first.replace(/(?!^):443$/, '') || null;
+  }
+  return first;
+}
+
+function resolveRequestProtocol(request: Request, isVercel: boolean): 'http:' | 'https:' {
+  const forwardedProto = request.headers
+    .get('x-forwarded-proto')
+    ?.split(',')[0]
+    ?.trim()
+    .toLowerCase();
+  if (forwardedProto === 'https') return 'https:';
+  if (forwardedProto === 'http') return isVercel ? 'https:' : 'http:';
+  try {
+    const parsed = new URL(request.url);
+    if (parsed.protocol === 'https:') return 'https:';
+    if (parsed.protocol === 'http:') return isVercel ? 'https:' : 'http:';
+  } catch {
+    // ignore malformed URL and fall back below
+  }
+  return isVercel ? 'https:' : 'http:';
 }
 
 function parseUrlHost(
@@ -81,12 +104,13 @@ export function enforceSameOriginForWebUi(request: Request): Response | null {
   }
 
   const isVercel = process.env.VERCEL === '1';
+  const reqProtocol = resolveRequestProtocol(request, isVercel);
 
   const reqHost =
     (isVercel
-      ? normalizeHeaderHost(request.headers.get('x-forwarded-host'))
+      ? normalizeHeaderHost(request.headers.get('x-forwarded-host'), reqProtocol)
       : null) ??
-    normalizeHeaderHost(request.headers.get('host')) ??
+    normalizeHeaderHost(request.headers.get('host'), reqProtocol) ??
     parseUrlHost(request.url);
 
   const originHeader = request.headers.get('origin');

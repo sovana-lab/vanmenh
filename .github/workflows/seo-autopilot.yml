@@ -1,0 +1,54 @@
+name: SEO Autopilot (Audit & IndexNow)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/web/index.html'
+      - 'apps/web/public/**'
+      - 'apps/web/src/lib/routeHead.ts'
+      - 'scripts/seo-catalog.mjs'
+      - 'scripts/generate-seo-assets.mjs'
+      - 'scripts/seo-autopilot.mjs'
+      - 'vercel.json'
+  schedule:
+    # Weekly Monday 02:00 UTC (09:00 UTC+7)
+    - cron: '0 2 * * 1'
+  workflow_dispatch:
+    inputs:
+      audit_only:
+        description: 'Run live SEO audit without IndexNow submission'
+        required: false
+        default: 'false'
+        type: choice
+        options: ['false', 'true']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: seo-autopilot
+  cancel-in-progress: false
+
+jobs:
+  seo-audit-and-indexnow:
+    name: Live SEO Audit & IndexNow Ping
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Run Automated SEO Audit & IndexNow Submission
+        env:
+          AUDIT_ONLY: ${{ github.event.inputs.audit_only || 'false' }}
+        run: |
+          if [ "$AUDIT_ONLY" = "true" ]; then
+            node scripts/seo-autopilot.mjs --audit-only
+          else
+            node scripts/seo-autopilot.mjs
+          fi

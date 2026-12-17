@@ -230,8 +230,8 @@ export function extractTargetYearFromQuestion(question: string, fallbackYear: nu
     return clampTargetYear(safeFallback - 1);
   }
 
-  // 3. Fallback to any standalone 4-digit year in [1900, 2100] (skipping dates, phones, currency, birth years)
-  const standaloneRe = /(?<![\d/.-])(19\d{2}|20\d{2}|2100)(?![\d/.-])/gu;
+  // 3. Fallback to any standalone 4-digit year in [1900, 2100] (skipping dates, decimals like .2028, phones, currency, birth years; allowing sentence-ending punctuation)
+  const standaloneRe = /(?<![\d/.-])(19\d{2}|20\d{2}|2100)(?![\d/-])(?!\.\d)/gu;
   while ((match = standaloneRe.exec(text)) !== null) {
     const startIdx = match.index;
     const endIdx = startIdx + match[1]!.length;
