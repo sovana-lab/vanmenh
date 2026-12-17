@@ -144,6 +144,26 @@ const QA_ORGAN_DISEASE_CLAIM_RE =
 
 const QA_II11_CITATION_RE = /(?:II\.11|\b11\.[12](?:\.\d+)?\b)/i;
 
+const BAC_PHAI_CORE_MINOR_STARS = new Set([
+  'Tả Phù',
+  'Tả Phụ',
+  'Hữu Bật',
+  'Văn Xương',
+  'Văn Khúc',
+]);
+
+const BAC_PHAI_BRIGHTNESS_PAREN_RE =
+  /\s*\((?:Miếu(?:\s*địa)?|Vượng(?:\s*địa)?|Đắc(?:\s*địa)?|Bình(?:\s*hòa)?|Hãm(?:\s*địa)?|Lợi(?:\s*địa)?|Bất(?:\s*đắc\s*địa)?)\)/giu;
+
+export function sanitizeBacPhaiExpertTextVi(text: string): string {
+  return text
+    .replace(BAC_PHAI_BRIGHTNESS_PAREN_RE, '')
+    .replace(/\s*\(\s*\)/g, '')
+    .replace(/\s{2,}/g, ' ')
+    .replace(/\s+([,.;:!?])/g, '$1')
+    .trim();
+}
+
 function isFilteredQaDinhTapHit(hit: ZiweiDinhTapHitIR): boolean {
   const fields = [
     hit.nameVi,
@@ -251,38 +271,58 @@ export function computeServerExpertAskWithContext(
   });
 
   // FULL deterministic mode
-  const sheet =
+  const rawSheet =
     input.activeSilo === 'bac-phai-phi-tinh' && chart.ziweiBacPhaiPhiTinh
       ? chart.ziweiBacPhaiPhiTinh
       : input.activeSilo === 'toan-thu'
         ? chart.ziweiToanThu
         : chart.ziweiNamPhai;
-  const isPhiTinh = sheet.silo === 'bac-phai-phi-tinh';
+  const isPhiTinh = rawSheet.silo === 'bac-phai-phi-tinh';
+  const pureSheet: ZiweiChartIR = isPhiTinh
+    ? {
+        ...rawSheet,
+        palaces: rawSheet.palaces.map((p) => ({
+          ...p,
+          tuanTrung: false,
+          trietLo: false,
+          thaiTueStar: '',
+          trangSinhStar: '',
+          bacSyStar: '',
+          tamKhongTypes: [],
+          tuLinhPresent: [],
+          majorStars: p.majorStars.map((s) => ({ ...s, brightness: null })),
+          borrowedMajorStars: p.borrowedMajorStars.map((s) => ({ ...s, brightness: null })),
+          minorStars: p.minorStars
+            .filter((s) => BAC_PHAI_CORE_MINOR_STARS.has(s.name))
+            .map((s) => ({ ...s, brightness: null })),
+        })),
+      }
+    : rawSheet;
   const birthYear = temporal.lunarActive.lunarYear || input.year;
-  const nominalAge = sheet.luuNien?.nominalAge ?? Math.max(1, intent.focusYear - birthYear + 1);
-  const palaceScores = computeExpertPalaceScores(sheet);
+  const nominalAge = pureSheet.luuNien?.nominalAge ?? Math.max(1, intent.focusYear - birthYear + 1);
+  const palaceScores = computeExpertPalaceScores(pureSheet);
   const scoreMap = new Map<number, ExpertPalaceScore>(palaceScores.map((s) => [s.branchIndex, s]));
-  const daiHanRoadmap = buildDaiHanRoadmap(sheet, palaceScores, birthYear, nominalAge);
-  const multiSihua = analyzeZiweiMultiLayerSihua(sheet, temporal, {
+  const daiHanRoadmap = buildDaiHanRoadmap(pureSheet, palaceScores, birthYear, nominalAge);
+  const multiSihua = analyzeZiweiMultiLayerSihua(pureSheet, temporal, {
     targetYear: intent.focusYear,
     gengVariant: input.gengSihuaVariant ?? 'default',
   });
   const careerLens = getCareerContextLens(input.careerCategory);
-  const patterns = detectStructuredPatterns(sheet);
-  const dinhTap = detectDinhTapCuc(sheet, birthYear);
+  const patterns = isPhiTinh ? [] : detectStructuredPatterns(pureSheet);
+  const dinhTap = isPhiTinh ? { activeHits: [], allHits: [] } : detectDinhTapCuc(pureSheet, birthYear);
   const rules = getKbRules();
   const kbRuleMap = getKbRuleMap();
   const solverReport = evaluateRulesDAG(chart, rules, { careerCategory: input.careerCategory });
 
-  const menh = sheet.palaces[sheet.menhBranch]!;
-  const than = sheet.palaces[sheet.thanBranch]!;
+  const menh = pureSheet.palaces[pureSheet.menhBranch]!;
+  const than = pureSheet.palaces[pureSheet.thanBranch]!;
   const focusPalace =
-    intent.topicId === 'nam-hien-tai' && sheet.luuNien
-      ? sheet.palaces[sheet.luuNien.luuNienPalaceBranch]!
-      : findPalace(sheet, meta.palaceName);
-  const oppPalace = sheet.palaces[(focusPalace.branchIndex + 6) % 12]!;
-  const adjLeft = sheet.palaces[(focusPalace.branchIndex + 11) % 12]!;
-  const adjRight = sheet.palaces[(focusPalace.branchIndex + 1) % 12]!;
+    intent.topicId === 'nam-hien-tai' && pureSheet.luuNien
+      ? pureSheet.palaces[pureSheet.luuNien.luuNienPalaceBranch]!
+      : findPalace(pureSheet, meta.palaceName);
+  const oppPalace = pureSheet.palaces[(focusPalace.branchIndex + 6) % 12]!;
+  const adjLeft = pureSheet.palaces[(focusPalace.branchIndex + 11) % 12]!;
+  const adjRight = pureSheet.palaces[(focusPalace.branchIndex + 1) % 12]!;
 
   const focusScore = scoreMap.get(focusPalace.branchIndex)!;
   const focusInfo = getPalaceMajorProfile(focusPalace);
@@ -318,13 +358,13 @@ export function computeServerExpertAskWithContext(
 
   const focusCausalityVi = isPhiTinh
     ? describePhiTinhPalaceCausality(multiSihua, focusPalace)
-    : describeCrossPalaceCausality(sheet, scoreMap, focusPalace);
+    : describeCrossPalaceCausality(pureSheet, scoreMap, focusPalace);
   const focusTimingAnchorVi = describeTimingAnchor({
     palaceScore: focusScore,
     activeDh,
     nominalAge,
     targetYear: intent.focusYear,
-    cucNumber: sheet.cucNumber,
+    cucNumber: pureSheet.cucNumber,
     multiSihua,
   });
 
@@ -332,17 +372,18 @@ export function computeServerExpertAskWithContext(
   // TOPIC-SPECIFIC DEEP MASTER SYNTHESIS
   // =========================================================================
   if (intent.topicId === 'tinh-duyen') {
-    const hongLoanPal = findStarPalace(sheet, 'Hồng Loan');
-    const thienHyPal = findStarPalace(sheet, 'Thiên Hỷ');
-    const daoHoaPal = findStarPalace(sheet, 'Đào Hoa');
-    const bonusBranches = [hongLoanPal?.branchIndex, thienHyPal?.branchIndex, daoHoaPal?.branchIndex].filter(
-      (b): b is number => typeof b === 'number',
-    );
+    const bonusBranches = isPhiTinh
+      ? []
+      : [
+          findStarPalace(pureSheet, 'Hồng Loan')?.branchIndex,
+          findStarPalace(pureSheet, 'Thiên Hỷ')?.branchIndex,
+          findStarPalace(pureSheet, 'Đào Hoa')?.branchIndex,
+        ].filter((b): b is number => typeof b === 'number');
 
     const marriageYears = scanForwardYears({
       temporal,
       gender: input.gender,
-      silo: sheet.silo,
+      silo: pureSheet.silo,
       startYear: Math.max(intent.focusYear, birthYear + 21),
       spanYears: 12,
       targetPalaceName: 'Phu Thê',
@@ -437,7 +478,7 @@ export function computeServerExpertAskWithContext(
     timingAnalysisVi = `${focusTimingAnchorVi}${spouseTimingHint}${yearsLine}${lnTrigger}`;
 
     const spouseStarName = input.gender === 'male' ? 'Thái Âm' : 'Thái Dương';
-    const spouseStarPal = findStarPalace(sheet, spouseStarName);
+    const spouseStarPal = findStarPalace(pureSheet, spouseStarName);
     const spouseStarObj = spouseStarPal?.majorStars.find((s) => s.name === spouseStarName);
     const rieuAtMenh = menhScore.satStars.includes('Thiên Riêu');
 
@@ -451,14 +492,14 @@ export function computeServerExpertAskWithContext(
         : ''
     }${
       spouseStarPal && spouseStarObj
-        ? `Sao đại diện ${input.gender === 'male' ? 'người vợ' : 'người chồng'} là ${spouseStarName}${spouseStarObj.brightness ? ` (${spouseStarObj.brightness})` : ''} đóng tại cung ${spouseStarPal.palaceName} (${spouseStarPal.branchVi}), nhắc hai người chủ động vun đắp và chia sẻ trách nhiệm tài chính rõ ràng.`
+        ? `Sao đại diện ${input.gender === 'male' ? 'người vợ' : 'người chồng'} là ${spouseStarName}${!isPhiTinh && spouseStarObj.brightness ? ` (${spouseStarObj.brightness})` : ''} đóng tại cung ${spouseStarPal.palaceName} (${spouseStarPal.branchVi}), nhắc hai người chủ động vun đắp và chia sẻ trách nhiệm tài chính rõ ràng.`
         : 'Hai người cần thống nhất rõ quan điểm tài chính và chia sẻ trách nhiệm gia đình ngay từ đầu.'
     }`;
   } else if (intent.topicId === 'cong-danh') {
     const careerYears = scanForwardYears({
       temporal,
       gender: input.gender,
-      silo: sheet.silo,
+      silo: pureSheet.silo,
       startYear: intent.focusYear,
       spanYears: 8,
       targetPalaceName: 'Quan Lộc',
@@ -514,7 +555,7 @@ export function computeServerExpertAskWithContext(
     const moneyYears = scanForwardYears({
       temporal,
       gender: input.gender,
-      silo: sheet.silo,
+      silo: pureSheet.silo,
       startYear: intent.focusYear,
       spanYears: 8,
       targetPalaceName: focusPalace.palaceName,
@@ -522,7 +563,7 @@ export function computeServerExpertAskWithContext(
       oppBranchIndex: oppPalace.branchIndex,
       tri1BranchIndex: (focusPalace.branchIndex + 4) % 12,
       tri2BranchIndex: (focusPalace.branchIndex + 8) % 12,
-      bonusBranches: [findPalace(sheet, isProperty ? 'Tài Bạch' : 'Điền Trạch').branchIndex],
+      bonusBranches: [findPalace(pureSheet, isProperty ? 'Tài Bạch' : 'Điền Trạch').branchIndex],
       daiHanRoadmap,
     });
 
@@ -585,7 +626,7 @@ export function computeServerExpertAskWithContext(
     const childYears = scanForwardYears({
       temporal,
       gender: input.gender,
-      silo: sheet.silo,
+      silo: pureSheet.silo,
       startYear: intent.focusYear,
       spanYears: 8,
       targetPalaceName: 'Tử Tức',
@@ -593,7 +634,7 @@ export function computeServerExpertAskWithContext(
       oppBranchIndex: oppPalace.branchIndex,
       tri1BranchIndex: (focusPalace.branchIndex + 4) % 12,
       tri2BranchIndex: (focusPalace.branchIndex + 8) % 12,
-      bonusBranches: [findPalace(sheet, 'Điền Trạch').branchIndex],
+      bonusBranches: [findPalace(pureSheet, 'Điền Trạch').branchIndex],
       daiHanRoadmap,
     });
 
@@ -619,13 +660,13 @@ export function computeServerExpertAskWithContext(
     cautionAndAdviceVi = `Cách đồng hành tốt nhất là tạo không gian khuyến khích tính tự lập, tôn trọng cá tính riêng của con thay vì áp đặt kỳ vọng cứng nhắc; nếu có kế hoạch sinh con nên khám sức khỏe tiền sản đầy đủ.`;
   } else {
     // nam-hien-tai / specific year outlook
-    const ln = sheet.luuNien;
-    const wave = computeMonthlyFortuneWave(sheet, temporal, palaceScores, intent.focusYear);
+    const ln = pureSheet.luuNien;
+    const wave = computeMonthlyFortuneWave(pureSheet, temporal, palaceScores, intent.focusYear);
     const bestMonths = wave.filter((m) => m.tag === 'DINH_LOC');
     const worstMonths = wave.filter((m) => m.tag === 'DAY_HAN');
     const hoaLoc = ln?.luuNienSihua.find((s) => s.transform === 'Hóa Lộc');
     const hoaKy = ln?.luuNienSihua.find((s) => s.transform === 'Hóa Kỵ');
-    const tieuHan = ln ? sheet.palaces[ln.tieuHanPalaceBranch]! : menh;
+    const tieuHan = ln ? pureSheet.palaces[ln.tieuHanPalaceBranch]! : menh;
     const lnAnnScore = focusScore.annualScore ?? focusScore.score;
     const lnShift = focusScore.annualDelta ?? 0;
     const lnShiftLabel =
@@ -644,7 +685,7 @@ export function computeServerExpertAskWithContext(
     }${hoaKy ? `, trong khi Lưu Hóa Kỵ (${hoaKy.starName}) đặt điểm cần thận trọng tại cung ${hoaKy.palaceName}` : ''}.`;
 
     const lnTrigger = isPhiTinh
-      ? ` ${describePhiTinhLuuNguyetTriggers(multiSihua, [menh.branchIndex, findPalace(sheet, 'Tài Bạch').branchIndex, findPalace(sheet, 'Quan Lộc').branchIndex, ...(activeDh ? [activeDh.branchIndex] : [])], intent.focusYear)}`
+      ? ` ${describePhiTinhLuuNguyetTriggers(multiSihua, [menh.branchIndex, findPalace(pureSheet, 'Tài Bạch').branchIndex, findPalace(pureSheet, 'Quan Lộc').branchIndex, ...(activeDh ? [activeDh.branchIndex] : [])], intent.focusYear)}`
       : '';
     timingAnalysisVi = `${focusTimingAnchorVi} Nhịp 12 tháng âm lịch năm ${intent.focusYear}: thời điểm Đỉnh Lộc sáng nhất để chốt việc quan trọng rơi vào ${bestMonths
       .map((m) => `tháng ${m.lunarMonth} ÂL (${m.palaceName}, ${m.score}/100)`)
@@ -678,23 +719,24 @@ export function computeServerExpertAskWithContext(
         },
       ];
 
-  const dinhTapActive = isHealthTopic
-    ? []
-    : dinhTap.activeHits
-        .filter((h) => !isFilteredQaDinhTapHit(h))
-        .slice(0, 1)
-        .map<ExpertCitation>((h) => ({
-          kind: 'dinh_tap',
-          sourceVi: `Định Tập · ${h.classicalNote}`,
-          quoteVi: `${h.nameVi} (${h.palaceName}, tuổi ${h.startAge}–${h.endAge}): ${h.detailVi}`,
-          ...(h.hanziOriginal ? { hanziOriginal: h.hanziOriginal } : {}),
-        }));
+  const dinhTapActive =
+    isHealthTopic || isPhiTinh
+      ? []
+      : dinhTap.activeHits
+          .filter((h) => !isFilteredQaDinhTapHit(h))
+          .slice(0, 1)
+          .map<ExpertCitation>((h) => ({
+            kind: 'dinh_tap',
+            sourceVi: `Định Tập · ${h.classicalNote}`,
+            quoteVi: `${h.nameVi} (${h.palaceName}, tuổi ${h.startAge}–${h.endAge}): ${h.detailVi}`,
+            ...(h.hanziOriginal ? { hanziOriginal: h.hanziOriginal } : {}),
+          }));
 
-  const classicalCitations = collectClassicalCitations({
+  const rawClassicalCitations = collectClassicalCitations({
     domains: meta.kbDomains,
     solverReport,
     kbRuleMap,
-    patterns: isHealthTopic ? [] : patterns,
+    patterns: isHealthTopic || isPhiTinh ? [] : patterns,
     palaceNames: isHealthTopic ? [] : [focusPalace.palaceName, oppPalace.palaceName],
     activeSilo: input.activeSilo,
     bazi: chart.bazi,
@@ -702,9 +744,17 @@ export function computeServerExpertAskWithContext(
     maxCount: 3,
   });
 
+  const classicalCitations = isPhiTinh
+    ? rawClassicalCitations.map((c) => ({
+        ...c,
+        sourceVi: sanitizeBacPhaiExpertTextVi(c.sourceVi),
+        quoteVi: sanitizeBacPhaiExpertTextVi(c.quoteVi),
+      }))
+    : rawClassicalCitations;
+
   const combinatorialBrief = buildCombinatorialSynthesisBrief({
     chart,
-    activeSheet: sheet,
+    activeSheet: pureSheet,
     solverReport,
     kbRuleMap,
     domains: meta.kbDomains,
@@ -749,6 +799,15 @@ export function computeServerExpertAskWithContext(
     }
   }
 
+  const sanitizedSpecialNotice =
+    isPhiTinh && specialNoticeVi
+      ? {
+          ...specialNoticeVi,
+          titleVi: sanitizeBacPhaiExpertTextVi(specialNoticeVi.titleVi),
+          bodyVi: sanitizeBacPhaiExpertTextVi(specialNoticeVi.bodyVi),
+        }
+      : specialNoticeVi;
+
   const answer: ExpertQaAnswer = {
     code,
     mode: 'FULL',
@@ -757,11 +816,11 @@ export function computeServerExpertAskWithContext(
     hanSeal: meta.hanSeal,
     questionEchoVi: req.questionText,
     focusYear: intent.focusYear,
-    stepsTraceVi,
-    verdictVi,
-    starAnalysisVi,
-    timingAnalysisVi,
-    cautionAndAdviceVi,
+    stepsTraceVi: isPhiTinh ? stepsTraceVi.map(sanitizeBacPhaiExpertTextVi) : stepsTraceVi,
+    verdictVi: isPhiTinh ? sanitizeBacPhaiExpertTextVi(verdictVi) : verdictVi,
+    starAnalysisVi: isPhiTinh ? sanitizeBacPhaiExpertTextVi(starAnalysisVi) : starAnalysisVi,
+    timingAnalysisVi: isPhiTinh ? sanitizeBacPhaiExpertTextVi(timingAnalysisVi) : timingAnalysisVi,
+    cautionAndAdviceVi: isPhiTinh ? sanitizeBacPhaiExpertTextVi(cautionAndAdviceVi) : cautionAndAdviceVi,
     evidence: {
       focusPalaces: [
         buildFocusPalaceProof(focusPalace, `Chính cung (${focusPalace.palaceName})`),
@@ -770,8 +829,8 @@ export function computeServerExpertAskWithContext(
       classicalCitations,
     },
     disclaimerVi: baseDisclaimer,
-    ...(specialNoticeVi ? { specialNoticeVi } : {}),
+    ...(sanitizedSpecialNotice ? { specialNoticeVi: sanitizedSpecialNotice } : {}),
   };
 
-  return { ok: true, answer, chart, bazi: chart.bazi, activeSheet: sheet, combinatorialBrief };
+  return { ok: true, answer, chart, bazi: chart.bazi, activeSheet: pureSheet, combinatorialBrief };
 }

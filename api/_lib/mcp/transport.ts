@@ -1008,7 +1008,7 @@ export async function handleRemoteMcp(request: Request): Promise<Response> {
       return rpcError(
         id,
         -32602,
-        `Unknown MCP prompt: ${sanitizeRpcEcho(promptName)}`,
+        promptDef ? promptRes.message : `Unknown MCP prompt: ${sanitizeRpcEcho(promptName)}`,
         200,
         buildHeaders(effectiveHeaderProto, echoRequestId, tierHeaders),
       );

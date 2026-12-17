@@ -904,6 +904,93 @@ export const REMOTE_MCP_TOOLS: readonly RemoteMcpToolDefinition[] = [
 
 export const REMOTE_MCP_TOOL_NAMES: readonly string[] = REMOTE_MCP_TOOLS.map((t) => t.name);
 
+const BIRTH_INPUT_V2_ALIAS_KEYS = [
+  'fullName',
+  'birthLocation',
+  'birthTimeMode',
+  'silo',
+  'school',
+  'activeSilo',
+  'utcIso',
+  'createdAt',
+  'timestamp',
+  'second',
+  'lat',
+  'lon',
+  'latitude',
+  'longitude',
+  'latitudeDeg',
+  'longitudeDeg',
+  'tzOffsetMinutes',
+  'timezoneOffsetMinutes',
+  'timezoneId',
+  'elevationMeters',
+  'careerCategory',
+  'gengSihuaVariant',
+] as const;
+
+const WESTERN_VEDIC_ALIAS_KEYS = [
+  'ayanamsa',
+  'polarFallback',
+  'includeAsteroids',
+  'includeMinorAspects',
+  'includeHellenistic',
+  'profectionTargetAge',
+  'houseSystem',
+  'zodiac',
+  'natal',
+  'birth',
+  'options',
+] as const;
+
+const WESTERN_VEDIC_TOOL_NAMES = new Set([
+  'cast_western_natal',
+  'compute_transits',
+  'compute_synastry',
+  'compute_profections',
+  'cast_vedic_chart',
+]);
+
+const PER_TOOL_EXTRA_ALIAS_KEYS: Readonly<Record<string, readonly string[]>> = {
+  ask_ziwei_master: ['questionText', 'topicId'],
+  analyze_hop_ban_synastry: ['agentA', 'agentB'],
+  cast_liuyao_iching: [
+    'action',
+    'method',
+    'lines',
+    'numbers',
+    'createdAt',
+    'date',
+    'time',
+    'timezoneOffsetMinutes',
+    'tzOffsetMinutes',
+  ],
+};
+
+export const ALLOWED_MCP_TOOL_ARG_KEYS: Readonly<Record<string, ReadonlySet<string>>> = Object.freeze(
+  Object.fromEntries(
+    REMOTE_MCP_TOOLS.map((t) => {
+      const props = (t.inputSchema as { properties?: Record<string, unknown> }).properties ?? {};
+      const keys = new Set<string>(Object.keys(props));
+      const usesBirthV2 = 'date' in props && 'year' in props;
+      if (usesBirthV2 || WESTERN_VEDIC_TOOL_NAMES.has(t.name)) {
+        for (const alias of BIRTH_INPUT_V2_ALIAS_KEYS) {
+          keys.add(alias);
+        }
+      }
+      if (WESTERN_VEDIC_TOOL_NAMES.has(t.name)) {
+        for (const alias of WESTERN_VEDIC_ALIAS_KEYS) {
+          keys.add(alias);
+        }
+      }
+      for (const alias of PER_TOOL_EXTRA_ALIAS_KEYS[t.name] ?? []) {
+        keys.add(alias);
+      }
+      return [t.name, keys as ReadonlySet<string>];
+    }),
+  ),
+);
+
 export const RESOURCE_TEMPLATES: readonly McpResourceTemplateDefinition[] = [
   {
     uriTemplate: 'vanmenh://excerpts/{id}',
@@ -1120,6 +1207,101 @@ function parsePromptYearArg(
   };
 }
 
+const PROMPT_TIME_MODE_CANONICAL: Readonly<Record<string, string>> = {
+  civil: 'civil',
+  'true-solar': 'true-solar',
+  exact_time: 'EXACT_TIME',
+  clock_time: 'CLOCK_TIME',
+  true_solar: 'TRUE_SOLAR',
+  unknown: 'UNKNOWN',
+  approximate: 'APPROXIMATE',
+};
+
+const PROMPT_AYANAMSA_CANONICAL: Readonly<Record<string, string>> = {
+  lahiri: 'sidereal_lahiri',
+  sidereal_lahiri: 'sidereal_lahiri',
+  raman: 'sidereal_raman',
+  sidereal_raman: 'sidereal_raman',
+  krishnamurti: 'sidereal_krishnamurti',
+  sidereal_krishnamurti: 'sidereal_krishnamurti',
+  fagan_bradley: 'sidereal_fagan_bradley',
+  sidereal_fagan_bradley: 'sidereal_fagan_bradley',
+  true_citra: 'sidereal_true_citra',
+  sidereal_true_citra: 'sidereal_true_citra',
+};
+
+function parsePromptGenderArg(
+  args: Record<string, unknown> | undefined,
+): { ok: true; value: 'male' | 'female' | undefined } | { ok: false; message: string } {
+  const raw = args?.gender;
+  if (raw === undefined || raw === null || (typeof raw === 'string' && raw.trim() === '')) {
+    return { ok: true, value: undefined };
+  }
+  if (typeof raw === 'string') {
+    const norm = raw.trim().toLowerCase();
+    if (norm === 'male' || norm === 'female') {
+      return { ok: true, value: norm };
+    }
+  }
+  return { ok: false, message: "Invalid 'gender'. Allowed: 'male', 'female'." };
+}
+
+function parsePromptTimeModeArg(
+  args: Record<string, unknown> | undefined,
+): { ok: true; value: string | undefined } | { ok: false; message: string } {
+  const raw = args?.timeMode;
+  if (raw === undefined || raw === null || (typeof raw === 'string' && raw.trim() === '')) {
+    return { ok: true, value: undefined };
+  }
+  if (typeof raw === 'string') {
+    const canonical = PROMPT_TIME_MODE_CANONICAL[raw.trim().toLowerCase()];
+    if (canonical) {
+      return { ok: true, value: canonical };
+    }
+  }
+  return {
+    ok: false,
+    message:
+      "Invalid 'timeMode'. Allowed: 'civil', 'true-solar', 'EXACT_TIME', 'CLOCK_TIME', 'TRUE_SOLAR', 'UNKNOWN', 'APPROXIMATE'.",
+  };
+}
+
+function parsePromptOutputFormatArg(
+  args: Record<string, unknown> | undefined,
+): { ok: true; value: 'json' | 'markdown' | 'both' | undefined } | { ok: false; message: string } {
+  const raw = args?.outputFormat;
+  if (raw === undefined || raw === null || (typeof raw === 'string' && raw.trim() === '')) {
+    return { ok: true, value: undefined };
+  }
+  if (typeof raw === 'string') {
+    const norm = raw.trim().toLowerCase();
+    if (norm === 'json' || norm === 'markdown' || norm === 'both') {
+      return { ok: true, value: norm };
+    }
+  }
+  return { ok: false, message: "Invalid 'outputFormat'. Allowed: 'json', 'markdown', 'both'." };
+}
+
+function parsePromptAyanamsaArg(
+  args: Record<string, unknown> | undefined,
+): { ok: true; value: string | undefined } | { ok: false; message: string } {
+  const raw = args?.ayanamsa;
+  if (raw === undefined || raw === null || (typeof raw === 'string' && raw.trim() === '')) {
+    return { ok: true, value: undefined };
+  }
+  if (typeof raw === 'string') {
+    const canonical = PROMPT_AYANAMSA_CANONICAL[raw.trim().toLowerCase()];
+    if (canonical) {
+      return { ok: true, value: canonical };
+    }
+  }
+  return {
+    ok: false,
+    message:
+      "Invalid 'ayanamsa'. Allowed: 'lahiri', 'raman', 'krishnamurti', 'fagan_bradley', 'true_citra' (or 'sidereal_*').",
+  };
+}
+
 export function getPromptMessages(
   name: string,
   args?: Record<string, unknown>,
@@ -1129,6 +1311,15 @@ export function getPromptMessages(
     return { ok: false, message: `Unknown MCP prompt: ${name}` };
   }
 
+  const genderRes = parsePromptGenderArg(args);
+  if (!genderRes.ok) return genderRes;
+  const timeModeRes = parsePromptTimeModeArg(args);
+  if (!timeModeRes.ok) return timeModeRes;
+  const outputFormatRes = parsePromptOutputFormatArg(args);
+  if (!outputFormatRes.ok) return outputFormatRes;
+  const ayanamsaRes = parsePromptAyanamsaArg(args);
+  if (!ayanamsaRes.ok) return ayanamsaRes;
+
   switch (name) {
     case 'read_full_chart_vi': {
       const siloRes = parsePromptSiloArg(args);
@@ -1136,9 +1327,9 @@ export function getPromptMessages(
       const activeSilo = siloRes.value;
       const date = safeArg(args, 'date', '<YYYY-MM-DD>');
       const time = safeArg(args, 'time', '<HH:MM>');
-      const gender = safeArg(args, 'gender', 'male');
+      const gender = genderRes.value ?? 'male';
       const location = safeArg(args, 'location', 'Hà Nội');
-      const timeMode = safeArg(args, 'timeMode', 'civil');
+      const timeMode = timeModeRes.value ?? 'civil';
 
       if (!activeSilo) {
         return {
@@ -1233,7 +1424,7 @@ export function getPromptMessages(
 
     case 'unknown_hour_triage': {
       const date = safeArg(args, 'date', '<YYYY-MM-DD>');
-      const gender = safeArg(args, 'gender', 'male');
+      const gender = genderRes.value ?? 'male';
       const location = safeArg(args, 'location', 'Hà Nội');
       return {
         ok: true,
@@ -1405,7 +1596,7 @@ export function getPromptMessages(
       const targetYear = ymdFromArg ? ymdFromArg.slice(0, 4) : String(yearRes.value);
       const targetDate = ymdFromArg || `${targetYear}-06-15`;
       const targetUtcIso = `${targetDate}T12:00:00Z`;
-      const ayanamsa = safeArg(args, 'ayanamsa', 'sidereal_lahiri');
+      const ayanamsa = ayanamsaRes.value ?? 'sidereal_lahiri';
       const tzOffsetArg = safeArg(args, 'timezoneOffsetMinutes', '');
       const tzInline = tzOffsetArg ? `, \`timezoneOffsetMinutes: ${tzOffsetArg}\`` : '';
       return {

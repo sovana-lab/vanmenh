@@ -369,6 +369,7 @@ export function WestApp({ onSwitchToEast }: WestAppProps) {
   );
   const vedicTargetManualRef = useRef<boolean>(false);
 
+  const isMountedRef = useRef(true);
   const recastCtrlRef = useRef<AbortController | null>(null);
   const effectCtrlRef = useRef<AbortController | null>(null);
   const effectTimerRef = useRef<number | null>(null);
@@ -379,61 +380,97 @@ export function WestApp({ onSwitchToEast }: WestAppProps) {
 
   const runCompute = useCallback(
     async (signal?: AbortSignal) => {
+      const clearMatchingRef = () => {
+        if (!signal) return;
+        if (recastCtrlRef.current?.signal === signal) {
+          recastCtrlRef.current = null;
+        }
+        if (effectCtrlRef.current?.signal === signal) {
+          effectCtrlRef.current = null;
+        }
+      };
+
+      if (!isMountedRef.current || Boolean(signal?.aborted)) {
+        clearMatchingRef();
+        return;
+      }
+
       setLoading(true);
       setError(null);
       try {
         if (mode === 'natal') {
           const res = await fetchWestNatal(personA, signal);
-          if (!signal?.aborted) setNatalData(res);
+          if (!isMountedRef.current || Boolean(signal?.aborted)) return;
+          setNatalData(res);
         } else if (mode === 'transits') {
           const [natalRes, transitRes] = await Promise.all([
             fetchWestNatal(personA, signal),
             fetchWestTransits({ natal: personA, transitDate, transitTime }, signal),
           ]);
-          if (!signal?.aborted) {
-            setNatalData(natalRes);
-            setTransitsData(transitRes);
-          }
+          if (!isMountedRef.current || Boolean(signal?.aborted)) return;
+          setNatalData(natalRes);
+          setTransitsData(transitRes);
         } else if (mode === 'vedic') {
           const clamped = clampVedicTargetUtcIso(vedicTargetUtcIsoRef.current, personA);
           const vedicRes = await fetchWestVedic(
             { ...personA, ayanamsa: vedicAyanamsa, targetUtcIso: clamped.targetUtcIso },
             signal,
           );
-          if (!signal?.aborted) {
-            setVedicData(vedicRes);
-          }
+          if (!isMountedRef.current || Boolean(signal?.aborted)) return;
+          setVedicData(vedicRes);
         } else {
           const synRes = await fetchWestSynastry({ personA, personB }, signal);
-          if (!signal?.aborted) {
-            setSynastryData(synRes);
-            setNatalData(synRes.chartA);
-          }
+          if (!isMountedRef.current || Boolean(signal?.aborted)) return;
+          setSynastryData(synRes);
+          setNatalData(synRes.chartA);
         }
       } catch (err) {
-        if (!signal?.aborted) {
-          setError(
-            err instanceof Error
-              ? err.message
-              : langRef.current === 'vi'
-                ? 'Không thể tính toán bản đồ sao.'
-                : 'Unable to compute Western chart.',
-          );
-        }
+        if (!isMountedRef.current || Boolean(signal?.aborted)) return;
+        setError(
+          err instanceof Error
+            ? err.message
+            : langRef.current === 'vi'
+              ? 'Không thể tính toán bản đồ sao.'
+              : 'Unable to compute Western chart.',
+        );
       } finally {
-        if (!signal?.aborted) setLoading(false);
+        clearMatchingRef();
+        if (isMountedRef.current && !signal?.aborted) {
+          setLoading(false);
+        }
       }
     },
     [mode, personA, personB, transitDate, transitTime, vedicAyanamsa, vedicTargetDate],
   );
 
   useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+      if (effectTimerRef.current !== null) {
+        window.clearTimeout(effectTimerRef.current);
+        effectTimerRef.current = null;
+      }
+      recastCtrlRef.current?.abort();
+      recastCtrlRef.current = null;
+      effectCtrlRef.current?.abort();
+      effectCtrlRef.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    recastCtrlRef.current?.abort();
+    recastCtrlRef.current = null;
+
     const ctrl = new AbortController();
     effectCtrlRef.current = ctrl;
     const timer = window.setTimeout(() => {
-      effectTimerRef.current = null;
-      if (ctrl.signal.aborted) return;
+      if (effectTimerRef.current === timer) {
+        effectTimerRef.current = null;
+      }
+      if (!isMountedRef.current || ctrl.signal.aborted) return;
       recastCtrlRef.current?.abort();
+      recastCtrlRef.current = null;
       void runCompute(ctrl.signal);
     }, 120);
     effectTimerRef.current = timer;
@@ -442,6 +479,8 @@ export function WestApp({ onSwitchToEast }: WestAppProps) {
       if (effectTimerRef.current === timer) {
         effectTimerRef.current = null;
       }
+      recastCtrlRef.current?.abort();
+      recastCtrlRef.current = null;
       ctrl.abort();
       if (effectCtrlRef.current === ctrl) {
         effectCtrlRef.current = null;
@@ -449,20 +488,15 @@ export function WestApp({ onSwitchToEast }: WestAppProps) {
     };
   }, [runCompute]);
 
-  useEffect(() => {
-    return () => {
-      recastCtrlRef.current?.abort();
-      effectCtrlRef.current?.abort();
-    };
-  }, []);
-
   const handleExplicitRecast = () => {
     if (effectTimerRef.current !== null) {
       window.clearTimeout(effectTimerRef.current);
       effectTimerRef.current = null;
     }
     effectCtrlRef.current?.abort();
+    effectCtrlRef.current = null;
     recastCtrlRef.current?.abort();
+    recastCtrlRef.current = null;
     const ctrl = new AbortController();
     recastCtrlRef.current = ctrl;
 
@@ -470,7 +504,10 @@ export function WestApp({ onSwitchToEast }: WestAppProps) {
       const nowIso = new Date().toISOString();
       const clampedNow = clampVedicTargetUtcIso(nowIso, personA).targetUtcIso;
       vedicTargetUtcIsoRef.current = clampedNow;
-      setVedicTargetDate(clampedNow.slice(0, 10));
+      const nextTargetDate = clampedNow.slice(0, 10);
+      if (nextTargetDate !== vedicTargetDate) {
+        setVedicTargetDate(nextTargetDate);
+      }
     }
     void runCompute(ctrl.signal);
   };

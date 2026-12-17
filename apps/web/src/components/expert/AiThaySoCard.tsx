@@ -43,6 +43,42 @@ function getWorkerBaseUrl(): string {
   return (fromEnv && fromEnv.trim()) || DEFAULT_AI_WORKER_URL;
 }
 
+function isAbortError(err: unknown): boolean {
+  return (
+    typeof err === 'object' &&
+    err !== null &&
+    (err as { name?: unknown }).name === 'AbortError'
+  );
+}
+
+function createAbortError(): DOMException {
+  return typeof DOMException !== 'undefined'
+    ? new DOMException('The operation was aborted.', 'AbortError')
+    : (Object.assign(new Error('The operation was aborted.'), { name: 'AbortError' }) as unknown as DOMException);
+}
+
+function raceWithAbort<T>(promise: Promise<T>, signal: AbortSignal): Promise<T> {
+  if (signal.aborted) {
+    return Promise.reject(createAbortError());
+  }
+  return new Promise<T>((resolve, reject) => {
+    const onAbort = () => {
+      reject(createAbortError());
+    };
+    signal.addEventListener('abort', onAbort, { once: true });
+    promise.then(
+      (value) => {
+        signal.removeEventListener('abort', onAbort);
+        resolve(value);
+      },
+      (err) => {
+        signal.removeEventListener('abort', onAbort);
+        reject(err);
+      },
+    );
+  });
+}
+
 function buildReadingModeDirective(readingMode: ReadingModeId): string {
   if (readingMode === 'expert') {
     return [
@@ -448,7 +484,7 @@ export function AiThaySoCard({
         return;
       }
 
-      const data = (await resp.json()) as {
+      const data = (await raceWithAbort(resp.json(), signal)) as {
         ok?: boolean;
         readingMarkdown?: string;
         speechText?: string;
@@ -467,7 +503,7 @@ export function AiThaySoCard({
       if (
         !isMountedRef.current ||
         activeChartShaRef.current !== requestChartSha ||
-        (!timedOut && (signal.aborted || (err instanceof Error && err.name === 'AbortError')))
+        (!timedOut && (signal.aborted || isAbortError(err)))
       ) {
         return;
       }
@@ -502,9 +538,11 @@ export function AiThaySoCard({
 
   const handlePlayVoice = async () => {
     if (ttsState === 'playing') {
-      if (ttsMode === 'cloud' && audioRef.current && !audioRef.current.paused) {
+      if (ttsMode === 'cloud' && audioRef.current) {
         playbackSeqRef.current += 1;
-        audioRef.current.pause();
+        if (!audioRef.current.paused) {
+          audioRef.current.pause();
+        }
         sacredAudio.setDucked(false, 'ai-thay-so');
         setTtsState('paused');
         return;
@@ -625,10 +663,15 @@ export function AiThaySoCard({
         return;
       }
       if (!resp.ok || !(resp.headers.get('Content-Type') || '').includes('audio')) {
-        const errJson = (await resp.json().catch(() => ({}))) as { error?: string };
+        const errJson = (await raceWithAbort(resp.json(), signal).catch((parseErr: unknown) => {
+          if (signal.aborted || isAbortError(parseErr)) {
+            throw parseErr;
+          }
+          return {};
+        })) as { error?: string };
         throw new Error(errJson.error || 'Giọng đọc Thầy Số tạm thời chưa sẵn sàng.');
       }
-      const blob = await resp.blob();
+      const blob = await raceWithAbort(resp.blob(), signal);
       if (
         signal.aborted ||
         playbackSeqRef.current !== playSeq ||
@@ -650,6 +693,9 @@ export function AiThaySoCard({
       audio.src = url;
       audio.playbackRate = ttsRate;
       audio.onended = () => {
+        if (playbackSeqRef.current !== playSeq) return;
+        playbackSeqRef.current += 1;
+        releaseCloudAudio(true);
         sacredAudio.setDucked(false, 'ai-thay-so');
         if (!isMountedRef.current) return;
         setTtsState('idle');
@@ -657,12 +703,15 @@ export function AiThaySoCard({
         setTtsProgress({ current: 0, total: 0, percent: 0 });
       };
       audio.onerror = () => {
+        if (playbackSeqRef.current !== playSeq) return;
+        playbackSeqRef.current += 1;
         sacredAudio.setDucked(false, 'ai-thay-so');
         if (audioUrlRef.current === url) {
           URL.revokeObjectURL(url);
           audioUrlRef.current = null;
         }
         if (audioRef.current === audio) {
+          audio.onended = null;
           audio.onerror = null;
           audio.src = '';
         }
@@ -700,10 +749,12 @@ export function AiThaySoCard({
       if (
         !isMountedRef.current ||
         playbackSeqRef.current !== playSeq ||
-        (!timedOut && (signal.aborted || (err instanceof Error && err.name === 'AbortError')))
+        (!timedOut && (signal.aborted || isAbortError(err)))
       ) {
         return;
       }
+      playbackSeqRef.current += 1;
+      releaseCloudAudio(true);
       if (
         allowCloudVoiceRef.current &&
         activeChartShaRef.current === requestChartSha &&
