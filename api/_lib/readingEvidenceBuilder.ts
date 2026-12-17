@@ -33,6 +33,7 @@ import {
 import {
   buildReadingDocumentV2,
   type BacPhaiContextInput,
+  type BacPhaiLaiNhanInput,
   type BacPhaiPhiTinhFlightInput,
   type BacPhaiSelfTransformInput,
   type ReadingDocumentPillarMeta,
@@ -61,16 +62,22 @@ export function getServerSiloMatchedRules(
 interface RawTuHoaEntry {
   readonly transform?: string | null | undefined;
   readonly starName?: string | null | undefined;
+  readonly kind?: string | null | undefined;
+  readonly tuHoaDirection?: string | null | undefined;
+  readonly targetBranchIndex?: number | null | undefined;
+  readonly targetBranchVi?: string | null | undefined;
+  readonly targetPalaceName?: string | null | undefined;
 }
 
-interface RawCentripetalTuHoaEntry {
-  readonly transform?: string | null | undefined;
-  readonly starName?: string | null | undefined;
+interface RawCentripetalTuHoaEntry extends RawTuHoaEntry {
+  readonly sourceBranchIndex?: number | null | undefined;
+  readonly sourceBranchVi?: string | null | undefined;
   readonly sourcePalaceName?: string | null | undefined;
 }
 
 interface RawPhiTinhFlight {
   readonly fromBranchIndex?: number | null | undefined;
+  readonly fromBranchVi?: string | null | undefined;
   readonly fromPalaceName?: string | null | undefined;
   readonly fromStemVi?: string | null | undefined;
   readonly transform?: string | null | undefined;
@@ -93,6 +100,9 @@ export type BundlePalaceForEvidence = TopicPalaceInput & {
   readonly selfTransforms?: readonly RawTuHoaEntry[] | undefined;
   readonly centripetalTransforms?: readonly RawCentripetalTuHoaEntry[] | undefined;
   readonly oppositeOutwardTransforms?: readonly RawTuHoaEntry[] | undefined;
+  readonly hasSongTuHoa?: boolean | null | undefined;
+  readonly songTuHoaKind?: string | null | undefined;
+  readonly tuHoaClass?: string | null | undefined;
 };
 
 interface RawBundleSihuaItem {
@@ -104,10 +114,34 @@ interface RawBundleSihuaItem {
   readonly palaceName?: string | null | undefined;
 }
 
+interface RawLaiNhanDungTarget {
+  readonly transform?: string | null | undefined;
+  readonly starName?: string | null | undefined;
+  readonly targetBranchIndex?: number | null | undefined;
+  readonly targetBranchVi?: string | null | undefined;
+  readonly targetPalaceName?: string | null | undefined;
+  readonly targetPalaceGroup?: string | null | undefined;
+  readonly oppositeBranchIndex?: number | null | undefined;
+  readonly oppositePalaceName?: string | null | undefined;
+  readonly isSelfTransform?: boolean | undefined;
+  readonly isXungMenh?: boolean | undefined;
+  readonly isXungDoiCung?: boolean | undefined;
+  readonly isNhapKho?: boolean | undefined;
+}
+
+interface RawPhiCungMatrixRow {
+  readonly fromBranchIndex?: number | null | undefined;
+  readonly fromBranchVi?: string | null | undefined;
+  readonly fromPalaceName?: string | null | undefined;
+  readonly fromStemVi?: string | null | undefined;
+  readonly flights?: readonly RawPhiTinhFlight[] | undefined;
+}
+
 export interface BundleForEvidenceInput {
   readonly effectiveShichenBranch?: number | null | undefined;
   readonly activeSheet?: {
     readonly silo?: 'nam-phai' | 'toan-thu' | 'bac-phai-phi-tinh' | string | undefined;
+    readonly gengSihuaVariant?: string | null | undefined;
     readonly isInvariantMasked?: boolean | undefined;
     readonly menhBranch?: number | null | undefined;
     readonly thanBranch?: number | null | undefined;
@@ -154,12 +188,23 @@ export interface BundleForEvidenceInput {
       readonly stemVi?: string | null | undefined;
       readonly palaceGroup?: string | null | undefined;
       readonly isTuHoaOnLaiNhan?: boolean | undefined;
+      readonly flights?: readonly RawPhiTinhFlight[] | undefined;
       readonly theDung?: {
+        readonly thePalaceName?: string | null | undefined;
+        readonly thePalaceGroup?: string | null | undefined;
+        readonly theRoleVi?: string | null | undefined;
+        readonly dungTargets?: readonly RawLaiNhanDungTarget[] | undefined;
         readonly noiCungFlightCount?: number | undefined;
         readonly ngoaiCungFlightCount?: number | undefined;
+        readonly summaryVi?: string | null | undefined;
       } | undefined;
     } | null | undefined;
     readonly outboundPhiTinhByBranch?: readonly (readonly RawPhiTinhFlight[] | undefined)[] | undefined;
+    readonly phiCungMatrix?:
+      | readonly (readonly (readonly RawPhiTinhFlight[] | undefined)[] | undefined)[]
+      | readonly (readonly RawPhiTinhFlight[] | undefined)[]
+      | readonly RawPhiCungMatrixRow[]
+      | undefined;
   } | undefined;
   readonly temporal?: {
     readonly lunarActive?: {
@@ -343,6 +388,54 @@ const NAM_PHAI_SIHUA_BY_STEM: Readonly<Record<string, readonly [string, string, 
   Quý: ['Phá Quân', 'Cự Môn', 'Thái Âm', 'Tham Lang'],
 };
 
+/**
+ * Canonical Bắc Phái Phi Tinh 10-stem Tứ Hóa table (matches `sovana-kernel/data/bac-phai-phi-tinh.json`).
+ */
+const BAC_PHAI_SIHUA_BY_STEM: Readonly<Record<string, readonly [string, string, string, string]>> = {
+  Giáp: ['Liêm Trinh', 'Phá Quân', 'Vũ Khúc', 'Thái Dương'],
+  Ất: ['Thiên Cơ', 'Thiên Lương', 'Tử Vi', 'Thái Âm'],
+  Bính: ['Thiên Đồng', 'Thiên Cơ', 'Văn Xương', 'Liêm Trinh'],
+  Đinh: ['Thái Âm', 'Thiên Đồng', 'Thiên Cơ', 'Cự Môn'],
+  Mậu: ['Tham Lang', 'Thái Âm', 'Hữu Bật', 'Thiên Cơ'],
+  Kỷ: ['Vũ Khúc', 'Tham Lang', 'Thiên Lương', 'Văn Khúc'],
+  Canh: ['Thái Dương', 'Vũ Khúc', 'Thái Âm', 'Thiên Đồng'],
+  Tân: ['Cự Môn', 'Thái Dương', 'Văn Khúc', 'Văn Xương'],
+  Nhâm: ['Thiên Lương', 'Tử Vi', 'Tả Phù', 'Vũ Khúc'],
+  Quý: ['Phá Quân', 'Cự Môn', 'Thái Âm', 'Tham Lang'],
+};
+
+const BAC_PHAI_CANH_VARIANTS: Readonly<Record<string, readonly [string, string, string, string]>> = {
+  'duong-vu-am-dong': ['Thái Dương', 'Vũ Khúc', 'Thái Âm', 'Thiên Đồng'],
+  'duong-vu-dong-am': ['Thái Dương', 'Vũ Khúc', 'Thiên Đồng', 'Thái Âm'],
+  'duong-vu-phu-dong': ['Thái Dương', 'Vũ Khúc', 'Thiên Phủ', 'Thiên Đồng'],
+  'duong-vu-phu-tuong': ['Thái Dương', 'Vũ Khúc', 'Thiên Phủ', 'Thiên Tướng'],
+  'duong-vu-dong-tuong': ['Thái Dương', 'Vũ Khúc', 'Thiên Đồng', 'Thiên Tướng'],
+};
+
+function getBacPhaiSihuaTuple(
+  stemVi: string | undefined,
+  gengVariant?: string | null,
+): readonly [string, string, string, string] | undefined {
+  if (!stemVi) return undefined;
+  const trimmed = stemVi.trim();
+  if (trimmed === 'Canh' && typeof gengVariant === 'string' && gengVariant !== 'default') {
+    const variantTuple = BAC_PHAI_CANH_VARIANTS[gengVariant.trim()];
+    if (variantTuple) return variantTuple;
+  }
+  return BAC_PHAI_SIHUA_BY_STEM[trimmed];
+}
+
+const BAC_PHAI_LUC_NOI_CUNG = new Set([
+  'Mệnh',
+  'Tài Bạch',
+  'Tật Ách',
+  'Quan Lộc',
+  'Điền Trạch',
+  'Phúc Đức',
+]);
+
+const BAC_PHAI_TU_MO_BRANCHES = new Set([1, 4, 7, 10]);
+
 function deriveLunarSeasonVi(rawMonth: unknown): 'Xuân' | 'Hạ' | 'Thu' | 'Đông' | undefined {
   if (typeof rawMonth !== 'number' || !Number.isInteger(rawMonth) || rawMonth < 1 || rawMonth > 12) {
     return undefined;
@@ -393,6 +486,29 @@ const NOTABLE_CAT_TINH = new Set([
   'Thiên Việt',
   'Lộc Tồn',
   'Thiên Mã',
+  'Ân Quang',
+  'Thiên Quý',
+  'Tam Thai',
+  'Bát Tọa',
+  'Thiên Quan',
+  'Thiên Phúc',
+  'Thiên Đức',
+  'Nguyệt Đức',
+  'Long Trì',
+  'Phượng Các',
+  'Quốc Ấn',
+  'Đường Phù',
+  'Thanh Long',
+  'Giải Thần',
+  'Thiên Giải',
+  'Địa Giải',
+  'Hồng Loan',
+  'Thiên Hỷ',
+  'Thiên Hỉ',
+  'Đào Hoa',
+  'Hoa Cái',
+  'Thai Phụ',
+  'Phong Cáo',
 ]);
 
 const NOTABLE_SAT_BAI_TINH = new Set([
@@ -403,6 +519,23 @@ const NOTABLE_SAT_BAI_TINH = new Set([
   'Địa Không',
   'Địa Kiếp',
   'Thiên Hình',
+  'Đẩu Quân',
+  'Cô Thần',
+  'Quả Tú',
+  'Phá Toái',
+  'Tang Môn',
+  'Bạch Hổ',
+  'Thiên Khốc',
+  'Thiên Hư',
+  'Đại Hao',
+  'Tiểu Hao',
+  'Kiếp Sát',
+  'Phục Binh',
+  'Lưu Hà',
+  'Thiên Không',
+  'Tuế Phá',
+  'Thiên Riêu',
+  'Thiên Diêu',
 ]);
 
 /**
@@ -894,12 +1027,15 @@ function extractSafeBazi(
 function normalizeSihuaList(
   items: readonly RawBundleSihuaItem[] | undefined,
   palacesByBranch: readonly BundlePalaceForEvidence[],
+  normalizeBacPhaiStars = false,
 ): ReadingSihuaTransformInput[] {
   if (!Array.isArray(items) || items.length === 0) return [];
   const out: ReadingSihuaTransformInput[] = [];
   for (const item of items) {
-    const transformVi = (item.transformVi ?? item.transform ?? '').trim();
-    const starName = (item.starName ?? '').trim();
+    const rawTransform = (item.transformVi ?? item.transform ?? '').trim();
+    const transformVi = normalizeSihuaTransformName(rawTransform) ?? rawTransform;
+    const rawStarName = (item.starName ?? '').trim();
+    const starName = normalizeBacPhaiStars ? normalizeBacPhaiStarName(rawStarName) : rawStarName;
     if (!transformVi || !starName) continue;
     const branchIndex = isValidBranchIndex(item.branchIndex) ? item.branchIndex : undefined;
     const palace =
@@ -926,20 +1062,23 @@ function normalizeSihuaList(
 
 function extractBanMenhSihua(
   palacesByBranch: readonly BundlePalaceForEvidence[],
+  normalizeBacPhaiStars = false,
 ): ReadingSihuaTransformInput[] {
   const out: ReadingSihuaTransformInput[] = [];
   const seen = new Set<string>();
   for (const palace of palacesByBranch) {
     // Scan resident major & minor stars ONLY — never borrowedMajorStars.
     for (const star of [...palace.majorStars, ...palace.minorStars]) {
-      const transformVi = typeof star.sihuaTransform === 'string' ? star.sihuaTransform.trim() : '';
+      const rawTransform = typeof star.sihuaTransform === 'string' ? star.sihuaTransform.trim() : '';
+      const transformVi = normalizeSihuaTransformName(rawTransform) ?? rawTransform;
       if (!transformVi) continue;
-      const key = `${transformVi}|${star.name}`;
+      const starName = normalizeBacPhaiStars ? normalizeBacPhaiStarName(star.name) : star.name;
+      const key = `${transformVi}|${starName}`;
       if (seen.has(key)) continue;
       seen.add(key);
       out.push({
         transformVi,
-        starName: star.name,
+        starName,
         branchIndex: palace.branchIndex,
         branchVi: palace.branchVi,
         palaceName: palace.palaceName,
@@ -953,20 +1092,24 @@ function extractBanMenhSihua(
   return out.sort((a, b) => orderIndex(a.transformVi) - orderIndex(b.transformVi));
 }
 
-function computeNamPhaiSihuaForStem(
-  stemVi: string | undefined,
+function computeSihuaForTuple(
+  tuple: readonly [string, string, string, string] | undefined,
   palacesByBranch: readonly BundlePalaceForEvidence[],
+  normalizeBacPhaiStars = false,
 ): ReadingSihuaTransformInput[] {
-  if (!stemVi) return [];
-  const tuple = NAM_PHAI_SIHUA_BY_STEM[stemVi];
   if (!tuple) return [];
   const out: ReadingSihuaTransformInput[] = [];
-  tuple.forEach((starName, idx) => {
+  tuple.forEach((rawStarName, idx) => {
     const transformVi = SIHUA_ORDER[idx]!;
+    const starName = normalizeBacPhaiStars ? normalizeBacPhaiStarName(rawStarName) : rawStarName;
     const hostPalace = palacesByBranch.find(
       (p) =>
-        p.majorStars.some((s) => s.name === starName) ||
-        p.minorStars.some((s) => s.name === starName),
+        p.majorStars.some((s) =>
+          normalizeBacPhaiStars ? normalizeBacPhaiStarName(s.name) === starName : s.name === starName,
+        ) ||
+        p.minorStars.some((s) =>
+          normalizeBacPhaiStars ? normalizeBacPhaiStarName(s.name) === starName : s.name === starName,
+        ),
     );
     out.push({
       transformVi,
@@ -981,6 +1124,22 @@ function computeNamPhaiSihuaForStem(
     });
   });
   return out;
+}
+
+function computeNamPhaiSihuaForStem(
+  stemVi: string | undefined,
+  palacesByBranch: readonly BundlePalaceForEvidence[],
+): ReadingSihuaTransformInput[] {
+  if (!stemVi) return [];
+  return computeSihuaForTuple(NAM_PHAI_SIHUA_BY_STEM[stemVi], palacesByBranch, false);
+}
+
+function computeBacPhaiSihuaForStem(
+  stemVi: string | undefined,
+  palacesByBranch: readonly BundlePalaceForEvidence[],
+  gengVariant?: string | null,
+): ReadingSihuaTransformInput[] {
+  return computeSihuaForTuple(getBacPhaiSihuaTuple(stemVi, gengVariant), palacesByBranch, true);
 }
 
 interface PalaceLayerSihuaIndex {
@@ -1219,14 +1378,22 @@ function extractTimingContext(
   const rawDaiHanSihua = normalizeSihuaList(
     alignedDhSihua?.transforms ?? alignedCycle?.transforms,
     palaces,
+    normalizeSilo(sheet?.silo) === 'bac-phai-phi-tinh',
   );
+  const activeSilo = normalizeSilo(sheet?.silo);
   const daiHanSihua =
     rawDaiHanSihua.length > 0
       ? rawDaiHanSihua
-      : normalizeSilo(sheet?.silo) === 'nam-phai' && daiHanStemVi
+      : activeSilo === 'nam-phai' && daiHanStemVi
         ? computeNamPhaiSihuaForStem(daiHanStemVi, palaces)
-        : [];
-  const luuNienSihua = normalizeSihuaList(sheet?.luuNienSihua, palaces);
+        : activeSilo === 'bac-phai-phi-tinh' && daiHanStemVi
+          ? computeBacPhaiSihuaForStem(daiHanStemVi, palaces, sheet?.gengSihuaVariant)
+          : [];
+  const luuNienSihua = normalizeSihuaList(
+    sheet?.luuNienSihua,
+    palaces,
+    activeSilo === 'bac-phai-phi-tinh',
+  );
 
   const nominalAge = isValidAge(rawAnnual?.nominalAge) ? rawAnnual.nominalAge : undefined;
   const daiHanPalaceName =
@@ -1562,105 +1729,616 @@ function normalizeBacPhaiStarName(raw: string): string {
   return trimmed === 'Tả Phụ' ? 'Tả Phù' : trimmed;
 }
 
-function extractBacPhaiContext(
-  sheet: BundleForEvidenceInput['activeSheet'],
-  palaces: readonly BundlePalaceForEvidence[],
-  hourKnown: boolean,
-): BacPhaiContextInput | undefined {
-  if (!hourKnown || !sheet) return undefined;
+export interface BacPhaiLaiNhanDungTargetInput {
+  readonly transform: string;
+  readonly starName: string;
+  readonly targetBranchIndex: number;
+  readonly targetBranchVi: string;
+  readonly targetPalaceName: string;
+  readonly targetPalaceGroup: 'LUC_NOI_CUNG' | 'LUC_NGOAI_CUNG' | string;
+  readonly oppositeBranchIndex: number;
+  readonly oppositePalaceName: string;
+  readonly isSelfTransform: boolean;
+  readonly isXungMenh: boolean;
+  readonly isXungDoiCung: boolean;
+  readonly isNhapKho: boolean;
+}
 
-  const rawLn = sheet.laiNhanCung;
-  const laiNhanCung =
-    rawLn &&
-    typeof rawLn.primaryBranchIndex === 'number' &&
-    typeof rawLn.primaryPalaceName === 'string' &&
-    typeof rawLn.primaryBranchVi === 'string'
-      ? {
-          primaryBranchIndex: rawLn.primaryBranchIndex,
-          primaryBranchVi: rawLn.primaryBranchVi,
-          primaryPalaceName: rawLn.primaryPalaceName,
-          ...(typeof rawLn.stemVi === 'string' ? { stemVi: rawLn.stemVi } : {}),
-          palaceGroup: typeof rawLn.palaceGroup === 'string' ? rawLn.palaceGroup : 'LUC_NOI_CUNG',
-          noiCungFlightCount: rawLn.theDung?.noiCungFlightCount ?? 0,
-          ngoaiCungFlightCount: rawLn.theDung?.ngoaiCungFlightCount ?? 0,
-          isTuHoaOnLaiNhan: Boolean(rawLn.isTuHoaOnLaiNhan),
-        }
+export interface BacPhaiLaiNhanTheDungInput {
+  readonly thePalaceName: string;
+  readonly thePalaceGroup: 'LUC_NOI_CUNG' | 'LUC_NGOAI_CUNG' | string;
+  readonly theRoleVi: string;
+  readonly dungTargets: readonly BacPhaiLaiNhanDungTargetInput[];
+  readonly noiCungFlightCount: number;
+  readonly ngoaiCungFlightCount: number;
+  readonly summaryVi: string;
+}
+
+export interface BacPhaiLaiNhanExtendedInput extends BacPhaiLaiNhanInput {
+  readonly theDung?: BacPhaiLaiNhanTheDungInput | undefined;
+}
+
+export interface BacPhaiPhiCungPalaceEntryInput {
+  readonly fromBranchIndex: number;
+  readonly fromBranchVi: string;
+  readonly fromPalaceName: string;
+  readonly fromStemVi?: string | undefined;
+  readonly flights: readonly BacPhaiPhiTinhFlightInput[];
+}
+
+export interface BacPhaiDaiHanSihuaContextInput {
+  readonly palaceBranchIndex?: number | undefined;
+  readonly palaceBranchVi?: string | undefined;
+  readonly palaceName?: string | undefined;
+  readonly stemVi?: string | undefined;
+  readonly startAge?: number | undefined;
+  readonly endAge?: number | undefined;
+  readonly transforms: readonly ReadingSihuaTransformInput[];
+}
+
+export interface BacPhaiTuHoaItemInput {
+  readonly transform: string;
+  readonly starName?: string | undefined;
+  readonly kind?: string | undefined;
+  readonly targetBranchIndex?: number | undefined;
+  readonly targetBranchVi?: string | undefined;
+  readonly targetPalaceName?: string | undefined;
+  readonly sourceBranchIndex?: number | undefined;
+  readonly sourceBranchVi?: string | undefined;
+  readonly sourcePalaceName?: string | undefined;
+}
+
+export interface BacPhaiPalaceTuHoaEntryInput {
+  readonly branchIndex: number;
+  readonly branchVi: string;
+  readonly palaceName: string;
+  readonly stemVi?: string | undefined;
+  readonly selfTransforms: readonly BacPhaiTuHoaItemInput[];
+  readonly centripetalTransforms: readonly BacPhaiTuHoaItemInput[];
+  readonly oppositeOutwardTransforms: readonly BacPhaiTuHoaItemInput[];
+  readonly hasSongTuHoa: boolean;
+  readonly songTuHoaKind: string;
+  readonly tuHoaClass?: string | undefined;
+}
+
+export interface BacPhaiContextExtendedInput extends BacPhaiContextInput {
+  readonly laiNhanCung?: BacPhaiLaiNhanExtendedInput | undefined;
+  readonly phiCungMatrix?: readonly BacPhaiPhiCungPalaceEntryInput[] | undefined;
+  readonly daiHanSihua?: BacPhaiDaiHanSihuaContextInput | undefined;
+  readonly luuNienSihua?: readonly ReadingSihuaTransformInput[] | undefined;
+  readonly banMenhSihua?: readonly ReadingSihuaTransformInput[] | undefined;
+  readonly tuHoaByBranch?: readonly BacPhaiPalaceTuHoaEntryInput[] | undefined;
+}
+
+function cleanNonEmptyString(val: unknown): string | undefined {
+  return typeof val === 'string' && val.trim().length > 0 ? val.trim() : undefined;
+}
+
+function getBacPhaiPalaceGroupVi(palaceName: string): 'LUC_NOI_CUNG' | 'LUC_NGOAI_CUNG' {
+  return BAC_PHAI_LUC_NOI_CUNG.has(palaceName.trim()) ? 'LUC_NOI_CUNG' : 'LUC_NGOAI_CUNG';
+}
+
+function getBacPhaiTheRoleVi(group: string): string {
+  return group === 'LUC_NOI_CUNG'
+    ? 'Tự lập nội lực (Lục Nội / Ngã Cung)'
+    : 'Nhân duyên ngoại cảnh (Lục Ngoại / Tha Cung)';
+}
+
+function sortBacPhaiFlights(flights: readonly BacPhaiPhiTinhFlightInput[]): BacPhaiPhiTinhFlightInput[] {
+  const rank = (t: string) => {
+    const idx = SIHUA_ORDER.indexOf(t as (typeof SIHUA_ORDER)[number]);
+    return idx === -1 ? 99 : idx;
+  };
+  return [...flights].sort((a, b) => rank(a.transform) - rank(b.transform));
+}
+
+function buildBacPhaiDungTargetFromFlight(
+  f: BacPhaiPhiTinhFlightInput,
+  palaceByBranch: ReadonlyMap<number, BundlePalaceForEvidence>,
+): BacPhaiLaiNhanDungTargetInput {
+  const oppIdx = (f.targetBranchIndex + 6) % 12;
+  const oppName = f.oppositePalaceName ?? palaceByBranch.get(oppIdx)?.palaceName ?? '';
+  return {
+    transform: f.transform,
+    starName: f.starName,
+    targetBranchIndex: f.targetBranchIndex,
+    targetBranchVi: f.targetBranchVi,
+    targetPalaceName: f.targetPalaceName,
+    targetPalaceGroup: getBacPhaiPalaceGroupVi(f.targetPalaceName),
+    oppositeBranchIndex: oppIdx,
+    oppositePalaceName: oppName,
+    isSelfTransform: f.isSelfTransform,
+    isXungMenh: Boolean(f.isXungMenh),
+    isXungDoiCung: Boolean(f.isXungDoiCung),
+    isNhapKho: Boolean(f.isNhapKho),
+  };
+}
+
+function normalizeRawPhiTinhFlight(
+  f: RawPhiTinhFlight,
+  palaceByBranch: ReadonlyMap<number, BundlePalaceForEvidence>,
+  fallbackFromBranch?: number,
+): BacPhaiPhiTinhFlightInput | undefined {
+  const normTransform = normalizeSihuaTransformName(f.transform);
+  const fromBranchIndex = isValidBranchIndex(f.fromBranchIndex)
+    ? f.fromBranchIndex
+    : isValidBranchIndex(fallbackFromBranch)
+      ? fallbackFromBranch
       : undefined;
+  const targetBranchIndex = isValidBranchIndex(f.targetBranchIndex) ? f.targetBranchIndex : undefined;
+  const starName = cleanNonEmptyString(f.starName);
+  if (fromBranchIndex === undefined || targetBranchIndex === undefined || !normTransform || !starName) {
+    return undefined;
+  }
+  const fromPalace = palaceByBranch.get(fromBranchIndex);
+  const targetPalace = palaceByBranch.get(targetBranchIndex);
+  const fromPalaceName = cleanNonEmptyString(f.fromPalaceName) ?? fromPalace?.palaceName;
+  const targetBranchVi =
+    cleanNonEmptyString(f.targetBranchVi) ?? targetPalace?.branchVi ?? SHICHEN_BRANCHES[targetBranchIndex];
+  const targetPalaceName = cleanNonEmptyString(f.targetPalaceName) ?? targetPalace?.palaceName;
+  if (!fromPalaceName || !targetBranchVi || !targetPalaceName) {
+    return undefined;
+  }
+  const fromStemVi = cleanNonEmptyString(f.fromStemVi) ?? cleanNonEmptyString(fromPalace?.stemVi);
+  const oppositePalaceName =
+    cleanNonEmptyString(f.oppositePalaceName) ?? palaceByBranch.get((targetBranchIndex + 6) % 12)?.palaceName;
+  return {
+    fromBranchIndex,
+    fromPalaceName,
+    ...(fromStemVi ? { fromStemVi } : {}),
+    transform: normTransform,
+    starName: normalizeBacPhaiStarName(starName),
+    targetBranchIndex,
+    targetBranchVi,
+    targetPalaceName,
+    ...(oppositePalaceName ? { oppositePalaceName } : {}),
+    isSelfTransform: Boolean(f.isSelfTransform),
+    ...(f.isXungMenh ? { isXungMenh: true } : {}),
+    ...(f.isXungDoiCung ? { isXungDoiCung: true } : {}),
+    ...(f.isNhapKho ? { isNhapKho: true } : {}),
+    ...(f.isKhoLeaking ? { isKhoLeaking: true } : {}),
+  };
+}
 
-  const outboundFlights: BacPhaiPhiTinhFlightInput[] = [];
+function buildBacPhaiPhiCungMatrixAndFlights(
+  sheet: NonNullable<BundleForEvidenceInput['activeSheet']>,
+  sortedPalaces: readonly BundlePalaceForEvidence[],
+  palaceByBranch: ReadonlyMap<number, BundlePalaceForEvidence>,
+  cycleStemByBranch: ReadonlyMap<number, string>,
+  gengVariant: string | undefined,
+): {
+  readonly flightsByBranch: ReadonlyMap<number, readonly BacPhaiPhiTinhFlightInput[]>;
+  readonly phiCungMatrix: readonly BacPhaiPhiCungPalaceEntryInput[];
+  readonly outboundFlights: readonly BacPhaiPhiTinhFlightInput[];
+} {
+  const menhBranch = isValidBranchIndex(sheet.menhBranch)
+    ? sheet.menhBranch
+    : (sortedPalaces.find((p) => p.isMenh && p.palaceName === 'Mệnh')?.branchIndex ??
+      sortedPalaces.find((p) => p.isMenh)?.branchIndex ??
+      sortedPalaces.find((p) => p.palaceName === 'Mệnh')?.branchIndex);
+
+  const flightsByBranch = new Map<number, BacPhaiPhiTinhFlightInput[]>();
+  const addFlight = (flight: BacPhaiPhiTinhFlightInput) => {
+    const list = flightsByBranch.get(flight.fromBranchIndex) ?? [];
+    if (!list.some((x) => x.transform === flight.transform && x.starName === flight.starName)) {
+      list.push(flight);
+      flightsByBranch.set(flight.fromBranchIndex, list);
+    }
+  };
+
   if (Array.isArray(sheet.outboundPhiTinhByBranch)) {
-    for (const branchFlights of sheet.outboundPhiTinhByBranch) {
-      if (!Array.isArray(branchFlights)) continue;
+    sheet.outboundPhiTinhByBranch.forEach((branchFlights, idx) => {
+      if (!Array.isArray(branchFlights)) return;
       for (const f of branchFlights) {
-        const normTransform = normalizeSihuaTransformName(f.transform);
-        if (
-          typeof f.fromBranchIndex !== 'number' ||
-          typeof f.fromPalaceName !== 'string' ||
-          !normTransform ||
-          typeof f.starName !== 'string' ||
-          !f.starName.trim() ||
-          typeof f.targetBranchIndex !== 'number' ||
-          typeof f.targetBranchVi !== 'string' ||
-          typeof f.targetPalaceName !== 'string'
-        ) {
-          continue;
-        }
-        outboundFlights.push({
-          fromBranchIndex: f.fromBranchIndex,
-          fromPalaceName: f.fromPalaceName,
-          ...(typeof f.fromStemVi === 'string' ? { fromStemVi: f.fromStemVi } : {}),
-          transform: normTransform,
-          starName: normalizeBacPhaiStarName(f.starName),
-          targetBranchIndex: f.targetBranchIndex,
-          targetBranchVi: f.targetBranchVi,
-          targetPalaceName: f.targetPalaceName,
-          ...(typeof f.oppositePalaceName === 'string' ? { oppositePalaceName: f.oppositePalaceName } : {}),
-          isSelfTransform: Boolean(f.isSelfTransform),
-          ...(f.isXungMenh ? { isXungMenh: true } : {}),
-          ...(f.isXungDoiCung ? { isXungDoiCung: true } : {}),
-          ...(f.isNhapKho ? { isNhapKho: true } : {}),
-          ...(f.isKhoLeaking ? { isKhoLeaking: true } : {}),
-        });
+        const norm = normalizeRawPhiTinhFlight(f, palaceByBranch, idx);
+        if (norm) addFlight(norm);
       }
+    });
+  }
+
+  if (flightsByBranch.size === 0 && Array.isArray(sheet.phiCungMatrix)) {
+    sheet.phiCungMatrix.forEach((entry, idx) => {
+      if (!entry) return;
+      if (!Array.isArray(entry) && typeof entry === 'object' && Array.isArray(entry.flights)) {
+        const fallbackIdx = isValidBranchIndex(entry.fromBranchIndex) ? entry.fromBranchIndex : idx;
+        for (const f of entry.flights) {
+          const norm = normalizeRawPhiTinhFlight(f, palaceByBranch, fallbackIdx);
+          if (norm) addFlight(norm);
+        }
+        return;
+      }
+      if (Array.isArray(entry)) {
+        for (const sub of entry) {
+          const items = Array.isArray(sub) ? sub : [sub];
+          for (const raw of items) {
+            if (raw && typeof raw === 'object') {
+              const norm = normalizeRawPhiTinhFlight(raw as RawPhiTinhFlight, palaceByBranch, idx);
+              if (norm) addFlight(norm);
+            }
+          }
+        }
+      }
+    });
+  }
+
+  const locateStarPalace = (starName: string): BundlePalaceForEvidence | undefined => {
+    const normTarget = normalizeBacPhaiStarName(starName);
+    return sortedPalaces.find(
+      (p) =>
+        p.majorStars.some((s) => normalizeBacPhaiStarName(s.name) === normTarget) ||
+        p.minorStars.some((s) => normalizeBacPhaiStarName(s.name) === normTarget),
+    );
+  };
+
+  const resolvePalaceStem = (p: BundlePalaceForEvidence): string | undefined =>
+    cleanNonEmptyString(p.stemVi) ??
+    cycleStemByBranch.get(p.branchIndex) ??
+    (sheet.laiNhanCung && sheet.laiNhanCung.primaryBranchIndex === p.branchIndex
+      ? cleanNonEmptyString(sheet.laiNhanCung.stemVi)
+      : undefined);
+
+  const lyTamSelfByBranch = new Map<number, Array<{ readonly transform: string; readonly starName: string }>>();
+  for (const p of sortedPalaces) {
+    const entries: Array<{ readonly transform: string; readonly starName: string }> = [];
+    for (const st of p.selfTransforms ?? []) {
+      const normTransform = normalizeSihuaTransformName(st.transform);
+      const rawStar = cleanNonEmptyString(st.starName);
+      if (normTransform && rawStar) {
+        entries.push({ transform: normTransform, starName: normalizeBacPhaiStarName(rawStar) });
+      }
+    }
+    const pTuple = getBacPhaiSihuaTuple(resolvePalaceStem(p), gengVariant);
+    if (pTuple) {
+      pTuple.forEach((rawStar, idx) => {
+        const starName = normalizeBacPhaiStarName(rawStar);
+        const hasStar =
+          p.majorStars.some((s) => normalizeBacPhaiStarName(s.name) === starName) ||
+          p.minorStars.some((s) => normalizeBacPhaiStarName(s.name) === starName);
+        if (hasStar) {
+          const transform = SIHUA_ORDER[idx]!;
+          if (!entries.some((e) => e.transform === transform && e.starName === starName)) {
+            entries.push({ transform, starName });
+          }
+        }
+      });
+    }
+    lyTamSelfByBranch.set(p.branchIndex, entries);
+  }
+
+  for (const p of sortedPalaces) {
+    const existing = flightsByBranch.get(p.branchIndex);
+    if (existing && existing.length > 0) {
+      flightsByBranch.set(p.branchIndex, sortBacPhaiFlights(existing));
+      continue;
+    }
+    const stemVi = resolvePalaceStem(p);
+    const tuple = getBacPhaiSihuaTuple(stemVi, gengVariant);
+    if (!tuple) continue;
+    const reconstructed: BacPhaiPhiTinhFlightInput[] = [];
+    tuple.forEach((rawStarName, idx) => {
+      const transform = SIHUA_ORDER[idx]!;
+      const starName = normalizeBacPhaiStarName(rawStarName);
+      const targetPalace = locateStarPalace(starName);
+      if (!targetPalace) return;
+      const oppIdx = (targetPalace.branchIndex + 6) % 12;
+      const oppPalace = palaceByBranch.get(oppIdx);
+      const isSelfTransform = p.branchIndex === targetPalace.branchIndex;
+      const isXungMenh =
+        transform === 'Hóa Kỵ' && menhBranch !== undefined && oppIdx === menhBranch;
+      const isXungDoiCung =
+        transform === 'Hóa Kỵ' && targetPalace.branchIndex === (p.branchIndex + 6) % 12;
+      const isNhapKho =
+        BAC_PHAI_TU_MO_BRANCHES.has(targetPalace.branchIndex) ||
+        targetPalace.palaceName === 'Điền Trạch';
+      const targetSelfs = lyTamSelfByBranch.get(targetPalace.branchIndex) ?? [];
+      const isKhoLeaking =
+        isNhapKho &&
+        targetSelfs.some((st) => st.starName === starName || st.transform === transform);
+      reconstructed.push({
+        fromBranchIndex: p.branchIndex,
+        fromPalaceName: p.palaceName,
+        ...(stemVi ? { fromStemVi: stemVi } : {}),
+        transform,
+        starName,
+        targetBranchIndex: targetPalace.branchIndex,
+        targetBranchVi: targetPalace.branchVi,
+        targetPalaceName: targetPalace.palaceName,
+        ...(oppPalace?.palaceName ? { oppositePalaceName: oppPalace.palaceName } : {}),
+        isSelfTransform,
+        ...(isXungMenh ? { isXungMenh: true } : {}),
+        ...(isXungDoiCung ? { isXungDoiCung: true } : {}),
+        ...(isNhapKho ? { isNhapKho: true } : {}),
+        ...(isKhoLeaking ? { isKhoLeaking: true } : {}),
+      });
+    });
+    if (reconstructed.length > 0) {
+      flightsByBranch.set(p.branchIndex, reconstructed);
     }
   }
 
-  const palaceByBranch = new Map<number, BundlePalaceForEvidence>();
-  for (const p of palaces) palaceByBranch.set(p.branchIndex, p);
+  const phiCungMatrix: BacPhaiPhiCungPalaceEntryInput[] = [];
+  const outboundFlights: BacPhaiPhiTinhFlightInput[] = [];
+  const matrixBranches =
+    sortedPalaces.length > 0
+      ? sortedPalaces.map((p) => p.branchIndex)
+      : [...flightsByBranch.keys()].sort((a, b) => a - b);
 
-  const resolveSelfTransformStar = (
+  for (const bIdx of matrixBranches) {
+    const p = palaceByBranch.get(bIdx);
+    const branchFlights = sortBacPhaiFlights(flightsByBranch.get(bIdx) ?? []);
+    if (sortedPalaces.length === 0 && branchFlights.length === 0) continue;
+    const firstFlight = branchFlights[0];
+    const fromBranchVi = p?.branchVi ?? SHICHEN_BRANCHES[bIdx] ?? '';
+    const fromPalaceName = p?.palaceName ?? firstFlight?.fromPalaceName ?? '';
+    const fromStemVi =
+      cleanNonEmptyString(p?.stemVi) ??
+      cleanNonEmptyString(firstFlight?.fromStemVi) ??
+      cycleStemByBranch.get(bIdx);
+    if (fromPalaceName || branchFlights.length > 0) {
+      phiCungMatrix.push({
+        fromBranchIndex: bIdx,
+        fromBranchVi,
+        fromPalaceName,
+        ...(fromStemVi ? { fromStemVi } : {}),
+        flights: branchFlights,
+      });
+      outboundFlights.push(...branchFlights);
+    }
+  }
+
+  return { flightsByBranch, phiCungMatrix, outboundFlights };
+}
+
+function buildBacPhaiLaiNhanContext(
+  rawLn: NonNullable<BundleForEvidenceInput['activeSheet']>['laiNhanCung'],
+  palaceByBranch: ReadonlyMap<number, BundlePalaceForEvidence>,
+  flightsByBranch: ReadonlyMap<number, readonly BacPhaiPhiTinhFlightInput[]>,
+): BacPhaiLaiNhanExtendedInput | undefined {
+  if (
+    !rawLn ||
+    !isValidBranchIndex(rawLn.primaryBranchIndex) ||
+    typeof rawLn.primaryPalaceName !== 'string' ||
+    typeof rawLn.primaryBranchVi !== 'string'
+  ) {
+    return undefined;
+  }
+
+  const lnStemVi =
+    cleanNonEmptyString(rawLn.stemVi) ??
+    cleanNonEmptyString(palaceByBranch.get(rawLn.primaryBranchIndex)?.stemVi);
+  const palaceGroup =
+    cleanNonEmptyString(rawLn.palaceGroup) ??
+    getBacPhaiPalaceGroupVi(rawLn.primaryPalaceName);
+  const rawTheDung = rawLn.theDung;
+
+  let dungTargets: BacPhaiLaiNhanDungTargetInput[] = [];
+  if (Array.isArray(rawTheDung?.dungTargets) && rawTheDung.dungTargets.length > 0) {
+    for (const dt of rawTheDung.dungTargets) {
+      const normTransform = normalizeSihuaTransformName(dt.transform);
+      const starName = cleanNonEmptyString(dt.starName);
+      const targetBranchIndex = isValidBranchIndex(dt.targetBranchIndex)
+        ? dt.targetBranchIndex
+        : undefined;
+      if (!normTransform || !starName || targetBranchIndex === undefined) continue;
+      const targetPalace = palaceByBranch.get(targetBranchIndex);
+      const targetBranchVi =
+        cleanNonEmptyString(dt.targetBranchVi) ??
+        targetPalace?.branchVi ??
+        SHICHEN_BRANCHES[targetBranchIndex]!;
+      const targetPalaceName =
+        cleanNonEmptyString(dt.targetPalaceName) ?? targetPalace?.palaceName ?? '';
+      const targetPalaceGroup =
+        cleanNonEmptyString(dt.targetPalaceGroup) ?? getBacPhaiPalaceGroupVi(targetPalaceName);
+      const oppositeBranchIndex = isValidBranchIndex(dt.oppositeBranchIndex)
+        ? dt.oppositeBranchIndex
+        : (targetBranchIndex + 6) % 12;
+      const oppositePalaceName =
+        cleanNonEmptyString(dt.oppositePalaceName) ??
+        palaceByBranch.get(oppositeBranchIndex)?.palaceName ??
+        '';
+      dungTargets.push({
+        transform: normTransform,
+        starName: normalizeBacPhaiStarName(starName),
+        targetBranchIndex,
+        targetBranchVi,
+        targetPalaceName,
+        targetPalaceGroup,
+        oppositeBranchIndex,
+        oppositePalaceName,
+        isSelfTransform: Boolean(dt.isSelfTransform),
+        isXungMenh: Boolean(dt.isXungMenh),
+        isXungDoiCung: Boolean(dt.isXungDoiCung),
+        isNhapKho: Boolean(dt.isNhapKho),
+      });
+    }
+  }
+
+  if (dungTargets.length === 0) {
+    const rawLnFlights = Array.isArray(rawLn.flights)
+      ? rawLn.flights
+          .map((f) => normalizeRawPhiTinhFlight(f, palaceByBranch, rawLn.primaryBranchIndex ?? undefined))
+          .filter((f): f is BacPhaiPhiTinhFlightInput => Boolean(f))
+      : [];
+    const sourceFlights =
+      rawLnFlights.length > 0
+        ? sortBacPhaiFlights(rawLnFlights)
+        : (flightsByBranch.get(rawLn.primaryBranchIndex) ?? []);
+    dungTargets = sourceFlights.map((f) => buildBacPhaiDungTargetFromFlight(f, palaceByBranch));
+  }
+
+  const noiCungFlightCount =
+    typeof rawTheDung?.noiCungFlightCount === 'number'
+      ? rawTheDung.noiCungFlightCount
+      : dungTargets.filter((t) => t.targetPalaceGroup === 'LUC_NOI_CUNG').length;
+  const ngoaiCungFlightCount =
+    typeof rawTheDung?.ngoaiCungFlightCount === 'number'
+      ? rawTheDung.ngoaiCungFlightCount
+      : dungTargets.filter((t) => t.targetPalaceGroup !== 'LUC_NOI_CUNG').length;
+  const thePalaceName = cleanNonEmptyString(rawTheDung?.thePalaceName) ?? rawLn.primaryPalaceName;
+  const thePalaceGroup = cleanNonEmptyString(rawTheDung?.thePalaceGroup) ?? palaceGroup;
+  const theRoleVi =
+    cleanNonEmptyString(rawTheDung?.theRoleVi) ?? getBacPhaiTheRoleVi(thePalaceGroup);
+  const isTuHoaOnLaiNhan = Boolean(rawLn.isTuHoaOnLaiNhan);
+  const summaryVi =
+    cleanNonEmptyString(rawTheDung?.summaryVi) ??
+    `Lai Nhân Cung tại ${thePalaceName} (${
+      thePalaceGroup === 'LUC_NOI_CUNG' ? 'Lục Nội / Ngã Cung' : 'Lục Ngoại / Tha Cung'
+    }): ${noiCungFlightCount} hóa nhập Lục Nội, ${ngoaiCungFlightCount} hóa nhập Lục Ngoại${
+      isTuHoaOnLaiNhan ? ' (có Tự Hóa trên trục Thể)' : ''
+    }.`;
+
+  return {
+    primaryBranchIndex: rawLn.primaryBranchIndex,
+    primaryBranchVi: rawLn.primaryBranchVi,
+    primaryPalaceName: rawLn.primaryPalaceName,
+    ...(lnStemVi ? { stemVi: lnStemVi } : {}),
+    palaceGroup,
+    noiCungFlightCount,
+    ngoaiCungFlightCount,
+    isTuHoaOnLaiNhan,
+    theDung: {
+      thePalaceName,
+      thePalaceGroup,
+      theRoleVi,
+      dungTargets,
+      noiCungFlightCount,
+      ngoaiCungFlightCount,
+      summaryVi,
+    },
+  };
+}
+
+function buildBacPhaiDaiHanSihua(
+  sheet: NonNullable<BundleForEvidenceInput['activeSheet']>,
+  sortedPalaces: readonly BundlePalaceForEvidence[],
+  palaceByBranch: ReadonlyMap<number, BundlePalaceForEvidence>,
+  resolvedTiming: ReadingTimingContextInput | undefined,
+  gengVariant: string | undefined,
+): BacPhaiDaiHanSihuaContextInput | undefined {
+  const rawDh = sheet.daiHanSihua;
+  const currentCycle = Array.isArray(sheet.daiHanCycles)
+    ? sheet.daiHanCycles.find((c) => c.isCurrent)
+    : undefined;
+  const palaceBranchIndex = isValidBranchIndex(resolvedTiming?.daiHanPalaceBranch)
+    ? resolvedTiming.daiHanPalaceBranch
+    : isValidBranchIndex(rawDh?.palaceBranchIndex)
+      ? rawDh.palaceBranchIndex
+      : isValidBranchIndex(sheet.luuNienSummary?.activeDaiHanPalaceBranch)
+        ? sheet.luuNienSummary.activeDaiHanPalaceBranch
+        : isValidBranchIndex(currentCycle?.branchIndex)
+          ? currentCycle.branchIndex
+          : undefined;
+  const dhPalace =
+    palaceBranchIndex !== undefined ? palaceByBranch.get(palaceBranchIndex) : undefined;
+  const matchingCycle =
+    palaceBranchIndex !== undefined && Array.isArray(sheet.daiHanCycles)
+      ? sheet.daiHanCycles.find((c) => c.branchIndex === palaceBranchIndex)
+      : currentCycle;
+  const palaceBranchVi =
+    cleanNonEmptyString(resolvedTiming?.daiHanBranchVi) ??
+    cleanNonEmptyString(rawDh?.palaceBranchVi) ??
+    dhPalace?.branchVi ??
+    (palaceBranchIndex !== undefined ? SHICHEN_BRANCHES[palaceBranchIndex] : undefined);
+  const palaceName =
+    cleanNonEmptyString(resolvedTiming?.daiHanPalaceName) ??
+    cleanNonEmptyString(rawDh?.palaceName) ??
+    dhPalace?.palaceName ??
+    cleanNonEmptyString(matchingCycle?.palaceName);
+  const stemVi =
+    cleanNonEmptyString(resolvedTiming?.daiHanStemVi) ??
+    cleanNonEmptyString(rawDh?.stemVi) ??
+    cleanNonEmptyString(dhPalace?.stemVi) ??
+    cleanNonEmptyString(matchingCycle?.stemVi);
+  const startAge =
+    resolvedTiming?.daiHanStartAge ??
+    (isValidAge(rawDh?.startAge)
+      ? rawDh.startAge
+      : isValidAge(dhPalace?.daiHanStartAge)
+        ? dhPalace.daiHanStartAge
+        : isValidAge(matchingCycle?.startAge)
+          ? matchingCycle.startAge
+          : undefined);
+  const endAge =
+    resolvedTiming?.daiHanEndAge ??
+    (isValidAge(rawDh?.endAge)
+      ? rawDh.endAge
+      : isValidAge(dhPalace?.daiHanEndAge)
+        ? dhPalace.daiHanEndAge
+        : isValidAge(matchingCycle?.endAge)
+          ? matchingCycle.endAge
+          : undefined);
+
+  const fromTiming =
+    resolvedTiming?.daiHanSihua && resolvedTiming.daiHanSihua.length > 0
+      ? normalizeSihuaList(resolvedTiming.daiHanSihua, sortedPalaces, true)
+      : [];
+  const fromSheet =
+    fromTiming.length > 0
+      ? fromTiming
+      : normalizeSihuaList(rawDh?.transforms ?? matchingCycle?.transforms, sortedPalaces, true);
+  const transforms =
+    fromSheet.length > 0
+      ? fromSheet
+      : stemVi && sortedPalaces.length > 0
+        ? computeBacPhaiSihuaForStem(stemVi, sortedPalaces, gengVariant)
+        : [];
+
+  if (transforms.length === 0 && (palaceBranchIndex === undefined || !stemVi)) {
+    return undefined;
+  }
+  return {
+    ...(palaceBranchIndex !== undefined ? { palaceBranchIndex } : {}),
+    ...(palaceBranchVi ? { palaceBranchVi } : {}),
+    ...(palaceName ? { palaceName } : {}),
+    ...(stemVi ? { stemVi } : {}),
+    ...(startAge !== undefined ? { startAge } : {}),
+    ...(endAge !== undefined ? { endAge } : {}),
+    transforms,
+  };
+}
+
+function buildBacPhaiTuHoaContext(
+  sortedPalaces: readonly BundlePalaceForEvidence[],
+  palaceByBranch: ReadonlyMap<number, BundlePalaceForEvidence>,
+  flightsByBranch: ReadonlyMap<number, readonly BacPhaiPhiTinhFlightInput[]>,
+  outboundFlights: readonly BacPhaiPhiTinhFlightInput[],
+  cycleStemByBranch: ReadonlyMap<number, string>,
+  gengVariant: string | undefined,
+): {
+  readonly tuHoaByBranch: readonly BacPhaiPalaceTuHoaEntryInput[];
+  readonly selfTransforms: readonly BacPhaiSelfTransformInput[];
+} {
+  const resolveStar = (
     palace: BundlePalaceForEvidence,
-    kind: 'ly_tam' | 'huong_tam',
+    kind: 'ly_tam' | 'huong_tam' | 'opposite_outward',
     normTransform: string,
     explicitStar?: string | null,
   ): string | undefined => {
     if (typeof explicitStar === 'string' && explicitStar.trim()) {
       return normalizeBacPhaiStarName(explicitStar);
     }
-    if (kind === 'ly_tam') {
-      const viaFlight = outboundFlights.find(
-        (f) => f.fromBranchIndex === palace.branchIndex && f.isSelfTransform && f.transform === normTransform,
-      );
-      if (viaFlight?.starName) return normalizeBacPhaiStarName(viaFlight.starName);
-    } else {
-      const oppIdx = (palace.branchIndex + 6) % 12;
-      const viaFlight = outboundFlights.find(
-        (f) => f.fromBranchIndex === oppIdx && f.targetBranchIndex === palace.branchIndex && f.transform === normTransform,
-      );
-      if (viaFlight?.starName) return normalizeBacPhaiStarName(viaFlight.starName);
-    }
-    const sourcePalace = kind === 'ly_tam' ? palace : palaceByBranch.get((palace.branchIndex + 6) % 12);
-    const stem = typeof sourcePalace?.stemVi === 'string' ? sourcePalace.stemVi.trim() : undefined;
-    const tuple = stem ? NAM_PHAI_SIHUA_BY_STEM[stem] : undefined;
+    const oppIdx = (palace.branchIndex + 6) % 12;
+    const searchBranch = kind === 'huong_tam' ? oppIdx : palace.branchIndex;
+    const viaFlight = (flightsByBranch.get(searchBranch) ?? []).find((f) => {
+      if (f.transform !== normTransform) return false;
+      if (kind === 'ly_tam') return f.isSelfTransform;
+      if (kind === 'huong_tam') return f.targetBranchIndex === palace.branchIndex;
+      return f.targetBranchIndex === oppIdx;
+    });
+    if (viaFlight?.starName) return normalizeBacPhaiStarName(viaFlight.starName);
+
+    const sourcePalace = kind === 'huong_tam' ? palaceByBranch.get(oppIdx) : palace;
+    const tuple = getBacPhaiSihuaTuple(cleanNonEmptyString(sourcePalace?.stemVi), gengVariant);
     const tIdx = SIHUA_ORDER.indexOf(normTransform as (typeof SIHUA_ORDER)[number]);
     if (tuple && tIdx >= 0) {
-      const candidate = tuple[tIdx];
+      const candidate = normalizeBacPhaiStarName(tuple[tIdx]!);
+      const hostPalace = kind === 'opposite_outward' ? palaceByBranch.get(oppIdx) : palace;
       if (
-        candidate &&
-        (palace.majorStars.some((s) => s.name === candidate) ||
-          palace.minorStars.some((s) => s.name === candidate))
+        hostPalace &&
+        (hostPalace.majorStars.some((s) => normalizeBacPhaiStarName(s.name) === candidate) ||
+          hostPalace.minorStars.some((s) => normalizeBacPhaiStarName(s.name) === candidate))
       ) {
-        return normalizeBacPhaiStarName(candidate);
+        return candidate;
       }
     }
     return undefined;
@@ -1675,40 +2353,178 @@ function extractBacPhaiContext(
     selfTransforms.push(entry);
   };
 
-  for (const p of palaces) {
+  const tuHoaByBranch: BacPhaiPalaceTuHoaEntryInput[] = [];
+
+  for (const p of sortedPalaces) {
+    const oppIdx = (p.branchIndex + 6) % 12;
+    const oppPalace = palaceByBranch.get(oppIdx);
+
+    const selfItems: BacPhaiTuHoaItemInput[] = Array.isArray(p.selfTransforms)
+      ? p.selfTransforms
+          .map((st): BacPhaiTuHoaItemInput | undefined => {
+            const normTransform = normalizeSihuaTransformName(st.transform);
+            if (!normTransform) return undefined;
+            const starName = resolveStar(p, 'ly_tam', normTransform, st.starName);
+            return {
+              transform: normTransform,
+              ...(starName ? { starName } : {}),
+              kind: cleanNonEmptyString(st.kind) ?? 'TU_HOA_BAN_CUNG',
+              targetBranchIndex: isValidBranchIndex(st.targetBranchIndex)
+                ? st.targetBranchIndex
+                : p.branchIndex,
+              targetBranchVi: cleanNonEmptyString(st.targetBranchVi) ?? p.branchVi,
+              targetPalaceName: cleanNonEmptyString(st.targetPalaceName) ?? p.palaceName,
+            };
+          })
+          .filter((x): x is BacPhaiTuHoaItemInput => Boolean(x))
+      : (flightsByBranch.get(p.branchIndex) ?? [])
+          .filter((f) => f.isSelfTransform)
+          .map((f) => ({
+            transform: f.transform,
+            starName: f.starName,
+            kind: 'TU_HOA_BAN_CUNG',
+            targetBranchIndex: p.branchIndex,
+            targetBranchVi: p.branchVi,
+            targetPalaceName: p.palaceName,
+          }));
+
+    const centripetalItems: BacPhaiTuHoaItemInput[] = Array.isArray(p.centripetalTransforms)
+      ? p.centripetalTransforms
+          .map((ct): BacPhaiTuHoaItemInput | undefined => {
+            const normTransform = normalizeSihuaTransformName(ct.transform);
+            if (!normTransform) return undefined;
+            const starName = resolveStar(p, 'huong_tam', normTransform, ct.starName);
+            const sourceBranchIndex = isValidBranchIndex(ct.sourceBranchIndex)
+              ? ct.sourceBranchIndex
+              : oppIdx;
+            const sourceBranchVi =
+              cleanNonEmptyString(ct.sourceBranchVi) ??
+              oppPalace?.branchVi ??
+              SHICHEN_BRANCHES[sourceBranchIndex];
+            const sourcePalaceName =
+              cleanNonEmptyString(ct.sourcePalaceName) ?? oppPalace?.palaceName;
+            return {
+              transform: normTransform,
+              ...(starName ? { starName } : {}),
+              kind: cleanNonEmptyString(ct.kind) ?? 'TU_HOA_HUONG_TAM',
+              sourceBranchIndex,
+              ...(sourceBranchVi ? { sourceBranchVi } : {}),
+              ...(sourcePalaceName ? { sourcePalaceName } : {}),
+              targetBranchIndex: isValidBranchIndex(ct.targetBranchIndex)
+                ? ct.targetBranchIndex
+                : p.branchIndex,
+              targetBranchVi: cleanNonEmptyString(ct.targetBranchVi) ?? p.branchVi,
+              targetPalaceName: cleanNonEmptyString(ct.targetPalaceName) ?? p.palaceName,
+            };
+          })
+          .filter((x): x is BacPhaiTuHoaItemInput => Boolean(x))
+      : (flightsByBranch.get(oppIdx) ?? [])
+          .filter((f) => f.targetBranchIndex === p.branchIndex)
+          .map((f) => ({
+            transform: f.transform,
+            starName: f.starName,
+            kind: 'TU_HOA_HUONG_TAM',
+            sourceBranchIndex: oppIdx,
+            ...(oppPalace?.branchVi ? { sourceBranchVi: oppPalace.branchVi } : {}),
+            ...(oppPalace?.palaceName ? { sourcePalaceName: oppPalace.palaceName } : {}),
+            targetBranchIndex: p.branchIndex,
+            targetBranchVi: p.branchVi,
+            targetPalaceName: p.palaceName,
+          }));
+
+    const oppositeOutwardItems: BacPhaiTuHoaItemInput[] = Array.isArray(p.oppositeOutwardTransforms)
+      ? p.oppositeOutwardTransforms
+          .map((ot): BacPhaiTuHoaItemInput | undefined => {
+            const normTransform = normalizeSihuaTransformName(ot.transform);
+            if (!normTransform) return undefined;
+            const starName = resolveStar(p, 'opposite_outward', normTransform, ot.starName);
+            const targetBranchIndex = isValidBranchIndex(ot.targetBranchIndex)
+              ? ot.targetBranchIndex
+              : oppIdx;
+            const targetBranchVi =
+              cleanNonEmptyString(ot.targetBranchVi) ??
+              oppPalace?.branchVi ??
+              SHICHEN_BRANCHES[targetBranchIndex];
+            const targetPalaceName =
+              cleanNonEmptyString(ot.targetPalaceName) ?? oppPalace?.palaceName;
+            return {
+              transform: normTransform,
+              ...(starName ? { starName } : {}),
+              kind: cleanNonEmptyString(ot.kind) ?? 'HOA_XUAT_DOI_CUNG',
+              targetBranchIndex,
+              ...(targetBranchVi ? { targetBranchVi } : {}),
+              ...(targetPalaceName ? { targetPalaceName } : {}),
+            };
+          })
+          .filter((x): x is BacPhaiTuHoaItemInput => Boolean(x))
+      : (flightsByBranch.get(p.branchIndex) ?? [])
+          .filter((f) => f.targetBranchIndex === oppIdx)
+          .map((f) => ({
+            transform: f.transform,
+            starName: f.starName,
+            kind: 'HOA_XUAT_DOI_CUNG',
+            targetBranchIndex: f.targetBranchIndex,
+            targetBranchVi: f.targetBranchVi,
+            targetPalaceName: f.targetPalaceName,
+          }));
+
+    const hasLy = selfItems.length > 0;
+    const hasHuong = centripetalItems.length > 0;
+    const hasSongTuHoa =
+      typeof p.hasSongTuHoa === 'boolean'
+        ? p.hasSongTuHoa
+        : (hasLy && hasHuong) || selfItems.length >= 2 || centripetalItems.length >= 2;
+    const songTuHoaKind =
+      cleanNonEmptyString(p.songTuHoaKind) ??
+      (hasLy && hasHuong
+        ? 'LY_TAM_VA_HUONG_TAM'
+        : selfItems.length >= 2
+          ? 'SONG_LY_TAM'
+          : centripetalItems.length >= 2
+            ? 'SONG_HUONG_TAM'
+            : 'NONE');
+    const tuHoaClass =
+      cleanNonEmptyString(p.tuHoaClass) ??
+      (hasSongTuHoa ? 'SONG_TU_HOA' : hasLy ? 'LY_TAM' : hasHuong ? 'HUONG_TAM' : 'NONE');
+    const pStem = cleanNonEmptyString(p.stemVi) ?? cycleStemByBranch.get(p.branchIndex);
+
+    tuHoaByBranch.push({
+      branchIndex: p.branchIndex,
+      branchVi: p.branchVi,
+      palaceName: p.palaceName,
+      ...(pStem ? { stemVi: pStem } : {}),
+      selfTransforms: selfItems,
+      centripetalTransforms: centripetalItems,
+      oppositeOutwardTransforms: oppositeOutwardItems,
+      hasSongTuHoa,
+      songTuHoaKind,
+      tuHoaClass,
+    });
+
     if (p.palaceName === 'Tật Ách') continue;
-    for (const st of p.selfTransforms ?? []) {
-      const normTransform = normalizeSihuaTransformName(st.transform);
-      if (!normTransform) continue;
-      const starName = resolveSelfTransformStar(p, 'ly_tam', normTransform, st.starName);
+    for (const st of selfItems) {
       pushSelf({
         branchIndex: p.branchIndex,
         branchVi: p.branchVi,
         palaceName: p.palaceName,
         kind: 'ly_tam',
-        transform: normTransform,
-        ...(starName ? { starName } : {}),
+        transform: st.transform,
+        ...(st.starName ? { starName: st.starName } : {}),
       });
     }
-    for (const ct of p.centripetalTransforms ?? []) {
-      const normTransform = normalizeSihuaTransformName(ct.transform);
-      if (!normTransform) continue;
-      const starName = resolveSelfTransformStar(p, 'huong_tam', normTransform, ct.starName);
-      const oppPalace = palaceByBranch.get((p.branchIndex + 6) % 12);
-      const sourcePalaceName =
-        (typeof ct.sourcePalaceName === 'string' && ct.sourcePalaceName.trim()) ||
-        oppPalace?.palaceName;
+    for (const ct of centripetalItems) {
       pushSelf({
         branchIndex: p.branchIndex,
         branchVi: p.branchVi,
         palaceName: p.palaceName,
         kind: 'huong_tam',
-        transform: normTransform,
-        ...(starName ? { starName } : {}),
-        ...(sourcePalaceName ? { sourcePalaceName } : {}),
+        transform: ct.transform,
+        ...(ct.starName ? { starName: ct.starName } : {}),
+        ...(ct.sourcePalaceName ? { sourcePalaceName: ct.sourcePalaceName } : {}),
       });
     }
   }
+
   for (const f of outboundFlights) {
     if (!f.isSelfTransform || f.fromPalaceName === 'Tật Ách') continue;
     const p = palaceByBranch.get(f.fromBranchIndex);
@@ -1723,13 +2539,84 @@ function extractBacPhaiContext(
     });
   }
 
-  if (!laiNhanCung && outboundFlights.length === 0 && selfTransforms.length === 0) {
+  return { tuHoaByBranch, selfTransforms };
+}
+
+export function extractBacPhaiContext(
+  sheet: BundleForEvidenceInput['activeSheet'],
+  palaces: readonly BundlePalaceForEvidence[],
+  hourKnown: boolean,
+  resolvedTiming?: ReadingTimingContextInput | undefined,
+  natalSihua?: readonly ReadingSihuaTransformInput[] | undefined,
+): BacPhaiContextExtendedInput | undefined {
+  if (!hourKnown || !sheet) return undefined;
+
+  const sortedPalaces = [...palaces]
+    .filter((p) => isValidBranchIndex(p.branchIndex))
+    .sort((a, b) => a.branchIndex - b.branchIndex);
+  const palaceByBranch = new Map<number, BundlePalaceForEvidence>();
+  for (const p of sortedPalaces) palaceByBranch.set(p.branchIndex, p);
+
+  const gengVariant = cleanNonEmptyString(sheet.gengSihuaVariant);
+  const cycleStemByBranch = new Map<number, string>();
+  if (Array.isArray(sheet.daiHanCycles)) {
+    for (const c of sheet.daiHanCycles) {
+      const s = cleanNonEmptyString(c.stemVi);
+      if (isValidBranchIndex(c.branchIndex) && s) cycleStemByBranch.set(c.branchIndex, s);
+    }
+  }
+
+  const { flightsByBranch, phiCungMatrix, outboundFlights } =
+    buildBacPhaiPhiCungMatrixAndFlights(sheet, sortedPalaces, palaceByBranch, cycleStemByBranch, gengVariant);
+  const laiNhanCung = buildBacPhaiLaiNhanContext(sheet.laiNhanCung, palaceByBranch, flightsByBranch);
+  const banMenhSihua =
+    natalSihua && natalSihua.length > 0
+      ? normalizeSihuaList(natalSihua, sortedPalaces, true)
+      : resolvedTiming?.banMenhSihua && resolvedTiming.banMenhSihua.length > 0
+        ? normalizeSihuaList(resolvedTiming.banMenhSihua, sortedPalaces, true)
+        : extractBanMenhSihua(sortedPalaces, true);
+  const daiHanSihua = buildBacPhaiDaiHanSihua(
+    sheet,
+    sortedPalaces,
+    palaceByBranch,
+    resolvedTiming,
+    gengVariant,
+  );
+  const luuNienSihua =
+    resolvedTiming?.luuNienSihua && resolvedTiming.luuNienSihua.length > 0
+      ? normalizeSihuaList(resolvedTiming.luuNienSihua, sortedPalaces, true)
+      : normalizeSihuaList(sheet.luuNienSihua, sortedPalaces, true);
+  const { tuHoaByBranch, selfTransforms } = buildBacPhaiTuHoaContext(
+    sortedPalaces,
+    palaceByBranch,
+    flightsByBranch,
+    outboundFlights,
+    cycleStemByBranch,
+    gengVariant,
+  );
+
+  if (
+    !laiNhanCung &&
+    outboundFlights.length === 0 &&
+    phiCungMatrix.length === 0 &&
+    selfTransforms.length === 0 &&
+    tuHoaByBranch.length === 0 &&
+    !daiHanSihua &&
+    luuNienSihua.length === 0 &&
+    banMenhSihua.length === 0
+  ) {
     return undefined;
   }
+
   return {
     ...(laiNhanCung ? { laiNhanCung } : {}),
     ...(outboundFlights.length > 0 ? { outboundFlights } : {}),
+    ...(phiCungMatrix.length > 0 ? { phiCungMatrix } : {}),
     ...(selfTransforms.length > 0 ? { selfTransforms } : {}),
+    ...(tuHoaByBranch.length > 0 ? { tuHoaByBranch } : {}),
+    ...(daiHanSihua ? { daiHanSihua } : {}),
+    ...(luuNienSihua.length > 0 ? { luuNienSihua } : {}),
+    ...(banMenhSihua.length > 0 ? { banMenhSihua } : {}),
   };
 }
 
@@ -1859,7 +2746,7 @@ export function buildReadingDocumentForBundle(
   );
   const bacPhaiContext =
     hourKnown && normalizedSilo === 'bac-phai-phi-tinh'
-      ? extractBacPhaiContext(sheet, palaces, hourKnown)
+      ? extractBacPhaiContext(sheet, palaces, hourKnown, timing, timing?.banMenhSihua)
       : undefined;
 
   return buildReadingDocumentV2({

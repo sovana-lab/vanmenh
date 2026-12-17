@@ -10,7 +10,11 @@ import type {
   ReadingSiloId,
 } from '../../contracts/readingDocument.js';
 import {
+  CAT_PHU_TINH_105_SET,
+  SAT_BIEN_DONG_105_SET,
   buildFlipCondition,
+  buildPalaceAuxSynthesisSentence,
+  buildThayBoiPalaceSummaryVi,
   collectLocalStarNames,
   collectTamPhuongStarNames as collectTamPhuongNamesByPalaces,
   describePalaceAbstentionReason,
@@ -2231,16 +2235,68 @@ export function fivePalacesSourceReadings(
   return [...evaluateFivePalaceReading(palace, sheet).notes];
 }
 
+function hasUntoldResidentAuxStars(
+  palace: TopicPalaceInput,
+  baseSummary: string,
+): boolean {
+  const lower = baseSummary.toLowerCase();
+  for (const star of palace.minorStars) {
+    const name = star.name.trim();
+    if (!CAT_PHU_TINH_105_SET.has(name) && !SAT_BIEN_DONG_105_SET.has(name)) continue;
+    const mentioned =
+      lower.includes(name.toLowerCase()) ||
+      (name === 'Tả Phụ' && lower.includes('tả phù')) ||
+      (name === 'Tả Phù' && lower.includes('tả phụ')) ||
+      (name === 'Thiên Hỷ' && lower.includes('thiên hỉ')) ||
+      (name === 'Thiên Hỉ' && lower.includes('thiên hỷ')) ||
+      (name === 'Thiên Riêu' && lower.includes('thiên diêu')) ||
+      (name === 'Thiên Diêu' && lower.includes('thiên riêu'));
+    if (!mentioned) return true;
+  }
+  return false;
+}
+
 export function evaluateFivePalaceDetailV2(
   palace: TopicPalaceInput,
   sheet: FivePalaceSheetInput,
 ): PalaceReadingDetailV2 {
   const result = evaluateFivePalaceReading(palace, sheet);
   const notes: readonly PalaceReadingNoteV2[] = result.notes;
-  const summaryVi =
-    notes.length > 0
-      ? notes.slice(0, 2).map((n) => n.meaningVi).join(' ')
-      : result.abstentionVi ?? '';
+
+  let summaryVi: string;
+  const sheetNominalAge = (sheet as { nominalAge?: number }).nominalAge;
+  if (sheet.silo === 'nam-phai' && !sheet.isInvariantMasked && palace.palaceName !== 'Tật Ách') {
+    if (notes.length === 0) {
+      summaryVi = buildThayBoiPalaceSummaryVi(palace, sheet.palacesByBranch, {
+        silo: 'nam-phai',
+        nominalAge: sheetNominalAge,
+      });
+    } else {
+      const baseSummary = notes.slice(0, 2).map((n) => n.meaningVi).join(' ');
+      const hasMajorMentioned =
+        palace.majorStars.length === 0 ||
+        palace.majorStars.some((s) => baseSummary.toLowerCase().includes(s.name.trim().toLowerCase()));
+      const majorLead = !hasMajorMentioned
+        ? `Cung ${palace.palaceName} (${palace.branchVi}) có ${palace.majorStars.map((s) => s.name).join(', ')} tọa thủ.`
+        : '';
+      const combinedPrefix = majorLead ? `${majorLead} ${baseSummary}` : baseSummary;
+      const auxSentence = hasUntoldResidentAuxStars(palace, combinedPrefix)
+        ? buildPalaceAuxSynthesisSentence(palace, sheet.palacesByBranch, 'nam-phai', {
+            nominalAge: sheetNominalAge,
+          })
+        : '';
+      summaryVi = auxSentence ? `${combinedPrefix} ${auxSentence}` : combinedPrefix;
+    }
+    if (typeof sheetNominalAge === 'number' && Number.isFinite(sheetNominalAge) && sheetNominalAge < 23) {
+      summaryVi = summaryVi.replace(/\bbạn đời\b/gi, 'người đồng hành');
+    }
+  } else {
+    summaryVi =
+      notes.length > 0
+        ? notes.slice(0, 2).map((n) => n.meaningVi).join(' ')
+        : result.abstentionVi ?? '';
+  }
+
   return {
     branchIndex: palace.branchIndex,
     branchVi: palace.branchVi,

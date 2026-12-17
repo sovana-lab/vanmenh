@@ -66,6 +66,56 @@ export interface BranchHitAnalysis {
   readonly hopLabels: readonly string[];
 }
 
+export interface TamHoiGroupDef {
+  readonly branches: readonly [string, string, string];
+  readonly elementVi: BaziElementVi;
+  readonly seasonVi: 'Đông' | 'Xuân' | 'Hạ' | 'Thu';
+  readonly labelVi: string;
+}
+
+export interface TamHoiAnalysis {
+  readonly hasTamHoi: boolean;
+  readonly group: TamHoiGroupDef | null;
+  readonly elementVi: BaziElementVi | null;
+  readonly seasonVi: TamHoiGroupDef['seasonVi'] | null;
+  readonly hoaThanExposed: boolean;
+  readonly exposedHoaThanStems: readonly string[];
+  readonly fullyTransformed: boolean;
+  readonly completedByExtra: boolean;
+  readonly explanationVi: string | null;
+}
+
+export interface TuanKhongPillarHit {
+  readonly source: 'day_pillar' | 'year_pillar';
+  readonly pillarIndex: 0 | 1 | 2 | 3;
+  readonly roleVi: string;
+  readonly stemVi: string;
+  readonly branchVi: string;
+  readonly stemTenGodVi: string;
+  readonly mainHiddenStemVi: string;
+  readonly mainTenGodVi: string;
+  readonly branchElementVi: BaziElementVi | undefined;
+  readonly releasedByClashOrHop: boolean;
+  readonly releaseLabels: readonly string[];
+}
+
+export interface TuanKhongAnalysis {
+  readonly dayTuanKhongBranches: readonly [string, string] | null;
+  readonly yearTuanKhongBranches: readonly [string, string] | null;
+  readonly dayHits: readonly TuanKhongPillarHit[];
+  readonly yearHits: readonly TuanKhongPillarHit[];
+  readonly allHits: readonly TuanKhongPillarHit[];
+  readonly hasUnresolvedDayHit: boolean;
+  readonly hasAnyHit: boolean;
+}
+
+export const TAM_HOI_GROUPS: readonly TamHoiGroupDef[] = [
+  { branches: ['Hợi', 'Tý', 'Sửu'], elementVi: 'Thủy', seasonVi: 'Đông', labelVi: 'Hợi–Tý–Sửu (Thủy · Đông)' },
+  { branches: ['Dần', 'Mão', 'Thìn'], elementVi: 'Mộc', seasonVi: 'Xuân', labelVi: 'Dần–Mão–Thìn (Mộc · Xuân)' },
+  { branches: ['Tỵ', 'Ngọ', 'Mùi'], elementVi: 'Hỏa', seasonVi: 'Hạ', labelVi: 'Tỵ–Ngọ–Mùi (Hỏa · Hạ)' },
+  { branches: ['Thân', 'Dậu', 'Tuất'], elementVi: 'Kim', seasonVi: 'Thu', labelVi: 'Thân–Dậu–Tuất (Kim · Thu)' },
+];
+
 export const BAZI_STEMS = [
   'Giáp', 'Ất', 'Bính', 'Đinh', 'Mậu', 'Kỷ', 'Canh', 'Tân', 'Nhâm', 'Quý',
 ] as const;
@@ -447,6 +497,169 @@ export function analyzeBranchHits(
     hasHaiOrPha,
     harmLabels,
     hopLabels,
+  };
+}
+
+export function analyzeTamHoi(
+  pillars: readonly ZbzqPillarInput[],
+  extra?: { branchVi?: string; stemVi?: string },
+): TamHoiAnalysis {
+  const natalBranches = pillars
+    .map((p) => p?.branchVi)
+    .filter((b): b is string => Boolean(b && branchIdx(b) >= 0));
+  const extraBranch = extra?.branchVi && branchIdx(extra.branchVi) >= 0 ? extra.branchVi : undefined;
+  const natalBranchSet = new Set(natalBranches);
+  const allBranchSet = new Set(extraBranch ? [...natalBranches, extraBranch] : natalBranches);
+
+  const matchedGroup = TAM_HOI_GROUPS.find((grp) => grp.branches.every((b) => allBranchSet.has(b))) ?? null;
+  if (!matchedGroup) {
+    return {
+      hasTamHoi: false,
+      group: null,
+      elementVi: null,
+      seasonVi: null,
+      hoaThanExposed: false,
+      exposedHoaThanStems: [],
+      fullyTransformed: false,
+      completedByExtra: false,
+      explanationVi: null,
+    };
+  }
+
+  const natalStems = pillars
+    .map((p) => p?.stemVi)
+    .filter((s): s is string => Boolean(s && stemIdx(s) >= 0));
+  const extraStem = extra?.stemVi && stemIdx(extra.stemVi) >= 0 ? extra.stemVi : undefined;
+  const allStems = extraStem ? [...natalStems, extraStem] : natalStems;
+  const exposedHoaThanStems = [...new Set(allStems.filter((s) => STEM_ELEMENT[s] === matchedGroup.elementVi))];
+  const hoaThanExposed = exposedHoaThanStems.length > 0;
+  const fullyTransformed = hoaThanExposed;
+  const completedByExtra = !matchedGroup.branches.every((b) => natalBranchSet.has(b));
+
+  const explanationVi = fullyTransformed
+    ? `Hội đủ Tam Hội ${matchedGroup.labelVi} và có can ${exposedHoaThanStems.join(', ')} (${matchedGroup.elementVi}) thấu lộ làm Hóa Thần nên hóa cục ${matchedGroup.elementVi} hoàn chỉnh.`
+    : `Hội đủ ba chi ${matchedGroup.branches.join('–')} (${matchedGroup.seasonVi}) tụ phương khí ${matchedGroup.elementVi}, nhưng thiếu thiên can hành ${matchedGroup.elementVi} thấu lộ làm Hóa Thần nên chỉ tụ khí theo mùa mà chưa hóa cục hoàn toàn.`;
+
+  return {
+    hasTamHoi: true,
+    group: matchedGroup,
+    elementVi: matchedGroup.elementVi,
+    seasonVi: matchedGroup.seasonVi,
+    hoaThanExposed,
+    exposedHoaThanStems,
+    fullyTransformed,
+    completedByExtra,
+    explanationVi,
+  };
+}
+
+export function computeTuanKhongBranches(
+  stemVi: string,
+  branchVi: string,
+): readonly [string, string] | null {
+  const s = stemIdx(stemVi);
+  const b = branchIdx(branchVi);
+  if (s < 0 || b < 0 || s % 2 !== b % 2) return null;
+  const start = ((b - s) % 12 + 12) % 12;
+  return [BAZI_BRANCHES[(start + 10) % 12]!, BAZI_BRANCHES[(start + 11) % 12]!];
+}
+
+export function analyzeTuanKhong(
+  pillars: readonly ZbzqPillarInput[],
+  dmStemOverride?: string,
+): TuanKhongAnalysis {
+  const defaultRoles = ['Năm', 'Tháng', 'Ngày', 'Giờ'] as const;
+  const isValidPillar = (p: ZbzqPillarInput | undefined): p is ZbzqPillarInput =>
+    Boolean(
+      p &&
+        p.stemVi &&
+        p.branchVi &&
+        p.stemVi !== '—' &&
+        p.branchVi !== '—' &&
+        stemIdx(p.stemVi) >= 0 &&
+        branchIdx(p.branchVi) >= 0,
+    );
+
+  const yr = pillars[0];
+  const dy = pillars[2];
+  const dayTuanKhongBranches = isValidPillar(dy)
+    ? computeTuanKhongBranches(dy.stemVi, dy.branchVi)
+    : null;
+  const yearTuanKhongBranches = isValidPillar(yr)
+    ? computeTuanKhongBranches(yr.stemVi, yr.branchVi)
+    : null;
+  const dmStem =
+    dmStemOverride && stemIdx(dmStemOverride) >= 0
+      ? dmStemOverride
+      : isValidPillar(dy)
+        ? dy.stemVi
+        : '';
+
+  const collectHits = (
+    source: 'day_pillar' | 'year_pillar',
+    emptyBranches: readonly [string, string] | null,
+    targetIndices: readonly (0 | 1 | 2 | 3)[],
+  ): TuanKhongPillarHit[] => {
+    if (!emptyBranches) return [];
+    const hits: TuanKhongPillarHit[] = [];
+    for (const idx of targetIndices) {
+      const p = pillars[idx];
+      if (!isValidPillar(p)) continue;
+      if (!emptyBranches.includes(p.branchVi)) continue;
+
+      const bIdx = branchIdx(p.branchVi);
+      const mainHiddenStemVi = HIDDEN_STEMS_BY_BRANCH[p.branchVi]?.[0]?.stemVi ?? '';
+      const mainTenGodVi = dmStem && mainHiddenStemVi ? computeTenGod(dmStem, mainHiddenStemVi) : '';
+      const stemTenGodVi = dmStemOverride
+        ? idx === 2
+          ? 'Nhật Chủ'
+          : computeTenGod(dmStem, p.stemVi)
+        : p.tenGodStemVi || (idx === 2 ? 'Nhật Chủ' : dmStem ? computeTenGod(dmStem, p.stemVi) : '');
+      const branchElementVi = BRANCH_ELEMENT[p.branchVi];
+
+      const releaseLabels: string[] = [];
+      for (let j = 0; j < Math.min(4, pillars.length); j++) {
+        if (j === idx) continue;
+        const other = pillars[j];
+        if (!isValidPillar(other)) continue;
+        const oIdx = branchIdx(other.branchVi);
+        const otherRole = (other.roleVi || defaultRoles[j]!).toLowerCase();
+        if (isBranchClash(p.branchVi, other.branchVi)) {
+          releaseLabels.push(`chi ${otherRole} ${other.branchVi} lục xung ${p.branchVi} giải Không`);
+        } else if (bIdx >= 0 && oIdx >= 0 && LUC_HOP.has(pairKey(bIdx, oIdx))) {
+          releaseLabels.push(`chi ${otherRole} ${other.branchVi} lục hợp ${p.branchVi} giải Không`);
+        }
+      }
+
+      hits.push({
+        source,
+        pillarIndex: idx,
+        roleVi: p.roleVi || defaultRoles[idx]!,
+        stemVi: p.stemVi,
+        branchVi: p.branchVi,
+        stemTenGodVi,
+        mainHiddenStemVi,
+        mainTenGodVi,
+        branchElementVi,
+        releasedByClashOrHop: releaseLabels.length > 0,
+        releaseLabels,
+      });
+    }
+    return hits;
+  };
+
+  const dayHits = collectHits('day_pillar', dayTuanKhongBranches, [0, 1, 3]);
+  const yearHits = collectHits('year_pillar', yearTuanKhongBranches, [1, 2, 3]);
+  const allHits = [...dayHits, ...yearHits];
+
+  return {
+    dayTuanKhongBranches,
+    yearTuanKhongBranches,
+    dayHits,
+    yearHits,
+    allHits,
+    hasUnresolvedDayHit: dayHits.some((h) => !h.releasedByClashOrHop),
+    hasAnyHit: allHits.length > 0,
   };
 }
 

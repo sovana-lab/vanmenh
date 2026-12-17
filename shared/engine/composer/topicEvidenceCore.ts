@@ -36,6 +36,7 @@ import {
   formatStarLabel,
   hasDirectKinhOrKy,
   isPalaceClear,
+  matchAuxiliaryRulesForPalace,
   slugifyId,
   type ExpandedTopicHelperKit,
   type PalaceFactsBundle,
@@ -2378,7 +2379,10 @@ function buildCleanPalaceBlockers(
     }
   }
 
-  const abstentionReasonVi = reasons.join(' ');
+  const abstentionReasonVi = reasons
+    .join(' ')
+    .replace(/bị\s+chặn\s+không\s+áp\s+dụng/gi, 'cần luận phối hợp tổng hợp')
+    .replace(/quy\s+tắc\s+(?:đơn\s+thủ|đồng\s+cung)\s+yêu\s+cầu/gi, 'thế sao này cần xét kèm');
   const blockers: EvidenceBlockedRule[] = raw.blockers.map((b) => ({
     ...b,
     reasonVi: abstentionReasonVi,
@@ -2633,6 +2637,200 @@ export function buildTopicEvidencePacketCore(
   }
 
   tuviRules = tuviRules.map(sanitizeTuViRuleProse);
+
+  // Part 1 Core: optionally attach up to 1–2 matched AUXILIARY_RULES_DATA entries for active Nam Phái packets
+  if (
+    effectiveChart.silo === 'nam-phai' &&
+    chart.hourKnown &&
+    (topic as string) !== 'tat-ach' &&
+    topic !== 'theo-nam' &&
+    tuviRules.length > 0 &&
+    preBlockers.length === 0
+  ) {
+    const auxTopicConfig: Partial<Record<
+      GroundedReadingTopic,
+      { palaces: readonly string[]; curatedSections: ReadonlySet<string> }
+    >> = {
+      'ban-than': {
+        palaces: ['Phúc Đức'],
+        curatedSections: new Set(['6.1.43']),
+      },
+      'nghe-nghiep': {
+        palaces: ['Quan Lộc'],
+        curatedSections: new Set(['8.17', '8.20', '8.23', '8.24', '8.34', '8.35', '8.40', '8.41', '8.42']),
+      },
+      'tai-dien': {
+        palaces: ['Tài Bạch', 'Điền Trạch'],
+        curatedSections: new Set(['7.23', '12.17', '12.20', '12.21', '12.41', '12.43', '12.44', '12.50', '12.51']),
+      },
+      'phu-the': {
+        palaces: ['Phu Thê'],
+        curatedSections: new Set(['14.48']),
+      },
+    };
+    const cfg = auxTopicConfig[topic];
+    if (cfg) {
+      const existingSections = new Set(tuviRules.map((r) => r.section.replace(/^II\./, '')));
+      const existingRuleIds = new Set(tuviRules.map((r) => r.ruleId));
+      const existingSourceSet = new Set([...tuviRules.map((r) => r.sourceId), ...extraAllowedSourceIds]);
+      const existingFactIds = new Set(tuviFacts.map((f) => f.factId));
+      const byBranch = new Map<number, TopicPalaceInput>();
+      for (const p of effectivePalaces) byBranch.set(p.branchIndex, p);
+      const normIdx = (idx: number): number => ((idx % 12) + 12) % 12;
+      const normalizeAuxAlias = (name: string): string => {
+        const t = name.trim();
+        if (t === 'Tả Phù') return 'Tả Phụ';
+        if (t === 'Thiên Hỷ') return 'Thiên Hỉ';
+        if (t === 'Thiên Diêu') return 'Thiên Riêu';
+        return t;
+      };
+      const palaceFactsCache = new Map<number, PalaceFactsBundle>();
+      const getCachedPalaceFacts = (p: TopicPalaceInput): PalaceFactsBundle => {
+        let cached = palaceFactsCache.get(p.branchIndex);
+        if (!cached) {
+          cached = collectPalaceFacts(p);
+          palaceFactsCache.set(p.branchIndex, cached);
+        }
+        return cached;
+      };
+
+      let attachedCount = 0;
+      for (const focusName of cfg.palaces) {
+        if (attachedCount >= 2) break;
+        const targetPalace = effectivePalaces.find((p) => p.palaceName === focusName);
+        if (!targetPalace || targetPalace.tuanTrung || targetPalace.trietLo) continue;
+
+        const auxMatches = matchAuxiliaryRulesForPalace(targetPalace, effectivePalaces);
+        for (const r of auxMatches) {
+          if (attachedCount >= 2) break;
+          if (!cfg.curatedSections.has(r.section)) continue;
+          if (existingSections.has(r.section)) continue;
+          const ruleId = `TB-AUX-${r.section}`;
+          if (existingRuleIds.has(ruleId)) continue;
+          const sourceId = `TB-II.${r.section}`;
+          if (!existingSourceSet.has(sourceId) && existingSourceSet.size >= 10) continue;
+          if (
+            expectedPhaToaiBranchVi &&
+            r.stars.includes('Phá Toái') &&
+            targetPalace.branchVi !== expectedPhaToaiBranchVi
+          ) {
+            continue;
+          }
+
+          const rawScope = (r as { scope?: 'tam_hop' | 'tam_phuong' }).scope;
+          const scopePalaces: TopicPalaceInput[] = [targetPalace];
+          if (rawScope === 'tam_hop' || rawScope === 'tam_phuong') {
+            const th1 = byBranch.get(normIdx(targetPalace.branchIndex + 4));
+            const th2 = byBranch.get(normIdx(targetPalace.branchIndex + 8));
+            if (th1) scopePalaces.push(th1);
+            if (th2) scopePalaces.push(th2);
+          }
+          if (rawScope === 'tam_phuong') {
+            const xc = byBranch.get(normIdx(targetPalace.branchIndex + 6));
+            if (xc) scopePalaces.push(xc);
+          }
+
+          const ruleFactIds: string[] = [];
+          const newFactsForRule: EvidenceFact[] = [];
+          const targetBundle = getCachedPalaceFacts(targetPalace);
+          if (!existingFactIds.has(targetBundle.palaceFactId)) {
+            const pf = targetBundle.facts.find((f) => f.factId === targetBundle.palaceFactId);
+            if (pf) newFactsForRule.push(pf);
+          }
+          ruleFactIds.push(targetBundle.palaceFactId);
+
+          for (const reqStar of r.stars) {
+            const reqKey = normalizeAuxAlias(reqStar);
+            let matchedStarFactId: string | undefined;
+            for (const sp of scopePalaces) {
+              const allSpStars = [...sp.majorStars, ...sp.minorStars];
+              const resident = allSpStars.find((s) => normalizeAuxAlias(s.name) === reqKey);
+              if (!resident) continue;
+              const spBundle = getCachedPalaceFacts(sp);
+              const candidateFid =
+                reqKey === 'Hóa Kỵ' && spBundle.hoaKyFactId
+                  ? spBundle.hoaKyFactId
+                  : spBundle.factIdByStarName.get(resident.name) ??
+                    spBundle.factIdByStarName.get(reqStar);
+              if (candidateFid) {
+                matchedStarFactId = candidateFid;
+                if (!existingFactIds.has(candidateFid)) {
+                  const sf = spBundle.facts.find((f) => f.factId === candidateFid);
+                  if (sf) newFactsForRule.push(sf);
+                }
+                if (!existingFactIds.has(spBundle.palaceFactId)) {
+                  const spf = spBundle.facts.find((f) => f.factId === spBundle.palaceFactId);
+                  if (spf && !newFactsForRule.some((f) => f.factId === spf.factId)) {
+                    newFactsForRule.push(spf);
+                  }
+                }
+                break;
+              }
+            }
+            if (matchedStarFactId && !ruleFactIds.includes(matchedStarFactId)) {
+              ruleFactIds.push(matchedStarFactId);
+            }
+          }
+
+          for (const nf of newFactsForRule) {
+            if (!existingFactIds.has(nf.factId)) {
+              existingFactIds.add(nf.factId);
+              tuviFacts.push(nf);
+            }
+          }
+
+          const localStarNames = new Set(
+            [...targetPalace.majorStars, ...targetPalace.minorStars].map((s) => normalizeAuxAlias(s.name)),
+          );
+          const localMatchedStars = r.stars.filter((s) => localStarNames.has(normalizeAuxAlias(s)));
+          const placementVi =
+            localMatchedStars.length > 0
+              ? describePalacePlacement(
+                  targetPalace,
+                  localMatchedStars.map((s) => {
+                    const actual = [...targetPalace.majorStars, ...targetPalace.minorStars].find(
+                      (st) => normalizeAuxAlias(st.name) === normalizeAuxAlias(s),
+                    );
+                    return actual?.name ?? s;
+                  }),
+                )
+              : `Cung ${targetPalace.palaceName} (${targetPalace.branchVi}) hội đủ tổ hợp ${r.stars.join(', ')} qua tam phương tương chiếu.`;
+
+          const scopeCondition =
+            rawScope === 'tam_phuong'
+              ? `${r.stars.join(', ')} hội trong tam phương tứ chính của cung ${targetPalace.palaceName} (${targetPalace.branchVi})`
+              : rawScope === 'tam_hop'
+                ? `${r.stars.join(', ')} hội trong tam hợp của cung ${targetPalace.palaceName} (${targetPalace.branchVi})`
+                : `${r.stars.join(', ')} cùng hiện diện tại cung ${targetPalace.palaceName} (${targetPalace.branchVi})`;
+
+          const attachedRule = sanitizeTuViRuleProse({
+            ruleId,
+            system: 'tuvi-nam-phai',
+            section: `II.${r.section}`,
+            sourceId,
+            sourceLabelVi: `Tử Vi Đẩu Số Tân Biên, phần II mục ${r.section}`,
+            palace: r.palace,
+            term: r.stars.join(' – '),
+            conditionVi: scopeCondition,
+            placementVi,
+            flipConditionVi: buildFlipCondition(
+              `chỉ giữ nguyên khi tổ hợp ${r.stars.join(', ')} hội đủ tại trục cung ${targetPalace.palaceName}`,
+            ),
+            meaningVi: r.text,
+            direction: 'undetermined',
+            status: 'matched',
+            factIds: ruleFactIds,
+          });
+
+          tuviRules.push(attachedRule);
+          existingSections.add(r.section);
+          existingRuleIds.add(ruleId);
+          existingSourceSet.add(sourceId);
+          attachedCount++;
+        }
+      }
+    }
+  }
 
   const allFacts: EvidenceFact[] = [...tuviFacts, ...baziFacts];
   const hasMatchedTuViRule = tuviRules.length > 0;
