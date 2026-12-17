@@ -13,7 +13,6 @@ import type {
 import {
   PalaceDetailContent,
   buildMasterPalaceOverview,
-  extractConciseStarManifestation,
   formatCueStarLabel,
   formatHumanAnnualLabel,
   scoreTierBadgeClass,
@@ -216,17 +215,17 @@ function DualLayerBody({
 
           {hasAuxWeave && (
             <p className="m-0 text-[14px] leading-[1.68] text-[var(--ink-secondary)] max-w-[62ch]">
-              Ngoài chính tinh, bản cung tại chi {palace.branchVi}{' '}
+              Ngoài chính tinh, tại chi {palace.branchVi}{' '}
               {masterOverview.catItems.length > 0 && (
                 <>
-                  còn hội tụ Cát/Phụ tinh{' '}
+                  có Cát/Phụ tinh{' '}
                   {masterOverview.catItems.map((item, idx) => (
                     <span key={`dual-weave-cat-${item.starName}`}>
                       {idx > 0 ? ', ' : ''}
-                      <strong className="text-[var(--ink-deep)]">{formatCueStarLabel(item)}</strong>{' '}
-                      ({extractConciseStarManifestation(item, palace.branchVi)})
+                      <strong className="text-[var(--ink-deep)]">{formatCueStarLabel(item)}</strong>
                     </span>
-                  ))}
+                  ))}{' '}
+                  trợ lực
                 </>
               )}
               {masterOverview.catItems.length > 0 && masterOverview.satItems.length > 0
@@ -237,11 +236,10 @@ function DualLayerBody({
               {masterOverview.satItems.map((item, idx) => (
                 <span key={`dual-weave-sat-${item.starName}`}>
                   {idx > 0 ? ', ' : ''}
-                  <strong className="text-[var(--ink-deep)]">{formatCueStarLabel(item)}</strong>{' '}
-                  ({extractConciseStarManifestation(item, palace.branchVi)})
+                  <strong className="text-[var(--ink-deep)]">{formatCueStarLabel(item)}</strong>
                 </span>
               ))}
-              .
+              {masterOverview.satItems.length > 0 ? ' — xem chi tiết từng sao bên dưới.' : ' — xem luận từng sao bên dưới.'}
             </p>
           )}
         </div>
@@ -381,7 +379,7 @@ function DualLayerStepper({
       aria-label="Chuyển giữa 12 cung"
       className={`dual-layer-stepper${
         isMobile
-          ? ' sticky bottom-0 z-20 -mx-4 -mb-4 bg-[var(--bg-surface)] px-4 pt-2.5 pb-[max(0.85rem,env(safe-area-inset-bottom))] border-t border-[var(--border-fine)] shadow-[0_-6px_14px_-10px_var(--backdrop-scrim)]'
+          ? ' shrink-0 bg-[var(--bg-surface)] px-4 pt-2.5 pb-[max(0.85rem,env(safe-area-inset-bottom))] border-t border-[var(--border-fine)]'
           : ''
       }`}
     >
@@ -527,8 +525,12 @@ export function DualLayerPalaceSheet({
   return (
     <Drawer open={isOpen} onOpenChange={(open) => !open && onClose()}>
       {palace && (
-        <DrawerContent data-testid="mobile-palace-vaul-drawer" className="max-h-[90dvh]">
-          <DrawerHeader className="flex-row items-start justify-between gap-3">
+        <DrawerContent
+          flexLayout
+          data-testid="mobile-palace-vaul-drawer"
+          className="max-h-[90dvh]"
+        >
+          <DrawerHeader className="shrink-0 flex-row items-start justify-between gap-3 px-4 pt-0.5 pb-3">
             <div className="min-w-0">
               <DrawerTitle className="text-xl">{titleText}</DrawerTitle>
               <DrawerDescription>{subtitleText}</DrawerDescription>
@@ -542,15 +544,20 @@ export function DualLayerPalaceSheet({
               <X size={18} strokeWidth={1.5} aria-hidden="true" />
             </button>
           </DrawerHeader>
-          <DualLayerBody
-            palace={palace}
-            sheet={sheet}
-            palaceScore={palaceScore}
-            palaceReading={palaceReading}
-            provenanceChips={provenanceChips}
-            showScholarlyXRay={showScholarlyXRay}
-            onSelectBranch={onSelectBranch}
-          />
+          <div
+            data-testid="mobile-palace-scroll-body"
+            className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 pb-5"
+          >
+            <DualLayerBody
+              palace={palace}
+              sheet={sheet}
+              palaceScore={palaceScore}
+              palaceReading={palaceReading}
+              provenanceChips={provenanceChips}
+              showScholarlyXRay={showScholarlyXRay}
+              onSelectBranch={onSelectBranch}
+            />
+          </div>
           {canStep && (
             <DualLayerStepper
               palace={palace}

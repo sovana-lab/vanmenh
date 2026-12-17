@@ -528,8 +528,8 @@ export function ChartCustomizePopover({
         collisionPadding={{ top: 64, bottom: 72, left: 8, right: 8 }}
         data-testid={includeMobileControls ? 'mobile-customize-popover' : 'desktop-customize-popover'}
         aria-label="Tùy chỉnh Địa Bàn và xuất lá số"
-        className="w-80 block space-y-3 overflow-y-auto overscroll-contain pt-3 pb-4"
-        style={{ maxHeight: 'min(calc(100dvh - 144px), var(--radix-popover-content-available-height, 72dvh))' }}
+        className="w-[min(21.5rem,calc(100vw-1rem))] block space-y-3 overflow-y-auto overscroll-contain pt-3 pb-4"
+        style={{ maxHeight: 'min(calc(100dvh - 136px), var(--radix-popover-content-available-height, 76dvh))' }}
       >
         <div className="shrink-0">
           <div className="font-display text-sm font-bold text-[var(--ink-deep)]">
@@ -712,7 +712,7 @@ export function ChartCustomizePopover({
           <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
             Kiểu xem &amp; Thu phóng
           </span>
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex flex-wrap gap-1">
             {(
               [
                 { id: 'overview', label: 'Lá số 4×4' },
@@ -726,7 +726,7 @@ export function ChartCustomizePopover({
                 aria-pressed={mobileBoardMode === m.id}
                 onClick={() => onChangeMobileBoardMode(m.id)}
                 className={cn(
-                  'min-h-[44px] min-w-[44px] rounded-sm border px-2.5 text-xs font-medium cursor-pointer',
+                  'min-h-[44px] min-w-[44px] rounded-sm border px-2 text-[11.5px] font-medium cursor-pointer whitespace-nowrap',
                   mobileBoardMode === m.id
                     ? 'border-[var(--vermilion-border)] bg-[var(--vermilion-soft)] text-[var(--vermilion-ink)]'
                     : 'border-[var(--border-fine)] bg-[var(--bg-recessed)] text-[var(--ink-secondary)]',
@@ -763,7 +763,7 @@ export function ChartCustomizePopover({
                   aria-pressed={isActive}
                   onClick={() => onChangeZoomPct(pct)}
                   className={cn(
-                    'min-h-[44px] min-w-[44px] rounded-sm border px-2.5 text-xs font-medium cursor-pointer',
+                    'min-h-[44px] min-w-[44px] rounded-sm border px-2.5 text-xs font-medium cursor-pointer whitespace-nowrap',
                     pct !== 100 && 'mono',
                     isActive
                       ? 'border-[var(--vermilion-border)] bg-[var(--vermilion-soft)] text-[var(--vermilion-ink)]'
