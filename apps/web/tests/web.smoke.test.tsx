@@ -109,7 +109,7 @@ describe('VẬN MỆNH Web Client Smoke, API Client & Decoupled UI Suite', () =>
 
     await fetchLiveThienThoi();
     await fetchLocations('Hà Nội', 5);
-    await convertCalendar({ mode: 'solar-to-lunar', year: 2006, month: 8, day: 31 });
+    await convertCalendar({ mode: 'solar-to-lunar', year: 1994, month: 5, day: 18 });
 
     const birthInput = toBirthInputPayload(DEMO_PRESETS[0]!.profile);
     const bundle = await fetchChartBundle({ birthInput });

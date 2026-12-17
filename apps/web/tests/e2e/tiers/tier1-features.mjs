@@ -572,7 +572,7 @@ export const TIER1_TESTS = [
     name: '/api/calendar/convert converts solar dates to accurate VN lunar dates',
     async fn(ctxEnv) {
       const cases = [
-        { year: 2006, month: 8, day: 31, ly: 2006, lm: 7, ld: 8, leap: true },
+        { year: 2006, month: 9, day: 2, ly: 2006, lm: 7, ld: 10, leap: true },
         { year: 1985, month: 4, day: 16, ly: 1985, lm: 2, ld: 27, leap: true },
         { year: 1992, month: 3, day: 9, ly: 1992, lm: 2, ld: 6, leap: false },
       ];
