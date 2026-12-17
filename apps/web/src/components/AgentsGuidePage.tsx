@@ -368,8 +368,8 @@ export function AgentsGuidePage({ onBack }: AgentsGuidePageProps) {
     LOCAL_MCP_CLIENTS.find((c) => c.id === activeLocalClient) ?? LOCAL_MCP_CLIENTS[0];
 
   const handleCopy = async (key: string, text: string) => {
-    await copyTextWithFallback(text);
-    if (!isMountedRef.current) return;
+    const copied = await copyTextWithFallback(text);
+    if (!isMountedRef.current || !copied) return;
     setCopiedKey(key);
     if (copyTimerRef.current !== null) {
       window.clearTimeout(copyTimerRef.current);

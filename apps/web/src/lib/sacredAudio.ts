@@ -685,6 +685,9 @@ class SacredAudioEngine {
       window.AudioContext ||
       (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!AudioCtx) return null;
+    if (this.ctx?.state === 'closed') {
+      this.ctx = null;
+    }
     if (!this.ctx) {
       try {
         const created = new AudioCtx();

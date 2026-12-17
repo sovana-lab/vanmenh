@@ -3687,34 +3687,57 @@ function getCoreHeading(
   targetYear?: number,
   silo: ReadingSiloId = 'nam-phai',
 ): string {
+  const isBacPhai = silo === 'bac-phai-phi-tinh';
   switch (id) {
     case 'ban-than':
-      return 'Cách cục Mệnh – Thân – Phúc Đức & Nền bản mệnh';
+      return isBacPhai
+        ? 'Cấu trúc cung Mệnh – Thân & Mạch Lai Nhân Cung'
+        : 'Cách cục Mệnh – Thân – Phúc Đức & Nền bản mệnh';
     case 'nghe':
-      return 'Cách cục chính cung Quan Lộc & Trục sự nghiệp';
+      return isBacPhai
+        ? 'Trục Quan Lộc & Mạch Phi Tứ Hóa sự nghiệp'
+        : 'Cách cục chính cung Quan Lộc & Trục sự nghiệp';
     case 'tai-dien':
-      return 'Nền cung Tài Bạch – Điền Trạch & Cấu trúc tích lũy';
+      return isBacPhai
+        ? 'Cấu trúc Tài Bạch – Điền Trạch & Dòng nhập – xuất kho'
+        : 'Nền cung Tài Bạch – Điền Trạch & Cấu trúc tích lũy';
     case 'tinh-cam':
-      return 'Cấu trúc cung Phu Thê & Nền phối ngẫu';
+      return isBacPhai
+        ? 'Cấu trúc cung Phu Thê & Chiều Phi Tứ Hóa gia đạo'
+        : 'Cấu trúc cung Phu Thê & Nền phối ngẫu';
     case 'theo-nam':
-      return silo === 'bac-phai-phi-tinh'
+      return isBacPhai
         ? `Cục diện Đại Vận hiện hành & Trọng tâm năm ${targetYear ?? ''}`.trim()
         : `Cục diện Đại Hạn hiện hành & Trọng tâm năm ${targetYear ?? ''}`.trim();
   }
 }
 
-function getInteractionsHeading(id: CoreChapterDomain): string {
+function getInteractionsHeading(
+  id: CoreChapterDomain,
+  silo: ReadingSiloId = 'nam-phai',
+): string {
+  const isBacPhai = silo === 'bac-phai-phi-tinh';
   switch (id) {
     case 'ban-than':
-      return 'Hội chiếu Tam Phương Tứ Chính, Phụ tinh & Tứ Hóa';
+      return isBacPhai
+        ? 'Mạch Phi Tứ Hóa 18 tinh hệ, Sinh Niên & Tự Hóa'
+        : 'Hội chiếu Tam Phương Tứ Chính, Phụ tinh & Tứ Hóa';
     case 'nghe':
-      return 'Hội chiếu Tam Phương Quan Lộc, Phụ tinh & Tứ Hóa';
+      return isBacPhai
+        ? 'Mạch Phi Tứ Hóa Quan Lộc, Tự Hóa & Chiều lưu thông'
+        : 'Hội chiếu Tam Phương Quan Lộc, Phụ tinh & Tứ Hóa';
     case 'tai-dien':
-      return 'Hội chiếu Tam Phương Tài – Điền & Điều kiện đổi chiều';
+      return isBacPhai
+        ? 'Mạch Phi Lộc – Kỵ Tài – Điền & Điều kiện đổi chiều'
+        : 'Hội chiếu Tam Phương Tài – Điền & Điều kiện đổi chiều';
     case 'tinh-cam':
-      return 'Hội chiếu Tam Phương Phu Thê, Lực nâng đỡ & Điểm ma sát';
+      return isBacPhai
+        ? 'Mạch Phi Tứ Hóa Phu Thê, Điểm tụ lực & Chỗ ma sát'
+        : 'Hội chiếu Tam Phương Phu Thê, Lực nâng đỡ & Điểm ma sát';
     case 'theo-nam':
-      return 'Hội chiếu cung nhập hạn, Tứ Hóa đa tầng & Tín hiệu chuyển biến';
+      return isBacPhai
+        ? 'Phi Tứ Hóa Đại Vận – Lưu Niên & Điểm kích hoạt trong năm'
+        : 'Hội chiếu cung nhập hạn, Tứ Hóa đa tầng & Tín hiệu chuyển biến';
   }
 }
 
@@ -4005,7 +4028,7 @@ function buildCoreSection(params: {
       'Mệnh': 'vốn nối tiếp mạch bản mệnh cốt lõi',
       'Quan Lộc': 'vốn nối tiếp trục sự nghiệp nơi cung Quan Lộc',
       'Tài Bạch': 'vốn nối tiếp mạch tài khí nơi cung Tài Bạch',
-      'Phu Thê': 'vốn nối tiếp mạch gia đạo nơi cung Phu Thê',
+      'Phu Thê': 'vốn nối tiếp mạch gia đạo và cam kết đồng hành',
     };
     const continuityPhrase = continuityByPalace[primary.palaceName] ?? 'vốn nối tiếp nền gốc của lá số';
     sentences.push(
@@ -4977,7 +5000,7 @@ function buildInteractionsSection(params: {
   return {
     id: `${id}-interactions`,
     kind: 'interactions',
-    headingVi: getInteractionsHeading(id),
+    headingVi: getInteractionsHeading(id, silo),
     bodyVi: trimSentenceListToWordBudget(sentences, interWordBudget),
     ...(highlights.length > 0
       ? { highlightsVi: highlights.slice(0, 3).map((h) => trimClauseToWordBudget(h, 48)) }

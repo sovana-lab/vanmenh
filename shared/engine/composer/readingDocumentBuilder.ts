@@ -2678,7 +2678,7 @@ function polishEditorialVietnameseVi(
     (_m, pal: string, br: string) => {
       const domainPhrase =
         pal === 'Phu Thê'
-          ? 'vốn nối tiếp mạch gia đạo nơi cung Phu Thê'
+          ? 'vốn nối tiếp mạch gia đạo và cam kết đồng hành'
           : pal === 'Quan Lộc'
             ? 'vốn nối tiếp mạch sự nghiệp nơi cung Quan Lộc'
             : pal === 'Tài Bạch' || pal === 'Điền Trạch'
@@ -2998,10 +2998,12 @@ function detectToanThuCachCucForChapter(
 
 function buildDedicatedDienTrachSentence(params: {
   readonly dienPalace: TopicPalaceInput | undefined;
+  readonly allPalaces: readonly TopicPalaceInput[];
+  readonly palaceAgeByBranch?: Readonly<Record<number, ReadingPalaceAgeMeta>> | undefined;
   readonly silo: ReadingSiloId;
   readonly bacPhaiContext: BacPhaiContextInput | undefined;
 }): string | undefined {
-  const { dienPalace, silo, bacPhaiContext } = params;
+  const { dienPalace, allPalaces, palaceAgeByBranch, silo, bacPhaiContext } = params;
   if (!dienPalace) return undefined;
 
   const starList =
@@ -3032,10 +3034,50 @@ function buildDedicatedDienTrachSentence(params: {
           : `phi ${dKy.starName} Hóa Kỵ nhập ${dKy.targetPalaceName} (${dKy.targetBranchVi})`,
       );
     }
+    const dienStemVi = palaceAgeByBranch?.[dienPalace.branchIndex]?.stemVi;
+    if (flightParts.length === 0 && dienStemVi) {
+      const BAC_PHAI_STEM_LOC_KY: Readonly<Record<string, readonly [string, string]>> = {
+        Giáp: ['Liêm Trinh', 'Thái Dương'],
+        Ất: ['Thiên Cơ', 'Thái Âm'],
+        Bính: ['Thiên Đồng', 'Liêm Trinh'],
+        Đinh: ['Thái Âm', 'Cự Môn'],
+        Mậu: ['Tham Lang', 'Thiên Cơ'],
+        Kỷ: ['Vũ Khúc', 'Văn Khúc'],
+        Canh: ['Thái Dương', 'Thiên Đồng'],
+        Tân: ['Cự Môn', 'Văn Xương'],
+        Nhâm: ['Thiên Lương', 'Vũ Khúc'],
+        Quý: ['Phá Quân', 'Tham Lang'],
+      };
+      const pair = BAC_PHAI_STEM_LOC_KY[dienStemVi];
+      if (pair) {
+        const findPalace = (starName: string) =>
+          allPalaces.find(
+            (p) =>
+              p.majorStars.some((s) => s.name === starName) ||
+              p.minorStars.some((s) => s.name === starName),
+          );
+        const locTarget = findPalace(pair[0]);
+        const kyTarget = findPalace(pair[1]);
+        if (locTarget) {
+          flightParts.push(
+            locTarget.branchIndex === dienPalace.branchIndex
+              ? `${pair[0]} Ly Tâm Tự Hóa Lộc`
+              : `phi ${pair[0]} Hóa Lộc nhập ${locTarget.palaceName} (${locTarget.branchVi})`,
+          );
+        }
+        if (kyTarget) {
+          flightParts.push(
+            kyTarget.branchIndex === dienPalace.branchIndex
+              ? `${pair[1]} Ly Tâm Tự Hóa Kỵ`
+              : `phi ${pair[1]} Hóa Kỵ nhập ${kyTarget.palaceName} (${kyTarget.branchVi})`,
+          );
+        }
+      }
+    }
     const phiClause =
       flightParts.length > 0
-        ? `, từ bản cung ${flightParts.join(' và ')}, phản ánh chiều dịch chuyển của tích sản và gia trạch qua từng chặng vận`
-        : ', cần đối chiếu thêm chiều Phi Tứ Hóa nhập – xuất kho để đánh giá độ giữ tài sản cố định';
+        ? `, từ can ${dienStemVi ?? 'bản cung'} ${flightParts.join(' và ')}, phản ánh chiều dịch chuyển của tích sản và gia trạch qua từng chặng vận`
+        : ', tạo nền kho giữ tài sản cố định theo cấu trúc 18 tinh hệ';
     return `Xét riêng cung Điền Trạch (${dienPalace.branchVi}) trong trục 18 sao cốt lõi có ${starList}${phiClause}.`;
   }
 
@@ -3751,6 +3793,8 @@ function polishComposedChapter(params: {
     if (!hasDedicatedDien && dienPalace) {
       const dienSentence = buildDedicatedDienTrachSentence({
         dienPalace,
+        allPalaces,
+        palaceAgeByBranch,
         silo,
         bacPhaiContext,
       });
@@ -4208,7 +4252,9 @@ function buildChartGroundedHero(
   const subtitleParts: string[] = [];
   if (chartMeta.napAmVi) subtitleParts.push(`Bản Mệnh ${chartMeta.napAmVi}`);
   if (chartMeta.cucNameVi) subtitleParts.push(chartMeta.cucNameVi);
-  if (chartMeta.menhCucRelationVi) subtitleParts.push(chartMeta.menhCucRelationVi);
+  if (chartMeta.menhCucRelationVi && input.silo !== 'bac-phai-phi-tinh') {
+    subtitleParts.push(chartMeta.menhCucRelationVi);
+  }
   if (chartMeta.amDuongLyVi) subtitleParts.push(chartMeta.amDuongLyVi);
   const seasonVi = chartMeta.lunarSeasonVi ?? tanBienBirthContext?.seasonVi;
   if (seasonVi) subtitleParts.push(`Mùa sinh ${seasonVi}`);

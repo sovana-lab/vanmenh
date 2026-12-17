@@ -149,7 +149,24 @@ export function FeedbackWidget({ chartContext, showFloatingButton }: FeedbackWid
   const [errorText, setErrorText] = useState<string | null>(null);
   const [submittedRef, setSubmittedRef] = useState<string | null>(null);
   const dialogRef = useRef<HTMLDivElement | null>(null);
-  const handleClose = useCallback(() => setOpen(false), []);
+  const submitAbortRef = useRef<AbortController | null>(null);
+  const isMountedRef = useRef(true);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+      submitAbortRef.current?.abort();
+      submitAbortRef.current = null;
+    };
+  }, []);
+
+  const handleClose = useCallback(() => {
+    submitAbortRef.current?.abort();
+    submitAbortRef.current = null;
+    setSubmitting(false);
+    setOpen(false);
+  }, []);
 
   useDialogA11y(open, handleClose, dialogRef);
 
@@ -222,12 +239,16 @@ export function FeedbackWidget({ chartContext, showFloatingButton }: FeedbackWid
       return;
     }
 
+    submitAbortRef.current?.abort();
+    const controller = new AbortController();
+    submitAbortRef.current = controller;
     setSubmitting(true);
     try {
       const res = await fetch('/api/feedback', {
         method: 'POST',
         credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        signal: controller.signal,
         body: JSON.stringify({
           rating: rating > 0 ? rating : null,
           category,
@@ -250,6 +271,7 @@ export function FeedbackWidget({ chartContext, showFloatingButton }: FeedbackWid
         referenceId?: string;
         message?: string;
       };
+      if (!isMountedRef.current || controller.signal.aborted) return;
       if (!res.ok || json.ok === false) {
         setErrorText(json.message || 'Không gửi được phản hồi lúc này, vui lòng thử lại.');
         return;
@@ -258,10 +280,18 @@ export function FeedbackWidget({ chartContext, showFloatingButton }: FeedbackWid
       setMessage('');
       setContact('');
       setIncludeChartContext(false);
-    } catch {
+    } catch (err) {
+      if (!isMountedRef.current || controller.signal.aborted || (err instanceof DOMException && err.name === 'AbortError')) {
+        return;
+      }
       setErrorText('Mất kết nối mạng, vui lòng thử lại sau giây lát.');
     } finally {
-      setSubmitting(false);
+      if (submitAbortRef.current === controller) {
+        submitAbortRef.current = null;
+      }
+      if (isMountedRef.current && !controller.signal.aborted) {
+        setSubmitting(false);
+      }
     }
   };
 
