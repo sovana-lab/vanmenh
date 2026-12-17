@@ -149,7 +149,7 @@ export function CenterThienBan({
                 ) : null}
                 {' · '}
                 {sheet.napAmVi}
-                {' · '}
+                <br />
                 <strong className="whitespace-nowrap">{sheet.cucNameVi}</strong>
                 {sheet.menhCucRelationVi ? ` (${sheet.menhCucRelationVi})` : ''}
               </span>
@@ -165,7 +165,7 @@ export function CenterThienBan({
                   </span>
                 </dt>
                 <dd className="mono text-[13px]">
-                  <span className="text-[13px] leading-[1.3] lg:whitespace-nowrap lg:tracking-[-0.025em]" style={{ fontSize: '13px', lineHeight: 1.3 }}>
+                  <span className="text-[13px] leading-[1.3]" style={{ fontSize: '13px', lineHeight: 1.3 }}>
                     {birth?.solarDate}
                   </span>
                 </dd>
@@ -193,7 +193,7 @@ export function CenterThienBan({
                   </span>
                 </dt>
                 <dd className="mono text-[13px]">
-                  <span className="text-[13px] leading-[1.3] lg:whitespace-nowrap lg:tracking-[-0.025em]" style={{ fontSize: '13px', lineHeight: 1.3 }}>
+                  <span className="text-[13px] leading-[1.3]" style={{ fontSize: '13px', lineHeight: 1.3 }}>
                     {temporal.lunarActive.lunarDay}/{temporal.lunarActive.lunarMonth}
                     {temporal.lunarActive.isLeapMonth ? ' (Nhuận)' : ''}/{temporal.lunarActive.lunarYear}
                   </span>
@@ -208,7 +208,7 @@ export function CenterThienBan({
                   </span>
                 </dt>
                 <dd className="mono text-[13px]">
-                  <span className="text-[13px] leading-[1.3] lg:whitespace-nowrap lg:tracking-[-0.025em]" style={{ fontSize: '13px', lineHeight: 1.3 }}>
+                  <span className="text-[13px] leading-[1.3]" style={{ fontSize: '13px', lineHeight: 1.3 }}>
                     {temporal.location.lat.toFixed(3)}°N, {temporal.location.lon.toFixed(3)}°E
                   </span>
                 </dd>
@@ -230,14 +230,14 @@ export function CenterThienBan({
               </dd>
             </div>
             {temporal && (
-              <div>
+              <div className="col-span-2">
                 <dt className="text-[13px]">
                   <span className="text-[13px] leading-[1.28]" style={{ fontSize: '13px', lineHeight: 1.28 }}>
                     Tứ Trụ Bát Tự:
                   </span>
                 </dt>
                 <dd className="mono text-[13px]">
-                  <span className="text-[13px] leading-[1.3] lg:whitespace-nowrap lg:tracking-[-0.025em]" style={{ fontSize: '13px', lineHeight: 1.3 }}>
+                  <span className="text-[13px] leading-[1.3]" style={{ fontSize: '13px', lineHeight: 1.3 }}>
                     <span className="whitespace-nowrap">
                       {temporal.pillars.baziYearPillar.labelVi}
                     </span>

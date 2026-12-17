@@ -476,7 +476,7 @@ export function LandingPage({
             <h3 className="vm-sanctuary-card-title text-pretty">Luận giải 6 chương sâu có dẫn nguồn</h3>
             <p className="vm-sanctuary-card-body text-pretty">
               Tách rõ điểm <strong>Cùng hướng</strong> và <strong>Khác hướng</strong> giữa Tử Vi với
-              Bát Tự, không đánh đồng sao tọa thủ tại cung với sao chiếu từ xung chiếu.
+              Bát Tự, phân biệt rõ sao tọa thủ với sao xung chiếu.
             </p>
             <div className="vm-sanctuary-excerpt-box mt-auto lg:min-h-[144px] justify-between">
               <div className="flex flex-col justify-center gap-2 md:min-h-[92px]">

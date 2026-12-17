@@ -5012,7 +5012,7 @@ export function buildReadingDocumentV2(input: ReadingDocumentBuilderInput): Read
   const banThanBaziSummaryVi = rawChapters[0]?.baziBlock?.summaryVi;
   const ch4PracticalImplicationVi = rawChapters.find((c) => c.id === 'tinh-cam')?.practicalImplicationVi;
 
-  const chapters: readonly ChapterDocumentV2[] = rawChapters.map((ch) =>
+  const rawPolishedChapters: readonly ChapterDocumentV2[] = rawChapters.map((ch) =>
     polishComposedChapter({
       chapter: ch,
       chapterPalaces: palacesByChapter[ch.id],
@@ -5031,6 +5031,59 @@ export function buildReadingDocumentV2(input: ReadingDocumentBuilderInput): Read
       ch4PracticalImplicationVi,
     }),
   );
+
+  // Keep total reading document high-signal within the 4,000-word ceiling without mid-sentence truncation
+  // or touching core star theses, BaZi blocks, or practical advice.
+  const DOCUMENT_WORD_CAP = 3980;
+  const chapters: ChapterDocumentV2[] = rawPolishedChapters.map((ch) => ({
+    ...ch,
+    ...(ch.sections ? { sections: ch.sections.map((s) => ({ ...s })) } : {}),
+  }));
+  let totalDocWords = chapters.reduce((sum, ch) => sum + ch.wordCount, 0);
+  for (let guard = 0; guard < 12 && totalDocWords > DOCUMENT_WORD_CAP; guard++) {
+    let bestChIdx = -1;
+    let bestSecIdx = -1;
+    let bestWords = 0;
+    for (let ci = 0; ci < chapters.length; ci++) {
+      const ch = chapters[ci]!;
+      if (ch.id === 'tat-ach' || !ch.sections) continue;
+      for (let si = 0; si < ch.sections.length; si++) {
+        const sec = ch.sections[si]!;
+        if (sec.kind === 'core') continue;
+        const sents = splitSentencesVi(sec.bodyVi);
+        const w = countWordsVi(sec.bodyVi);
+        if (sents.length >= 2 && w >= 100 && w > bestWords) {
+          bestWords = w;
+          bestChIdx = ci;
+          bestSecIdx = si;
+        }
+      }
+    }
+    if (bestChIdx < 0 || bestSecIdx < 0) break;
+    const ch = chapters[bestChIdx]!;
+    const secs = [...ch.sections!];
+    const targetSec = secs[bestSecIdx]!;
+    const sents = splitSentencesVi(targetSec.bodyVi);
+    const trimmedBody = sents.slice(0, -1).join(' ').trim();
+    if (!trimmedBody) break;
+    secs[bestSecIdx] = { ...targetSec, bodyVi: trimmedBody };
+    const nextWordCount = computeChapterWordCount({
+      leadParagraphVi: ch.leadParagraphVi,
+      sections: secs,
+      baziBlock: ch.baziBlock,
+      practicalImplicationVi: ch.practicalImplicationVi,
+      guidanceBulletsVi: ch.guidanceBulletsVi,
+      culturalScopeNoteVi: ch.culturalScopeNoteVi,
+      abstentionVi: ch.abstentionVi,
+    });
+    chapters[bestChIdx] = {
+      ...ch,
+      sections: secs,
+      wordCount: nextWordCount,
+      readingMinutes: computeReadingMinutes(nextWordCount),
+    };
+    totalDocWords = chapters.reduce((sum, item) => sum + item.wordCount, 0);
+  }
 
   const heroInput: ReadingDocumentBuilderInput = {
     ...input,
