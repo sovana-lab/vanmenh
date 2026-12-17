@@ -28,7 +28,7 @@ export const ALL_MCP_QIMEN_INTENTS = [
 ] as const;
 
 export const NON_MEDICAL_QIMEN_DISCLAIMER_VI =
-  'Lưu ý phi y khoa: Phân tích Kỳ Môn chỉ mang tính tham khảo truyền thống về phương vị và nhịp nghỉ ngơi – dưỡng sinh, không chẩn đoán bệnh lý, không kê đơn và không thay thế thăm khám bác sĩ hay cơ sở y tế chuyên môn.';
+  'Lưu ý phi y khoa: Phân tích Kỳ Môn chỉ mang tính tham khảo truyền thống về phương vị và nhịp nghỉ ngơi – dưỡng sinh, không đưa ra chẩn đoán y khoa, không kê đơn và không thay thế thăm khám bác sĩ hay cơ sở y tế chuyên môn.';
 
 export interface McpQimenClassicalAnalysis extends Omit<QimenClassicalAnalysis, 'intent'> {
   intent: McpQimenIntent;

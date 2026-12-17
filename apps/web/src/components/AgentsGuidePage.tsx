@@ -396,7 +396,7 @@ const REMOTE_MCP_TOOLS_CATALOG: readonly { name: string; scope: string; desc: st
   {
     name: 'analyze_hop_ban_synastry',
     scope: 'Hợp Bàn 4 chế độ',
-    desc: 'Đối chiếu 2 lá số giữ nguyên trường phái đã chọn theo đủ 4 chế độ (Hôn Nhân, Hợp Tác, Cha Mẹ–Con Cái, Bạn Bè–Đồng Nghiệp) và 8 đường Phi Hóa chéo.',
+    desc: 'Đối chiếu 2 lá số giữ nguyên trường phái đã chọn theo đủ 4 chế độ (Hôn Nhân · HON_NHAN, Hợp Tác · HOP_TAC, Cha Mẹ–Con Cái · CHA_ME_CON_CAI, Bạn Bè–Đồng Nghiệp · BAN_BE_DONG_NGHIEP) và 8 đường Phi Hóa chéo.',
   },
   {
     name: 'cast_liuyao_iching',

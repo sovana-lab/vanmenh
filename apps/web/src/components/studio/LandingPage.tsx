@@ -787,7 +787,7 @@ export function LandingPage({
                 </span>
                 <span className="vm-sanctuary-tool-title">Tây Phương &amp; Vedic</span>
                 <span className="vm-sanctuary-tool-desc">
-                  Bản đồ sao Chiêm tinh Tây phương chuẩn NASA JPL DE440s, Transits, Synastry và Jyotish Vedic.
+                  Bản đồ sao Chiêm tinh Tây phương chuẩn lịch thiên văn, Hành Tinh Quá Cảnh, Hợp Bàn và Jyotish Vedic.
                 </span>
               </a>
             )}
