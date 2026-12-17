@@ -71,10 +71,12 @@ function polarityToneClasses(polarity: WebQimenPolarity): string {
   return 'border-hairline bg-surface text-ink-secondary';
 }
 
-function isAbortError(err: unknown): boolean {
+export function isQimenAbortError(err: unknown): boolean {
   return (
-    err instanceof Error &&
-    (err.name === 'AbortError' || err.message.toLowerCase().includes('abort'))
+    (typeof DOMException !== 'undefined' &&
+      err instanceof DOMException &&
+      err.name === 'AbortError') ||
+    (err instanceof Error && err.name === 'AbortError')
   );
 }
 
@@ -128,7 +130,7 @@ export function QimenPanel({
         const topPalace = result.qimenAnalysis.bestDirections[0]?.palace ?? 4;
         setSelectedPalace(topPalace);
       } catch (err: unknown) {
-        if (controller.signal.aborted || isAbortError(err) || reqId !== requestSeqRef.current) {
+        if (controller.signal.aborted || isQimenAbortError(err) || reqId !== requestSeqRef.current) {
           return;
         }
         const message =
@@ -137,7 +139,7 @@ export function QimenPanel({
             : 'Không thể lập bàn Kỳ Môn lúc này. Vui lòng kiểm tra thông số và thử lại.';
         setError(message);
       } finally {
-        if (reqId === requestSeqRef.current) {
+        if (!controller.signal.aborted && reqId === requestSeqRef.current) {
           setLoading(false);
         }
         if (abortRef.current === controller) {

@@ -46,10 +46,22 @@ function isHungAuxStar(star: WebStarViewModel): boolean {
   );
 }
 
+function formatCellBrightness(brightness: string, compact: boolean): string {
+  if (!compact) return brightness;
+  const norm = brightness.normalize('NFC').trim().toLowerCase();
+  if (norm.startsWith('miếu') || norm === 'm') return 'M';
+  if (norm.startsWith('vượng') || norm === 'v') return 'V';
+  if (norm.startsWith('đắc') || norm === 'đ') return 'Đ';
+  if (norm.startsWith('bình') || norm === 'b') return 'B';
+  if (norm.startsWith('hãm') || norm === 'h') return 'H';
+  return brightness;
+}
+
 function renderStarItem(
   star: WebStarViewModel,
   branchIndex: number,
   showDualDiff: boolean,
+  compactBrightness: boolean,
 ) {
   const elem = resolveStarElement(star.name, branchIndex, star.elementVi);
   return (
@@ -58,8 +70,11 @@ function renderStarItem(
         <span className={`elem-${elem} laso-major-star-name`}>
           {star.name}
           {star.brightness ? (
-            <span className="mono laso-star-brightness">
-              {' '}({star.brightness})
+            <span
+              className="mono laso-star-brightness"
+              title={compactBrightness ? star.brightness : undefined}
+            >
+              {'\u00A0'}({formatCellBrightness(star.brightness, compactBrightness)})
             </span>
           ) : null}
         </span>
@@ -124,6 +139,7 @@ export interface PalaceCellProps {
   trietBridgeAnchor: CellBridgeAnchor;
   seamAnchors: readonly CellBridgeAnchor[];
   isTabStop?: boolean;
+  compactBrightness?: boolean;
   onSelectPalace: (branchIndex: number) => void;
   onPreviewBranch: (branchIndex: number) => void;
 }
@@ -153,6 +169,7 @@ export const PalaceCell = memo(function PalaceCell({
   trietBridgeAnchor,
   seamAnchors,
   isTabStop,
+  compactBrightness = false,
   onSelectPalace,
   onPreviewBranch,
 }: PalaceCellProps) {
@@ -365,7 +382,7 @@ export const PalaceCell = memo(function PalaceCell({
           {/* Major Stars */}
           <div className="laso-major-stars" style={{ marginTop: '0.28rem' }}>
             {palace.majorStars.length > 0 ? (
-              palace.majorStars.map((st) => renderStarItem(st, palace.branchIndex, showDualDiff))
+              palace.majorStars.map((st) => renderStarItem(st, palace.branchIndex, showDualDiff, compactBrightness))
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.16rem', minWidth: 0, maxWidth: '100%' }}>
                 <span className="mono laso-vcd-label">
@@ -381,7 +398,12 @@ export const PalaceCell = memo(function PalaceCell({
                           <span className={`elem-${elem}`} style={{ fontWeight: 600 }}>
                             {st.name}
                             {st.brightness ? (
-                              <span className="laso-star-brightness"> ({st.brightness})</span>
+                              <span
+                                className="laso-star-brightness"
+                                title={compactBrightness ? st.brightness : undefined}
+                              >
+                                {'\u00A0'}({formatCellBrightness(st.brightness, compactBrightness)})
+                              </span>
                             ) : null}
                           </span>
                           {st.sihuaTransform && (
@@ -429,7 +451,12 @@ export const PalaceCell = memo(function PalaceCell({
                     >
                       {s.name}
                       {s.brightness ? (
-                        <span className="laso-star-brightness"> ({s.brightness})</span>
+                        <span
+                          className="laso-star-brightness"
+                          title={compactBrightness ? s.brightness : undefined}
+                        >
+                          {'\u00A0'}({formatCellBrightness(s.brightness, compactBrightness)})
+                        </span>
                       ) : null}
                       {s.sihuaTransform ? (
                         <span
@@ -459,7 +486,12 @@ export const PalaceCell = memo(function PalaceCell({
                       >
                         {s.name}
                         {s.brightness ? (
-                          <span className="laso-star-brightness"> ({s.brightness})</span>
+                          <span
+                            className="laso-star-brightness"
+                            title={compactBrightness ? s.brightness : undefined}
+                          >
+                            {'\u00A0'}({formatCellBrightness(s.brightness, compactBrightness)})
+                          </span>
                         ) : null}
                         {s.sihuaTransform ? (
                           <span

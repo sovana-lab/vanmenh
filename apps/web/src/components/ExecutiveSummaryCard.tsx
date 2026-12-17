@@ -213,7 +213,7 @@ export function ExecutiveSummaryCard({ profile, bundle }: ExecutiveSummaryCardPr
           </p>
         </div>
         <span className="vm-badge vm-badge-vermilion">
-          {activeSheet.cucNameVi} · {activeSheet.napAmVi}
+          {`${activeSheet.cucNameVi} · ${activeSheet.napAmVi}`}
         </span>
       </div>
 
@@ -233,7 +233,7 @@ export function ExecutiveSummaryCard({ profile, bundle }: ExecutiveSummaryCardPr
               className="vm-badge vm-badge-gold"
               style={{ marginTop: '0.25rem', width: 'fit-content' }}
             >
-              Lập Xuân: Âm lịch {lunarYearLabel} · Bát Tự {baziYearLabel}
+              {`Lập Xuân: Âm lịch ${lunarYearLabel} · Bát Tự ${baziYearLabel}`}
             </span>
           )}
         </div>
@@ -351,7 +351,7 @@ export function ExecutiveSummaryCard({ profile, bundle }: ExecutiveSummaryCardPr
               Thân cư {thanPalace.palaceName} ({thanPalace.branchVi})
             </span>
             <span className="vm-badge vm-badge-gold">
-              Nhật chủ {bazi.dayMasterStemVi} ({bazi.dayMasterElement}) · {bazi.strengthLabelVi}
+              {`Nhật chủ ${bazi.dayMasterStemVi} (${bazi.dayMasterElement}) · ${bazi.strengthLabelVi}`}
             </span>
           </div>
 

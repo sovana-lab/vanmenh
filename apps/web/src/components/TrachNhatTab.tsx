@@ -10,6 +10,7 @@ import {
   Clock,
   Compass,
   Copy,
+  MapPin,
   RefreshCw,
   ShieldCheck,
 } from 'lucide-react';
@@ -94,6 +95,25 @@ export const TRACH_NHAT_ACTIVITIES: readonly ActivityOption[] = [
 
 export const TRACH_NHAT_RANGE_PRESETS = [7, 14, 30, 90] as const;
 
+export const TRACH_NHAT_LOCATION_PRESETS: ReadonlyArray<{
+  id: string;
+  label: string;
+  value: string;
+}> = [
+  { id: 'ha-noi', label: 'Hà Nội', value: 'Hà Nội' },
+  { id: 'tp-hcm', label: 'TP.HCM', value: 'TP. Hồ Chí Minh' },
+  { id: 'da-nang', label: 'Đà Nẵng', value: 'Đà Nẵng' },
+] as const;
+
+function normalizeEventLocationQuery(raw: string, fallback: string): string {
+  const trimmed = raw.trim();
+  if (!trimmed) return fallback;
+  if (/^(?:tp\.?\s*hcm|tphcm|hcm)$/i.test(trimmed)) {
+    return 'TP. Hồ Chí Minh';
+  }
+  return trimmed;
+}
+
 const MAX_SPAN_DAYS = 93;
 const ISO_DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
 
@@ -174,8 +194,13 @@ export function TrachNhatTab({ profile }: TrachNhatTabProps) {
   const [singleDate, setSingleDate] = useState<string>(() => initialRange.startDate);
   const [usePersonalProfile, setUsePersonalProfile] = useState<boolean>(hasValidBirthDate);
   const [tierFilter, setTierFilter] = useState<TrachNhatTierFilter>('all');
+  const defaultProfileLocation =
+    profile.currentLocation?.trim() || profile.birthLocation?.trim() || 'Hà Nội';
   const [activity, setActivity] = useState<WebTrachNhatActivity>('tong-quat');
   const [calendarMode, setCalendarMode] = useState<CalendarMode>(profile.calendarMode);
+  const [eventLocation, setEventLocation] = useState<string>(defaultProfileLocation);
+  const [appliedLocation, setAppliedLocation] = useState<string>(defaultProfileLocation);
+  const [locationTouched, setLocationTouched] = useState<boolean>(false);
   const [startDate, setStartDate] = useState<string>(() => initialRange.startDate);
   const [endDate, setEndDate] = useState<string>(() => initialRange.endDate);
   const [queryNonce, setQueryNonce] = useState<number>(0);
@@ -192,6 +217,13 @@ export function TrachNhatTab({ profile }: TrachNhatTabProps) {
   useEffect(() => {
     setCalendarMode(profile.calendarMode);
   }, [profile.calendarMode]);
+
+  useEffect(() => {
+    if (!locationTouched) {
+      setEventLocation(defaultProfileLocation);
+      setAppliedLocation(defaultProfileLocation);
+    }
+  }, [defaultProfileLocation, locationTouched]);
 
   useEffect(() => {
     isMountedRef.current = true;
@@ -235,8 +267,7 @@ export function TrachNhatTab({ profile }: TrachNhatTabProps) {
     setError(null);
 
     const shouldAttachBirth = usePersonalProfile && hasValidBirthDate;
-    const requestLocation =
-      profile.currentLocation?.trim() || profile.birthLocation?.trim() || 'Hà Nội';
+    const requestLocation = normalizeEventLocationQuery(appliedLocation, defaultProfileLocation);
 
     fetchTrachNhat(
       {
@@ -274,6 +305,8 @@ export function TrachNhatTab({ profile }: TrachNhatTabProps) {
     usePersonalProfile,
     activity,
     calendarMode,
+    appliedLocation,
+    defaultProfileLocation,
     effectiveStartDate,
     effectiveEndDate,
     queryNonce,
@@ -287,7 +320,12 @@ export function TrachNhatTab({ profile }: TrachNhatTabProps) {
       setError(validationErr);
       return;
     }
-    setQueryNonce((n) => n + 1);
+    const nextLocation = normalizeEventLocationQuery(eventLocation, defaultProfileLocation);
+    if (nextLocation !== appliedLocation) {
+      setAppliedLocation(nextLocation);
+    } else {
+      setQueryNonce((n) => n + 1);
+    }
   };
 
   const applyQuickSpan = (days: number) => {
@@ -502,6 +540,76 @@ export function TrachNhatTab({ profile }: TrachNhatTabProps) {
                       data-testid={`trach-nhat-preset-${days}`}
                     >
                       {days} ngày
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Inline Event Location Row: Pick ceremony/opening venue without modifying birth chart */}
+            <div
+              className="flex flex-wrap items-center gap-2 pt-2 border-t border-hairline min-w-0"
+              data-testid="trach-nhat-location-row"
+            >
+              <label
+                htmlFor="vm-trach-nhat-location"
+                className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-ink-secondary whitespace-nowrap shrink-0"
+              >
+                <MapPin size={14} aria-hidden="true" className="shrink-0 text-ink-muted" />
+                <span>Địa điểm diễn ra sự kiện</span>
+              </label>
+              <input
+                id="vm-trach-nhat-location"
+                data-testid="trach-nhat-location-input"
+                type="text"
+                maxLength={120}
+                value={eventLocation}
+                placeholder="VD: Hà Nội, TP. Hồ Chí Minh, Đà Nẵng..."
+                onChange={(e) => {
+                  setLocationTouched(true);
+                  setEventLocation(e.target.value);
+                }}
+                onBlur={() => {
+                  const nextLocation = normalizeEventLocationQuery(
+                    eventLocation,
+                    defaultProfileLocation,
+                  );
+                  if (nextLocation !== appliedLocation) {
+                    setAppliedLocation(nextLocation);
+                  }
+                }}
+                className="min-h-[44px] flex-1 min-w-[160px] max-w-full sm:max-w-[260px] rounded-lg border border-hairline bg-canvas px-3 py-1.5 text-[13.5px] text-ink focus:border-hairline-strong focus:outline-none focus:ring-2 focus:ring-gold-border"
+              />
+              <div
+                className="flex flex-wrap items-center gap-1"
+                role="group"
+                aria-label="Chọn nhanh địa điểm sự kiện"
+                data-testid="trach-nhat-location-presets"
+              >
+                {TRACH_NHAT_LOCATION_PRESETS.map((preset) => {
+                  const normCurrent = normalizeEventLocationQuery(
+                    eventLocation,
+                    defaultProfileLocation,
+                  ).toLowerCase();
+                  const isActive = normCurrent === preset.value.toLowerCase();
+                  return (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      data-testid={`trach-nhat-loc-preset-${preset.id}`}
+                      aria-pressed={isActive}
+                      onClick={() => {
+                        setLocationTouched(true);
+                        setEventLocation(preset.value);
+                        setAppliedLocation(preset.value);
+                      }}
+                      className={`min-h-[44px] min-w-[44px] shrink-0 whitespace-nowrap rounded-md px-2.5 py-1 text-[13px] font-semibold border transition-colors cursor-pointer ${
+                        isActive
+                          ? 'bg-gold-soft text-gold-ink border-gold-border'
+                          : 'bg-canvas text-ink-secondary border-hairline hover:bg-recessed hover:text-ink'
+                      }`}
+                    >
+                      {preset.label}
                     </button>
                   );
                 })}

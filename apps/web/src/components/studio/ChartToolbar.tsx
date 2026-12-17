@@ -15,6 +15,7 @@ import {
   Minimize2,
   Printer,
   RotateCcw,
+  X,
 } from 'lucide-react';
 import { cn } from '../../lib/cn';
 import type { ActiveSiloMode } from '../../lib/urlState';
@@ -570,15 +571,26 @@ export function ChartCustomizePopover({
         className="w-[min(21.5rem,calc(100vw-1rem))] block space-y-3 overflow-y-auto overscroll-contain pt-3 pb-4 scroll-pb-6"
         style={{ maxHeight: 'min(calc(100dvh - 104px), var(--radix-popover-content-available-height, 82dvh))' }}
       >
-        <div className="shrink-0">
-          <div className="font-display text-sm font-bold leading-tight text-[var(--ink-deep)]">
-            Lớp phủ Vận Hạn &amp; Hiển thị
+        <div className="shrink-0 flex items-center justify-between gap-2">
+          <div className="min-w-0">
+            <div className="font-display text-sm font-bold leading-tight text-[var(--ink-deep)]">
+              Lớp phủ Vận Hạn &amp; Hiển thị
+            </div>
+            {!includeMobileControls && (
+              <p className="mt-0.5 mb-0 text-xs leading-tight text-[var(--ink-muted)]">
+                Bật/tắt lớp Đại Vận, Lưu Niên hoặc thu phóng Địa Bàn.
+              </p>
+            )}
           </div>
-          {!includeMobileControls && (
-            <p className="mt-0.5 mb-0 text-xs leading-tight text-[var(--ink-muted)]">
-              Bật/tắt lớp Đại Vận, Lưu Niên hoặc thu phóng Địa Bàn.
-            </p>
-          )}
+          <button
+            type="button"
+            data-testid="customize-popover-close-btn"
+            aria-label="Đóng bảng tùy chỉnh"
+            onClick={() => setCustomizeOpen(false)}
+            className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-lg border border-[var(--border-fine)] bg-[var(--bg-canvas)] text-[var(--ink-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--ink-deep)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring-ink)] cursor-pointer"
+          >
+            <X size={18} strokeWidth={1.6} aria-hidden="true" />
+          </button>
         </div>
 
         {includeMobileControls && onToggleSilo && (
@@ -666,11 +678,11 @@ export function ChartCustomizePopover({
         )}
 
         <div className="shrink-0 flex flex-col gap-1 border-t border-[var(--border-fine)] pt-1">
-          <div className="flex items-center gap-1.5 -mb-1.5">
+          <div className="flex items-center gap-1">
             <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
               Lớp phủ sao &amp; hạn
             </span>
-            <TermHelpPopover term="Đại Vận, Lưu Niên & VCD">
+            <TermHelpPopover term="Đại Vận, Lưu Niên & VCD" testId="customize-sao-han-help-btn">
               Đại Vận là chặng 10 năm lớn; Lưu Niên là vận hạn riêng từng năm; Tứ Hóa (Lộc–Quyền–Khoa–Kỵ) là 4 biến hóa nổi bật. &ldquo;Mượn sao VCD&rdquo; hiện sao mượn từ cung đối diện cho cung trống chính tinh.
             </TermHelpPopover>
           </div>

@@ -95,7 +95,7 @@ export function ChartCustomizeSheet({
       <div className="vm-chart-bar">
         <div className="vm-chart-bar-left">
           <span className="vm-badge vm-badge-gold mono vm-chart-school-pill">
-            {getSchoolShortLabel(effectiveSilo)} · {effectiveTargetYear}
+            {`${getSchoolShortLabel(effectiveSilo)} · ${effectiveTargetYear}`}
           </span>
           {!consensusMode && (
             <span

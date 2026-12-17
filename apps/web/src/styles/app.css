@@ -147,6 +147,7 @@
   --ink-deep: #18130F;
   --ink-secondary: #3E3328;
   --ink-muted: #5F5040;
+  --laso-meta-muted: var(--ink-muted);
   --scroll-bg: #EFE4CE;
   --scroll-ink: #18130F;
   --scroll-secondary: #3E3328;
@@ -270,7 +271,8 @@
 
   --ink-deep: #F2E8D5;
   --ink-secondary: #D0C3AC;
-  --ink-muted: #A99B84;
+  --ink-muted: #B5A895;
+  --laso-meta-muted: #BCB09E;
   --scroll-bg: var(--bg-surface);
   --scroll-ink: var(--ink-deep);
   --scroll-secondary: var(--ink-secondary);
@@ -347,6 +349,7 @@
 :root[data-theme="dark"],
 [data-theme="dark"],
 .dark {
+  --laso-meta-muted: #BCB09E;
   /* Gen-4 Dark-Mode Astrolabe Sightline Alias Tokens */
   --sightline-tamhop-stroke: #E5735E;
   --sightline-tamhop-opacity: 0.62;
@@ -1984,6 +1987,40 @@ pre {
   color: var(--ink-muted);
 }
 
+/* Gen-17D: Dark-mode 4x4 astrolabe & Thiên Bàn muted metadata contrast lift (+10–12% lightness, WCAG AA >= 4.5:1) */
+:root[data-theme="son-mai"] .laso-palace .laso-canchi:not(.is-phi-stem),
+[data-theme="son-mai"] .laso-palace .laso-canchi:not(.is-phi-stem),
+:root[data-theme="son-mai"] .laso-palace .laso-canchi-mobile:not(.is-phi-stem),
+[data-theme="son-mai"] .laso-palace .laso-canchi-mobile:not(.is-phi-stem),
+:root[data-theme="son-mai"] .laso-palace .laso-vcd-label,
+[data-theme="son-mai"] .laso-palace .laso-vcd-label,
+:root[data-theme="son-mai"] .laso-palace .laso-borrowed-prefix,
+[data-theme="son-mai"] .laso-palace .laso-borrowed-prefix,
+:root[data-theme="son-mai"] .laso-palace .laso-palace-foot,
+[data-theme="son-mai"] .laso-palace .laso-palace-foot,
+:root[data-theme="son-mai"] .laso-center .laso-center-subtitle,
+[data-theme="son-mai"] .laso-center .laso-center-subtitle,
+:root[data-theme="son-mai"] .laso-center .laso-center-desktop-dl dt,
+[data-theme="son-mai"] .laso-center .laso-center-desktop-dl dt,
+:root[data-theme="son-mai"] .laso-center .laso-center-desktop-foot,
+[data-theme="son-mai"] .laso-center .laso-center-desktop-foot,
+:root[data-theme="son-mai"] .laso-center .laso-center-mobile-hint,
+[data-theme="son-mai"] .laso-center .laso-center-mobile-hint,
+:root[data-theme="son-mai"] .vm-mobile-major-brightness,
+[data-theme="son-mai"] .vm-mobile-major-brightness {
+  color: var(--laso-meta-muted, #BCB09E);
+}
+
+:root[data-theme="son-mai"] .laso-palace .laso-star-brightness,
+[data-theme="son-mai"] .laso-palace .laso-star-brightness {
+  opacity: 0.92;
+}
+
+:root[data-theme="son-mai"] .laso-palace .laso-minor-star-item.is-plain,
+[data-theme="son-mai"] .laso-palace .laso-minor-star-item.is-plain {
+  opacity: 0.94;
+}
+
 /* Twin Carved Seal-Tags: Unified TUẦN & TRIỆT proportion, weight & contrast */
 .tuan-triet-pill,
 .tuan-triet-pill.tuan {
@@ -2322,6 +2359,12 @@ pre {
 .vm-mobile-palace-card > div:first-child .mono {
   word-spacing: -0.22em;
   letter-spacing: -0.01em;
+}
+
+/* Gen-17D: preserve normal word spacing on .vm-badge pills inside mobile palace card header */
+.vm-mobile-palace-card > div:first-child .mono.vm-badge {
+  word-spacing: normal;
+  letter-spacing: normal;
 }
 
 .vm-mobile-major-stars {
@@ -3523,15 +3566,14 @@ pre {
 
   .laso-grid.is-mobile-autofit .laso-major-star-name {
     line-height: 1.24;
-    overflow-wrap: break-word;
-    word-break: normal;
+    white-space: nowrap;
   }
 
   .laso-grid.is-mobile-autofit .laso-star-brightness {
     font-size: 10.5px;
     line-height: 1.15;
     white-space: nowrap;
-    display: inline-block;
+    display: inline;
   }
 
   .laso-grid.is-mobile-autofit .laso-minor-stars {
@@ -3541,6 +3583,8 @@ pre {
   }
 
   .laso-grid.is-mobile-autofit .laso-minor-star-item {
+    display: block;
+    width: 100%;
     line-height: 1.22;
     overflow-wrap: break-word;
     word-break: normal;

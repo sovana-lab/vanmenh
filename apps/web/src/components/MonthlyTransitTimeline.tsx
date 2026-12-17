@@ -500,7 +500,7 @@ export function MonthlyTransitTimeline({
                   )}
                   {palace.voChinhDieu && (
                     <span className="vm-badge">
-                      Vô Chính Diệu · Mượn {oppositePalace?.palaceName} ({oppositePalace?.branchVi})
+                      {`Vô Chính Diệu · Mượn ${oppositePalace?.palaceName ?? ''} (${oppositePalace?.branchVi ?? ''})`}
                     </span>
                   )}
                   {palace.tuanTrung && <span className="vm-badge">Tuần Trung</span>}

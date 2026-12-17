@@ -8,6 +8,7 @@ import {
   computeWestVedic,
 } from '../../../api/_lib/westEngine';
 import { AiThaySoCard } from '../src/components/expert/AiThaySoCard';
+import { DailyBriefingCard } from '../src/components/expert/DailyBriefingCard';
 import { sacredAudio } from '../src/lib/sacredAudio';
 import type { WebExpertReportViewModel } from '../src/types/viewModels';
 import { WestApp } from '../src/west/WestApp';
@@ -197,6 +198,8 @@ describe('Gen-15 West & Runtime Hardening Suite', () => {
     sacredAudio.setDucked(false, 'default');
     sacredAudio.setDucked(false, 'ai-thay-so');
     sacredAudio.setDucked(false, 'ai-thay-so-browser');
+    sacredAudio.setDucked(false, 'daily-briefing');
+    sacredAudio.setDucked(false, 'daily-briefing-browser');
     sacredAudio.setEnabled(false);
     vi.doUnmock('../src/styles/chiron-cjk.css');
     vi.resetModules();
@@ -874,10 +877,11 @@ describe('Gen-15 West & Runtime Hardening Suite', () => {
 
         fireEvent.click(screen.getByTestId('ai-tts-cloud-voice-toggle'));
         fireEvent.click(screen.getByTestId('ai-tts-play-btn'));
-        await vi.waitFor(() => {
+        await waitFor(() => {
           expect(createdAudios.length).toBe(1);
           expect(createdAudios[0]!.onpause).toBeTypeOf('function');
           expect(createdAudios[0]!.onplay).toBeTypeOf('function');
+          expect(screen.getByTestId('ai-tts-play-btn').textContent).toMatch(/Tạm dừng/i);
         });
 
         const audio = createdAudios[0]!;
@@ -904,8 +908,10 @@ describe('Gen-15 West & Runtime Hardening Suite', () => {
 
         // Start second playback then click Stop -> revokes ObjectURL immediately
         fireEvent.click(screen.getByTestId('ai-tts-play-btn'));
-        await vi.waitFor(() => {
+        await waitFor(() => {
           expect(audio.src).toBe('blob:test-audio-2');
+          expect(screen.getByTestId('ai-tts-stop-btn')).toBeTruthy();
+          expect(screen.getByTestId('ai-tts-play-btn').textContent).toMatch(/Tạm dừng/i);
         });
         fireEvent.click(screen.getByTestId('ai-tts-stop-btn'));
         expect(revokedUrls).toContain('blob:test-audio-2');
@@ -922,19 +928,139 @@ describe('Gen-15 West & Runtime Hardening Suite', () => {
       }
     });
 
-    it('requestJson (apiClient) rejects empty/null HTTP 200 JSON with ApiClientError INVALID_JSON & FeedbackWidget rejects HTTP 200 JSON array []', async () => {
+    it('DailyBriefingCard syncs external OS/headset audio.onpause/onplay and revokes ObjectURL on Stop', async () => {
+      const bundle = createMockBundle('saigon-1968');
+      const revokedUrls: string[] = [];
+      let nextBlobId = 1;
+      const origCreateObjUrl = URL.createObjectURL;
+      const origRevokeObjUrl = URL.revokeObjectURL;
+      URL.createObjectURL = vi.fn(() => `blob:daily-briefing-audio-${nextBlobId++}`);
+      URL.revokeObjectURL = vi.fn((u: string) => {
+        revokedUrls.push(u);
+      });
+
+      const createdAudios: Array<{
+        src: string;
+        paused: boolean;
+        ended: boolean;
+        currentTime: number;
+        onended: (() => void) | null;
+        onerror: (() => void) | null;
+        onpause: (() => void) | null;
+        onplay: (() => void) | null;
+        play: ReturnType<typeof vi.fn>;
+        pause: ReturnType<typeof vi.fn>;
+      }> = [];
+      const OrigAudio = globalThis.Audio;
+      class TrackedDailyAudio {
+        src = '';
+        paused = true;
+        ended = false;
+        currentTime = 0;
+        onended: (() => void) | null = null;
+        onerror: (() => void) | null = null;
+        onpause: (() => void) | null = null;
+        onplay: (() => void) | null = null;
+        play = vi.fn(async () => {
+          this.paused = false;
+          this.ended = false;
+        });
+        pause = vi.fn(() => {
+          this.paused = true;
+        });
+        constructor() {
+          createdAudios.push(this);
+        }
+      }
+      globalThis.Audio = TrackedDailyAudio as unknown as typeof Audio;
+      clearSpeechSynthesis();
+
+      vi.spyOn(globalThis, 'fetch').mockImplementation(async () =>
+        new Response(new Blob(['mp3'], { type: 'audio/mpeg' }), {
+          status: 200,
+          headers: { 'Content-Type': 'audio/mpeg' },
+        }),
+      );
+
+      try {
+        render(<DailyBriefingCard bundle={bundle} onInspectPalace={vi.fn()} />);
+        fireEvent.click(screen.getByTestId('daily-briefing-cloud-voice-toggle'));
+        fireEvent.click(screen.getByTestId('daily-briefing-voice-btn'));
+
+        await waitFor(() => {
+          expect(createdAudios.length).toBe(1);
+          expect(createdAudios[0]!.onpause).toBeTypeOf('function');
+          expect(createdAudios[0]!.onplay).toBeTypeOf('function');
+          expect(screen.getByTestId('daily-briefing-voice-btn').textContent).toMatch(/Tạm dừng/i);
+        });
+        expect(sacredAudio.isDucked()).toBe(true);
+
+        const audio = createdAudios[0]!;
+        act(() => {
+          audio.paused = true;
+          audio.onpause?.();
+        });
+        expect(screen.getByTestId('daily-briefing-voice-btn').textContent).toMatch(/Tiếp tục/i);
+        expect(sacredAudio.isDucked()).toBe(false);
+
+        act(() => {
+          audio.paused = false;
+          audio.onplay?.();
+        });
+        expect(screen.getByTestId('daily-briefing-voice-btn').textContent).toMatch(/Tạm dừng/i);
+        expect(sacredAudio.isDucked()).toBe(true);
+
+        fireEvent.click(screen.getByTestId('daily-briefing-stop-btn'));
+        expect(revokedUrls).toContain('blob:daily-briefing-audio-1');
+        expect(sacredAudio.isDucked()).toBe(false);
+        expect(screen.getByTestId('daily-briefing-voice-btn').textContent).toMatch(/Nghe bản tin/i);
+      } finally {
+        globalThis.Audio = OrigAudio;
+        URL.createObjectURL = origCreateObjUrl;
+        URL.revokeObjectURL = origRevokeObjUrl;
+      }
+    });
+
+    it('requestJson (apiClient) rejects empty/null/array/primitive HTTP 200 JSON with INVALID_JSON, westApi rejects HTTP 200 []/"ok"/primitives, & FeedbackWidget rejects HTTP 200 []', async () => {
       const { fetchHealth, ApiClientError } = await import('../src/lib/apiClient');
       const { FeedbackWidget } = await import('../src/components/FeedbackWidget');
+
+      const badPayloads = ['', 'null', '[]', '"ok"', '123', 'true'] as const;
+      let healthBody: string = badPayloads[0];
+      let westBody: string = '[]';
 
       vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
         const url = String(input);
         if (url.includes('/api/health')) {
-          return new Response('', { status: 200, headers: { 'Content-Type': 'text/html' } });
+          return new Response(healthBody, {
+            status: 200,
+            headers: { 'Content-Type': healthBody ? 'application/json' : 'text/html' },
+          });
+        }
+        if (url.includes('/api/west/')) {
+          return new Response(westBody, {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' },
+          });
         }
         return new Response('[]', { status: 200, headers: { 'Content-Type': 'application/json' } });
       });
 
-      await expect(fetchHealth()).rejects.toBeInstanceOf(ApiClientError);
+      for (const payload of badPayloads) {
+        healthBody = payload;
+        const err = await fetchHealth().catch((e: unknown) => e);
+        expect(err, `apiClient should reject HTTP 200 payload: ${payload}`).toBeInstanceOf(ApiClientError);
+        expect((err as InstanceType<typeof ApiClientError>).status).toBe(502);
+        expect((err as InstanceType<typeof ApiClientError>).code).toBe('INVALID_JSON');
+      }
+
+      for (const payload of ['[]', '"ok"', '123', 'true', 'null'] as const) {
+        westBody = payload;
+        await expect(
+          fetchWestNatal(SYNTHETIC_WEST_REQ),
+          `westApi should reject HTTP 200 payload: ${payload}`,
+        ).rejects.toThrow(/Empty response/i);
+      }
 
       render(<FeedbackWidget />);
       fireEvent.click(screen.getByRole('button', { name: /Góp ý/i }));
@@ -969,8 +1095,9 @@ describe('Gen-15 West & Runtime Hardening Suite', () => {
 
         // Second mount retries import and succeeds cleanly
         const second = render(<GlossaryText text="Cung Mệnh gặp Hóa Lộc." enabled />);
-        await vi.waitFor(() => {
+        await waitFor(() => {
           expect(attempts).toBeGreaterThanOrEqual(2);
+          expect(second.container.querySelectorAll('button').length).toBeGreaterThanOrEqual(1);
         });
         second.unmount();
       } finally {

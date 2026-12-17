@@ -250,7 +250,7 @@ async function requestJson<T>(url: string, init: RequestInit): Promise<T> {
     );
   }
 
-  if (parsed === null || typeof parsed !== 'object') {
+  if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
     throw new ApiClientError(
       502,
       'INVALID_JSON',

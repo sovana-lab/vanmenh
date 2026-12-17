@@ -971,6 +971,7 @@ export function PalaceEditorialSheet({
                   trietBridgeAnchor={trietBridgeAnchor}
                   seamAnchors={seamAnchors}
                   isTabStop={palace.branchIndex === rovingTabBranch}
+                  compactBrightness={isMobileAutoFit}
                   onSelectPalace={handleSelectPalace}
                   onPreviewBranch={handlePreviewBranch}
                 />

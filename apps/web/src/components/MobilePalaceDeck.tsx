@@ -152,8 +152,12 @@ function PalaceMobileCard({
 
         <div style={{ display: 'flex', gap: '0.3rem', flexWrap: 'wrap' }}>
           {palaceScore && (
-            <span className="mono vm-badge" style={{ fontSize: '0.8125rem' }}>
-              {palaceScore.score}/100 · {palaceScore.tierVi}
+            <span
+              className="mono vm-badge"
+              data-testid={`mobile-palace-score-pill-${palace.branchIndex}`}
+              style={{ fontSize: '0.8125rem', wordSpacing: 'normal', letterSpacing: 'normal' }}
+            >
+              {`${palaceScore.score}/100 · ${palaceScore.tierVi}`}
             </span>
           )}
           {palace.isMenh && <span className="vm-badge vm-badge-vermilion" style={{ fontSize: '0.8125rem' }}>Mệnh</span>}

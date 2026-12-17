@@ -267,10 +267,14 @@ async function postWestEndpoint<T>(
   }
 
   if (!res.ok) {
-    const msg = json?.error?.message ?? `West API request failed (${res.status})`;
+    const errMsg =
+      json && typeof json === 'object' && !Array.isArray(json)
+        ? json.error?.message
+        : undefined;
+    const msg = errMsg ?? `West API request failed (${res.status})`;
     throw new Error(msg);
   }
-  if (!json) {
+  if (!json || typeof json !== 'object' || Array.isArray(json)) {
     throw new Error('Empty response from Western astrology API.');
   }
   return json as T;
