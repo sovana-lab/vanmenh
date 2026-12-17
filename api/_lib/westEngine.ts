@@ -488,15 +488,25 @@ export function computeWestTransits(req: WestTransitsRequest): WestTransitsRespo
     const tParts = (req.transitTime ?? '12:00').trim().split(':').map(Number);
     transitUtcMs = Date.UTC(y!, m! - 1, d!, tParts[0]!, tParts[1]!, tParts[2] ?? 0);
   } else if (req.transitTime) {
+    const now = new Date();
+    const todayIso = now.toISOString().slice(0, 10);
     const check = validateWestNatalRequest(
-      { date: '2026-12-08', time: req.transitTime, latitudeDeg: 0, longitudeDeg: 0 },
+      { date: todayIso, time: req.transitTime, latitudeDeg: 0, longitudeDeg: 0 },
       'transit',
     );
     if (!check.ok) throw new Error('transitTime must be HH:MM or HH:MM:SS.');
     const tParts = req.transitTime.trim().split(':').map(Number);
-    transitUtcMs = Date.UTC(2026, 11, 8, tParts[0]!, tParts[1]!, tParts[2] ?? 0);
+    transitUtcMs = Date.UTC(
+      now.getUTCFullYear(),
+      now.getUTCMonth(),
+      now.getUTCDate(),
+      tParts[0]!,
+      tParts[1]!,
+      tParts[2] ?? 0,
+    );
   } else {
-    transitUtcMs = Date.UTC(2026, 11, 8, 12, 0, 0);
+    const now = new Date();
+    transitUtcMs = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 12, 0, 0);
   }
   return JSON.parse(
     getWestWasmEngine().computeTransits(

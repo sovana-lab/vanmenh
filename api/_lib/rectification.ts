@@ -283,8 +283,8 @@ export function resolveRequestedShichenBranch(
 }
 
 export function makeBaseNormalizeInput(input: ValidatedBirthInput): NormalizeBirthInput {
-  const loc = input.birthLocation.trim() || 'Hà Nội';
-  const dest = input.currentLocation.trim();
+  const loc = (input.birthLocation ?? '').trim() || 'Hà Nội';
+  const dest = (input.currentLocation ?? '').trim();
   return {
     year: input.year,
     month: input.month,

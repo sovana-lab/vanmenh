@@ -1025,4 +1025,27 @@ describe('Gen-14D Server Contracts: Guardrails, Trạch Nhật, Kỳ Môn, West 
     );
     expect(badProfRes.status).toBe(400);
   });
+
+  it('defaults POST /api/west/transits without transitDate/transitUtcIso to current UTC date instead of hardcoded 2026-12-08', async () => {
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(new Date('2027-03-19T08:45:00Z'));
+      const res = await westHandler.fetch(
+        makeWestRequest('transits', {
+          natal: {
+            date: '1995-06-15',
+            time: '09:30',
+            latitudeDeg: 21.0285,
+            longitudeDeg: 105.8542,
+            tzOffsetMinutes: 420,
+          },
+        }),
+      );
+      expect(res.status).toBe(200);
+      const json = (await res.json()) as { transitUtcIso: string };
+      expect(json.transitUtcIso).toBe('2027-03-19T12:00:00.000Z');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

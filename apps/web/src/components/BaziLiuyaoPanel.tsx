@@ -49,7 +49,10 @@ export interface BaziLiuyaoPanelProps {
   castMode?: 'mai-hoa' | 'coin-cast';
   onCastMaiHoa?: () => void;
   onCastThreeCoins?: () => void;
-  onReplayLiuyaoLines?: (lines: readonly LiuyaoLineValue[]) => void;
+  onReplayLiuyaoLines?: (
+    lines: readonly LiuyaoLineValue[],
+    meta?: { createdAtMs?: number; focusRelative?: string },
+  ) => void;
   showScholarlyXRay?: boolean;
   defaultLiuyaoOpen?: boolean;
   hasBirthDate?: boolean;

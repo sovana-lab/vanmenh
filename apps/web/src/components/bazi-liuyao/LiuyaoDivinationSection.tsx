@@ -28,7 +28,10 @@ export interface LiuyaoDivinationSectionProps {
   onOpenDetailTable: () => void;
   onCastMaiHoa: () => void;
   onCastThreeCoins: () => void;
-  onReplayLiuyaoLines?: (lines: readonly LiuyaoLineValue[]) => void;
+  onReplayLiuyaoLines?: (
+    lines: readonly LiuyaoLineValue[],
+    meta?: { createdAtMs?: number; focusRelative?: string },
+  ) => void;
   JournalComponent: ComponentType<LiuyaoJournalPanelProps>;
 }
 
@@ -191,10 +194,14 @@ export function LiuyaoDivinationSection({
   const [coinSessionProgress, setCoinSessionProgress] = useState(0);
 
   const handleReplay = onReplayLiuyaoLines
-    ? (lines: readonly LiuyaoLineValue[], question: string) => {
+    ? (
+        lines: readonly LiuyaoLineValue[],
+        question: string,
+        meta?: { createdAtMs?: number; focusRelative?: string },
+      ) => {
         setCoinSessionProgress(0);
         onChangeInquiryTopic(question);
-        onReplayLiuyaoLines(lines);
+        onReplayLiuyaoLines(lines, meta);
         onOpenDetailTable();
       }
     : undefined;

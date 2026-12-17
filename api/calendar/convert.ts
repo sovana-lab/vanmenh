@@ -27,9 +27,34 @@ import { validateCalendarConvertBody } from '../_lib/validation.js';
 const OFFSET_VN_UTC7 = 25_200;
 const OFFSET_CN_UTC8 = 28_800;
 
+const LOCATION_ALIAS_MAP: Readonly<Record<string, string>> = {
+  'tp.hcm': 'TP. Hồ Chí Minh',
+  'tp hcm': 'TP. Hồ Chí Minh',
+  'tphcm': 'TP. Hồ Chí Minh',
+  'hcm': 'TP. Hồ Chí Minh',
+  'hcmc': 'TP. Hồ Chí Minh',
+  'ho chi minh': 'TP. Hồ Chí Minh',
+  'hồ chí minh': 'TP. Hồ Chí Minh',
+  'sg': 'TP. Hồ Chí Minh',
+  'hn': 'Hà Nội',
+  'ha noi': 'Hà Nội',
+  'dn': 'Đà Nẵng',
+  'đn': 'Đà Nẵng',
+  'da nang': 'Đà Nẵng',
+  'hp': 'Hải Phòng',
+  'ct': 'Cần Thơ',
+};
+
+function normalizeLocationAlias(location: string): string {
+  const trimmed = location.trim();
+  const key = trimmed.toLowerCase().replace(/\s+/g, ' ');
+  return LOCATION_ALIAS_MAP[key] ?? trimmed;
+}
+
 function resolveLocationSafe(location: string): { locationQuery: string; resolved: ResolvedLocation } {
+  const normalized = normalizeLocationAlias(location);
   try {
-    return { locationQuery: location, resolved: resolveLocation(location) };
+    return { locationQuery: normalized, resolved: resolveLocation(normalized) };
   } catch {
     return { locationQuery: 'Hà Nội', resolved: resolveLocation('Hà Nội') };
   }

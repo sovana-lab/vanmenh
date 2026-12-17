@@ -457,4 +457,24 @@ describe('Gen14 Issue #37 — POST /api/calendar/convert historical timezone & l
       leapMonthPolicy: 'prev-month',
     });
   });
+
+  it('normalizes raw TP.HCM / TPHCM / SG aliases to RVN UTC+8 TP. Hồ Chí Minh on 1968-01-01 lunar', async () => {
+    for (const loc of ['TP.HCM', 'TPHCM', 'TP HCM', 'SG']) {
+      const res = await postConvert(
+        {
+          mode: 'lunar-to-solar',
+          year: 1968,
+          month: 1,
+          day: 1,
+          isLeapMonth: false,
+          calendarMode: 'VN_HISTORICAL',
+          location: loc,
+        },
+        `l2s 01/01/1968 ${loc}`,
+      );
+      expect(res.res.status, loc).toBe(200);
+      const body = res.json as unknown as LunarToSolarBody;
+      expect(body.solar.isoDate, `${loc} must resolve RVN UTC+8 1968-01-30`).toBe('1968-01-30');
+    }
+  });
 });
