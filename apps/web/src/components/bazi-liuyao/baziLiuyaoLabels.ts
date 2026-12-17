@@ -66,9 +66,10 @@ export function buildPlainLiuyaoVerdict(liuyao: WebLiuyaoViewModel, topic: strin
   const theLine = liuyao.linesBottomToTop.find((ln) => ln.isThe);
   const ungLine = liuyao.linesBottomToTop.find((ln) => ln.isUng);
 
+  const houseLabel = liuyao.primaryHouseVi.replace(/\s*\(([^)]+)\)\s*$/, ' · $1');
   const baseTitle = liuyao.transformedNameVi
-    ? `Quẻ ${liuyao.primaryNameVi} chuyển biến sang ${liuyao.transformedNameVi} (họ ${liuyao.primaryHouseVi})`
-    : `Quẻ ${liuyao.primaryNameVi} — Quẻ Tĩnh (họ ${liuyao.primaryHouseVi})`;
+    ? `Quẻ ${liuyao.primaryNameVi} chuyển biến sang ${liuyao.transformedNameVi} (họ ${houseLabel})`
+    : `Quẻ ${liuyao.primaryNameVi} — Quẻ Tĩnh (họ ${houseLabel})`;
   const coreTheme = liuyao.zhouyiClassic?.primary.coreThemeVi?.trim();
   const titleLine = normalizeLiuyaoPunctuation(
     coreTheme ? `${baseTitle} — ${coreTheme.replace(/\.+$/, '')}.` : `${baseTitle}.`,

@@ -495,8 +495,8 @@ export function LandingPage({
             <div className="vm-sanctuary-card-index">02</div>
             <h3 className="vm-sanctuary-card-title text-pretty">Toàn bàn 12 cung, Tứ Hóa &amp; Đại Vận</h3>
             <p className="vm-sanctuary-card-body text-pretty">
-              Hiển thị trực quan đường Tam Phương Tứ Chính, chuyển nhanh 3 hệ phái (Nam Phái · Toàn
-              Thư · Phi Tinh), soi Lưu Niên theo năm và xuất hồ sơ in A4.
+              Hiển thị trực quan Tam Phương Tứ Chính, chuyển nhanh 3 hệ phái (Nam Phái · Toàn Thư ·
+              Phi Tinh) và soi Lưu Niên theo năm.
             </p>
             <div className="vm-sanctuary-excerpt-box mt-auto lg:min-h-[144px] justify-between">
               <div className="flex flex-col justify-center md:min-h-[92px]">
