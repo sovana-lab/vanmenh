@@ -1673,6 +1673,12 @@ pre {
   stroke-opacity: var(--sightline-nhihop-phi-opacity);
 }
 
+/* Gen-11: Sơn Mài dark-mode courtyard sightline layer boost (0.45 -> 0.58; Hoàng Giấy <= 0.35 untouched) */
+:root:not([data-theme="hoang-giay"]) [data-testid="laso-sightlines"][data-sightline-theme="son-mai"],
+[data-theme="son-mai"] [data-testid="laso-sightlines"][data-sightline-theme="son-mai"] {
+  opacity: 0.58 !important;
+}
+
 .laso-vertex-anchors > span,
 .laso-vertex-anchor {
   box-shadow: var(--sightline-anchor-halo);
@@ -1770,6 +1776,7 @@ pre {
   justify-content: space-between;
   gap: 0.28rem;
   border-bottom: 1px dashed var(--border-fine);
+  padding-top: 2px;
   padding-bottom: 0.22rem;
   min-width: 0;
 }
@@ -1777,6 +1784,7 @@ pre {
 .laso-canchi {
   font-family: var(--font-code);
   font-size: 11.5px;
+  line-height: 1.35;
   color: var(--ink-muted);
 }
 
@@ -1792,12 +1800,14 @@ pre {
 .laso-than-badge,
 .laso-than-sep {
   display: inline;
+  line-height: inherit;
 }
 
 .laso-palace-name {
   font-family: var(--font-display);
   font-size: 14px;
   font-weight: 700;
+  line-height: 1.38;
   letter-spacing: 0.025em;
   color: var(--ink-deep);
   min-width: 0;
@@ -1810,6 +1820,7 @@ pre {
 .laso-daihan {
   font-family: var(--font-code);
   font-size: 11.5px;
+  line-height: 1.35;
   font-weight: 600;
   color: var(--ink-secondary);
   flex-shrink: 0;
@@ -2288,6 +2299,12 @@ pre {
   border-color: var(--astral-gold-border);
 }
 
+/* Gen-11: eliminate wide double-space visual gap in Can-Chi card header badges (Kỷ Sửu / Tân Tỵ) */
+.vm-mobile-palace-card > div:first-child .mono {
+  word-spacing: -0.22em;
+  letter-spacing: -0.01em;
+}
+
 .vm-mobile-major-stars {
   display: flex;
   flex-wrap: wrap;
@@ -2332,7 +2349,7 @@ pre {
   flex-wrap: nowrap;
   gap: 0.25rem;
   min-height: 44px;
-  padding: 0 3px;
+  padding: 2px 3px;
   border-radius: var(--radius-sm);
   border: 1px solid var(--hairline-rule);
   background: var(--bg-surface);
@@ -2353,6 +2370,24 @@ pre {
   min-width: 44px;
   flex-shrink: 0;
   white-space: nowrap;
+}
+
+@media (max-width: 399px) {
+  .laso-mobile-control-strip {
+    padding: 2px;
+    gap: 2px;
+  }
+
+  .laso-mobile-control-strip button {
+    padding-inline: 5px;
+    font-size: 12.5px;
+    letter-spacing: -0.015em;
+  }
+
+  .laso-mobile-control-strip [data-testid="mobile-strip-customize-btn"] {
+    padding-inline: 0;
+    width: 44px;
+  }
 }
 
 @media (min-width: 768px) {
@@ -3042,6 +3077,7 @@ pre {
   }
 
   .laso-grid.vm-studio-laso-grid .laso-palace-head {
+    padding-top: 2px;
     padding-bottom: 0.1rem;
     gap: 0.2rem;
   }
@@ -3049,13 +3085,14 @@ pre {
   .laso-grid.vm-studio-laso-grid .laso-canchi,
   .laso-grid.vm-studio-laso-grid .laso-daihan {
     font-size: 10.5px;
+    line-height: 1.35;
     white-space: nowrap;
     flex-shrink: 0;
   }
 
   .laso-grid.vm-studio-laso-grid .laso-palace-name {
     font-size: 12.25px;
-    line-height: 1.14;
+    line-height: 1.38;
     text-align: center;
   }
 

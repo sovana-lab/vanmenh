@@ -151,7 +151,7 @@ export function CenterThienBan({
                 {sheet.napAmVi}
                 <br />
                 <strong className="whitespace-nowrap">{sheet.cucNameVi}</strong>
-                {sheet.menhCucRelationVi ? ` (${sheet.menhCucRelationVi})` : ''}
+                {sheet.menhCucRelationVi ? ` · ${sheet.menhCucRelationVi}` : ''}
               </span>
             </div>
           </div>
