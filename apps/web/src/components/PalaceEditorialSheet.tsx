@@ -648,6 +648,7 @@ export function PalaceEditorialSheet({
 
   return (
     <div
+      data-active-silo={effectiveSilo}
       className={studioMode ? 'vm-studio-sheet-root' : undefined}
       style={{ display: 'flex', flexDirection: 'column', gap: studioMode ? '0.35rem' : '0.65rem' }}
     >
@@ -724,6 +725,7 @@ export function PalaceEditorialSheet({
       {/* Consolidated Single-Row 44px Mobile Control Strip */}
       <div
         data-testid="laso-mobile-control-strip"
+        data-active-silo={effectiveSilo}
         className="laso-mobile-control-strip vm-print-hide md:hidden"
         role="toolbar"
         aria-label="Điều khiển nhanh Lá Số trên điện thoại"
@@ -741,7 +743,7 @@ export function PalaceEditorialSheet({
               setZoomPct(100);
               setMobileZoom(1);
             }}
-            className={`min-h-[44px] min-w-[44px] whitespace-nowrap rounded-md px-1 sm:px-2 text-[13px] font-semibold transition-colors cursor-pointer ${
+            className={`min-h-[44px] min-w-[44px] whitespace-nowrap rounded-md px-1 sm:px-2 text-[13px] font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring-ink)] ${
               mobileBoardMode !== 'cards'
                 ? 'border border-[var(--vermilion-border)] bg-[var(--vermilion-soft)] text-[var(--vermilion-ink)]'
                 : 'border border-transparent bg-transparent text-[var(--ink-secondary)] hover:bg-[var(--bg-recessed)]'
@@ -757,7 +759,7 @@ export function PalaceEditorialSheet({
               setZoomPct(100);
               setMobileZoom(1);
             }}
-            className={`min-h-[44px] min-w-[44px] whitespace-nowrap rounded-md px-1 sm:px-2 text-[13px] font-semibold transition-colors cursor-pointer ${
+            className={`min-h-[44px] min-w-[44px] whitespace-nowrap rounded-md px-1 sm:px-2 text-[13px] font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring-ink)] ${
               mobileBoardMode === 'cards'
                 ? 'border border-[var(--vermilion-border)] bg-[var(--vermilion-soft)] text-[var(--vermilion-ink)]'
                 : 'border border-transparent bg-transparent text-[var(--ink-secondary)] hover:bg-[var(--bg-recessed)]'
@@ -785,7 +787,7 @@ export function PalaceEditorialSheet({
             aria-pressed={showAllStars}
             aria-label="Hiện đủ 105 sao"
             onClick={() => setShowAllStars((v) => !v)}
-            className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-0.5 sm:gap-1 whitespace-nowrap rounded-md border px-1 sm:px-2 text-[13px] font-semibold transition-colors cursor-pointer ${
+            className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-0.5 sm:gap-1 whitespace-nowrap rounded-md border px-1 sm:px-2 text-[13px] font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring-ink)] ${
               showAllStars
                 ? 'border-[var(--vermilion-border)] bg-[var(--vermilion-soft)] text-[var(--vermilion-ink)]'
                 : 'border-[var(--hairline-subtle,var(--border-fine))] bg-[var(--bg-canvas)] text-[var(--ink-secondary)] hover:bg-[var(--bg-recessed)]'
@@ -835,7 +837,7 @@ export function PalaceEditorialSheet({
               aria-expanded={isCustomizeOpen}
               aria-haspopup="dialog"
               onClick={() => setIsCustomizeOpen((v) => !v)}
-              className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center whitespace-nowrap rounded-md border px-2 text-[13px] font-semibold transition-colors cursor-pointer ${
+              className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center whitespace-nowrap rounded-md border px-2 text-[13px] font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring-ink)] ${
                 isCustomizeOpen
                   ? 'border-[var(--astral-gold-border)] bg-[var(--astral-gold-soft)] text-[var(--astral-gold-ink)]'
                   : 'border-[var(--hairline-subtle,var(--border-fine))] bg-[var(--bg-canvas)] text-[var(--ink-secondary)] hover:bg-[var(--bg-recessed)]'
@@ -851,6 +853,7 @@ export function PalaceEditorialSheet({
       <div className={mobileBoardMode === 'cards' ? 'vm-mobile-deck-visible' : 'vm-mobile-deck-hidden'}>
         <MobilePalaceDeck
           sheet={sheet}
+          activeSilo={effectiveSilo}
           selectedBranch={activeBranch}
           activeDaiHanBranch={effectiveDaiHanBranch}
           showDvMenhOverlay={showDvMenhOverlay}
@@ -1020,7 +1023,7 @@ export function PalaceEditorialSheet({
             <button
               type="button"
               data-testid="daivan-footer-toggle"
-              className={`vm-print-hide vm-daivan-footer-toggle min-h-[44px] min-w-[44px] shrink-0 sm:order-3 sm:ml-auto ${showDaiVanScrubber ? 'is-open' : ''}`}
+              className={`vm-print-hide vm-daivan-footer-toggle min-h-[44px] min-w-[44px] shrink-0 sm:order-3 sm:ml-auto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring-ink)] ${showDaiVanScrubber ? 'is-open' : ''}`}
               aria-expanded={showDaiVanScrubber}
               onClick={() => setShowDaiVanScrubber((v) => !v)}
             >

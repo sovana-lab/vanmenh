@@ -63,11 +63,40 @@ export interface ChartToolbarProps {
   onOpenXRay?: () => void;
 }
 
-const SILO_OPTIONS: readonly { id: ActiveSiloMode; label: string }[] = [
-  { id: 'nam-phai', label: 'Nam Phái' },
-  { id: 'toan-thu', label: 'Toàn Thư' },
-  { id: 'bac-phai-phi-tinh', label: 'Phi Tinh' },
+const FOCUS_RING =
+  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring-ink)]';
+
+interface SiloOptionMeta {
+  readonly id: ActiveSiloMode;
+  readonly label: string;
+  readonly fullLabel: string;
+  readonly hintVi: string;
+}
+
+const SILO_OPTIONS: readonly SiloOptionMeta[] = [
+  {
+    id: 'nam-phai',
+    label: 'Nam Phái',
+    fullLabel: 'Nam Phái (Việt Nam)',
+    hintVi: 'Cân bằng chính–phụ tinh & ngũ hành phổ thông',
+  },
+  {
+    id: 'toan-thu',
+    label: 'Toàn Thư',
+    fullLabel: 'Đẩu Số Toàn Thư',
+    hintVi: 'Bám sát nguyên bản cổ thư Đẩu Số Toàn Thư',
+  },
+  {
+    id: 'bac-phai-phi-tinh',
+    label: 'Phi Tinh',
+    fullLabel: 'Bắc Phái Phi Tinh',
+    hintVi: 'Tập trung dòng chảy Tứ Hóa phi tinh & Lai Nhân Cung',
+  },
 ];
+
+function getSiloOptionMeta(silo: ActiveSiloMode): SiloOptionMeta {
+  return SILO_OPTIONS.find((opt) => opt.id === silo) ?? SILO_OPTIONS[0]!;
+}
 
 const MIN_TARGET_YEAR = 1900;
 const MAX_TARGET_YEAR = 2100;
@@ -313,7 +342,10 @@ export function YearCalendarPopover({
               setCalendarPageStart(next);
               setFocusedCalendarYear(next);
             }}
-            className="inline-flex min-h-[44px] min-w-[44px] lg:min-h-[32px] lg:min-w-[32px] lg:h-8 lg:w-8 items-center justify-center rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)] text-[var(--ink-secondary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-elevated)] hover:text-[var(--ink-deep)] active:scale-95 disabled:opacity-35 disabled:pointer-events-none cursor-pointer"
+            className={cn(
+              'inline-flex min-h-[44px] min-w-[44px] lg:min-h-[32px] lg:min-w-[32px] lg:h-8 lg:w-8 items-center justify-center rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)] text-[var(--ink-secondary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-elevated)] hover:text-[var(--ink-deep)] active:scale-95 disabled:opacity-35 disabled:pointer-events-none cursor-pointer',
+              FOCUS_RING,
+            )}
           >
             <ChevronLeft size={15} aria-hidden="true" />
           </button>
@@ -338,7 +370,10 @@ export function YearCalendarPopover({
               setCalendarPageStart(next);
               setFocusedCalendarYear(next);
             }}
-            className="inline-flex min-h-[44px] min-w-[44px] lg:min-h-[32px] lg:min-w-[32px] lg:h-8 lg:w-8 items-center justify-center rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)] text-[var(--ink-secondary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-elevated)] hover:text-[var(--ink-deep)] active:scale-95 disabled:opacity-35 disabled:pointer-events-none cursor-pointer"
+            className={cn(
+              'inline-flex min-h-[44px] min-w-[44px] lg:min-h-[32px] lg:min-w-[32px] lg:h-8 lg:w-8 items-center justify-center rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)] text-[var(--ink-secondary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-elevated)] hover:text-[var(--ink-deep)] active:scale-95 disabled:opacity-35 disabled:pointer-events-none cursor-pointer',
+              FOCUS_RING,
+            )}
           >
             <ChevronRight size={15} aria-hidden="true" />
           </button>
@@ -412,7 +447,10 @@ export function YearCalendarPopover({
             type="button"
             data-testid="year-calendar-today-btn"
             onClick={() => handleSelectCalendarYear(currentCalendarYear)}
-            className="inline-flex min-h-[44px] min-w-[44px] lg:min-h-[32px] items-center gap-1 rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)] px-2.5 text-[13px] font-semibold text-[var(--ink-deep)] transition-colors hover:border-[var(--astral-gold-border)] hover:bg-[var(--astral-gold-soft)] hover:text-[var(--astral-gold-ink)] active:scale-[0.98] cursor-pointer"
+            className={cn(
+              'inline-flex min-h-[44px] min-w-[44px] lg:min-h-[32px] items-center gap-1 rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)] px-2.5 text-[13px] font-semibold text-[var(--ink-deep)] transition-colors hover:border-[var(--astral-gold-border)] hover:bg-[var(--astral-gold-soft)] hover:text-[var(--astral-gold-ink)] active:scale-[0.98] cursor-pointer',
+              FOCUS_RING,
+            )}
           >
             <RotateCcw size={12} aria-hidden="true" />
             <span>Năm nay ({currentCalendarYear})</span>
@@ -500,6 +538,7 @@ export function ChartCustomizePopover({
   const [canScrollDown, setCanScrollDown] = useState(false);
   const contentRef = useRef<HTMLDivElement | null>(null);
   const clampedTargetYear = clampTargetYear(targetYear);
+  const activeSiloMeta = getSiloOptionMeta(activeSilo);
 
   const updateScrollCue = useCallback(() => {
     const el = contentRef.current;
@@ -542,11 +581,14 @@ export function ChartCustomizePopover({
         <button
           type="button"
           data-testid={triggerTestId}
+          data-active-silo={activeSilo}
           aria-label="Tùy chỉnh Địa Bàn và xuất lá số"
           aria-expanded={customizeOpen}
           aria-haspopup="dialog"
+          title={`Tùy chỉnh Địa Bàn · ${activeSiloMeta.fullLabel}`}
           className={cn(
-            'inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border text-[13px] font-semibold transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring-ink)]',
+            'relative inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border text-[13px] font-semibold transition-colors cursor-pointer whitespace-nowrap',
+            FOCUS_RING,
             includeMobileControls
               ? customizeOpen
                 ? 'border-[var(--astral-gold-border)] bg-[var(--astral-gold-soft)] text-[var(--astral-gold-ink)] px-2'
@@ -557,6 +599,12 @@ export function ChartCustomizePopover({
           )}
         >
           <Layers size={14} aria-hidden="true" />
+          {includeMobileControls && activeSilo !== 'nam-phai' && (
+            <span
+              aria-hidden="true"
+              className="absolute top-1.5 right-1.5 h-1.5 w-1.5 rounded-full bg-[var(--vermilion-ink)]"
+            />
+          )}
           {!includeMobileControls && <span className="hidden xl:inline">Tùy chỉnh</span>}
         </button>
       </PopoverTrigger>
@@ -615,25 +663,36 @@ export function ChartCustomizePopover({
             <div
               role="group"
               aria-label="Chọn trường phái Tử Vi"
-              className="flex flex-wrap gap-1.5"
+              className="grid grid-cols-3 gap-1.5"
             >
               {SILO_OPTIONS.map((opt) => (
                 <button
                   key={opt.id}
                   type="button"
+                  data-testid={`mobile-silo-btn-${opt.id}`}
                   aria-pressed={activeSilo === opt.id}
+                  title={opt.fullLabel}
                   onClick={() => onToggleSilo(opt.id)}
                   className={cn(
-                    'min-h-[44px] rounded-sm border px-2.5 text-xs font-semibold transition-colors cursor-pointer',
+                    'min-h-[44px] min-w-[44px] rounded-sm border px-1.5 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap text-center',
+                    FOCUS_RING,
                     activeSilo === opt.id
                       ? 'border-[var(--vermilion-border)] bg-[var(--vermilion-soft)] text-[var(--vermilion-ink)]'
-                      : 'border-[var(--border-fine)] bg-[var(--bg-recessed)] text-[var(--ink-secondary)]',
+                      : 'border-[var(--border-fine)] bg-[var(--bg-recessed)] text-[var(--ink-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--ink-deep)]',
                   )}
                 >
                   {opt.label}
                 </button>
               ))}
             </div>
+            <p
+              data-testid="mobile-active-silo-summary"
+              aria-live="polite"
+              className="m-0 pt-0.5 text-[11.5px] leading-snug text-[var(--ink-secondary)]"
+            >
+              <strong className="text-[var(--ink-deep)]">{activeSiloMeta.fullLabel}:</strong>{' '}
+              {activeSiloMeta.hintVi}
+            </p>
           </div>
         )}
 
@@ -649,7 +708,8 @@ export function ChartCustomizePopover({
                 aria-pressed={showDaiVanScrubber}
                 onClick={onToggleDaiVanScrubber}
                 className={cn(
-                  'inline-flex min-h-[44px] items-center gap-1.5 rounded-sm border px-2.5 text-xs font-semibold cursor-pointer',
+                  'inline-flex min-h-[44px] min-w-[44px] items-center gap-1.5 rounded-sm border px-2.5 text-xs font-semibold cursor-pointer',
+                  FOCUS_RING,
                   showDaiVanScrubber
                     ? 'border-[var(--astral-gold-border)] bg-[var(--astral-gold-soft)] text-[var(--astral-gold-ink)]'
                     : 'border-[var(--border-fine)] bg-[var(--bg-recessed)] text-[var(--ink-secondary)]',
@@ -667,7 +727,10 @@ export function ChartCustomizePopover({
                     setCustomizeOpen(false);
                     onEditProfile();
                   }}
-                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)] px-2.5 text-xs font-medium text-[var(--ink-deep)] cursor-pointer"
+                  className={cn(
+                    'inline-flex min-h-[44px] min-w-[44px] items-center gap-1.5 rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)] px-2.5 text-xs font-medium text-[var(--ink-deep)] cursor-pointer',
+                    FOCUS_RING,
+                  )}
                 >
                   <Edit3 size={14} aria-hidden="true" />
                   <span>Sửa hồ sơ</span>
@@ -692,7 +755,8 @@ export function ChartCustomizePopover({
               aria-pressed={showDvMenhOverlay}
               onClick={onToggleDvMenh}
               className={cn(
-                'min-h-[44px] rounded-sm border px-2.5 text-xs font-medium cursor-pointer',
+                'min-h-[44px] min-w-[44px] rounded-sm border px-2.5 text-xs font-medium cursor-pointer',
+                FOCUS_RING,
                 showDvMenhOverlay
                   ? 'border-[var(--astral-gold-border)] bg-[var(--astral-gold-soft)] text-[var(--astral-gold-ink)]'
                   : 'border-[var(--border-fine)] bg-[var(--bg-recessed)] text-[var(--ink-secondary)]',
@@ -705,7 +769,8 @@ export function ChartCustomizePopover({
               aria-pressed={showDvSihuaOverlay}
               onClick={onToggleDvSihua}
               className={cn(
-                'min-h-[44px] rounded-sm border px-2.5 text-xs font-medium cursor-pointer',
+                'min-h-[44px] min-w-[44px] rounded-sm border px-2.5 text-xs font-medium cursor-pointer',
+                FOCUS_RING,
                 showDvSihuaOverlay
                   ? 'border-[var(--astral-gold-border)] bg-[var(--astral-gold-soft)] text-[var(--astral-gold-ink)]'
                   : 'border-[var(--border-fine)] bg-[var(--bg-recessed)] text-[var(--ink-secondary)]',
@@ -718,7 +783,8 @@ export function ChartCustomizePopover({
               aria-pressed={showLnSihuaOverlay}
               onClick={onToggleLnSihua}
               className={cn(
-                'min-h-[44px] rounded-sm border px-2.5 text-xs font-medium cursor-pointer',
+                'min-h-[44px] min-w-[44px] rounded-sm border px-2.5 text-xs font-medium cursor-pointer',
+                FOCUS_RING,
                 showLnSihuaOverlay
                   ? 'border-[var(--vermilion-border)] bg-[var(--vermilion-soft)] text-[var(--vermilion-ink)]'
                   : 'border-[var(--border-fine)] bg-[var(--bg-recessed)] text-[var(--ink-secondary)]',
@@ -733,7 +799,8 @@ export function ChartCustomizePopover({
                 aria-pressed={showBorrowedVcdStars}
                 onClick={onToggleBorrowedVcdStars}
                 className={cn(
-                  'min-h-[44px] rounded-sm border px-2.5 text-xs font-medium cursor-pointer',
+                  'min-h-[44px] min-w-[44px] rounded-sm border px-2.5 text-xs font-medium cursor-pointer',
+                  FOCUS_RING,
                   showBorrowedVcdStars
                     ? 'border-[var(--astral-gold-border)] bg-[var(--astral-gold-soft)] text-[var(--astral-gold-ink)]'
                     : 'border-[var(--border-fine)] bg-[var(--bg-recessed)] text-[var(--ink-secondary)]',
@@ -748,7 +815,8 @@ export function ChartCustomizePopover({
                 aria-pressed={showDualDiff}
                 onClick={onToggleDualDiff}
                 className={cn(
-                  'inline-flex min-h-[44px] items-center gap-1 rounded-sm border px-2.5 text-xs font-medium cursor-pointer',
+                  'inline-flex min-h-[44px] min-w-[44px] items-center gap-1 rounded-sm border px-2.5 text-xs font-medium cursor-pointer',
+                  FOCUS_RING,
                   showDualDiff
                     ? 'border-[var(--astral-gold-border)] bg-[var(--astral-gold-soft)] text-[var(--astral-gold-ink)]'
                     : 'border-[var(--border-fine)] bg-[var(--bg-recessed)] text-[var(--ink-secondary)]',
@@ -765,7 +833,7 @@ export function ChartCustomizePopover({
           <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
             Kiểu xem &amp; Thu phóng
           </span>
-          <div className="flex flex-wrap gap-1">
+          <div className="flex flex-wrap gap-1.5">
             {(
               [
                 { id: 'overview', label: 'Lá số 4×4' },
@@ -779,7 +847,8 @@ export function ChartCustomizePopover({
                 aria-pressed={mobileBoardMode === m.id}
                 onClick={() => onChangeMobileBoardMode(m.id)}
                 className={cn(
-                  'min-h-[44px] min-w-[44px] rounded-sm border px-1.5 text-[11.5px] font-medium cursor-pointer whitespace-nowrap',
+                  'min-h-[44px] min-w-[44px] rounded-sm border px-2 text-xs font-medium cursor-pointer whitespace-nowrap',
+                  FOCUS_RING,
                   mobileBoardMode === m.id
                     ? 'border-[var(--vermilion-border)] bg-[var(--vermilion-soft)] text-[var(--vermilion-ink)]'
                     : 'border-[var(--border-fine)] bg-[var(--bg-recessed)] text-[var(--ink-secondary)]',
@@ -817,6 +886,7 @@ export function ChartCustomizePopover({
                   onClick={() => onChangeZoomPct(pct)}
                   className={cn(
                     'min-h-[44px] min-w-[44px] rounded-sm border px-2.5 text-xs font-medium cursor-pointer whitespace-nowrap',
+                    FOCUS_RING,
                     pct !== 100 && 'mono',
                     isActive
                       ? 'border-[var(--vermilion-border)] bg-[var(--vermilion-soft)] text-[var(--vermilion-ink)]'
@@ -841,6 +911,7 @@ export function ChartCustomizePopover({
                 onClick={onCycleMobileZoom}
                 className={cn(
                   'mono min-h-[44px] min-w-[44px] shrink-0 rounded-sm border px-2.5 text-xs font-semibold cursor-pointer',
+                  FOCUS_RING,
                   mobileZoom > 1
                     ? 'border-[var(--vermilion-anchor)] bg-[var(--vermilion-anchor)] text-[var(--vermilion-cta-text)]'
                     : 'border-[var(--border-fine)] bg-[var(--bg-recessed)] text-[var(--ink-secondary)]',
@@ -867,7 +938,10 @@ export function ChartCustomizePopover({
                     setCustomizeOpen(false);
                     onPrint();
                   }}
-                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)] px-3 text-xs font-medium text-[var(--ink-deep)] cursor-pointer"
+                  className={cn(
+                    'inline-flex min-h-[44px] min-w-[44px] items-center gap-1.5 rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)] px-3 text-xs font-medium text-[var(--ink-deep)] cursor-pointer',
+                    FOCUS_RING,
+                  )}
                 >
                   <Printer size={14} aria-hidden="true" />
                   <span>In A4</span>
@@ -880,7 +954,10 @@ export function ChartCustomizePopover({
                     setCustomizeOpen(false);
                     onOpenPoster();
                   }}
-                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)] px-3 text-xs font-medium text-[var(--ink-deep)] cursor-pointer"
+                  className={cn(
+                    'inline-flex min-h-[44px] min-w-[44px] items-center gap-1.5 rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)] px-3 text-xs font-medium text-[var(--ink-deep)] cursor-pointer',
+                    FOCUS_RING,
+                  )}
                 >
                   <FileImage size={14} aria-hidden="true" />
                   <span>Lưu Poster</span>
@@ -893,7 +970,10 @@ export function ChartCustomizePopover({
                     setCustomizeOpen(false);
                     onOpenShare();
                   }}
-                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-sm border border-[var(--vermilion-anchor)] bg-[var(--vermilion-anchor)] px-3 text-xs font-semibold text-[var(--vermilion-cta-text)] cursor-pointer"
+                  className={cn(
+                    'inline-flex min-h-[44px] min-w-[44px] items-center gap-1.5 rounded-sm border border-[var(--vermilion-anchor)] bg-[var(--vermilion-anchor)] px-3 text-xs font-semibold text-[var(--vermilion-cta-text)] cursor-pointer',
+                    FOCUS_RING,
+                  )}
                 >
                   <Link2 size={14} aria-hidden="true" />
                   <span>Chia sẻ</span>
@@ -908,7 +988,10 @@ export function ChartCustomizePopover({
                       setCustomizeOpen(false);
                       onOpenXRay();
                     }}
-                    className="inline-flex min-h-[44px] items-center gap-1.5 rounded-sm border border-[var(--astral-gold-border)] bg-[var(--astral-gold-soft)] px-3 text-xs font-semibold text-[var(--astral-gold-ink)] cursor-pointer"
+                    className={cn(
+                      'inline-flex min-h-[44px] min-w-[44px] items-center gap-1.5 rounded-sm border border-[var(--astral-gold-border)] bg-[var(--astral-gold-soft)] px-3 text-xs font-semibold text-[var(--astral-gold-ink)] cursor-pointer',
+                      FOCUS_RING,
+                    )}
                   >
                     <BookOpenCheck size={14} aria-hidden="true" />
                     <span>Đối chiếu học thuật</span>
@@ -979,6 +1062,7 @@ export function ChartToolbar({
   onOpenXRay,
 }: ChartToolbarProps) {
   const clampedTargetYear = clampTargetYear(targetYear);
+  const activeSiloMeta = getSiloOptionMeta(activeSilo);
 
   if (toolbarMode === 'hidden') return null;
 
@@ -988,17 +1072,32 @@ export function ChartToolbar({
     <TooltipProvider delayDuration={250}>
       <div
         data-testid="studio-chart-toolbar"
+        data-active-silo={activeSilo}
         className="vm-glass-chrome vm-print-hide hidden md:flex flex-wrap xl:flex-nowrap items-center justify-between gap-1 rounded-lg border border-[var(--border-fine)] bg-[var(--bg-surface)]/90 px-2 py-1 min-h-[40px] text-[12px]"
       >
+        <span className="sr-only" aria-live="polite" data-testid="toolbar-silo-announcement">
+          Đang xem trường phái {activeSiloMeta.fullLabel}: {activeSiloMeta.hintVi}
+        </span>
         {/* Left: School selector + Year stepper + Đại Vận scrubber */}
         <div className="flex flex-wrap xl:flex-nowrap items-center gap-1 min-w-0">
           {onToggleSilo && (
             <div className="inline-flex items-center gap-0.5">
               <select
+                data-testid="toolbar-silo-select"
+                data-active-silo={activeSilo}
                 aria-label="Chọn trường phái Tử Vi"
+                title={`${activeSiloMeta.fullLabel} — ${activeSiloMeta.hintVi}`}
                 value={activeSilo}
                 onChange={(e) => onToggleSilo(e.target.value as ActiveSiloMode)}
-                className="h-[44px] min-h-[44px] min-w-[44px] rounded-md border border-[var(--border-fine)] bg-[var(--bg-surface)] hover:bg-[var(--bg-recessed)] px-1.5 text-[12px] font-semibold text-[var(--ink-deep)] focus:border-[var(--astral-gold)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring-ink)] transition-colors cursor-pointer"
+                className={cn(
+                  'h-[44px] min-h-[44px] min-w-[44px] rounded-md border px-2 text-[12px] font-semibold transition-colors cursor-pointer',
+                  FOCUS_RING,
+                  activeSilo === 'bac-phai-phi-tinh'
+                    ? 'border-[var(--vermilion-border)] bg-[var(--vermilion-soft)] text-[var(--vermilion-ink)]'
+                    : activeSilo === 'toan-thu'
+                      ? 'border-[var(--astral-gold-border)] bg-[var(--astral-gold-soft)] text-[var(--astral-gold-ink)]'
+                      : 'border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--ink-deep)] hover:bg-[var(--bg-recessed)]',
+                )}
               >
                 {SILO_OPTIONS.map((opt) => (
                   <option
@@ -1006,7 +1105,7 @@ export function ChartToolbar({
                     value={opt.id}
                     className="bg-[var(--bg-surface)] text-[var(--ink-deep)]"
                   >
-                    {opt.label}
+                    {opt.id === 'bac-phai-phi-tinh' ? opt.fullLabel : opt.label}
                   </option>
                 ))}
               </select>
@@ -1034,7 +1133,10 @@ export function ChartToolbar({
                 aria-label="Năm trước"
                 disabled={clampedTargetYear <= MIN_TARGET_YEAR}
                 onClick={() => onChangeTargetYear(Math.max(MIN_TARGET_YEAR, clampedTargetYear - 1))}
-                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-l-md text-[var(--ink-secondary)] transition-colors hover:bg-[var(--bg-recessed)] hover:text-[var(--ink-deep)] active:scale-95 disabled:opacity-40 disabled:pointer-events-none cursor-pointer"
+                className={cn(
+                  'inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-l-md text-[var(--ink-secondary)] transition-colors hover:bg-[var(--bg-recessed)] hover:text-[var(--ink-deep)] active:scale-95 disabled:opacity-40 disabled:pointer-events-none cursor-pointer',
+                  FOCUS_RING,
+                )}
               >
                 <ChevronLeft size={14} aria-hidden="true" />
               </button>
@@ -1052,7 +1154,10 @@ export function ChartToolbar({
                 aria-label="Năm sau"
                 disabled={clampedTargetYear >= MAX_TARGET_YEAR}
                 onClick={() => onChangeTargetYear(Math.min(MAX_TARGET_YEAR, clampedTargetYear + 1))}
-                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-r-md text-[var(--ink-secondary)] transition-colors hover:bg-[var(--bg-recessed)] hover:text-[var(--ink-deep)] active:scale-95 disabled:opacity-40 disabled:pointer-events-none cursor-pointer"
+                className={cn(
+                  'inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-r-md text-[var(--ink-secondary)] transition-colors hover:bg-[var(--bg-recessed)] hover:text-[var(--ink-deep)] active:scale-95 disabled:opacity-40 disabled:pointer-events-none cursor-pointer',
+                  FOCUS_RING,
+                )}
               >
                 <ChevronRight size={14} aria-hidden="true" />
               </button>
@@ -1065,6 +1170,7 @@ export function ChartToolbar({
             onClick={onToggleDaiVanScrubber}
             className={cn(
               'inline-flex min-h-[44px] min-w-[44px] items-center gap-1 rounded-md border px-2 text-[12px] font-semibold transition-colors cursor-pointer whitespace-nowrap',
+              FOCUS_RING,
               showDaiVanScrubber
                 ? 'border-[var(--astral-gold-border)] bg-[var(--astral-gold-soft)] text-[var(--astral-gold-ink)]'
                 : 'border-transparent bg-transparent text-[var(--ink-secondary)] hover:bg-[var(--bg-recessed)] hover:text-[var(--ink-deep)]',
@@ -1082,6 +1188,7 @@ export function ChartToolbar({
               onClick={onToggleAllStars}
               className={cn(
                 'inline-flex min-h-[44px] min-w-[44px] items-center gap-1.5 rounded-md border px-2.5 text-[12px] font-semibold transition-colors cursor-pointer whitespace-nowrap',
+                FOCUS_RING,
                 showAllStars
                   ? 'border-[var(--vermilion-border)] bg-[var(--vermilion-soft)] text-[var(--vermilion-ink)]'
                   : 'border-[var(--border-fine)] bg-[var(--bg-canvas)] text-[var(--ink-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--ink-deep)]',
@@ -1119,6 +1226,7 @@ export function ChartToolbar({
                   onClick={onToggleInspector}
                   className={cn(
                     'inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1 rounded-md border text-[12px] font-medium transition-colors cursor-pointer whitespace-nowrap',
+                    FOCUS_RING,
                     !inspectorOpen
                       ? 'border-[var(--vermilion-border)] bg-[var(--vermilion-soft)] px-2 font-semibold text-[var(--vermilion-ink)]'
                       : 'border-transparent bg-transparent 2xl:w-auto 2xl:px-2 text-[var(--ink-secondary)] hover:border-[var(--border-fine)] hover:bg-[var(--bg-recessed)] hover:text-[var(--ink-deep)]',
@@ -1147,7 +1255,10 @@ export function ChartToolbar({
                   type="button"
                   aria-label="Sửa thông tin lá số"
                   onClick={onEditProfile}
-                  className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-transparent bg-transparent text-[12px] font-medium text-[var(--ink-secondary)] transition-colors hover:border-[var(--border-fine)] hover:bg-[var(--bg-recessed)] hover:text-[var(--ink-deep)] cursor-pointer"
+                  className={cn(
+                    'inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-transparent bg-transparent text-[12px] font-medium text-[var(--ink-secondary)] transition-colors hover:border-[var(--border-fine)] hover:bg-[var(--bg-recessed)] hover:text-[var(--ink-deep)] cursor-pointer',
+                    FOCUS_RING,
+                  )}
                 >
                   <Edit3 size={14} aria-hidden="true" />
                 </button>
@@ -1164,7 +1275,10 @@ export function ChartToolbar({
                   data-testid="toolbar-poster-btn"
                   aria-label="Lưu ảnh Poster"
                   onClick={onOpenPoster}
-                  className="hidden sm:inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-transparent bg-transparent text-[12px] font-medium text-[var(--ink-secondary)] transition-colors hover:border-[var(--border-fine)] hover:bg-[var(--bg-recessed)] hover:text-[var(--ink-deep)] cursor-pointer"
+                  className={cn(
+                    'hidden sm:inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-transparent bg-transparent text-[12px] font-medium text-[var(--ink-secondary)] transition-colors hover:border-[var(--border-fine)] hover:bg-[var(--bg-recessed)] hover:text-[var(--ink-deep)] cursor-pointer',
+                    FOCUS_RING,
+                  )}
                 >
                   <FileImage size={14} aria-hidden="true" />
                 </button>
@@ -1181,7 +1295,10 @@ export function ChartToolbar({
                   data-testid="toolbar-share-btn"
                   aria-label="Chia sẻ lá số"
                   onClick={onOpenShare}
-                  className="hidden sm:inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-transparent bg-transparent text-[12px] font-medium text-[var(--ink-secondary)] transition-colors hover:border-[var(--border-fine)] hover:bg-[var(--bg-recessed)] hover:text-[var(--ink-deep)] cursor-pointer"
+                  className={cn(
+                    'hidden sm:inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-transparent bg-transparent text-[12px] font-medium text-[var(--ink-secondary)] transition-colors hover:border-[var(--border-fine)] hover:bg-[var(--bg-recessed)] hover:text-[var(--ink-deep)] cursor-pointer',
+                    FOCUS_RING,
+                  )}
                 >
                   <Link2 size={14} aria-hidden="true" />
                 </button>

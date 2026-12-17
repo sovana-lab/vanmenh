@@ -1,4 +1,4 @@
-import { Pause, Play, Square, Volume2 } from 'lucide-react';
+import { Pause, Play, Square, Volume2, VolumeX } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactElement } from 'react';
 import type {
   ChapterDocumentV2,
@@ -67,14 +67,40 @@ const SPEED_OPTIONS: readonly { value: number; label: string }[] = [
  */
 let activeInstance: ActiveAudioController | null = null;
 
+const AUDIO_FOCUS_RING =
+  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring-ink)]';
+
 export function isSpeechSynthesisSupported(): boolean {
-  return (
-    typeof window !== 'undefined' &&
-    typeof window.speechSynthesis !== 'undefined' &&
-    window.speechSynthesis !== null &&
-    typeof window.speechSynthesis.speak === 'function' &&
-    typeof SpeechSynthesisUtterance !== 'undefined'
-  );
+  try {
+    return (
+      typeof window !== 'undefined' &&
+      typeof window.speechSynthesis !== 'undefined' &&
+      window.speechSynthesis !== null &&
+      typeof window.speechSynthesis.speak === 'function' &&
+      typeof SpeechSynthesisUtterance !== 'undefined'
+    );
+  } catch {
+    return false;
+  }
+}
+
+function safeGetVoices(): SpeechSynthesisVoice[] {
+  try {
+    if (typeof window === 'undefined' || !window.speechSynthesis) return [];
+    return typeof window.speechSynthesis.getVoices === 'function'
+      ? window.speechSynthesis.getVoices()
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+function readNavigatorOffline(): boolean {
+  try {
+    return typeof navigator !== 'undefined' && navigator.onLine === false;
+  } catch {
+    return false;
+  }
 }
 
 function pushText(target: string[], value: string | null | undefined): void {
@@ -173,20 +199,15 @@ export function ReadingAudioPlayer({
   const [rate, setRate] = useState<number>(1);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [allowRemoteVoice, setAllowRemoteVoice] = useState<boolean>(false);
+  const [isOffline, setIsOffline] = useState<boolean>(readNavigatorOffline);
   const [hasLocalVoice, setHasLocalVoice] = useState<boolean>(() => {
     if (!supported) return false;
-    const voices =
-      typeof window.speechSynthesis.getVoices === 'function'
-        ? window.speechSynthesis.getVoices()
-        : [];
+    const voices = safeGetVoices();
     return pickVietnameseVoice(voices, 'nam-minh').hasLocalVietnameseVoice;
   });
   const [remoteOptInPromptVisible, setRemoteOptInPromptVisible] = useState<boolean>(() => {
     if (!supported) return false;
-    const voices =
-      typeof window.speechSynthesis.getVoices === 'function'
-        ? window.speechSynthesis.getVoices()
-        : [];
+    const voices = safeGetVoices();
     return (
       variant === 'bar' &&
       voices.length > 0 &&
@@ -298,10 +319,7 @@ export function ReadingAudioPlayer({
 
     setErrorMessage(null);
 
-    const voices =
-      typeof window.speechSynthesis.getVoices === 'function'
-        ? window.speechSynthesis.getVoices()
-        : [];
+    const voices = safeGetVoices();
     const availability = pickVietnameseVoice(voices, nextVoice, {
       localOnly: !nextAllowRemote,
       allowRemoteVoice: nextAllowRemote,
@@ -415,12 +433,35 @@ export function ReadingAudioPlayer({
     }
   };
 
+  // Track browser online/offline state for calm voice fallback messaging.
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    const onOnline = () => setIsOffline(false);
+    const onOffline = () => setIsOffline(true);
+    try {
+      window.addEventListener('online', onOnline);
+      window.addEventListener('offline', onOffline);
+      return () => {
+        window.removeEventListener('online', onOnline);
+        window.removeEventListener('offline', onOffline);
+      };
+    } catch {
+      return undefined;
+    }
+  }, []);
+
   // Sync local Vietnamese voice availability when browser voices finish loading.
   useEffect(() => {
-    if (!supported) return;
-    const synth = window.speechSynthesis;
+    if (!supported) return undefined;
+    let synth: SpeechSynthesis | null = null;
+    try {
+      synth = window.speechSynthesis;
+    } catch {
+      return undefined;
+    }
+    if (!synth) return undefined;
     const syncVoices = () => {
-      const voices = typeof synth.getVoices === 'function' ? synth.getVoices() : [];
+      const voices = safeGetVoices();
       const availability = pickVietnameseVoice(voices, voice);
       setHasLocalVoice(availability.hasLocalVietnameseVoice);
       if (availability.hasLocalVietnameseVoice) {
@@ -429,11 +470,19 @@ export function ReadingAudioPlayer({
         setRemoteOptInPromptVisible(true);
       }
     };
-    if (typeof synth.addEventListener === 'function') {
-      synth.addEventListener('voiceschanged', syncVoices);
-      return () => {
-        synth.removeEventListener?.('voiceschanged', syncVoices);
-      };
+    try {
+      if (typeof synth.addEventListener === 'function') {
+        synth.addEventListener('voiceschanged', syncVoices);
+        return () => {
+          try {
+            synth?.removeEventListener?.('voiceschanged', syncVoices);
+          } catch {
+            // Ignore cleanup error in restricted WebViews
+          }
+        };
+      }
+    } catch {
+      return undefined;
     }
     return undefined;
   }, [supported, variant, voice]);
@@ -504,12 +553,14 @@ export function ReadingAudioPlayer({
     return (
       <div
         className={unsupportedClass}
+        aria-label={label}
         data-testid={testId}
         data-audio-state="unsupported"
         data-audio-variant={variant}
       >
-        <p role="status" className="vm-audio-notice">
-          Trình duyệt hiện tại không hỗ trợ đọc giọng nói.
+        <p role="status" className="vm-audio-notice inline-flex items-center gap-1.5">
+          <VolumeX className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span>Trình duyệt hiện tại không hỗ trợ đọc giọng nói.</span>
         </p>
       </div>
     );
@@ -544,7 +595,7 @@ export function ReadingAudioPlayer({
           type="button"
           role="switch"
           aria-checked={allowRemoteVoice}
-          className="vm-audio-btn min-h-[44px] min-w-[44px]"
+          className={`vm-audio-btn min-h-[44px] min-w-[44px] ${AUDIO_FOCUS_RING}`}
           style={{
             border: '1px solid var(--astral-gold-border)',
             borderRadius: '6px',
@@ -562,9 +613,21 @@ export function ReadingAudioPlayer({
               : 'Giọng đọc trình duyệt ngoài máy (cần đồng ý)'}
           </span>
         </button>
+        {isOffline && !hasLocalVoice && (
+          <p
+            role="status"
+            data-testid={testId ? `${testId}-offline-notice` : undefined}
+            className="vm-audio-notice w-full basis-full"
+          >
+            Đang ngoại tuyến — giọng đọc ngoài máy tạm không khả dụng cho đến khi có mạng.
+          </p>
+        )}
       </div>
     );
   };
+
+  const playbackStateLabel =
+    playerState === 'playing' ? 'Đang đọc' : playerState === 'paused' ? 'Đã tạm dừng' : null;
 
   const primaryText =
     playerState === 'playing'
@@ -595,7 +658,7 @@ export function ReadingAudioPlayer({
       >
         <button
           type="button"
-          className="vm-audio-btn vm-audio-btn-primary min-h-[44px] min-w-[44px]"
+          className={`vm-audio-btn vm-audio-btn-primary min-h-[44px] min-w-[44px] ${AUDIO_FOCUS_RING}`}
           onClick={handleTogglePlayPause}
           disabled={!hasSpeakableText && !isActive}
           aria-label={primaryAriaLabel}
@@ -612,7 +675,7 @@ export function ReadingAudioPlayer({
         {isActive && (
           <button
             type="button"
-            className="vm-audio-btn vm-audio-btn-stop min-h-[44px] min-w-[44px]"
+            className={`vm-audio-btn vm-audio-btn-stop min-h-[44px] min-w-[44px] ${AUDIO_FOCUS_RING}`}
             onClick={handleStop}
             aria-label={`Dừng đọc — ${label}`}
             data-testid={testId ? `${testId}-stop` : undefined}
@@ -620,6 +683,17 @@ export function ReadingAudioPlayer({
             <Square className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span>Dừng</span>
           </button>
+        )}
+
+        {isActive && playbackStateLabel && (
+          <span
+            role="status"
+            aria-live="polite"
+            className="vm-audio-progress-text"
+            data-testid={testId ? `${testId}-status` : undefined}
+          >
+            {playbackStateLabel}
+          </span>
         )}
 
         {isActive && progress.total > 0 && (
@@ -661,7 +735,7 @@ export function ReadingAudioPlayer({
 
           <button
             type="button"
-            className="vm-audio-btn vm-audio-btn-primary min-h-[44px] min-w-[44px]"
+            className={`vm-audio-btn vm-audio-btn-primary min-h-[44px] min-w-[44px] ${AUDIO_FOCUS_RING}`}
             onClick={handleTogglePlayPause}
             disabled={!hasSpeakableText && !isActive}
             aria-label={primaryAriaLabel}
@@ -677,7 +751,7 @@ export function ReadingAudioPlayer({
 
           <button
             type="button"
-            className="vm-audio-btn vm-audio-btn-stop min-h-[44px] min-w-[44px]"
+            className={`vm-audio-btn vm-audio-btn-stop min-h-[44px] min-w-[44px] ${AUDIO_FOCUS_RING}`}
             onClick={handleStop}
             disabled={!isActive}
             aria-label={`Dừng đọc — ${label}`}
@@ -698,8 +772,9 @@ export function ReadingAudioPlayer({
               <button
                 key={option.value}
                 type="button"
-                className={`vm-audio-pill min-h-[44px] min-w-[44px] px-2.5! sm:px-2!${voice === option.value ? ' is-selected' : ''}`}
+                className={`vm-audio-pill min-h-[44px] min-w-[44px] px-2.5! sm:px-2! ${AUDIO_FOCUS_RING}${voice === option.value ? ' is-selected' : ''}`}
                 aria-pressed={voice === option.value}
+                title={`Giọng đọc ${option.label}`}
                 onClick={() => handleVoiceChange(option.value)}
                 data-testid={testId ? `${testId}-voice-${option.value}` : undefined}
               >
@@ -719,7 +794,7 @@ export function ReadingAudioPlayer({
               <button
                 key={option.label}
                 type="button"
-                className={`vm-audio-pill min-h-[44px] min-w-[44px] px-2.5! sm:px-2!${rate === option.value ? ' is-selected' : ''}`}
+                className={`vm-audio-pill min-h-[44px] min-w-[44px] px-2.5! sm:px-2! ${AUDIO_FOCUS_RING}${rate === option.value ? ' is-selected' : ''}`}
                 aria-pressed={rate === option.value}
                 aria-label={`Tốc độ đọc ${option.label}`}
                 onClick={() => handleRateChange(option.value)}
@@ -729,6 +804,17 @@ export function ReadingAudioPlayer({
               </button>
             ))}
           </div>
+
+          {isActive && playbackStateLabel && (
+            <span
+              role="status"
+              aria-live="polite"
+              className="vm-audio-progress-text"
+              data-testid={testId ? `${testId}-status` : undefined}
+            >
+              {playbackStateLabel}
+            </span>
+          )}
 
           {isActive && progress.total > 0 && (
             <span
