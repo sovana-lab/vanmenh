@@ -11,6 +11,7 @@ import {
   computeWestSynastry,
   computeWestTransits,
   computeWestVedic,
+  VALID_JYOTISH_AYANAMSA,
   validateWestNatalRequest,
   WEST_CONTRACT_VERSION,
   type JyotishAyanamsa,
@@ -161,14 +162,32 @@ export default {
         if (!check.ok) {
           return errorResponse(400, 'VALIDATION_ERROR', sanitizeWestValidationMessage(check.message));
         }
-        const ayanamsaRaw = typeof raw.ayanamsa === 'string' ? raw.ayanamsa.trim() : undefined;
+        let ayanamsaVal: JyotishAyanamsa | undefined;
+        if (raw.ayanamsa !== undefined && raw.ayanamsa !== null) {
+          if (typeof raw.ayanamsa !== 'string') {
+            return errorResponse(
+              400,
+              'VALIDATION_ERROR',
+              'ayanamsa must be one of: sidereal_lahiri, sidereal_raman, sidereal_krishnamurti, sidereal_fagan_bradley, sidereal_true_citra.',
+            );
+          }
+          const trimmedAy = raw.ayanamsa.trim();
+          if (!VALID_JYOTISH_AYANAMSA.has(trimmedAy as JyotishAyanamsa)) {
+            return errorResponse(
+              400,
+              'VALIDATION_ERROR',
+              'ayanamsa must be one of: sidereal_lahiri, sidereal_raman, sidereal_krishnamurti, sidereal_fagan_bradley, sidereal_true_citra.',
+            );
+          }
+          ayanamsaVal = trimmedAy as JyotishAyanamsa;
+        }
         const targetCheck = validateOptionalString(raw.targetUtcIso, 'targetUtcIso');
         if (!targetCheck.ok) {
           return errorResponse(400, 'VALIDATION_ERROR', targetCheck.message);
         }
         const result = computeWestVedic({
           ...check.data,
-          ...(ayanamsaRaw ? { ayanamsa: ayanamsaRaw as JyotishAyanamsa } : {}),
+          ...(ayanamsaVal ? { ayanamsa: ayanamsaVal } : {}),
           ...(targetCheck.value ? { targetUtcIso: targetCheck.value } : {}),
         });
         return jsonResponse(result, 200, {

@@ -228,7 +228,7 @@ describe('Client Bundle Decoupling & Zero-Leak Security Verification', () => {
     expect(validAsset.status).toBe(200);
   });
 
-  it('vercel.json serves X-Robots-Tag index, follow on / while keeping noindex, nofollow on /vi/east*, /en/west*, and /api/*', () => {
+  it('vercel.json serves X-Robots-Tag index, follow on /, /vi/east*, /en/west* while keeping noindex, nofollow on /api/*', () => {
     const vercelConfig = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'vercel.json'), 'utf8')) as {
       headers?: Array<{
         source: string;
@@ -252,17 +252,23 @@ describe('Client Bundle Decoupling & Zero-Leak Security Verification', () => {
       return resolved;
     };
 
-    expect(resolveHeaders('/')['x-robots-tag']).toBe('index, follow');
-    expect(resolveHeaders('/agents')['x-robots-tag']).toBe('index, follow');
-    expect(resolveHeaders('/sitemap.xml')['x-robots-tag']).toBe('index, follow');
-    expect(resolveHeaders('/skill.md')['x-robots-tag']).toBe('index, follow');
-    expect(resolveHeaders('/llms.txt')['x-robots-tag']).toBe('index, follow');
-
-    for (const noindexPath of [
+    for (const indexablePath of [
+      '/',
       '/vi/east',
       '/vi/east/tu-vi',
       '/en/west',
       '/en/west/natal',
+      '/agents',
+      '/sitemap.xml',
+      '/skill.md',
+      '/llms.txt',
+    ]) {
+      expect(resolveHeaders(indexablePath)['x-robots-tag'], `X-Robots-Tag for ${indexablePath}`).toBe(
+        'index, follow',
+      );
+    }
+
+    for (const noindexPath of [
       '/api/health',
       '/api/agent',
       '/api/mcp',

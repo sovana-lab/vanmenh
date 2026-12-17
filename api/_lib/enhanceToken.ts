@@ -242,7 +242,13 @@ export function verifyEnhanceToken(
 
   const verifiedTopicHashes: Record<string, string> = {};
   for (const [k, val] of Object.entries(topicHashes)) {
-    if (typeof val !== 'string' || val.length === 0) {
+    if (
+      k === '__proto__' ||
+      k === 'constructor' ||
+      k === 'prototype' ||
+      typeof val !== 'string' ||
+      val.length === 0
+    ) {
       return { ok: false, code: 'malformed' };
     }
     verifiedTopicHashes[k] = val;
@@ -254,7 +260,9 @@ export function verifyEnhanceToken(
   }
 
   if (options?.expectedTopic !== undefined) {
-    const tokenHash = verifiedTopicHashes[options.expectedTopic];
+    const tokenHash = Object.hasOwn(verifiedTopicHashes, options.expectedTopic)
+      ? verifiedTopicHashes[options.expectedTopic]
+      : undefined;
     if (!tokenHash) {
       return { ok: false, code: 'topic_mismatch' };
     }

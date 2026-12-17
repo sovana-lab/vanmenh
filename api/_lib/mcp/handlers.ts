@@ -1090,7 +1090,7 @@ function validateSchoolAliasesInObject(obj: Record<string, unknown>, prefix = ''
       return `Field '${fieldName}' cannot be empty. Allowed: 'nam-phai', 'toan-thu', or 'bac-phai-phi-tinh'.`;
     }
     if (!VALID_SCHOOL_MODES.has(val)) {
-      return `Invalid '${fieldName}': '${val}'. Allowed: 'nam-phai', 'toan-thu', or 'bac-phai-phi-tinh'.`;
+      return `Invalid '${fieldName}': '${sanitizeRpcEcho(val, 64)}'. Allowed: 'nam-phai', 'toan-thu', or 'bac-phai-phi-tinh'.`;
     }
   }
   return null;
@@ -1174,7 +1174,7 @@ function validateMcpToolParams(toolName: string, args: Record<string, unknown>):
       if (nestedSchoolErr) return nestedSchoolErr;
       for (const k of Object.keys(nested)) {
         if (nested[k] !== undefined && !ALLOWED_NESTED_BIRTH_KEYS.has(k)) {
-          return `Unknown parameter '${wrapperKey}.${k}' for MCP tool '${toolName}'.`;
+          return `Unknown parameter '${wrapperKey}.${sanitizeRpcEcho(k, 64)}' for MCP tool '${sanitizeRpcEcho(toolName, 64)}'.`;
         }
       }
     }
@@ -1184,7 +1184,7 @@ function validateMcpToolParams(toolName: string, args: Record<string, unknown>):
     if (isPlainRecord(args.answer)) {
       for (const k of Object.keys(args.answer)) {
         if (args.answer[k] !== undefined && !ALLOWED_RECT_ANSWER_KEYS.has(k)) {
-          return `Unknown parameter 'answer.${k}' for MCP tool 'rectify_birth_hour'.`;
+          return `Unknown parameter 'answer.${sanitizeRpcEcho(k, 64)}' for MCP tool 'rectify_birth_hour'.`;
         }
       }
     }
@@ -1194,7 +1194,7 @@ function validateMcpToolParams(toolName: string, args: Record<string, unknown>):
         if (isPlainRecord(item)) {
           for (const k of Object.keys(item)) {
             if (item[k] !== undefined && !ALLOWED_RECT_ANSWER_KEYS.has(k)) {
-              return `Unknown parameter 'answers[${i}].${k}' for MCP tool 'rectify_birth_hour'.`;
+              return `Unknown parameter 'answers[${i}].${sanitizeRpcEcho(k, 64)}' for MCP tool 'rectify_birth_hour'.`;
             }
           }
         }
@@ -1206,7 +1206,7 @@ function validateMcpToolParams(toolName: string, args: Record<string, unknown>):
         if (isPlainRecord(item)) {
           for (const k of Object.keys(item)) {
             if (item[k] !== undefined && !ALLOWED_RECT_LIFE_EVENT_KEYS.has(k)) {
-              return `Unknown parameter 'lifeEvents[${i}].${k}' for MCP tool 'rectify_birth_hour'.`;
+              return `Unknown parameter 'lifeEvents[${i}].${sanitizeRpcEcho(k, 64)}' for MCP tool 'rectify_birth_hour'.`;
             }
           }
         }
@@ -1218,7 +1218,7 @@ function validateMcpToolParams(toolName: string, args: Record<string, unknown>):
   if (allowlist) {
     for (const key of Object.keys(args)) {
       if (args[key] !== undefined && !allowlist.has(key)) {
-        return `Unknown parameter '${key}' for MCP tool '${toolName}'.`;
+        return `Unknown parameter '${sanitizeRpcEcho(key, 64)}' for MCP tool '${sanitizeRpcEcho(toolName, 64)}'.`;
       }
     }
   }
@@ -1488,7 +1488,7 @@ function normalizeWestBirthWithCivilDate(raw: Record<string, unknown>): {
     try {
       Intl.DateTimeFormat(undefined, { timeZone: tzTrimmed });
     } catch {
-      throw new Error(`Invalid 'timezoneId': '${tzTrimmed}'. Must be a valid IANA time zone (e.g. 'Asia/Ho_Chi_Minh', 'UTC').`);
+      throw new Error(`Invalid 'timezoneId': '${sanitizeRpcEcho(tzTrimmed, 64)}'. Must be a valid IANA time zone (e.g. 'Asia/Ho_Chi_Minh', 'UTC').`);
     }
     timezoneId = tzTrimmed;
   }
@@ -1533,7 +1533,7 @@ function extractWestOptions(args: Record<string, unknown>): Record<string, unkno
     const allowedOptKeys = new Set<string>(WEST_OPTIONS_KEYS);
     for (const k of Object.keys(args.options)) {
       if (!allowedOptKeys.has(k)) {
-        throw new Error(`Unknown parameter 'options.${k}'.`);
+        throw new Error(`Unknown parameter 'options.${sanitizeRpcEcho(k, 64)}'.`);
       }
     }
     rawOpts = args.options;
@@ -1639,8 +1639,19 @@ function okResult(toolName: string, structuredContent: Record<string, unknown>):
   };
 }
 
+function sanitizeRpcEcho(raw: unknown, maxLen = 64): string {
+  const text = typeof raw === 'string' ? raw : String(raw ?? '');
+  const cleaned = text.replace(/[\u0000-\u001F\u007F-\u009F<>`[\]]/gu, '').trim().slice(0, maxLen);
+  return cleaned || '(empty)';
+}
+
+function sanitizeToolErrorMessage(raw: string, maxLen = 320): string {
+  const cleaned = raw.replace(/[\u0000-\u001F\u007F-\u009F]/gu, ' ').replace(/\s+/g, ' ').trim();
+  return cleaned.length > maxLen ? `${cleaned.slice(0, maxLen - 1).trimEnd()}…` : cleaned;
+}
+
 function toolError(message: string): McpToolCallOutcome {
-  return { ok: false, isToolError: true, message };
+  return { ok: false, isToolError: true, message: sanitizeToolErrorMessage(message) };
 }
 
 async function handleCastZiweiBaziChart(args: Record<string, unknown>): Promise<McpToolCallOutcome> {
@@ -1952,7 +1963,7 @@ async function handleInspectZiweiDetail(args: Record<string, unknown>): Promise<
       requestedPalaces.push(target);
     } else if (!validFixed.has(inc)) {
       return toolError(
-        `Unknown include slice '${inc}'. Allowed: palace:<name>, minor_stars, dai_han, phi_tinh, bazi_cycles, compare_schools.`,
+        `Unknown include slice '${sanitizeRpcEcho(inc, 64)}'. Allowed: palace:<name>, minor_stars, dai_han, phi_tinh, bazi_cycles, compare_schools.`,
       );
     }
   }
@@ -2073,7 +2084,7 @@ async function handleInspectZiweiDetail(args: Record<string, unknown>): Promise<
       const pal = sheet.palaces.find((p) => normalizePalaceSlug(p.palaceName) === slug);
       if (!pal) {
         return toolError(
-          `Palace '${wanted}' not found. Valid Vietnamese palace names: ${sheet.palaces.map((p) => p.palaceName).join(', ')}.`,
+          `Palace '${sanitizeRpcEcho(wanted, 64)}' not found. Valid Vietnamese palace names: ${sheet.palaces.map((p) => p.palaceName).join(', ')}.`,
         );
       }
       const filteredMinorStars = filterMinorStarsForSilo(pal.minorStars, birthInput.activeSilo);
@@ -2448,7 +2459,7 @@ async function handleGetGroundedReading(args: Record<string, unknown>): Promise<
         topics = [trimmed as GroundedReadingTopic];
       } else {
         return toolError(
-          `Invalid topic '${trimmed}'. Allowed topics: ${GROUNDED_READING_TOPICS.join(', ')}, 'all', '*'.`,
+          `Invalid topic '${sanitizeRpcEcho(trimmed, 64)}'. Allowed topics: ${GROUNDED_READING_TOPICS.join(', ')}, 'all', '*'.`,
         );
       }
     } else if (!Array.isArray(args.topics) || args.topics.length === 0) {
@@ -2460,7 +2471,7 @@ async function handleGetGroundedReading(args: Record<string, unknown>): Promise<
       for (const t of args.topics) {
         if (typeof t !== 'string') {
           return toolError(
-            `Invalid topic '${String(t)}'. Allowed topics: ${GROUNDED_READING_TOPICS.join(', ')}, 'all', '*'.`,
+            `Invalid topic '${sanitizeRpcEcho(t, 64)}'. Allowed topics: ${GROUNDED_READING_TOPICS.join(', ')}, 'all', '*'.`,
           );
         }
         const trimmed = t.trim();
@@ -2474,7 +2485,7 @@ async function handleGetGroundedReading(args: Record<string, unknown>): Promise<
           }
         } else {
           return toolError(
-            `Invalid topic '${String(t)}'. Allowed topics: ${GROUNDED_READING_TOPICS.join(', ')}, 'all', '*'.`,
+            `Invalid topic '${sanitizeRpcEcho(t, 64)}'. Allowed topics: ${GROUNDED_READING_TOPICS.join(', ')}, 'all', '*'.`,
           );
         }
       }
@@ -3263,6 +3274,10 @@ async function handleRectifyBirthHour(args: Record<string, unknown>): Promise<Mc
     headToHeadChoice = verified.payload.headToHeadChoice;
   }
 
+  const MAX_RECT_ANSWERS = 24;
+  const MAX_RECT_LIFE_EVENTS = 12;
+  const MAX_RECT_ID_LEN = 64;
+
   const appendAnswer = (raw: unknown): string | null => {
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
       return "Field 'answer' must be an object { questionId, optionId }.";
@@ -3280,7 +3295,14 @@ async function handleRectifyBirthHour(args: Record<string, unknown>): Promise<Mc
     }
     const qid = obj.questionId.trim();
     const oid = obj.optionId.trim();
-    answers = [...answers.filter((a) => a.questionId !== qid), { questionId: qid, optionId: oid }];
+    if (qid.length > MAX_RECT_ID_LEN || oid.length > MAX_RECT_ID_LEN) {
+      return `Each answer 'questionId' and 'optionId' must be at most ${MAX_RECT_ID_LEN} characters.`;
+    }
+    const nextAnswers = [...answers.filter((a) => a.questionId !== qid), { questionId: qid, optionId: oid }];
+    if (nextAnswers.length > MAX_RECT_ANSWERS) {
+      return `Field 'answers' cannot exceed ${MAX_RECT_ANSWERS} entries.`;
+    }
+    answers = nextAnswers;
     return null;
   };
 
@@ -3292,6 +3314,9 @@ async function handleRectifyBirthHour(args: Record<string, unknown>): Promise<Mc
   }
   if (args.answers !== undefined && args.answers !== null) {
     if (!Array.isArray(args.answers)) return toolError("Field 'answers' must be an array.");
+    if (args.answers.length > MAX_RECT_ANSWERS) {
+      return toolError(`Field 'answers' cannot exceed ${MAX_RECT_ANSWERS} entries.`);
+    }
     for (const item of args.answers) {
       const err = appendAnswer(item);
       if (err) return toolError(err);
@@ -3311,7 +3336,11 @@ async function handleRectifyBirthHour(args: Record<string, unknown>): Promise<Mc
   }
   if (args.lifeEvents !== undefined && args.lifeEvents !== null) {
     if (!Array.isArray(args.lifeEvents)) return toolError("Field 'lifeEvents' must be an array.");
+    if (args.lifeEvents.length > MAX_RECT_LIFE_EVENTS) {
+      return toolError(`Field 'lifeEvents' cannot exceed ${MAX_RECT_LIFE_EVENTS} entries.`);
+    }
     const parsedEvents: ValidatedRectificationLifeEvent[] = [];
+    const seenEventKeys = new Set<string>();
     for (const item of args.lifeEvents) {
       if (!item || typeof item !== 'object' || Array.isArray(item)) {
         return toolError("Each lifeEvent must be { year, category }.");
@@ -3327,6 +3356,9 @@ async function handleRectifyBirthHour(args: Record<string, unknown>): Promise<Mc
       ) {
         return toolError("Invalid lifeEvent entry (expected integer year 1900–2100 and valid category).");
       }
+      const dedupKey = `${ev.year}:${ev.category}`;
+      if (seenEventKeys.has(dedupKey)) continue;
+      seenEventKeys.add(dedupKey);
       parsedEvents.push({ year: ev.year, category: ev.category as RectificationLifeEventCategory });
     }
     lifeEvents = parsedEvents;
@@ -3362,7 +3394,7 @@ async function handleRectifyBirthHour(args: Record<string, unknown>): Promise<Mc
   if (pendingSkipId !== null) {
     const validQids = new Set(getRectificationQuestions().map((q) => q.id));
     if (!validQids.has(pendingSkipId)) {
-      return toolError(`Unknown rectification questionId in 'skipQuestionId': '${pendingSkipId}'.`);
+      return toolError(`Unknown rectification questionId in 'skipQuestionId': '${sanitizeRpcEcho(pendingSkipId, 64)}'.`);
     }
     if (!skippedQuestionIds.includes(pendingSkipId)) {
       skippedQuestionIds.push(pendingSkipId);
@@ -3406,13 +3438,24 @@ async function handleRectifyBirthHour(args: Record<string, unknown>): Promise<Mc
   });
   if (!step.ok) return toolError(step.message);
 
-  const nextToken = signRectToken({
-    birthHash,
-    answers,
-    ...(skippedQuestionIds.length > 0 ? { skippedQuestionIds } : {}),
-    ...(lifeEvents.length > 0 ? { lifeEvents } : {}),
-    ...(headToHeadChoice ? { headToHeadChoice } : {}),
-  });
+  let nextToken: string;
+  try {
+    nextToken = signRectToken({
+      birthHash,
+      answers,
+      ...(skippedQuestionIds.length > 0 ? { skippedQuestionIds } : {}),
+      ...(lifeEvents.length > 0 ? { lifeEvents } : {}),
+      ...(headToHeadChoice ? { headToHeadChoice } : {}),
+    });
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : '';
+    if (/4096|4 KB|maximum size/i.test(msg)) {
+      return toolError(
+        'Rectification state exceeds the 4 KB rectToken cap. Please restart rectification with fewer answers or lifeEvents.',
+      );
+    }
+    throw err;
+  }
 
   const p = step.payload;
   const resolvedLockedBranch =
@@ -3771,7 +3814,7 @@ async function handleDirectTool(
         const allowedBirthKeys = ALLOWED_MCP_TOOL_ARG_KEYS.cast_ziwei_bazi_chart;
         for (const k of Object.keys(args.birth)) {
           if (allowedBirthKeys && !allowedBirthKeys.has(k)) {
-            return toolError(`Unknown parameter 'birth.${k}'.`);
+            return toolError(`Unknown parameter 'birth.${sanitizeRpcEcho(k, 64)}'.`);
           }
         }
         await ensureKernelReady();
@@ -4152,7 +4195,7 @@ async function handleDirectTool(
         }
         for (const k of Object.keys(args.options)) {
           if (k !== 'ayanamsa') {
-            return toolError(`Unknown parameter 'options.${k}' for MCP tool 'cast_vedic_chart'.`);
+            return toolError(`Unknown parameter 'options.${sanitizeRpcEcho(k, 64)}' for MCP tool 'cast_vedic_chart'.`);
           }
         }
         if (args.options.ayanamsa !== undefined && args.ayanamsa === undefined) {
@@ -4225,11 +4268,11 @@ export async function executeMcpTool(
       ) &&
       !/\b[A-Z][A-Z0-9_]{3,}_(?:SECRET|TOKEN|KEY|PASSWORD|CREDENTIAL)\b/.test(rawMessage) &&
       (err.name === 'McpValidationError' ||
-        /^(?:Missing required |Field '|Invalid |Unknown parameter|Unknown electional activity|Date range spans |endDate |Lunar month |Unable to resolve Vietnam location|Western\/Vedic chart requires |Provide |Birth input must be |Input must be |Date must be |Timestamp year must fall |Unable to resolve coordinates for location )/.test(
+        /^(?:Missing required |Field '|Invalid |Unknown parameter|Unknown electional activity|Date range spans |endDate |Lunar month |Unable to resolve Vietnam location|Western\/Vedic chart requires |Provide |Birth input must be |Input must be |Date must be |Timestamp year must fall |Unable to resolve coordinates for location |(?:transitUtcIso|transitDate|targetUtcIso|ayanamsa) must be )/.test(
           rawMessage,
         ));
     if (isSafeValidationError) {
-      return toolError(rawMessage.slice(0, 512));
+      return toolError(sanitizeToolErrorMessage(rawMessage, 240));
     }
     console.error(
       '[VANMENH_MCP_INTERNAL_ERROR]',

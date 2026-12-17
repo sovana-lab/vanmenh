@@ -23,7 +23,23 @@ export default {
     const bodyCheck = await readJsonBody(request, 32 * 1024);
     if ('response' in bodyCheck) return bodyCheck.response;
 
+    const VALID_HOP_BAN_MODES = new Set([
+      'HON_NHAN',
+      'HOP_TAC',
+      'CHA_ME_CON_CAI',
+      'BAN_BE_DONG_NGHIEP',
+    ]);
     const rawMode = bodyCheck.data.mode;
+    if (
+      rawMode !== undefined &&
+      (typeof rawMode !== 'string' || !VALID_HOP_BAN_MODES.has(rawMode))
+    ) {
+      return errorResponse(
+        400,
+        'VALIDATION_ERROR',
+        "Trường 'mode' không hợp lệ. Chỉ chấp nhận: HON_NHAN, HOP_TAC, CHA_ME_CON_CAI, BAN_BE_DONG_NGHIEP.",
+      );
+    }
     const isFourthMode = rawMode === 'BAN_BE_DONG_NGHIEP';
     const validationInput = isFourthMode
       ? Object.fromEntries(Object.entries(bodyCheck.data).filter(([k]) => k !== 'mode'))

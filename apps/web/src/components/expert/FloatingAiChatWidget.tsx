@@ -269,11 +269,13 @@ export function FloatingAiChatWidget({
   const [speakingMsgId, setSpeakingMsgId] = useState<string | null>(null);
   const [ttsLoadingMsgId, setTtsLoadingMsgId] = useState<string | null>(null);
 
+  const fabRef = useRef<HTMLButtonElement | null>(null);
   const panelRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
   const messagesRef = useRef<FloatingChatTurnMessage[]>(messages);
   messagesRef.current = messages;
+  const [, setViewportTick] = useState(0);
 
   const pendingTopicRef = useRef<WebExpertQaTopicId | undefined>(undefined);
   const activeAbortRef = useRef<AbortController | null>(null);
@@ -290,8 +292,11 @@ export function FloatingAiChatWidget({
   const audioUrlRef = useRef<string | null>(null);
   const speechPlayerRef = useRef<ChunkedSpeechPlayer | null>(null);
 
+  const isInvariantMode = report.mode === 'INVARIANT_ONLY' || Boolean(bundle.activeSheet.isInvariantMasked);
   const starterChips = useMemo(() => buildStarterChips(report), [report]);
-  const chartSubtitle = `${bundle.activeSheet.siloLabelVi} · Lưu Niên ${report.targetYear}`;
+  const chartSubtitle = isInvariantMode
+    ? `Bát Tự 3 Trụ · Chưa rõ giờ sinh · Năm ${report.targetYear}`
+    : `${bundle.activeSheet.siloLabelVi} · Lưu Niên ${report.targetYear}`;
 
   const clearCopyTimer = useCallback(() => {
     if (copyTimerRef.current !== null) {
@@ -350,10 +355,34 @@ export function FloatingAiChatWidget({
   }, []);
 
   const handleClose = useCallback(() => {
+    stopSpeaking();
     setIsOpen(false);
-  }, []);
+    if (typeof window !== 'undefined' && typeof window.requestAnimationFrame === 'function') {
+      window.requestAnimationFrame(() => {
+        if (isMountedRef.current) {
+          fabRef.current?.focus({ preventScroll: true });
+        }
+      });
+    } else {
+      globalThis.setTimeout(() => {
+        if (isMountedRef.current) {
+          fabRef.current?.focus({ preventScroll: true });
+        }
+      }, 0);
+    }
+  }, [stopSpeaking]);
 
-  useDialogA11y(isOpen, handleClose, panelRef);
+  useEffect(() => {
+    if (!isOpen || typeof window === 'undefined') return;
+    const onResize = () => setViewportTick((t) => t + 1);
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, [isOpen]);
+
+  const lockBodyScroll =
+    isOpen && typeof window !== 'undefined' && window.innerWidth < 640;
+
+  useDialogA11y(isOpen, handleClose, panelRef, { lockScroll: lockBodyScroll });
 
   // Subscribe to openFloatingAiChat() bus events (from ExpertQaTab or palace drawers)
   useEffect(() => {
@@ -424,10 +453,11 @@ export function FloatingAiChatWidget({
     (branchIndex: number) => {
       onInspectPalace(branchIndex);
       if (typeof window !== 'undefined' && window.innerWidth < 640) {
+        stopSpeaking();
         setIsOpen(false);
       }
     },
-    [onInspectPalace],
+    [onInspectPalace, stopSpeaking],
   );
 
   const handleResetConversation = useCallback(() => {
@@ -646,7 +676,9 @@ export function FloatingAiChatWidget({
           role: 'assistant',
           content: '',
           status: 'grounding',
-          reasoningStage: `Đang đối chiếu lá số & lưu niên ${effectiveYear}...`,
+          reasoningStage: isInvariantMode
+            ? `Đang đối chiếu Bát Tự 3 Trụ năm ${effectiveYear}...`
+            : `Đang đối chiếu lá số & lưu niên ${effectiveYear}...`,
           effectiveYear,
         },
       ];
@@ -703,7 +735,7 @@ export function FloatingAiChatWidget({
       }
 
       // Step 2: Real SSE streaming via CF Worker POST /ai/chat
-      const chartEvidence = buildCompactChartSummary(bundle, report, readingMode);
+      const chartEvidence = buildCompactChartSummary(bundle, report, readingMode, effectiveYear);
       const deterministicContext = detAnswer
         ? buildDeterministicEvidenceSummary(detAnswer)
         : undefined;
@@ -794,7 +826,7 @@ export function FloatingAiChatWidget({
         setIsBusy(false);
       }
     },
-    [profile, rectAnswers, rectStatus, bundle, report, readingMode],
+    [profile, rectAnswers, rectStatus, bundle, report, readingMode, isInvariantMode],
   );
 
   const handleComposerKeyDown = (e: ReactKeyboardEvent<HTMLTextAreaElement>) => {
@@ -818,6 +850,7 @@ export function FloatingAiChatWidget({
     <>
       {!isOpen && (
         <button
+          ref={fabRef}
           type="button"
           data-testid="floating-ai-chat-fab"
           aria-label="Mở Trợ lý AI Vận Mệnh"
@@ -846,7 +879,7 @@ export function FloatingAiChatWidget({
           data-testid="floating-ai-chat-panel"
           data-expanded={isExpanded ? 'true' : 'false'}
           className={cn(
-            'vm-print-hide print:hidden fixed inset-0 z-50 flex h-[100dvh] w-full flex-col overflow-hidden rounded-none border-0 bg-[var(--bg-surface)] pb-[env(safe-area-inset-bottom)] text-[var(--ink-deep)] shadow-2xl outline-none',
+            'vm-print-hide print:hidden fixed inset-0 z-[60] flex h-[100dvh] w-full flex-col overflow-hidden rounded-none border-0 bg-[var(--bg-surface)] pb-[env(safe-area-inset-bottom)] text-[var(--ink-deep)] shadow-2xl outline-none',
             isExpanded
               ? 'sm:inset-y-4 sm:right-4 sm:left-auto sm:h-auto sm:w-[520px] sm:max-w-[calc(100vw-2rem)] sm:rounded-2xl sm:border sm:border-[var(--border-strong)] sm:pb-0'
               : 'sm:inset-auto sm:bottom-6 sm:right-6 sm:h-[min(600px,calc(100dvh-5rem))] sm:w-[400px] sm:max-w-[calc(100vw-2rem)] sm:rounded-2xl sm:border sm:border-[var(--border-strong)] sm:pb-0',
@@ -917,7 +950,9 @@ export function FloatingAiChatWidget({
                     Hỏi trực tiếp trên lá số của bạn
                   </p>
                   <p className="m-0 text-[13.5px] leading-relaxed text-[var(--ink-secondary)]">
-                    Mỗi câu trả lời đều đối chiếu trực tiếp 12 cung, chính tinh và lưu niên — bạn có thể hỏi tiếp nhiều lượt hoặc hỏi riêng cho năm 2027, năm sau.
+                    {isInvariantMode
+                      ? `Chưa rõ giờ sinh nên trợ lý chỉ đối chiếu theo Bát Tự 3 Trụ (Năm – Tháng – Ngày), không suy diễn 12 cung Tử Vi — bạn có thể hỏi tiếp nhiều lượt hoặc hỏi riêng cho năm ${report.targetYear + 1}, năm sau.`
+                      : `Mỗi câu trả lời đều đối chiếu trực tiếp 12 cung, chính tinh và lưu niên — bạn có thể hỏi tiếp nhiều lượt hoặc hỏi riêng cho năm ${report.targetYear + 1}, năm sau.`}
                   </p>
                 </div>
 

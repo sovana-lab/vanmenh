@@ -7,11 +7,8 @@ Allow: /llms.txt
 Allow: /skill.md
 Allow: /sitemap.xml
 Allow: /api/agent
-Disallow: /api/chart/
-Disallow: /api/expert/
-Disallow: /api/rectification/
-Disallow: /api/hop-ban
-Disallow: /api/calendar/
+Allow: /api/mcp
+Disallow: /api/
 
 User-agent: GPTBot
 Allow: /
@@ -19,11 +16,8 @@ Allow: /llms.txt
 Allow: /skill.md
 Allow: /sitemap.xml
 Allow: /api/agent
-Disallow: /api/chart/
-Disallow: /api/expert/
-Disallow: /api/rectification/
-Disallow: /api/hop-ban
-Disallow: /api/calendar/
+Allow: /api/mcp
+Disallow: /api/
 
 User-agent: OAI-SearchBot
 Allow: /
@@ -31,11 +25,8 @@ Allow: /llms.txt
 Allow: /skill.md
 Allow: /sitemap.xml
 Allow: /api/agent
-Disallow: /api/chart/
-Disallow: /api/expert/
-Disallow: /api/rectification/
-Disallow: /api/hop-ban
-Disallow: /api/calendar/
+Allow: /api/mcp
+Disallow: /api/
 
 User-agent: ChatGPT-User
 Allow: /
@@ -43,11 +34,8 @@ Allow: /llms.txt
 Allow: /skill.md
 Allow: /sitemap.xml
 Allow: /api/agent
-Disallow: /api/chart/
-Disallow: /api/expert/
-Disallow: /api/rectification/
-Disallow: /api/hop-ban
-Disallow: /api/calendar/
+Allow: /api/mcp
+Disallow: /api/
 
 User-agent: ClaudeBot
 Allow: /
@@ -55,11 +43,8 @@ Allow: /llms.txt
 Allow: /skill.md
 Allow: /sitemap.xml
 Allow: /api/agent
-Disallow: /api/chart/
-Disallow: /api/expert/
-Disallow: /api/rectification/
-Disallow: /api/hop-ban
-Disallow: /api/calendar/
+Allow: /api/mcp
+Disallow: /api/
 
 User-agent: PerplexityBot
 Allow: /
@@ -67,11 +52,8 @@ Allow: /llms.txt
 Allow: /skill.md
 Allow: /sitemap.xml
 Allow: /api/agent
-Disallow: /api/chart/
-Disallow: /api/expert/
-Disallow: /api/rectification/
-Disallow: /api/hop-ban
-Disallow: /api/calendar/
+Allow: /api/mcp
+Disallow: /api/
 
 User-agent: Google-Extended
 Allow: /
@@ -79,10 +61,7 @@ Allow: /llms.txt
 Allow: /skill.md
 Allow: /sitemap.xml
 Allow: /api/agent
-Disallow: /api/chart/
-Disallow: /api/expert/
-Disallow: /api/rectification/
-Disallow: /api/hop-ban
-Disallow: /api/calendar/
+Allow: /api/mcp
+Disallow: /api/
 
 Sitemap: https://vanmenh-tuvi.vercel.app/sitemap.xml

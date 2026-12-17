@@ -10,7 +10,14 @@ import {
   clearPendingFloatingAiChatDetail,
   openFloatingAiChat,
 } from '../src/components/expert/floatingChatBus';
-import { extractTargetYearFromQuestion } from '../src/lib/aiChartEvidence';
+import {
+  buildCompactChartSummary,
+  extractTargetYearFromQuestion,
+  streamWorkerAiChat,
+  stripResidualThinkBlocks,
+} from '../src/lib/aiChartEvidence';
+import { sanitizeLegacyTuViScoreText } from '../src/lib/classicalPulseLabels';
+import { applyRouteHead } from '../src/lib/routeHead';
 import { createBlankBirthProfile, type BirthProfileState } from '../src/lib/urlState';
 import type { WebExpertQaAnswer, WebExpertReportViewModel } from '../src/types/viewModels';
 import { createMockBundle } from './fixtures/mockBundle';
@@ -471,6 +478,261 @@ describe('FloatingAiChatWidget — ChatGPT-Style Floating AI Agent', () => {
     });
     expect(((await screen.findByTestId('floating-chat-input')) as HTMLTextAreaElement).value).toBe(
       'Hỏi thêm về năm 2027',
+    );
+  });
+
+  it('aligns cross-year chartEvidence (omitting 2026 transit when asking 2027) and guards INVARIANT_ONLY unknown-hour mode', async () => {
+    const bundle = createMockBundle();
+    const reportWith2026: WebExpertReportViewModel = {
+      ...makeReport(2026),
+      annualTransitSummary: {
+        targetYear: 2026,
+        yearCanChiVi: 'Bính Ngọ',
+        nominalAge: 35,
+        luuNienPalaceName: 'Mệnh',
+        luuNienBranchVi: 'Dần',
+        luuNienBranchIndex: 2,
+        tieuHanPalaceName: 'Quan Lộc',
+        tieuHanBranchVi: 'Hợi',
+        tieuHanBranchIndex: 11,
+        luuNienSihua: [],
+        brightestMonths: [],
+        defensiveMonths: [],
+        plainSummaryVi: 'Lưu niên 2026 tập trung củng cố nền tảng.',
+        expertSummaryVi: 'Lưu niên 2026 hội Tứ Hóa tại Mệnh.',
+      },
+      monthlyWave: [
+        {
+          lunarMonth: 1,
+          branchIndex: 2,
+          branchVi: 'Dần',
+          palaceName: 'Mệnh',
+          score: 82,
+          tag: 'DINH_LOC',
+          sihuaTags: ['L.Nguyệt Hóa Lộc'],
+          headlineVi: 'Tháng 1 ÂL',
+          plainSummaryVi: 'Khởi đầu thuận.',
+          expertDetailVi: 'Khởi đầu thuận.',
+          nenLamVi: [],
+          canTranhVi: [],
+        },
+      ],
+    };
+
+    const crossSummary = buildCompactChartSummary(bundle, reportWith2026, 'plain', 2027);
+    expect(crossSummary).toContain(
+      '[NĂM ĐANG HỎI: 2027 — chỉ bám dữ kiện năm 2027 từ CĂN CỨ ĐỐI CHIẾU TẤT ĐỊNH, không trộn với năm 2026]',
+    );
+    expect(crossSummary).not.toContain('Tổng quan Lưu Niên 2026');
+    expect(crossSummary).not.toContain('12 Lưu Nguyệt năm 2026');
+    expect(crossSummary).toContain('Cung Mệnh');
+
+    const invariantBundle = {
+      ...bundle,
+      activeSheet: {
+        ...bundle.activeSheet,
+        isInvariantMasked: true,
+      },
+    };
+    const invariantReport: WebExpertReportViewModel = {
+      ...reportWith2026,
+      mode: 'INVARIANT_ONLY',
+      targetYear: 2035,
+      headline: {
+        ...reportWith2026.headline,
+        oneMinuteVerdictVi: 'Luận theo Bát Tự 3 Trụ (Năm – Tháng – Ngày).',
+      },
+    };
+    const invSummary = buildCompactChartSummary(invariantBundle, invariantReport, 'plain', 2035);
+    expect(invSummary).toContain(
+      '[CHẾ ĐỘ BẢO TOÀN · CHƯA RÕ GIỜ SINH: CHỈ LUẬN THEO BÁT TỰ 3 TRỤ, TUYỆT ĐỐI KHÔNG SUY DIỄN 12 CUNG TỬ VI]',
+    );
+    expect(invSummary).not.toContain('cung Lưu Niên');
+    expect(invSummary).not.toContain('12 Lưu Nguyệt');
+    expect(invSummary).not.toContain('Cung Mệnh');
+
+    render(
+      <FloatingAiChatWidget
+        profile={makeSyntheticProfile(2035)}
+        bundle={invariantBundle}
+        report={invariantReport}
+        onInspectPalace={vi.fn()}
+      />,
+    );
+    fireEvent.click(screen.getByTestId('floating-ai-chat-fab'));
+    const panel = screen.getByTestId('floating-ai-chat-panel');
+    expect(panel.textContent).toContain('Bát Tự 3 Trụ · Chưa rõ giờ sinh');
+    expect(panel.textContent).not.toContain('đối chiếu trực tiếp 12 cung');
+    expect(panel.textContent).toContain('năm 2036');
+    expect(panel.textContent).not.toContain('năm 2027');
+  });
+
+  it('handles extractTargetYearFromQuestion chaos edge cases, case-insensitive/nested think-strip, and spaced /100 sanitization', () => {
+    expect(extractTargetYearFromQuestion('mục tiêu lương 2000 đô năm sau', 2026)).toBe(2027);
+    expect(extractTargetYearFromQuestion('sinh ngày 14/05/1992, năm sau', 2026)).toBe(2027);
+    expect(extractTargetYearFromQuestion('sinh vào năm 1995, năm sau', 2026)).toBe(2027);
+    expect(extractTargetYearFromQuestion('sn 1995 xem năm tới', 2026)).toBe(2027);
+    expect(extractTargetYearFromQuestion('0912-1995-88 năm sau', 2026)).toBe(2027);
+    expect(extractTargetYearFromQuestion('mục tiêu lương 2000 đô có đạt không?', 2026)).toBe(2026);
+    expect(extractTargetYearFromQuestion('tuổi 1992 sự nghiệp thế nào?', 2026)).toBe(2026);
+    expect(extractTargetYearFromQuestion('chưa rõ năm nào', Number.NaN)).toBe(
+      new Date().getFullYear(),
+    );
+
+    expect(stripResidualThinkBlocks('<THINK>internal</THINK>Visible')).toBe('Visible');
+    expect(stripResidualThinkBlocks('<think><think>a</think>leaked</think>Clean')).toBe('Clean');
+    expect(stripResidualThinkBlocks('Start<think lang="vi">unclosed tail')).toBe('Start');
+    expect(stripResidualThinkBlocks('Orphan</think>Keep')).toBe('OrphanKeep');
+
+    expect(sanitizeLegacyTuViScoreText('Cung Mệnh đạt 78 / 100 điểm')).not.toMatch(/\/\s*100/);
+    expect(sanitizeLegacyTuViScoreText('Cung Mệnh đạt 78 / 100 điểm')).toContain('Thuận Lợi');
+    expect(sanitizeLegacyTuViScoreText('Cung Quan đạt 85 / 100 (Đại Cát)')).toContain('thuộc bậc Đại Cát');
+  });
+
+  it('handles SSE CRLF chunk splits cleanly, and falls back to deterministic answer on truncated SSE (no done) or event: error', async () => {
+    // 1. CRLF split across two chunks should still parse done cleanly
+    vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+      makeSseResponse([
+        'event: delta\r\ndata: {"delta":"Bám Cung Quan Lộc."}\r\n\r\nevent: done\r',
+        '\ndata: {"model":"test-crlf","guarded":false}\r\n\r\n',
+      ]),
+    );
+    const crlfResult = await streamWorkerAiChat({
+      chartEvidence: 'summary',
+      messages: [{ role: 'user', content: 'Hỏi thử' }],
+      readingMode: 'plain',
+    });
+    expect(crlfResult?.ok).toBe(true);
+    expect(crlfResult?.replyMarkdown).toBe('Bám Cung Quan Lộc.');
+
+    // 2. Truncated SSE without event: done -> returns null
+    vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+      makeSseResponse(['event: delta\ndata: {"delta":"Cung Mệnh bị cắt ng"}\n\n']),
+    );
+    const truncatedResult = await streamWorkerAiChat({
+      chartEvidence: 'summary',
+      messages: [{ role: 'user', content: 'Hỏi thử' }],
+      readingMode: 'plain',
+    });
+    expect(truncatedResult).toBeNull();
+
+    // 3. event: error mid-stream -> discards partial text and triggers FloatingAiChatWidget deterministic fallback
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+      if (url.includes('/api/expert/ask')) {
+        const body = JSON.parse(String(init?.body ?? '{}')) as { questionText?: string };
+        return new Response(
+          JSON.stringify({ answer: makeQaAnswer('QA-ERR', body.questionText ?? '') }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        );
+      }
+      if (url.includes('/ai/chat')) {
+        return makeSseResponse([
+          'event: delta\ndata: {"delta":"Đoạn rò rỉ cần hủy bỏ"}\n\n',
+          'event: error\ndata: {"aborted":true,"guarded":true}\n\n',
+        ]);
+      }
+      return new Response(null, { status: 404 });
+    });
+
+    render(
+      <FloatingAiChatWidget
+        profile={makeSyntheticProfile(2026)}
+        bundle={createMockBundle()}
+        report={makeReport(2026)}
+        onInspectPalace={vi.fn()}
+      />,
+    );
+    fireEvent.click(screen.getByTestId('floating-ai-chat-fab'));
+    fireEvent.change(screen.getByTestId('floating-chat-input'), {
+      target: { value: 'Công danh năm nay thế nào?' },
+    });
+    fireEvent.click(screen.getByTestId('floating-chat-send-btn'));
+
+    const badge = await screen.findByTestId('floating-chat-deterministic-badge');
+    expect(badge.textContent).toContain('Đối chiếu lá số tất định');
+    const replyText = screen.getByTestId('floating-chat-ai-reply').textContent ?? '';
+    expect(replyText).toContain('Thiên Phủ miếu địa');
+    expect(replyText).not.toContain('Đoạn rò rỉ cần hủy bỏ');
+  });
+
+  it('does not lock desktop body scroll when open, bumps panel z-[60], restores FAB focus on Escape, and locks scroll on mobile', async () => {
+    const origWidth = window.innerWidth;
+    document.body.style.overflow = '';
+    try {
+      Object.defineProperty(window, 'innerWidth', { configurable: true, writable: true, value: 1280 });
+      const { unmount } = render(
+        <FloatingAiChatWidget
+          profile={makeSyntheticProfile(2026)}
+          bundle={createMockBundle()}
+          report={makeReport(2026)}
+          onInspectPalace={vi.fn()}
+        />,
+      );
+
+      fireEvent.click(screen.getByTestId('floating-ai-chat-fab'));
+      const panel = screen.getByTestId('floating-ai-chat-panel');
+      expect(panel.className).toContain('z-[60]');
+      expect(document.body.style.overflow).not.toBe('hidden');
+
+      fireEvent.keyDown(window, { key: 'Escape' });
+      await waitFor(() => {
+        expect(screen.queryByTestId('floating-ai-chat-panel')).toBeNull();
+        expect(document.activeElement).toBe(screen.getByTestId('floating-ai-chat-fab'));
+      });
+      unmount();
+
+      // Mobile (< 640px) locks body scroll while open and restores on Escape
+      Object.defineProperty(window, 'innerWidth', { configurable: true, writable: true, value: 375 });
+      render(
+        <FloatingAiChatWidget
+          profile={makeSyntheticProfile(2026)}
+          bundle={createMockBundle()}
+          report={makeReport(2026)}
+          onInspectPalace={vi.fn()}
+        />,
+      );
+      fireEvent.click(screen.getByTestId('floating-ai-chat-fab'));
+      expect(document.body.style.overflow).toBe('hidden');
+      fireEvent.keyDown(window, { key: 'Escape' });
+      await waitFor(() => {
+        expect(document.body.style.overflow).toBe('');
+      });
+    } finally {
+      Object.defineProperty(window, 'innerWidth', { configurable: true, writable: true, value: origWidth });
+      document.body.style.overflow = '';
+    }
+  });
+
+  it('routeHead dynamically updates canonical, html lang, title, description, and OG/Twitter tags across /, /vi/east, /en/west, and /agents', () => {
+    applyRouteHead('studio');
+    expect(document.documentElement.lang).toBe('vi');
+    expect(document.head.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe(
+      'https://vanmenh-tuvi.vercel.app/vi/east',
+    );
+    expect(document.head.querySelector('meta[property="og:locale"]')?.getAttribute('content')).toBe('vi_VN');
+
+    applyRouteHead('west');
+    expect(document.documentElement.lang).toBe('en');
+    expect(document.head.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe(
+      'https://vanmenh-tuvi.vercel.app/en/west',
+    );
+    expect(document.head.querySelector('meta[property="og:url"]')?.getAttribute('content')).toBe(
+      'https://vanmenh-tuvi.vercel.app/en/west',
+    );
+    expect(document.head.querySelector('meta[property="og:locale"]')?.getAttribute('content')).toBe('en_US');
+    expect(document.title).toContain('WEST');
+
+    applyRouteHead('agents');
+    expect(document.documentElement.lang).toBe('vi');
+    expect(document.head.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe(
+      'https://vanmenh-tuvi.vercel.app/agents',
+    );
+
+    applyRouteHead('landing');
+    expect(document.documentElement.lang).toBe('vi');
+    expect(document.head.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe(
+      'https://vanmenh-tuvi.vercel.app/',
     );
   });
 });

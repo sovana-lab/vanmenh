@@ -43,13 +43,28 @@ export function methodNotAllowed(allowed: readonly string[]): Response {
 function normalizeHeaderHost(raw: string | null): string | null {
   if (!raw) return null;
   const first = raw.split(',')[0]?.trim().toLowerCase();
-  return first || null;
+  if (!first) return null;
+  // Strip default HTTP/HTTPS ports so Host: vanmenh.app:443 matches URL.host ("vanmenh.app")
+  return first.replace(/(?!^):(?:80|443)$/, '') || null;
 }
 
-function parseUrlHost(raw: string | null): string | null {
+function parseUrlHost(
+  raw: string | null,
+  options?: { readonly requireHttps?: boolean },
+): string | null {
   if (!raw) return null;
   try {
-    return new URL(raw).host.toLowerCase();
+    const parsed = new URL(raw);
+    if (parsed.username || parsed.password) {
+      return null;
+    }
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+      return null;
+    }
+    if (options?.requireHttps && parsed.protocol !== 'https:') {
+      return null;
+    }
+    return parsed.host.toLowerCase();
   } catch {
     return null;
   }
@@ -65,15 +80,17 @@ export function enforceSameOriginForWebUi(request: Request): Response | null {
     );
   }
 
+  const isVercel = process.env.VERCEL === '1';
+
   const reqHost =
-    (process.env.VERCEL === '1'
+    (isVercel
       ? normalizeHeaderHost(request.headers.get('x-forwarded-host'))
       : null) ??
     normalizeHeaderHost(request.headers.get('host')) ??
     parseUrlHost(request.url);
 
   const originHeader = request.headers.get('origin');
-  const originHost = parseUrlHost(originHeader);
+  const originHost = parseUrlHost(originHeader, { requireHttps: isVercel });
   if (originHeader !== null && (!originHost || !reqHost || originHost !== reqHost)) {
     return errorResponse(
       403,
@@ -82,8 +99,17 @@ export function enforceSameOriginForWebUi(request: Request): Response | null {
     );
   }
 
-  const refererHost = parseUrlHost(request.headers.get('referer'));
-  if (process.env.VERCEL === '1') {
+  const refererHeader = request.headers.get('referer');
+  const refererHost = parseUrlHost(refererHeader, { requireHttps: isVercel });
+  if (refererHeader !== null && (!refererHost || !reqHost || refererHost !== reqHost)) {
+    return errorResponse(
+      403,
+      'FORBIDDEN_ORIGIN',
+      'Nguồn Referer không khớp với máy chủ dịch vụ.',
+    );
+  }
+
+  if (isVercel) {
     const hasSameOriginSignal =
       secFetchSite === 'same-origin' ||
       Boolean(originHost && reqHost && originHost === reqHost) ||

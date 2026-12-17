@@ -7226,8 +7226,11 @@ export function buildReadingDocumentV2(input: ReadingDocumentBuilderInput): Read
         if (pracSents.length >= 2) {
           const tail = pracSents[pracSents.length - 1]!;
           const leadPrac = pracSents.slice(0, -1).join(' ').trim();
+          const activeYearRe = new RegExp(
+            String(input.targetYear).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'),
+          );
           const pracAnchors: readonly RegExp[] = [
-            /2026/,
+            activeYearRe,
             /Đại Hạn|Đại Vận/i,
             /Lưu Niên/i,
             /Lục Nội/i,
@@ -7296,12 +7299,21 @@ export function buildReadingDocumentV2(input: ReadingDocumentBuilderInput): Read
         if (ch.baziBlock?.summaryVi && countWordsVi(ch.baziBlock.summaryVi) > 85) {
           const bSents = splitSentencesVi(ch.baziBlock.summaryVi);
           const dvLabel = resolvedTiming?.activeBaziDaiVan?.labelVi;
+          const activeYearRe = new RegExp(
+            String(input.targetYear).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'),
+          );
+          const activeCanChiVi = resolvedTiming?.yearCanChiVi?.trim() ?? '';
+          const activeCanChiRe = activeCanChiVi
+            ? new RegExp(activeCanChiVi.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i')
+            : null;
           const baziAnchorRe =
-            /Dụng Thần|Hỷ Thần|Kỵ Thần|Phù Ức|Điều Hậu|không mâu thuẫn|không triệt tiêu|không đối nghịch|bổ trợ|bổ sung|Hợi[–-]Mão[–-]Mùi|tam hợp[^.\n]*Mộc|Thân Nhược|tiêu hao|rút lực|Ngọ[–-]Ngọ|tự hình|Quan[–-]Sát hỗn tạp|thông quan|Bính Ngọ|2026/i;
+            /Dụng Thần|Hỷ Thần|Kỵ Thần|Phù Ức|Điều Hậu|không mâu thuẫn|không triệt tiêu|không đối nghịch|bổ trợ|bổ sung|Hợi[–-]Mão[–-]Mùi|tam hợp[^.\n]*Mộc|Thân Nhược|tiêu hao|rút lực|Ngọ[–-]Ngọ|tự hình|Quan[–-]Sát hỗn tạp|thông quan/i;
           const dropBIdx = bSents.findIndex(
             (s, si) =>
               si > 0 &&
               !baziAnchorRe.test(s) &&
+              !activeYearRe.test(s) &&
+              !(activeCanChiRe && activeCanChiRe.test(s)) &&
               !(dvLabel && s.includes(dvLabel)),
           );
           if (dropBIdx > 0) {
@@ -7408,7 +7420,16 @@ export function buildReadingDocumentV2(input: ReadingDocumentBuilderInput): Read
             /Kỵ Thần/i,
             /bổ trợ|song song|hai lớp|không triệt tiêu|không đối nghịch|không mâu thuẫn/i,
             /Thân Nhược|tiêu hao|rút lực|hao tiết/i,
-            /Bính Ngọ/i,
+            ...(resolvedTiming?.yearCanChiVi?.trim()
+              ? [
+                  new RegExp(
+                    resolvedTiming.yearCanChiVi
+                      .trim()
+                      .replace(/[.*+?^${}()|[\]\\]/g, '\\$&'),
+                    'i',
+                  ),
+                ]
+              : []),
           ];
           const activeAnchors = criticalAnchorRes.filter((re) => re.test(beforeText));
           const dvLab = resolvedTiming?.activeBaziDaiVan?.labelVi;

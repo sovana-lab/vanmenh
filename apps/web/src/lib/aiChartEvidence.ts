@@ -41,76 +41,102 @@ export function buildCompactChartSummary(
   bundle: WebFullBundle,
   report: WebExpertReportViewModel,
   readingMode: ReadingModeId,
+  targetYearOverride?: number,
 ): string {
   const sheet = bundle.activeSheet;
   const lunar = bundle.temporal.lunarActive;
   const yearCanChi = bundle.temporal.pillars?.lunarYearPillar?.labelVi?.trim() ?? '';
-  const lines: string[] = [
+  const isInvariantMode = report.mode === 'INVARIANT_ONLY' || Boolean(sheet.isInvariantMasked);
+  const overrideYear =
+    typeof targetYearOverride === 'number' && Number.isFinite(targetYearOverride)
+      ? Math.trunc(targetYearOverride)
+      : undefined;
+  const isCrossYear = overrideYear !== undefined && overrideYear !== report.targetYear;
+
+  const lines: string[] = [];
+  if (isInvariantMode) {
+    lines.push(
+      '[CHẾ ĐỘ BẢO TOÀN · CHƯA RÕ GIỜ SINH: CHỈ LUẬN THEO BÁT TỰ 3 TRỤ, TUYỆT ĐỐI KHÔNG SUY DIỄN 12 CUNG TỬ VI]',
+    );
+  }
+  if (isCrossYear) {
+    lines.push(
+      `[NĂM ĐANG HỎI: ${overrideYear} — chỉ bám dữ kiện năm ${overrideYear} từ CĂN CỨ ĐỐI CHIẾU TẤT ĐỊNH, không trộn với năm ${report.targetYear}]`,
+    );
+  }
+
+  lines.push(
     buildReadingModeDirective(readingMode),
     `Phái: ${sheet.siloLabelVi} | ${sheet.yinYangLabelVi ?? ''} | ${sheet.napAmVi} | ${sheet.cucNameVi}`,
     yearCanChi ? `Năm Âm lịch: ${lunar.lunarYear} (${yearCanChi})` : `Năm Âm lịch: ${lunar.lunarYear}`,
-  ];
-  if (report.annualTransitSummary) {
-    const ats = report.annualTransitSummary;
-    const atsSummary = readingMode === 'plain' ? ats.plainSummaryVi : ats.expertSummaryVi;
-    lines.push(
-      `Tổng quan Lưu Niên ${ats.targetYear} (${ats.yearCanChiVi}, ${ats.nominalAge} tuổi): Lưu Niên cung ${ats.luuNienPalaceName} (${ats.luuNienBranchVi}), Tiểu Hạn cung ${ats.tieuHanPalaceName} (${ats.tieuHanBranchVi}). ${atsSummary}`,
-    );
-  } else if (sheet.luuNienSummary) {
-    const lnPalace = sheet.palacesByBranch[sheet.luuNienSummary.luuNienPalaceBranch];
-    const thPalace = sheet.palacesByBranch[sheet.luuNienSummary.tieuHanPalaceBranch];
-    const lnSihua = sheet.luuNienSihua
-      .map((sh) => `${sh.transform}: ${sh.starName} (${sh.palaceName})`)
-      .join('; ');
-    lines.push(
-      `Lưu Niên ${sheet.luuNienSummary.targetYear} (${sheet.luuNienSummary.yearCanChiVi}, ${sheet.luuNienSummary.nominalAge} tuổi Âm): cung Lưu Niên ${lnPalace?.palaceName ?? ''} (${lnPalace?.branchVi ?? ''}), Tiểu Hạn ${thPalace?.palaceName ?? ''} (${thPalace?.branchVi ?? ''})${lnSihua ? ` | Lưu Niên Tứ Hóa: ${lnSihua}` : ''}.`,
-    );
-  }
-  if (report.monthlyWave && report.monthlyWave.length > 0) {
-    const peaks = report.monthlyWave
-      .filter((m) => m.tag === 'DINH_LOC')
-      .map((m) => `T${m.lunarMonth}(${m.palaceName})`);
-    const lows = report.monthlyWave
-      .filter((m) => m.tag === 'DAY_HAN')
-      .map((m) => `T${m.lunarMonth}(${m.palaceName})`);
-    const monthDigest = report.monthlyWave
-      .map(
-        (m) =>
-          `T${m.lunarMonth}:${m.palaceName}(${m.tag}${m.sihuaTags.length ? `,${m.sihuaTags.slice(0, 2).join('/')}` : ''})`,
-      )
-      .join(' | ');
-    lines.push(
-      `12 Lưu Nguyệt năm ${report.targetYear}: Thuận=${peaks.join(', ') || '—'}; Cần thận trọng=${lows.join(', ') || '—'}. Nhịp 12 tháng: ${monthDigest}.`,
-    );
-  }
-  const keyPalaces = [
-    'Mệnh',
-    'Quan Lộc',
-    'Tài Bạch',
-    'Phu Thê',
-    'Phúc Đức',
-    'Thiên Di',
-    'Điền Trạch',
-    'Tật Ách',
-  ];
-  for (const p of sheet.palacesByBranch) {
-    if (!keyPalaces.includes(p.palaceName) && !p.isMenh && !p.isThan) continue;
-    const majors =
-      p.majorStars.length > 0
-        ? p.majorStars
-            .map(
-              (s) =>
-                `${s.name}${s.brightness ? `(${s.brightness})` : ''}${s.sihuaTransform ? `[${s.sihuaTransform}]` : ''}`,
-            )
-            .join(', ')
-        : `Vô Chính Diệu (mượn ${p.borrowedMajorStars.map((s) => s.name).join(', ')})`;
-    const minors = p.minorStars
-      .map((s) => `${s.name}${s.sihuaTransform ? `[${s.sihuaTransform}]` : ''}`)
-      .slice(0, 14)
-      .join(', ');
-    lines.push(
-      `Cung ${p.palaceName}${p.isThan ? ' (Thân)' : ''} [${p.stemVi} ${p.branchVi}, ĐH ${p.daiHanStartAge}-${p.daiHanEndAge}]: Chính=${majors}; Phụ=${minors}; Vòng=${p.thaiTueLabel}/${p.trangSinhLabel}${p.tuanTrung ? '/Tuần' : ''}${p.trietLo ? '/Triệt' : ''}.`,
-    );
+  );
+
+  if (!isInvariantMode) {
+    if (!isCrossYear) {
+      if (report.annualTransitSummary) {
+        const ats = report.annualTransitSummary;
+        const atsSummary = readingMode === 'plain' ? ats.plainSummaryVi : ats.expertSummaryVi;
+        lines.push(
+          `Tổng quan Lưu Niên ${ats.targetYear} (${ats.yearCanChiVi}, ${ats.nominalAge} tuổi): Lưu Niên cung ${ats.luuNienPalaceName} (${ats.luuNienBranchVi}), Tiểu Hạn cung ${ats.tieuHanPalaceName} (${ats.tieuHanBranchVi}). ${atsSummary}`,
+        );
+      } else if (sheet.luuNienSummary) {
+        const lnPalace = sheet.palacesByBranch[sheet.luuNienSummary.luuNienPalaceBranch];
+        const thPalace = sheet.palacesByBranch[sheet.luuNienSummary.tieuHanPalaceBranch];
+        const lnSihua = sheet.luuNienSihua
+          .map((sh) => `${sh.transform}: ${sh.starName} (${sh.palaceName})`)
+          .join('; ');
+        lines.push(
+          `Lưu Niên ${sheet.luuNienSummary.targetYear} (${sheet.luuNienSummary.yearCanChiVi}, ${sheet.luuNienSummary.nominalAge} tuổi Âm): cung Lưu Niên ${lnPalace?.palaceName ?? ''} (${lnPalace?.branchVi ?? ''}), Tiểu Hạn ${thPalace?.palaceName ?? ''} (${thPalace?.branchVi ?? ''})${lnSihua ? ` | Lưu Niên Tứ Hóa: ${lnSihua}` : ''}.`,
+        );
+      }
+      if (report.monthlyWave && report.monthlyWave.length > 0) {
+        const peaks = report.monthlyWave
+          .filter((m) => m.tag === 'DINH_LOC')
+          .map((m) => `T${m.lunarMonth}(${m.palaceName})`);
+        const lows = report.monthlyWave
+          .filter((m) => m.tag === 'DAY_HAN')
+          .map((m) => `T${m.lunarMonth}(${m.palaceName})`);
+        const monthDigest = report.monthlyWave
+          .map(
+            (m) =>
+              `T${m.lunarMonth}:${m.palaceName}(${m.tag}${m.sihuaTags.length ? `,${m.sihuaTags.slice(0, 2).join('/')}` : ''})`,
+          )
+          .join(' | ');
+        lines.push(
+          `12 Lưu Nguyệt năm ${report.targetYear}: Thuận=${peaks.join(', ') || '—'}; Cần thận trọng=${lows.join(', ') || '—'}. Nhịp 12 tháng: ${monthDigest}.`,
+        );
+      }
+    }
+
+    const keyPalaces = [
+      'Mệnh',
+      'Quan Lộc',
+      'Tài Bạch',
+      'Phu Thê',
+      'Phúc Đức',
+      'Thiên Di',
+      'Điền Trạch',
+      'Tật Ách',
+    ];
+    for (const p of sheet.palacesByBranch) {
+      if (!keyPalaces.includes(p.palaceName) && !p.isMenh && !p.isThan) continue;
+      const majors =
+        p.majorStars.length > 0
+          ? p.majorStars
+              .map(
+                (s) =>
+                  `${s.name}${s.brightness ? `(${s.brightness})` : ''}${s.sihuaTransform ? `[${s.sihuaTransform}]` : ''}`,
+              )
+              .join(', ')
+          : `Vô Chính Diệu (mượn ${p.borrowedMajorStars.map((s) => s.name).join(', ')})`;
+      const minors = p.minorStars
+        .map((s) => `${s.name}${s.sihuaTransform ? `[${s.sihuaTransform}]` : ''}`)
+        .slice(0, 14)
+        .join(', ');
+      lines.push(
+        `Cung ${p.palaceName}${p.isThan ? ' (Thân)' : ''} [${p.stemVi} ${p.branchVi}, ĐH ${p.daiHanStartAge}-${p.daiHanEndAge}]: Chính=${majors}; Phụ=${minors}; Vòng=${p.thaiTueLabel}/${p.trangSinhLabel}${p.tuanTrung ? '/Tuần' : ''}${p.trietLo ? '/Triệt' : ''}.`,
+      );
+    }
   }
   if (report.headline?.oneMinuteVerdictVi) {
     lines.push(`Nhận định tất định: ${sanitizeLegacyTuViScoreText(report.headline.oneMinuteVerdictVi)}`);
@@ -168,7 +194,9 @@ const MIN_TARGET_YEAR = 1900;
 const MAX_TARGET_YEAR = 2100;
 
 function clampTargetYear(year: number): number {
-  if (!Number.isFinite(year)) return 2026;
+  if (!Number.isFinite(year)) {
+    return Math.min(MAX_TARGET_YEAR, Math.max(MIN_TARGET_YEAR, new Date().getFullYear()));
+  }
   return Math.min(MAX_TARGET_YEAR, Math.max(MIN_TARGET_YEAR, Math.trunc(year)));
 }
 
@@ -182,29 +210,19 @@ export function extractTargetYearFromQuestion(question: string, fallbackYear: nu
   const text = question.trim();
   if (!text) return safeFallback;
 
-  // Prefer explicit years associated with year/transit keywords (ignoring "sinh năm YYYY")
-  const contextualRe = /(?:sinh\s+)?(?:năm|vận(?:\s+hạn)?|lưu\s+niên)\s*(19\d{2}|20\d{2}|2100)(?!\d)/giu;
+  // 1. Prefer explicit years associated with year/transit keywords (ignoring birth-year phrases)
+  const contextualRe =
+    /(?:(?:sinh(?:\s+vào)?|sn|tuổi)\s+)?(?:năm|vận(?:\s+hạn)?|lưu\s+niên)\s*(19\d{2}|20\d{2}|2100)(?!\d)/giu;
   let match: RegExpExecArray | null;
   while ((match = contextualRe.exec(text)) !== null) {
-    if (/^sinh\s+/iu.test(match[0])) continue;
+    if (/^(?:sinh|sn|tuổi)\b/iu.test(match[0])) continue;
     const parsed = Number(match[1]);
     if (Number.isFinite(parsed)) {
       return clampTargetYear(parsed);
     }
   }
 
-  // Fallback to any standalone 4-digit year in [1900, 2100] (skipping birth year mentions)
-  const standaloneRe = /(?:^|[^\d])(19\d{2}|20\d{2}|2100)(?!\d)/gu;
-  while ((match = standaloneRe.exec(text)) !== null) {
-    const prefix = text.slice(Math.max(0, match.index - 12), match.index);
-    if (/sinh(?:\s+năm)?\s*$/iu.test(prefix)) continue;
-    const parsed = Number(match[1]);
-    if (Number.isFinite(parsed)) {
-      return clampTargetYear(parsed);
-    }
-  }
-
-  // Relative Vietnamese year phrases
+  // 2. Relative Vietnamese year phrases before bare standalone 4-digit numbers
   if (/(?:^|[^\p{L}\p{N}])(?:năm\s+sau|năm\s+tới|sang\s+năm)(?=$|[^\p{L}\p{N}])/iu.test(text)) {
     return clampTargetYear(safeFallback + 1);
   }
@@ -212,14 +230,37 @@ export function extractTargetYearFromQuestion(question: string, fallbackYear: nu
     return clampTargetYear(safeFallback - 1);
   }
 
+  // 3. Fallback to any standalone 4-digit year in [1900, 2100] (skipping dates, phones, currency, birth years)
+  const standaloneRe = /(?<![\d/.-])(19\d{2}|20\d{2}|2100)(?![\d/.-])/gu;
+  while ((match = standaloneRe.exec(text)) !== null) {
+    const startIdx = match.index;
+    const endIdx = startIdx + match[1]!.length;
+    const prefix = text.slice(Math.max(0, startIdx - 24), startIdx);
+    if (/(?:sinh(?:\s+vào)?(?:\s+năm)?|sn|tuổi)\s*[:.,-]?\s*$/iu.test(prefix)) continue;
+    const suffix = text.slice(endIdx, endIdx + 16);
+    if (/^\s*(?:đô(?:\s*la)?|usd|\$|triệu|tỷ|tỉ|k(?![\p{L}\p{N}])|vnđ|vnd|đồng)(?=$|[^\p{L}\p{N}])/iu.test(suffix)) {
+      continue;
+    }
+    const parsed = Number(match[1]);
+    if (Number.isFinite(parsed)) {
+      return clampTargetYear(parsed);
+    }
+  }
+
   return safeFallback;
 }
 
-function stripResidualThinkBlocks(text: string): string {
-  if (!text.includes('<think')) return text;
-  const withoutClosed = text.replace(/<think\b[^>]*>[\s\S]*?<\/think>/gi, '');
-  const openIdx = withoutClosed.search(/<think\b/i);
-  return openIdx >= 0 ? withoutClosed.slice(0, openIdx) : withoutClosed;
+export function stripResidualThinkBlocks(text: string): string {
+  if (!/<\/?think\b/i.test(text)) return text;
+  let cleaned = text;
+  let prev = '';
+  for (let i = 0; i < 6 && cleaned !== prev; i += 1) {
+    prev = cleaned;
+    cleaned = cleaned.replace(/<think\b[^>]*>(?:(?!<think\b)[\s\S])*?<\/think>/gi, '');
+  }
+  cleaned = cleaned.replace(/<think\b[^>]*>[\s\S]*$/i, '');
+  cleaned = cleaned.replace(/<\/think\s*>/gi, '');
+  return cleaned;
 }
 
 function sanitizeStreamingText(raw: string): string {
@@ -274,9 +315,11 @@ export async function requestWorkerAiChat(
     if (data.ok !== true || typeof data.replyMarkdown !== 'string' || !data.replyMarkdown.trim()) {
       return null;
     }
+    const safeReply = sanitizeStreamingText(data.replyMarkdown).trim();
+    if (!safeReply) return null;
     return {
       ok: true,
-      replyMarkdown: sanitizeLegacyTuViScoreText(data.replyMarkdown.trim()),
+      replyMarkdown: safeReply,
       model: typeof data.model === 'string' ? data.model : undefined,
       guarded: data.guarded === true,
       guardCategory: typeof data.guardCategory === 'string' ? data.guardCategory : undefined,
@@ -373,8 +416,11 @@ export async function streamWorkerAiChat(
     let model: string | undefined;
     let guarded = false;
     let guardCategory: string | undefined;
+    let receivedDone = false;
+    let receivedError = false;
 
     const processEventBlock = (block: string) => {
+      if (receivedError) return;
       const lines = block.split('\n');
       let eventName = 'message';
       const dataParts: string[] = [];
@@ -389,9 +435,19 @@ export async function streamWorkerAiChat(
         }
       }
 
+      if (eventName === 'error') {
+        receivedError = true;
+        rawAccumulated = '';
+        return;
+      }
+
       if (dataParts.length === 0) return;
       const dataStr = dataParts.join('\n').trim();
-      if (!dataStr || dataStr === '[DONE]') return;
+      if (!dataStr) return;
+      if (dataStr === '[DONE]') {
+        receivedDone = true;
+        return;
+      }
 
       let parsed: Record<string, unknown> | null = null;
       try {
@@ -412,6 +468,12 @@ export async function streamWorkerAiChat(
       }
 
       if (eventName === 'done') {
+        if (parsed.aborted === true) {
+          receivedError = true;
+          rawAccumulated = '';
+          return;
+        }
+        receivedDone = true;
         if (typeof parsed.model === 'string') model = parsed.model;
         if (parsed.guarded === true) guarded = true;
         if (typeof parsed.guardCategory === 'string') guardCategory = parsed.guardCategory;
@@ -448,32 +510,40 @@ export async function streamWorkerAiChat(
     };
 
     while (true) {
-      if (timeoutController.signal.aborted) return null;
+      if (timeoutController.signal.aborted || receivedError) return null;
       const { value, done } = await reader.read();
       if (done) break;
       if (value) {
-        buffer += decoder.decode(value, { stream: true }).replace(/\r\n?/g, '\n');
+        buffer += decoder.decode(value, { stream: true });
+        // Hold trailing '\r' so a CRLF split across two chunks never creates a false '\n\n' boundary
+        const trailingCr = buffer.endsWith('\r');
+        const processable = trailingCr ? buffer.slice(0, -1) : buffer;
+        let rest = processable.replace(/\r\n?/g, '\n');
         let boundaryIdx: number;
-        while ((boundaryIdx = buffer.indexOf('\n\n')) !== -1) {
-          const block = buffer.slice(0, boundaryIdx);
-          buffer = buffer.slice(boundaryIdx + 2);
+        while ((boundaryIdx = rest.indexOf('\n\n')) !== -1) {
+          const block = rest.slice(0, boundaryIdx);
+          rest = rest.slice(boundaryIdx + 2);
           if (block.trim()) {
             processEventBlock(block);
+            if (receivedError) return null;
           }
         }
+        buffer = trailingCr ? `${rest}\r` : rest;
       }
     }
 
-    buffer += decoder.decode().replace(/\r\n?/g, '\n');
-    if (buffer.trim()) {
-      for (const block of buffer.split('\n\n')) {
+    buffer += decoder.decode();
+    const tailNormalized = buffer.replace(/\r\n?/g, '\n');
+    if (tailNormalized.trim()) {
+      for (const block of tailNormalized.split('\n\n')) {
         if (block.trim()) {
           processEventBlock(block);
+          if (receivedError) return null;
         }
       }
     }
 
-    if (timeoutController.signal.aborted) return null;
+    if (timeoutController.signal.aborted || receivedError || !receivedDone) return null;
     const finalReply = sanitizeStreamingText(rawAccumulated).trim();
     if (!finalReply) return null;
     if (finalReply !== lastEmittedSafe) {

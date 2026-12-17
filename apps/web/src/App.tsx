@@ -2,6 +2,7 @@ import { Suspense, useCallback, useEffect, useState } from 'react';
 import { ChunkErrorBoundary } from './components/ChunkErrorBoundary';
 import { EastApp } from './east/EastApp';
 import { lazyWithRetry } from './lib/lazyWithRetry';
+import { useRouteHead } from './lib/routeHead';
 import { resolveRoute, WEST_APP_PATH, type AppRoute } from './lib/router';
 import { scrollWithReducedMotion } from './lib/scroll';
 
@@ -23,6 +24,7 @@ function resolveWindowRoute(): AppRoute {
 
 export function App() {
   const [route, setRoute] = useState<AppRoute>(() => resolveWindowRoute());
+  useRouteHead(route);
 
   const applyPath = useCallback((nextPath?: string, replace = false) => {
     if (typeof window === 'undefined') return;

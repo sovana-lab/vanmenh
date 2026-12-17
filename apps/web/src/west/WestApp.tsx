@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import './west.css';
+import { applyRouteHead } from '../lib/routeHead';
 import { EAST_STUDIO_PATH, navigateApp } from '../lib/router';
 import { readStoredTheme } from '../lib/theme';
 import { loadSavedProfiles, type BirthProfileState } from '../lib/urlState';
@@ -659,15 +660,7 @@ export function WestApp({ onSwitchToEast }: WestAppProps) {
   const [transitTime, setTransitTime] = useState<string>('12:00');
 
   useEffect(() => {
-    if (typeof document === 'undefined') return;
-    const prevTitle = document.title;
-    document.title =
-      lang === 'vi'
-        ? 'SOVANA · TÂY PHƯƠNG — Bản Đồ Sao & Chiêm Tinh Cổ Điển'
-        : 'SOVANA · WEST — Celestial Astrolabe & Hellenistic Studio';
-    return () => {
-      document.title = prevTitle;
-    };
+    applyRouteHead('west', lang);
   }, [lang]);
 
   const [natalData, setNatalData] = useState<WestNatalResponse | null>(null);

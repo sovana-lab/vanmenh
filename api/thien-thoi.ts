@@ -793,9 +793,6 @@ export default {
     }
 
     // GET
-    const limited = await checkRateLimitAsync(request, 'thien-thoi');
-    if (limited) return limited;
-
     let url: URL;
     try {
       url = new URL(request.url, 'http://localhost');
@@ -804,7 +801,19 @@ export default {
     }
 
     const includeQimenParam = url.searchParams.get('includeQimen');
-    if (includeQimenParam !== '1' && includeQimenParam !== 'true') {
+    const includeDayScheduleParam = url.searchParams.get('includeDaySchedule')?.trim().toLowerCase();
+    const wantsQimen = includeQimenParam === '1' || includeQimenParam === 'true';
+    const wantsDaySchedule = includeDayScheduleParam === '1' || includeDayScheduleParam === 'true';
+
+    if (wantsQimen || wantsDaySchedule) {
+      const originErr = enforceSameOriginForWebUi(request);
+      if (originErr) return originErr;
+    }
+
+    const limited = await checkRateLimitAsync(request, 'thien-thoi');
+    if (limited) return limited;
+
+    if (!wantsQimen) {
       try {
         await ensureServerDataReady();
         return jsonResponse(computeServerThienThoi(Date.now()));

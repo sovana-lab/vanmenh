@@ -766,9 +766,10 @@ export function normalizeBirthInputV2(
     try {
       Intl.DateTimeFormat(undefined, { timeZone: tzCandidate });
     } catch {
+      const safeTz = tzCandidate.replace(/[\u0000-\u001F\u007F-\u009F<>`[\]]/gu, '').slice(0, 64);
       return {
         ok: false,
-        message: `Invalid 'timezoneId': '${tzCandidate}'. Must be a valid IANA time zone (e.g. 'Asia/Ho_Chi_Minh', 'Asia/Tokyo', 'UTC').`,
+        message: `Invalid 'timezoneId': '${safeTz}'. Must be a valid IANA time zone (e.g. 'Asia/Ho_Chi_Minh', 'Asia/Tokyo', 'UTC').`,
       };
     }
     explicitIanaTimeZone = tzCandidate;
@@ -960,7 +961,8 @@ export function toWestNatalInput(
           resolved.province63Code || resolved.post2025Id || resolved.tzZone,
         );
       } catch {
-        return { ok: false, message: `Unable to resolve coordinates for location '${locQuery}'.` };
+        const safeLoc = String(locQuery).replace(/[\u0000-\u001F\u007F-\u009F<>`[\]]/gu, '').slice(0, 64);
+        return { ok: false, message: `Unable to resolve coordinates for location '${safeLoc}'.` };
       }
     }
   } else {

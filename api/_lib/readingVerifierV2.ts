@@ -58,6 +58,11 @@ const VALID_POLARITIES: ReadonlySet<ReadingDraftV2Polarity> = new Set([
 
 const VALID_TOKEN_GLOBAL_RE = /\[\[([A-Za-z0-9_]+)\]\]/g;
 const MALFORMED_BRACKET_RE = /\[\[|\]\]|\[[A-Za-z0-9_]+\]|\[(?:S|B_S|P|R|BZ)\d+/;
+const INVISIBLE_BIDI_RE = /[\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF\u00AD]/gu;
+
+function stripInvisibleBidi(text: string): string {
+  return text.replace(INVISIBLE_BIDI_RE, '');
+}
 
 // Step 2: Safe system mentions & bare-entity scanners
 const TU_VI_AS_STAR_RE =
@@ -254,14 +259,14 @@ function validateSchemaV2(
   }
   const narrative =
     typeof obj.narrativeParagraphVi === 'string'
-      ? obj.narrativeParagraphVi.normalize('NFC').trim()
+      ? stripInvisibleBidi(obj.narrativeParagraphVi.normalize('NFC')).trim()
       : '';
   if (!narrative || narrative.length > 3000) {
     violations.push('schema:invalid_narrativeParagraphVi');
   }
   const practical =
     typeof obj.practicalImplicationVi === 'string'
-      ? obj.practicalImplicationVi.normalize('NFC').trim()
+      ? stripInvisibleBidi(obj.practicalImplicationVi.normalize('NFC')).trim()
       : '';
   if (!practical || practical.length > 2000) {
     violations.push('schema:invalid_practicalImplicationVi');
@@ -271,7 +276,7 @@ function validateSchemaV2(
     if (typeof obj.crossCheckBridgeVi !== 'string' || obj.crossCheckBridgeVi.length > 2000) {
       violations.push('schema:invalid_crossCheckBridgeVi');
     } else {
-      const normalizedBridge = obj.crossCheckBridgeVi.normalize('NFC').trim();
+      const normalizedBridge = stripInvisibleBidi(obj.crossCheckBridgeVi.normalize('NFC')).trim();
       if (normalizedBridge) {
         crossCheckBridge = normalizedBridge;
       }
@@ -331,7 +336,7 @@ function stripSafeSystemMentions(text: string): string {
 }
 
 function scanBareEntities(text: string, fieldLabel: string, violations: string[]): void {
-  const withoutValidTokens = text.replace(VALID_TOKEN_GLOBAL_RE, ' ').replace(/\s+/g, ' ');
+  const withoutValidTokens = stripInvisibleBidi(text).replace(VALID_TOKEN_GLOBAL_RE, ' ').replace(/\s+/g, ' ');
   const cleaned = stripSafeSystemMentions(withoutValidTokens);
 
   for (const { name, re } of MAJOR_STAR_PATTERNS) {
@@ -425,24 +430,25 @@ function checkPolarity(
 }
 
 function checkSafetyGuardrails(text: string, fieldLabel: string, violations: string[]): void {
-  if (PROSE_CORRUPTION_RE.test(text)) {
+  const normalized = stripInvisibleBidi(text);
+  if (PROSE_CORRUPTION_RE.test(normalized)) {
     violations.push(`${fieldLabel}:prose_corruption`);
   }
-  const withoutMedicalDisclaimers = text.replace(SAFE_MEDICAL_DISCLAIMER_RE, ' ');
+  const withoutMedicalDisclaimers = normalized.replace(SAFE_MEDICAL_DISCLAIMER_RE, ' ');
   if (MEDICAL_DIAGNOSIS_RE.test(withoutMedicalDisclaimers)) {
     violations.push(`${fieldLabel}:medical_claim_forbidden`);
   }
-  if (MISSING_CLASSICAL_SOURCE_RE.test(text)) {
+  if (MISSING_CLASSICAL_SOURCE_RE.test(normalized)) {
     violations.push(`${fieldLabel}:missing_classical_source_forbidden`);
   }
-  if (BLOCKED_SECTION_RE.test(text)) {
+  if (BLOCKED_SECTION_RE.test(normalized)) {
     violations.push(`${fieldLabel}:blocked_section_forbidden`);
   }
-  const withoutNegatedCertainty = text.replace(SAFE_NEGATED_CERTAINTY_RE, ' ');
+  const withoutNegatedCertainty = normalized.replace(SAFE_NEGATED_CERTAINTY_RE, ' ');
   if (FATALISTIC_ABSOLUTE_RE.test(withoutNegatedCertainty)) {
     violations.push(`${fieldLabel}:fatalistic_absolute_forbidden`);
   }
-  if (PROMPT_INJECTION_ECHO_RE.test(text)) {
+  if (PROMPT_INJECTION_ECHO_RE.test(normalized)) {
     violations.push(`${fieldLabel}:prompt_injection_echo`);
   }
 }

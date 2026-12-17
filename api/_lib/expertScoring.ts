@@ -513,7 +513,7 @@ export function computeExpertPalaceScores(
 ): ExpertPalaceScore[] {
   const nominalAge = options?.nominalAge ?? sheet.luuNien?.nominalAge ?? 30;
   const targetYear = options?.targetYear ?? sheet.luuNien?.targetYear ?? null;
-  const yr = targetYear ?? 2026;
+  const yr = targetYear ?? new Date(Date.now() + 7 * 3600_000).getUTCFullYear();
 
   const palaceByBranch = new Map<number, ZiweiPalaceIR>();
   for (const p of sheet.palaces) {
