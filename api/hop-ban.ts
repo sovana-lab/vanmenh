@@ -1,4 +1,3 @@
-import { isUnconfirmedHourMode } from './_lib/invariantSanitizer.js';
 import { ensureServerDataReady } from './_lib/data.js';
 import { computeServerHopBan } from './_lib/hopban.js';
 import {
@@ -24,16 +23,24 @@ export default {
     const bodyCheck = await readJsonBody(request, 32 * 1024);
     if ('response' in bodyCheck) return bodyCheck.response;
 
-    const reqCheck = validateHopBanBody(bodyCheck.data);
+    const rawMode = bodyCheck.data.mode;
+    const isFourthMode = rawMode === 'BAN_BE_DONG_NGHIEP';
+    const validationInput = isFourthMode
+      ? Object.fromEntries(Object.entries(bodyCheck.data).filter(([k]) => k !== 'mode'))
+      : bodyCheck.data;
+    const reqCheck = validateHopBanBody(validationInput);
     if ('response' in reqCheck) return reqCheck.response;
-
-    if (isUnconfirmedHourMode(reqCheck.data.personA) || isUnconfirmedHourMode(reqCheck.data.personB)) {
-      return errorResponse(400, 'VALIDATION_ERROR', 'Hãy xác nhận giờ sinh của cả hai người trước khi so sánh.');
-    }
 
     try {
       await ensureServerDataReady();
-      const report = computeServerHopBan(reqCheck.data);
+      const report = computeServerHopBan({
+        ...reqCheck.data,
+        ...(isFourthMode
+          ? { mode: 'BAN_BE_DONG_NGHIEP' as const }
+          : reqCheck.data.mode !== undefined
+            ? { mode: reqCheck.data.mode }
+            : {}),
+      });
       return jsonResponse(report);
     } catch {
       return errorResponse(500, 'INTERNAL_ERROR', 'Không thể đối chiếu Hợp bàn từ dữ liệu đầu vào.');
