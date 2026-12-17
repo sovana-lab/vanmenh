@@ -6,6 +6,7 @@
 .west-app {
   --west-bg: #0a0e18;
   --west-bg-elevated: #111829;
+  --west-header-bg: rgba(17, 24, 41, 0.88);
   --west-bg-card: #141c30;
   --west-bg-recessed: #0d1322;
   --west-border: rgba(214, 180, 111, 0.2);
@@ -15,13 +16,17 @@
   --west-ink-muted: #8f98b0;
   --west-gold: #d6b46f;
   --west-gold-soft: rgba(214, 180, 111, 0.14);
+  --west-gold-hover: rgba(214, 180, 111, 0.077);
   --west-gold-ink: #f0d79e;
   --west-azure: #6da8ff;
   --west-azure-soft: rgba(109, 168, 255, 0.14);
+  --west-azure-border: rgba(109, 168, 255, 0.55);
   --west-emerald: #5fd1a5;
   --west-emerald-soft: rgba(95, 209, 165, 0.14);
+  --west-emerald-border: rgba(95, 209, 165, 0.55);
   --west-rose: #f07d88;
   --west-rose-soft: rgba(240, 125, 136, 0.15);
+  --west-rose-border: rgba(240, 125, 136, 0.55);
   --west-amber: #f3b562;
   --west-amber-soft: rgba(243, 181, 98, 0.16);
   --west-btn-primary-fg: #10131c;
@@ -44,6 +49,7 @@
 .west-app[data-west-theme='almanac'] {
   --west-bg: #f6f2e9;
   --west-bg-elevated: #fbf8f1;
+  --west-header-bg: rgba(251, 248, 241, 0.88);
   --west-bg-card: #ffffff;
   --west-bg-recessed: #ede6d7;
   --west-border: rgba(124, 96, 48, 0.22);
@@ -53,13 +59,17 @@
   --west-ink-muted: #4b556a;
   --west-gold: #7d5717;
   --west-gold-soft: rgba(125, 87, 23, 0.11);
+  --west-gold-hover: rgba(125, 87, 23, 0.0605);
   --west-gold-ink: #64430f;
   --west-azure: #1d4f99;
   --west-azure-soft: rgba(29, 79, 153, 0.11);
+  --west-azure-border: rgba(29, 79, 153, 0.55);
   --west-emerald: #16684c;
   --west-emerald-soft: rgba(22, 104, 76, 0.11);
+  --west-emerald-border: rgba(22, 104, 76, 0.55);
   --west-rose: #9f2d3b;
   --west-rose-soft: rgba(159, 45, 59, 0.11);
+  --west-rose-border: rgba(159, 45, 59, 0.55);
   --west-amber: #854b09;
   --west-amber-soft: rgba(133, 75, 9, 0.12);
   --west-btn-primary-fg: #fffdf8;
@@ -74,8 +84,14 @@
   top: 0;
   z-index: 40;
   border-bottom: 1px solid var(--west-border);
-  background: color-mix(in srgb, var(--west-bg-elevated) 88%, transparent);
+  background: var(--west-header-bg);
   backdrop-filter: blur(12px);
+}
+
+@supports (color: color-mix(in srgb, red, blue)) {
+  .west-header {
+    background: color-mix(in srgb, var(--west-bg-elevated) 88%, transparent);
+  }
 }
 
 .west-header-inner {
@@ -489,7 +505,13 @@
 }
 
 .west-table tbody tr:hover {
-  background: color-mix(in srgb, var(--west-gold-soft) 55%, transparent);
+  background: var(--west-gold-hover);
+}
+
+@supports (color: color-mix(in srgb, red, blue)) {
+  .west-table tbody tr:hover {
+    background: color-mix(in srgb, var(--west-gold-soft) 55%, transparent);
+  }
 }
 
 .west-table tbody tr.west-planet-row:focus-visible {
@@ -551,21 +573,35 @@
 }
 
 .west-badge-rose {
-  border-color: color-mix(in srgb, var(--west-rose) 55%, transparent);
+  border-color: var(--west-rose-border);
   background: var(--west-rose-soft);
   color: var(--west-rose);
 }
 
 .west-badge-emerald {
-  border-color: color-mix(in srgb, var(--west-emerald) 55%, transparent);
+  border-color: var(--west-emerald-border);
   background: var(--west-emerald-soft);
   color: var(--west-emerald);
 }
 
 .west-badge-azure {
-  border-color: color-mix(in srgb, var(--west-azure) 55%, transparent);
+  border-color: var(--west-azure-border);
   background: var(--west-azure-soft);
   color: var(--west-azure);
+}
+
+@supports (color: color-mix(in srgb, red, blue)) {
+  .west-badge-rose {
+    border-color: color-mix(in srgb, var(--west-rose) 55%, transparent);
+  }
+
+  .west-badge-emerald {
+    border-color: color-mix(in srgb, var(--west-emerald) 55%, transparent);
+  }
+
+  .west-badge-azure {
+    border-color: color-mix(in srgb, var(--west-azure) 55%, transparent);
+  }
 }
 
 .west-badge-row {

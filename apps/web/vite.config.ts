@@ -32,7 +32,6 @@ export default defineConfig(({ mode }) => ({
           }
           if (
             norm.includes('/node_modules/@radix-ui/') ||
-            norm.includes('/node_modules/vaul/') ||
             norm.includes('/node_modules/@floating-ui/') ||
             norm.includes('/node_modules/aria-hidden/') ||
             norm.includes('/node_modules/react-remove-scroll') ||
