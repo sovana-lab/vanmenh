@@ -2630,8 +2630,12 @@ function sanitizeToanThuProse(raw: string): string {
     .replace(/\bVân\s+Đằng\s+Thái\s+Thứ\s+Lang\b/gi, '')
     .replace(/\bThái\s+Thứ\s+Lang\b/gi, '')
     .replace(/(Địa Không|Địa Kiếp|Lộc Tồn)\s*\(\s*(?:Miếu|Vượng|Đắc|Bình|Hãm|Bất đắc địa|Lợi địa)\s*\)/giu, '$1')
-    .replace(/(Địa Không|Địa Kiếp|Lộc Tồn)\s*\(\s*(?:Miếu|Vượng|Đắc|Bình|Hãm),\s*([^)]+)\)/giu, '$1 ($2)')
-    .replace(/(Địa Không|Địa Kiếp|Lộc Tồn)\s*\(([^,)]+),\s*(?:Miếu|Vượng|Đắc|Bình|Hãm)\s*\)/giu, '$1 ($2)');
+    .replace(/(Địa Không|Địa Kiếp|Lộc Tồn)\s*\(\s*(?:Miếu|Vượng|Đắc|Bình|Hãm|Lợi địa),\s*([^)]+)\)/giu, '$1 ($2)')
+    .replace(/(Địa Không|Địa Kiếp|Lộc Tồn)\s*\(([^,)]+),\s*(?:Miếu|Vượng|Đắc|Bình|Hãm|Lợi địa)\s*\)/giu, '$1 ($2)')
+    .replace(/\(\s*Lợi địa\s*\)/gu, '(Bình)')
+    .replace(/\(\s*Lợi địa\s*,/gu, '(Bình,')
+    .replace(/,\s*Lợi địa\s*\)/gu, ', Bình)')
+    .replace(/\bLợi địa\b/gu, 'Bình');
 
   // Flatten any nested parentheses if accidentally formed
   for (let pass = 0; pass < 4; pass++) {
@@ -2687,6 +2691,7 @@ function buildProseSentenceVi(params: {
   readonly modernInterpretationVi: string;
   readonly disruptors: readonly string[];
   readonly classicalSourceVi: string;
+  readonly hanViet?: string | undefined;
 }): string {
   const {
     kind,
@@ -2696,20 +2701,28 @@ function buildProseSentenceVi(params: {
     modernInterpretationVi,
     disruptors,
     classicalSourceVi,
+    hanViet,
   } = params;
   const citationPrefix =
     kind === 'key_verse'
       ? classicalSourceVi.includes('Thái Vi Phú')
-        ? 'Theo Tử Vi Đẩu Số Toàn Thư (Phú cổ · Thái Vi Phú)'
-        : 'Theo Tử Vi Đẩu Số Toàn Thư (Phú cổ · Cốt Tủy Phú)'
-      : 'Theo Tử Vi Đẩu Số Toàn Thư (Quyển 1)';
+        ? 'Thái Vi Phú ghi nhận'
+        : 'Cốt Tủy Phú ghi nhận'
+      : /Nhật Nguyệt|Tử Phủ|Phủ Tướng|Cơ Nguyệt/i.test(nameVi)
+        ? 'Thái Vi Phú luận'
+        : 'Chư Tinh Vấn Đáp Luận ghi nhận';
   const palaceScope =
     matchedPalaces.length > 0 ? ` tại ${matchedPalaces.slice(0, 2).join(' – ')}` : '';
   const body = modernInterpretationVi.replace(/[.!?]+$/, '').trim();
-  const bodyLower = body.charAt(0).toLowerCase() + body.slice(1);
+  const bodyLower = body.charAt(0).toLocaleLowerCase('vi-VN') + body.slice(1);
+  const shortVerse = hanViet?.trim().replace(/[.!?]+$/, '');
+  const verseTag =
+    shortVerse && shortVerse.split(/\s+/).length <= 14
+      ? ` (phú viết: “${shortVerse}”)`
+      : '';
   const disruptorTail =
-    disruptors.length > 0 ? `; cần lưu ý ảnh hưởng của ${disruptors.slice(0, 2).join(', ')}` : '';
-  const sentence = `${citationPrefix}, cách cục ${nameVi}${palaceScope} đạt thế ${gradeLabelVi}: ${bodyLower}${disruptorTail}.`;
+    disruptors.length > 0 ? `; cần lưu ý lực cản từ ${disruptors.slice(0, 2).join(', ')}` : '';
+  const sentence = `${citationPrefix} cách cục ${nameVi}${palaceScope} đạt thế ${gradeLabelVi}${verseTag} — ${bodyLower}${disruptorTail}.`;
   return sanitizeToanThuProse(sentence);
 }
 
@@ -2858,6 +2871,7 @@ export function evaluateToanThuQ1Patterns(
         modernInterpretationVi: def.modernInterpretationVi,
         disruptors: ranked.disruptors,
         classicalSourceVi: def.classicalSourceVi,
+        hanViet: def.hanViet,
       }),
     });
   }
@@ -2910,6 +2924,7 @@ export function evaluateToanThuQ1Patterns(
         modernInterpretationVi: dt.def.modernInterpretationVi,
         disruptors: ranked.disruptors,
         classicalSourceVi: dt.def.classicalSourceVi,
+        hanViet: dt.def.hanViet,
       }),
     });
   }
@@ -2964,6 +2979,7 @@ export function evaluateToanThuQ1Patterns(
         modernInterpretationVi: verse.modernInterpretationVi,
         disruptors: ranked.disruptors,
         classicalSourceVi: verse.classicalSourceVi,
+        hanViet: verse.hanViet,
       }),
     });
   }
