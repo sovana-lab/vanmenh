@@ -364,7 +364,7 @@ export function isEditorialSynthesisRule(rule: VanmenhRuleIR): boolean {
 }
 
 const ORGAN_DISEASE_CLAIM_RE =
-  /tim mạch|thị lực|sức khỏe mắt|huyết áp|phẫu thuật|tiểu phẫu|khám mắt|khám sức khỏe định kỳ|sức khỏe di truyền|di truyền|đường huyết|dạ dày|tiêu hóa|thận thủy|gan thận|gan mật|phòng bệnh sớm|ung thư|đột quỵ|tai biến|tiểu đường|viêm loét|xương khớp|hô hấp|thần kinh|trầm cảm|mất ngủ mãn tính|suy nhược cơ thể|chẩn đoán|điều trị/i;
+  /tim mạch|thị lực|sức khỏe mắt|huyết áp|phẫu thuật|tiểu phẫu|khám mắt|khám sức khỏe định kỳ|sức khỏe di truyền|di truyền|đường huyết|dạ dày|tiêu hóa|thận thủy|gan thận|gan mật|phổi|phòng bệnh sớm|ung thư|đột quỵ|tai biến|tiểu đường|viêm loét|xương khớp|hô hấp|thần kinh|trầm cảm|mất ngủ mãn tính|suy nhược cơ thể|chẩn đoán|điều trị/i;
 
 const II11_CITATION_RE = /(?:II\.11|\b11\.[12](?:\.\d+)?\b)/i;
 
@@ -373,6 +373,8 @@ function isFilteredZiweiTatAchNode(
     domain?: string | null | undefined;
     silo?: string | null | undefined;
     classicalSource?: string | null | undefined;
+    claimVi?: string | null | undefined;
+    hanziOriginal?: string | null | undefined;
     actionableAdviceVi?: string | null | undefined;
   },
   rule: VanmenhRuleIR,
@@ -381,8 +383,16 @@ function isFilteredZiweiTatAchNode(
   const silo = String(node.silo || rule.silo || '');
   if (dom === 'tat_ach' && silo !== 'bazi') return true;
   const src = String(node.classicalSource || rule.classicalSource || '');
+  const claim = String(node.claimVi || rule.claimVi || '');
+  const hanzi = String(node.hanziOriginal || rule.hanziOriginal || '');
   const advice = String(node.actionableAdviceVi || rule.actionableAdviceVi || '');
-  return II11_CITATION_RE.test(src) || ORGAN_DISEASE_CLAIM_RE.test(advice);
+  return (
+    II11_CITATION_RE.test(src) ||
+    II11_CITATION_RE.test(claim) ||
+    II11_CITATION_RE.test(hanzi) ||
+    ORGAN_DISEASE_CLAIM_RE.test(advice) ||
+    ORGAN_DISEASE_CLAIM_RE.test(claim)
+  );
 }
 
 export function collectTechnicalSynthesisNotes(params: {
@@ -734,16 +744,28 @@ function summarizePalaceBrief(palace: ZiweiPalaceIR): string {
     .join(', ');
 }
 
+function stripRestrictedMedicalCitations(text: string): string {
+  return text
+    .replace(/\s*\([^)]*(?:II\.11|\b11\.[12](?:\.\d+)?\b)[^)]*\)/gi, '')
+    .replace(/\s*(?:Tân Biên\s*II[,\s]*)?(?:mục\s*)?(?:II\.11|\b11\.[12](?:\.\d+)?\b)/gi, '')
+    .replace(/\s{2,}/g, ' ')
+    .replace(/\s+\./g, '.')
+    .trim();
+}
+
 function formatPalaceContextExplanation(
   silo: ZiweiChartIR['silo'],
   context: ReturnType<typeof palaceContext>,
 ): string {
-  if (silo === 'nam-phai' || !context.references) return context.explanation;
-  if (context.explanation === context.references) return '';
-  if (context.explanation.startsWith(`${context.references}. `)) {
-    return context.explanation.slice(context.references.length + 2);
-  }
-  return context.explanation;
+  const raw =
+    silo === 'nam-phai' || !context.references
+      ? context.explanation
+      : context.explanation === context.references
+        ? ''
+        : context.explanation.startsWith(`${context.references}. `)
+          ? context.explanation.slice(context.references.length + 2)
+          : context.explanation;
+  return II11_CITATION_RE.test(raw) ? stripRestrictedMedicalCitations(raw) : raw;
 }
 
 export function describeCrossPalaceCausality(

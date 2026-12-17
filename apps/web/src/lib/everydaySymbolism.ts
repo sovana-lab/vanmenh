@@ -1440,6 +1440,7 @@ export interface PalaceEverydaySummary {
 }
 
 export function buildPalaceEverydayCues(palace: WebPalaceViewModel): PalaceEverydaySummary | null {
+  if (palace.palaceName === 'Tật Ách') return null;
   const contextVi = PALACE_CONTEXT_VI[palace.palaceName] ?? `ở cung ${palace.palaceName}`;
   const isBorrowedMajors = palace.majorStars.length === 0 && palace.borrowedMajorStars.length > 0;
   const activeMajors = palace.majorStars.length > 0 ? palace.majorStars : palace.borrowedMajorStars;

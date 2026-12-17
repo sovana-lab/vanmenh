@@ -37,6 +37,8 @@ function isRestrictedMedicalPattern(pat: WebStructuredPatternViewModel): boolean
     isRestrictedMedicalText(pat.descriptionVi) ||
     isRestrictedMedicalText(pat.adviceVi) ||
     isRestrictedMedicalText(pat.classicalSource) ||
+    isRestrictedMedicalText(pat.hanziOriginal) ||
+    (Array.isArray(pat.palaces) && pat.palaces.some(isRestrictedMedicalText)) ||
     pat.conditions.required.some(isRestrictedMedicalText) ||
     pat.conditions.bonus.some(isRestrictedMedicalText) ||
     pat.conditions.breaking.some(isRestrictedMedicalText)

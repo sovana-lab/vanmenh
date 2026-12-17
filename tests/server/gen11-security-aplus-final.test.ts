@@ -599,6 +599,70 @@ describe('Gen-11 Security A+ Final Defense-in-Depth Suite', () => {
         expect(serialized, `II.11 leak in fallback QA (${topicId})`).not.toMatch(FORBIDDEN_II11_RE);
       }
     });
+
+    it('never leaks 11.1.10 / 11.2.11 citations on nam-phai Tật Ách when Lưu Niên (QA) or Đại Hạn (Ch.6) lands on Tật Ách with Tuần/Triệt/Thất Sát', async () => {
+      resetRateLimitStore();
+      const qaRes = await expertAskRoute.fetch(
+        new Request('http://localhost/api/expert/ask', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            birthInput: {
+              fullName: 'Trần Gia An',
+              gender: 'male',
+              year: 1990,
+              month: 6,
+              day: 15,
+              hour: 4,
+              minute: 0,
+              calendarMode: 'VN_HISTORICAL',
+              leapMonthPolicy: 'keep',
+              lateZiPolicy: 'next-day',
+              timeMode: 'civil',
+              birthLocation: 'Hà Nội',
+              currentLocation: 'Hà Nội',
+              targetYear: 2031,
+              activeSilo: 'nam-phai',
+              hourCertaintyMode: 'EXACT_TIME',
+            },
+            topicId: 'nam-hien-tai',
+            questionText: 'Vận trình năm 2031 cần lưu ý gì?',
+          }),
+        }),
+      );
+      expect(qaRes.status).toBe(200);
+      const qaJson = await qaRes.json();
+      expect(JSON.stringify(qaJson)).not.toMatch(FORBIDDEN_II11_RE);
+
+      resetRateLimitStore();
+      const bundleRes = await chartBundleRoute.fetch(
+        new Request('http://localhost/api/chart/bundle', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            fullName: 'Lê Hoàng Đức',
+            gender: 'male',
+            year: 1952,
+            month: 6,
+            day: 15,
+            hour: 12,
+            minute: 0,
+            calendarMode: 'VN_HISTORICAL',
+            leapMonthPolicy: 'keep',
+            lateZiPolicy: 'next-day',
+            timeMode: 'civil',
+            birthLocation: 'Hà Nội',
+            currentLocation: 'Hà Nội',
+            targetYear: 2026,
+            activeSilo: 'nam-phai',
+            hourCertaintyMode: 'EXACT_TIME',
+          }),
+        }),
+      );
+      expect(bundleRes.status).toBe(200);
+      const bundleJson = await bundleRes.json();
+      expect(JSON.stringify(bundleJson.expertReport)).not.toMatch(FORBIDDEN_II11_RE);
+    });
   });
 
   describe('2. Symmetric Tật Ách gating in PalaceDetailContent (Plain & Expert Mode)', () => {
