@@ -1962,8 +1962,15 @@ export function computeServerChartBundle(
       : {
           ...expertReport,
           chapters: [],
-          pastYearChecks: [],
           daiHanRoadmap: [],
+          qaPresets: { topics: [], suggestedQuestions: [] },
+          sixAspects: expertReport.sixAspects.map((aspect) => ({
+            ...aspect,
+            citations: [],
+          })),
+          palaceScores: expertReport.palaceScores.map(
+            ({ breakdown: _breakdown, ...rest }) => rest,
+          ),
         };
 
   const siloMatchedRules: readonly SiloMatchedRuleInput[] =

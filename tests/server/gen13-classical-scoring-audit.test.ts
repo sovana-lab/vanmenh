@@ -238,7 +238,7 @@ describe('Gen-13 Classical Scoring Audit (7 Fixes + Multi-Layer 2026 + Wire Budg
     expect(computeExpertPalaceScores(sHam)[1]!.breakdown!.satPenalty).toBe(-6);
   });
 
-  it('Fix 4: applies age-aware Triệt Lộ (<30 vs >=30) and steady Tuần Trung for protective vs moderating contexts', () => {
+  it('Fix 4: keeps natal Triệt Lộ & Tuần Trung scores strictly age-invariant while distinguishing pre-30 vs post-30 Triệt lifecycle in stageNoteVi', () => {
     const base = makeCleanSheet();
     // Branch 0: Protective (Hãm major + 2 Lục Sát) with Triệt Lộ
     const protTriet = setMajor(base, 0, [makeStar('Phá Quân', 'major', 'Hãm')]);
@@ -267,21 +267,33 @@ describe('Gen-13 Classical Scoring Audit (7 Fixes + Multi-Layer 2026 + Wire Budg
     const young = computeExpertPalaceScores(base, { nominalAge: 24 });
     const mature = computeExpertPalaceScores(base, { nominalAge: 36 });
 
+    // Natal tuanTrietAdj, score, and 2-axis strength/pressure stay 100% invariant across age
     expect(young[0]!.breakdown!.tuanTrietAdj).toBe(6);
-    expect(mature[0]!.breakdown!.tuanTrietAdj).toBe(3);
+    expect(mature[0]!.breakdown!.tuanTrietAdj).toBe(6);
+    expect(young[0]!.score).toBe(mature[0]!.score);
+    expect(young[0]!.classicalProfile!.stageNoteVi).toContain('trước tuổi 30');
+    expect(mature[0]!.classicalProfile!.stageNoteVi).toContain('sau tuổi 30');
 
     expect(young[2]!.breakdown!.tuanTrietAdj).toBe(-6);
-    expect(mature[2]!.breakdown!.tuanTrietAdj).toBe(-3);
+    expect(mature[2]!.breakdown!.tuanTrietAdj).toBe(-6);
+    expect(young[2]!.score).toBe(mature[2]!.score);
+    expect(young[2]!.classicalProfile!.strengthLevel).toBe(mature[2]!.classicalProfile!.strengthLevel);
+    expect(young[2]!.classicalProfile!.pressureLevel).toBe(mature[2]!.classicalProfile!.pressureLevel);
+    expect(young[2]!.classicalProfile!.stageNoteVi).toContain('trước tuổi 30');
+    expect(mature[2]!.classicalProfile!.stageNoteVi).toContain('sau tuổi 30');
 
-    // Tuần Trung stays steady across age
+    // Tuần Trung stays steady across age and does not emit Triệt stageNoteVi
     expect(young[4]!.breakdown!.tuanTrietAdj).toBe(-4);
     expect(mature[4]!.breakdown!.tuanTrietAdj).toBe(-4);
+    expect(young[4]!.classicalProfile!.stageNoteVi).toBeUndefined();
     expect(young[6]!.breakdown!.tuanTrietAdj).toBe(4);
     expect(mature[6]!.breakdown!.tuanTrietAdj).toBe(4);
 
-    // VCD already gets +3 in majorBase so tuanTrietAdj is 0
+    // VCD already gets +3 in majorBase so tuanTrietAdj is 0; Triệt stageNoteVi still differentiates age
     expect(young[8]!.breakdown!.tuanTrietAdj).toBe(0);
     expect(mature[8]!.breakdown!.tuanTrietAdj).toBe(0);
+    expect(young[8]!.classicalProfile!.stageNoteVi).toContain('trước tuổi 30');
+    expect(mature[8]!.classicalProfile!.stageNoteVi).toContain('sau tuổi 30');
   });
 
   it('Fix 5: computes Tam Phương & Giáp Cung adjustments without mutating input sheet', () => {

@@ -451,6 +451,13 @@ export function computeServerExpertAskWithContext(
 
     const minRecommendAge = hasDelay ? Math.max(26, bestMarriageDh?.startAge ?? 26) : Math.max(24, bestMarriageDh?.startAge ?? 24);
 
+    const formatClassicalStatusVi = (ps: ExpertPalaceScore): string => {
+      const cp = ps.classicalProfile;
+      return cp
+        ? `ở mức ${ps.tierVi} (Nội lực ${cp.strengthVi}, Áp lực ${cp.pressureVi})`
+        : `ở mức ${ps.tierVi}`;
+    };
+
     if (intent.subIntent === 'SPOUSE_PROFILE') {
       const partnerNounCap = input.gender === 'male' ? 'Người vợ' : 'Người chồng';
       const secondaryProfile = focusInfo.secondaryStar
@@ -475,13 +482,13 @@ export function computeServerExpertAskWithContext(
           ? 'Nền tảng Phu Thê hài hòa, hai bên dễ tìm thấy tiếng nói chung và hỗ trợ nhau ổn định gia đạo.'
           : 'Đời sống vợ chồng cần chủ động lắng nghe và nhường nhịn nhau trong cách xử lý việc chung để giữ nhịp êm ấm.';
 
-      verdictVi = `Cung Phu Thê (${focusPalace.branchVi}) đạt ${focusScore.score}/100 (${focusScore.tierVi}), có ${focusInfo.starPhraseVi}. ${partnerNounCap} thường mang khí chất ${temperamentPhrase}; ${outerBehaviorPhrase}. Về tương tác hôn nhân: ${loveDynamicPhrase}. ${relationshipDynamic}`;
+      verdictVi = `Cung Phu Thê (${focusPalace.branchVi}) ${formatClassicalStatusVi(focusScore)}, có ${focusInfo.starPhraseVi}. ${partnerNounCap} thường mang khí chất ${temperamentPhrase}; ${outerBehaviorPhrase}. Về tương tác hôn nhân: ${loveDynamicPhrase}. ${relationshipDynamic}`;
     } else if (nominalAge < minRecommendAge) {
       verdictVi = `Với lá số này, ${addr} chưa nên vội lập gia đình ở tuổi ${nominalAge}. Thuận hơn cả là nên duyên từ khoảng ${minRecommendAge} tuổi trở đi${
         bestMarriageDh ? `, trong đại hạn ${bestMarriageDh.startAge}–${bestMarriageDh.endAge} tuổi (cung ${bestMarriageDh.palaceName})` : ''
       }${hasDelay ? ', và lấy muộn một nhịp thì nét đẹp của cung Phu Thê mới phát huy trọn vẹn.' : ' khi nền tảng công việc và tâm lý đã vững.'}`;
     } else {
-      verdictVi = `Ở tuổi ${nominalAge}, cung Phu Thê đạt ${focusScore.score}/100 (${focusScore.tierVi}). ${
+      verdictVi = `Ở tuổi ${nominalAge}, cung Phu Thê ${formatClassicalStatusVi(focusScore)}. ${
         hasDelay
           ? 'Do cung Phu Thê có dấu hiệu chậm muộn/kỹ tính, hạnh phúc bền nhất khi hai bên giữ khoảng trời riêng vừa đủ và đối thoại thẳng thắn.'
           : 'Nền tảng Phu Thê tương đối thuận, chỉ cần chọn đúng nhịp năm cát và đồng thuận kế hoạch chung.'
@@ -562,7 +569,10 @@ export function computeServerExpertAskWithContext(
         ? `ở tuổi ${nominalAge}, vai trò hiệu quả nhất với ${careerLens.labelVi} là cố vấn, kiểm soát chất lượng hoặc dẫn dắt đội ngũ kế cận`
         : `với ${careerLens.labelVi}, ${addr} hợp vị thế ${careerLens.roleByMode[focusInfo.profile.careerMode]}`;
 
-    verdictVi = `Quan Lộc (${focusPalace.branchVi}) đạt ${focusScore.score}/100 (${focusScore.tierVi}); ${roleGuide}. ${
+    const quanStatusVi = focusScore.classicalProfile
+      ? `ở mức ${focusScore.tierVi} (Nội lực ${focusScore.classicalProfile.strengthVi}, Áp lực ${focusScore.classicalProfile.pressureVi})`
+      : `ở mức ${focusScore.tierVi}`;
+    verdictVi = `Quan Lộc (${focusPalace.branchVi}) ${quanStatusVi}; ${roleGuide}. ${
       intent.subIntent === 'CAREER_PIVOT'
         ? focusScore.score >= 65
           ? 'Nếu muốn đổi môi trường hoặc tách làm riêng, lá số có lực chuyển bước nhưng chỉ nên làm khi đã có quỹ dự phòng tối thiểu 6 tháng và đầu ra khách hàng rõ ràng.'
@@ -614,13 +624,16 @@ export function computeServerExpertAskWithContext(
       isPhiTinh,
     );
 
+    const moneyStatusVi = focusScore.classicalProfile
+      ? `ở mức ${focusScore.tierVi} (Nội lực ${focusScore.classicalProfile.strengthVi}, Áp lực ${focusScore.classicalProfile.pressureVi})`
+      : `ở mức ${focusScore.tierVi}`;
     verdictVi = isProperty
-      ? `Cung Điền Trạch (${focusPalace.branchVi}) đạt ${focusScore.score}/100 (${focusScore.tierVi}). ${
+      ? `Cung Điền Trạch (${focusPalace.branchVi}) ${moneyStatusVi}. ${
           focusScore.score >= 68
             ? 'Lá số có nền tảng nhà đất khá vững; càng về trung vận càng dễ an cư và tích lũy tài sản cố định bền vững.'
             : 'Chuyện mua nhà đất nên đi theo hướng tích lũy chậm chắc, ưu tiên pháp lý minh bạch và không vay trả góp vượt quá 1/3 thu nhập hằng tháng.'
         }`
-      : `Cung Tài Bạch (${focusPalace.branchVi}) đạt ${focusScore.score}/100 (${focusScore.tierVi}). ${addrCap} ${
+      : `Cung Tài Bạch (${focusPalace.branchVi}) ${moneyStatusVi}. ${addrCap} ${
           focusScore.score >= 70
             ? `có khả năng tạo dòng thu ổn định trong bối cảnh ${careerLens.labelVi} nếu duy trì kỷ luật chuyển tiền lời sang tài sản an toàn.`
             : `kiếm được nhưng dễ hao tán vào các khoản phát sinh bất ngờ; ưu tiên bịt điểm rò rỉ và phòng thủ vốn quan trọng hơn tìm kênh lãi nóng.`
@@ -688,7 +701,10 @@ export function computeServerExpertAskWithContext(
       isPhiTinh,
     );
 
-    verdictVi = `Cung Tử Tức (${focusPalace.branchVi}) đạt ${focusScore.score}/100 (${focusScore.tierVi}). ${
+    const childStatusVi = focusScore.classicalProfile
+      ? `ở mức ${focusScore.tierVi} (Nội lực ${focusScore.classicalProfile.strengthVi}, Áp lực ${focusScore.classicalProfile.pressureVi})`
+      : `ở mức ${focusScore.tierVi}`;
+    verdictVi = `Cung Tử Tức (${focusPalace.branchVi}) ${childStatusVi}. ${
       focusScore.score >= 68
         ? 'Đường con cái tương đối thuận, con có nét lanh lợi và dễ gắn kết với gia đình khi được lắng nghe.'
         : 'Đường con cái hoặc cách tương tác thế hệ cần sự kiên nhẫn, mềm mỏng và chuẩn bị tốt sức khỏe – kinh tế trước khi đón thành viên mới.'
@@ -717,14 +733,11 @@ export function computeServerExpertAskWithContext(
     const hoaLoc = ln?.luuNienSihua.find((s) => s.transform === 'Hóa Lộc');
     const hoaKy = ln?.luuNienSihua.find((s) => s.transform === 'Hóa Kỵ');
     const tieuHan = ln ? pureSheet.palaces[ln.tieuHanPalaceBranch]! : menh;
-    const lnAnnScore = focusScore.annualScore ?? focusScore.score;
     const lnShift = focusScore.annualDelta ?? 0;
-    const lnShiftLabel =
-      lnShift >= 2
-        ? `+${lnShift} điểm lên ${lnAnnScore}/100`
-        : lnShift <= -2
-          ? `${lnShift} điểm còn ${lnAnnScore}/100`
-          : `${lnAnnScore}/100, giữ nhịp ổn định`;
+    const lnPulseVi =
+      focusScore.classicalProfile?.annualPulseVi ??
+      (lnShift >= 2 ? 'Thuận nhịp' : lnShift <= -2 ? 'Chậm lại' : 'Bình hòa');
+    const lnShiftLabel = `nền ${focusScore.tierVi.toLowerCase()}, nhịp năm ${lnPulseVi.toLowerCase()}`;
 
     verdictVi = isPhiTinh
       ? `Năm ${intent.focusYear} (${ln?.yearCanChiVi ?? intent.focusYear}, tuổi âm ${nominalAge}) có Lưu Niên nhập cung ${focusPalace.palaceName} (${focusPalace.branchVi}, ${lnShiftLabel}). Trọng tâm năm nay xoay quanh ${formatPalaceLabelVi(focusPalace.palaceName)} qua mạch Phi Tứ Hóa Đại Vận và Lưu Niên.`
@@ -740,9 +753,9 @@ export function computeServerExpertAskWithContext(
       ? ` ${describePhiTinhLuuNguyetTriggers(multiSihua, [menh.branchIndex, findPalace(pureSheet, 'Tài Bạch').branchIndex, findPalace(pureSheet, 'Quan Lộc').branchIndex, ...(activeDh ? [activeDh.branchIndex] : [])], intent.focusYear)}`
       : '';
     timingAnalysisVi = `${focusTimingAnchorVi} Nhịp 12 tháng âm lịch năm ${intent.focusYear}: thời điểm Đỉnh Lộc sáng nhất để chốt việc quan trọng rơi vào ${bestMonths
-      .map((m) => `tháng ${m.lunarMonth} ÂL (${m.palaceName}, ${m.score}/100)`)
+      .map((m) => `tháng ${m.lunarMonth} ÂL (${m.palaceName}, ${m.pulseLabelVi ?? 'Thuận nhịp'})`)
       .join(' và ')}; các tháng Đáy Hạn nên đi chậm là ${worstMonths
-      .map((m) => `tháng ${m.lunarMonth} ÂL (${m.palaceName}, ${m.score}/100)`)
+      .map((m) => `tháng ${m.lunarMonth} ÂL (${m.palaceName}, ${m.pulseLabelVi ?? 'Chậm lại'})`)
       .join(' và ')}.${lnTrigger}`;
 
     cautionAndAdviceVi = `Điều nên làm ngay trong năm ${intent.focusYear}: tập trung khai thác đúng cung có Lưu Hóa Lộc${hoaLoc ? ` (${hoaLoc.palaceName})` : ''} vào các tháng sáng, đồng thời chủ động phòng ngừa giấy tờ – cảm xúc – tài chính tại cung có Lưu Hóa Kỵ${hoaKy ? ` (${hoaKy.palaceName})` : ''}.`;

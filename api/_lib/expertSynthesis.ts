@@ -538,7 +538,7 @@ export function collectClassicalCitations(params: {
     for (const pat of params.patterns) {
       if (out.length >= maxCount || patternCount >= maxPatterns) break;
       if (pat.palaces.some((p) => palaceSet.has(p))) {
-        const desc = capCitationText(pat.descriptionVi, 46);
+        const desc = capCitationText(pat.descriptionVi, 34);
         const q = `${pat.nameVi}: ${desc}`;
         if (!seenQuotes.has(q)) {
           seenQuotes.add(q);
@@ -612,7 +612,7 @@ export function collectClassicalCitations(params: {
 
   for (const ax of params.fallbackAxioms) {
     if (out.length >= maxCount) break;
-    const quoteVi = capCitationText(ax.quoteVi, 74);
+    const quoteVi = capCitationText(ax.quoteVi, 54);
     if (!seenQuotes.has(quoteVi)) {
       seenQuotes.add(quoteVi);
       out.push({
@@ -1135,7 +1135,7 @@ function buildQaPresets(
       hanSeal: '官',
       focusPalaceName: 'Quan Lộc',
       focusBranchVi: quan.branchVi,
-      hintVi: `${describeHint(quan)} · tam hợp Mệnh–Tài–Quan.`,
+      hintVi: describeHint(quan),
       defaultQuestionVi: `Tuổi ${nominalAge} hợp hướng sự nghiệp nào?`,
     },
     {
@@ -1144,8 +1144,8 @@ function buildQaPresets(
       hanSeal: '財',
       focusPalaceName: 'Tài Bạch',
       focusBranchVi: tai.branchVi,
-      hintVi: `${describeHint(tai)} · giữ tiền bền.`,
-      defaultQuestionVi: 'Cách kiếm và giữ tiền bền nhất?',
+      hintVi: describeHint(tai),
+      defaultQuestionVi: 'Cách tạo và giữ tiền bền nhất?',
     },
     {
       id: 'tinh-duyen',
@@ -1153,8 +1153,8 @@ function buildQaPresets(
       hanSeal: '夫',
       focusPalaceName: 'Phu Thê',
       focusBranchVi: phuThe.branchVi,
-      hintVi: `${describeHint(phuThe)} · lưu niên 12 năm.`,
-      defaultQuestionVi: 'Tuổi nào phù hợp lập gia đình?',
+      hintVi: describeHint(phuThe),
+      defaultQuestionVi: 'Tuổi nào hợp lập gia đình?',
     },
     {
       id: 'nha-dat',
@@ -1162,8 +1162,8 @@ function buildQaPresets(
       hanSeal: '田',
       focusPalaceName: 'Điền Trạch',
       focusBranchVi: dien.branchVi,
-      hintVi: `${describeHint(dien)} · Tài Bạch & đại vận.`,
-      defaultQuestionVi: 'Giai đoạn nào thuận mua nhà đất?',
+      hintVi: describeHint(dien),
+      defaultQuestionVi: 'Khi nào thuận mua nhà đất?',
     },
     {
       id: 'suc-khoe',
@@ -1171,8 +1171,8 @@ function buildQaPresets(
       hanSeal: '疾',
       focusPalaceName: 'Tật Ách',
       focusBranchVi: tat.branchVi,
-      hintVi: `${describeHint(tat)} · Ngũ Hành Bát Tự.`,
-      defaultQuestionVi: 'Nhịp sinh hoạt và thói quen nghỉ ngơi nào nên giữ đều?',
+      hintVi: describeHint(tat),
+      defaultQuestionVi: 'Nhịp sinh hoạt nào nên giữ đều?',
     },
     {
       id: 'con-cai',
@@ -1180,7 +1180,7 @@ function buildQaPresets(
       hanSeal: '子',
       focusPalaceName: 'Tử Tức',
       focusBranchVi: tuTuc.branchVi,
-      hintVi: `${describeHint(tuTuc)} · trục Điền–Phu.`,
+      hintVi: describeHint(tuTuc),
       defaultQuestionVi: 'Đường con cái cần lưu ý gì?',
     },
     {
@@ -1189,8 +1189,8 @@ function buildQaPresets(
       hanSeal: '年',
       focusPalaceName: lnPalace.palaceName,
       focusBranchVi: lnPalace.branchVi,
-      hintVi: `Lưu Niên ${targetYear}: ${describeHint(lnPalace)}.`,
-      defaultQuestionVi: `Năm ${targetYear} (tuổi ${nominalAge}) có cơ hội và rủi ro gì?`,
+      hintVi: describeHint(lnPalace),
+      defaultQuestionVi: `Năm ${targetYear} có cơ hội và lưu ý gì?`,
     },
   ];
 
@@ -1198,23 +1198,23 @@ function buildQaPresets(
   const suggestedQuestions: ExpertSuggestedQuestion[] = [
     {
       topicId: 'tinh-duyen',
-      labelVi: `Tuổi ${nominalAge} · Hôn nhân & năm thuận duyên`,
-      questionVi: `Tuổi ${nominalAge}, Phu Thê (${phuThe.branchVi}): khoảng tuổi nào hợp kết hôn?`,
+      labelVi: `Tuổi ${nominalAge} · Hôn nhân`,
+      questionVi: `Tuổi ${nominalAge}, Phu Thê (${phuThe.branchVi}) hợp kết hôn khi nào?`,
     },
     {
       topicId: 'cong-danh',
-      labelVi: 'Chuyên môn, quản lý hay tự chủ?',
-      questionVi: `Quan Lộc (${quan.branchVi}) hợp chuyên môn sâu, quản lý hay kinh doanh riêng?`,
+      labelVi: 'Hướng sự nghiệp',
+      questionVi: `Quan Lộc (${quan.branchVi}) hợp chuyên môn, quản lý hay tự chủ?`,
     },
     {
       topicId: 'nam-hien-tai',
-      labelVi: `Chiến lược năm ${targetYear}${activeDh ? ` (ĐH ${activeDh.startAge}–${activeDh.endAge})` : ''}`,
-      questionVi: `Năm ${targetYear}, mảng nào sáng nhất và tháng nào cần tránh rủi ro?`,
+      labelVi: `Năm ${targetYear}${activeDh ? ` (ĐH ${activeDh.startAge}–${activeDh.endAge})` : ''}`,
+      questionVi: `Năm ${targetYear} tháng nào sáng và tháng nào cần thủ?`,
     },
     {
       topicId: 'tien-bac',
-      labelVi: 'Giữ tiền & tránh hao tài',
-      questionVi: 'Tiền bạc dễ hao ở đâu và cách giữ tiền nào bền nhất?',
+      labelVi: 'Giữ tiền bền',
+      questionVi: 'Tiền bạc dễ hao ở đâu và cách giữ bền nhất?',
     },
   ];
 
@@ -1342,7 +1342,7 @@ export function buildExpertReport(params: BuildExpertReportParams): ExpertReport
   const cucMenhPlainVi = translateCucMenhPlain(menhCucRelationVi, sheet.cucNameVi, sheet.banMenhNapAmVi);
 
   const activeDaiHanSummaryVi = activeDh
-    ? `Bạn đang ở đại hạn ${activeDh.startAge}–${activeDh.endAge} tuổi (${activeDh.startYear}–${activeDh.endYear}) tại cung ${activeDh.palaceName} (${activeDh.branchVi}) — ${activeDh.verdictVi.toLowerCase()} (${activeDh.score}/100).`
+    ? `Bạn đang ở đại hạn ${activeDh.startAge}–${activeDh.endAge} tuổi (${activeDh.startYear}–${activeDh.endYear}) tại cung ${activeDh.palaceName} (${activeDh.branchVi}) — ${activeDh.verdictVi.toLowerCase()}.`
     : nominalAge > 70
       ? `Ở tuổi âm ${nominalAge} (giai đoạn hậu vận an nhàn), trọng tâm là dưỡng sinh, giữ tinh thần thư thái và vun đắp phúc đức gia đình.`
       : `Lá số đang trong giai đoạn đồng hạn đầu đời (dưới ${sheet.cucNumber} tuổi âm), trọng tâm là nuôi dưỡng thể chất và nền tảng học hỏi.`;
@@ -1434,7 +1434,7 @@ export function buildExpertReport(params: BuildExpertReportParams): ExpertReport
         {
           kind: 'classical_axiom',
           sourceVi: `${sourcePrefix} · Luận Cung Phúc Đức`,
-          quoteVi: `Phúc Đức (${phuc.branchVi}) chủ nội lực tinh thần và xung chiếu trực tiếp cung Tài Bạch.`,
+          quoteVi: `Phúc Đức (${phuc.branchVi}) chủ tinh thần, xung chiếu Tài Bạch.`,
         },
       ],
     },
@@ -1455,14 +1455,14 @@ export function buildExpertReport(params: BuildExpertReportParams): ExpertReport
               : sheet.silo === 'toan-thu'
                 ? 'Tử Vi Đẩu Số Toàn Thư · Luận Cung Thân'
                 : 'Tử Vi Đẩu Số Tân Biên (Vân Đằng Thái Thứ Lang) · phần II, tr. 32, 52–55',
-          quoteVi: `Diễn giải của ứng dụng · Đối chiếu tính cách với hành động trong lĩnh vực ${formatPalaceLabelVi(than.palaceName)}.`,
+          quoteVi: `Đối chiếu tính cách Mệnh và hành động tại ${than.palaceName}.`,
         },
       ],
     },
     {
       id: 'core-strength',
       titleVi: 'Điểm mạnh nổi bật nhất',
-      subtitleVi: `Sáng nhất: ${bestPalace.palaceName} (${bestPalace.score}/100)`,
+      subtitleVi: `Sáng nhất: ${bestPalace.palaceName} (${bestPalace.classicalProfile?.strengthVi ?? bestPalace.tierVi})`,
       plainProseVi: `Phương diện nổi trội nhất của bạn nằm ở ${formatPalaceLabelVi(bestPalace.palaceName)} (${bestPalace.tierVi.toLowerCase()}).${
         menhSihuaNames.length > 0 ? ' Bản thân có nội lực tự tạo điểm sáng rõ ràng nên càng chủ động càng dễ bật lên.' : ''
       } ${
@@ -1472,7 +1472,7 @@ export function buildExpertReport(params: BuildExpertReportParams): ExpertReport
             ? `Cấu trúc "${topGoodPattern.nameVi}" giúp thế mạnh ở ${formatPalaceLabelVi(bestPalace.palaceName)} phát huy bền bỉ khi gặp việc lớn.`
             : `Nên tận dụng thế mạnh ở ${formatPalaceLabelVi(bestPalace.palaceName)} làm điểm tựa cho các mục tiêu khác.`
       }`,
-      keyTakeawayVi: `Điểm tựa sáng: cung ${bestPalace.palaceName} (${bestPalace.score}/100).`,
+      keyTakeawayVi: `Điểm tựa sáng: cung ${bestPalace.palaceName} (${bestPalace.tierVi}).`,
       palacesUsed: [bestPalace.palaceName, 'Mệnh'],
       starsUsed: bestPalace.catStars.slice(0, 3),
       citations: menhCitations,
@@ -1480,7 +1480,7 @@ export function buildExpertReport(params: BuildExpertReportParams): ExpertReport
     {
       id: 'blind-spot',
       titleVi: 'Điểm mù cần tránh',
-      subtitleVi: `Lưu tâm: ${tuHuyetAlert.palaceName} (${tuHuyetAlert.score}/100)`,
+      subtitleVi: `Lưu tâm: ${tuHuyetAlert.palaceName} (${scoreByBranch.get(tuHuyetAlert.branchIndex)?.classicalProfile?.pressureVi ?? 'Cần lưu tâm'})`,
       plainProseVi: `${tuHuyetAlert.plainReasonVi} ${tuHuyetAlert.remedyVi}`,
       keyTakeawayVi: `Giữ kỷ luật phòng ngừa ở ${formatPalaceLabelVi(tuHuyetAlert.palaceName)}.`,
       palacesUsed: [tuHuyetAlert.palaceName],
@@ -1489,14 +1489,14 @@ export function buildExpertReport(params: BuildExpertReportParams): ExpertReport
         {
           kind: 'classical_axiom',
           sourceVi: tuHuyetAlert.sourceVi,
-          quoteVi: capCitationText(tuHuyetAlert.plainReasonVi, 92),
+          quoteVi: capCitationText(tuHuyetAlert.plainReasonVi, 66),
         },
       ],
     },
     {
       id: 'money-habit',
       titleVi: 'Thói quen & dòng chảy tiền bạc',
-      subtitleVi: `Tài Bạch (${tai.branchVi}) · ${taiScore.score}/100`,
+      subtitleVi: `Tài Bạch (${tai.branchVi}) · ${taiScore.classicalProfile?.strengthVi ?? taiScore.tierVi}`,
       plainProseVi: `Xu hướng tài chính chính: ${taiInfo.profile.moneyHabit}${describeDualStarBlendVi(taiInfo, 'money')}. ${
         isPhiTinh
           ? describePhiTinhPalaceCausality(multiSihua, tai)
@@ -1506,7 +1506,7 @@ export function buildExpertReport(params: BuildExpertReportParams): ExpertReport
               ? 'Nền giữ tiền khá chắc, càng về sau tích lũy càng đều đặn.'
               : describeCrossPalaceCausality(sheet, scoreByBranch, tai)
       }`,
-      keyTakeawayVi: `Tài Bạch ${taiScore.score}/100 · ${describeAnnualShiftPlain(taiScore, targetYear)}.`,
+      keyTakeawayVi: `Tài Bạch (${taiScore.tierVi}) · ${describeAnnualShiftPlain(taiScore, targetYear)}.`,
       palacesUsed: ['Tài Bạch', 'Điền Trạch'],
       starsUsed: [...getEffectiveMajorStars(tai).map((s) => s.name), ...taiScore.catStars.slice(0, 2)],
       citations: taiCitations,
@@ -1524,7 +1524,7 @@ export function buildExpertReport(params: BuildExpertReportParams): ExpertReport
         nameVi: p.nameVi,
         hanziOriginal: p.hanziOriginal,
         statusVi: p.isBroken ? 'Chiết giảm / Phá cách' : p.effectiveLevel === 'THUONG_CACH' ? 'Thượng cách' : 'Đắc cách',
-        classicalSource: capCitationText(cleanClassicalSource(p.classicalSource) || p.classicalSource, 42),
+        classicalSource: capCitationText(cleanClassicalSource(p.classicalSource) || p.classicalSource, 32),
       }));
 
   const mig = chart.temporal.migration;
@@ -1563,7 +1563,7 @@ export function buildExpertReport(params: BuildExpertReportParams): ExpertReport
       highlightsVi: [
         `Bản mệnh: ${sheet.banMenhNapAmVi} · ${sheet.cucNameVi}`,
         `Thân cư ${than.palaceName} (${than.branchVi})`,
-        isPhiTinh ? `Lai Nhân: ${multiSihua.laiNhanCung.primaryPalaceName}` : `Mệnh: ${menhScore.score}/100 (${menhScore.tierVi})`,
+        isPhiTinh ? `Lai Nhân: ${multiSihua.laiNhanCung.primaryPalaceName}` : `Mệnh: ${menhScore.tierVi} (${menhScore.classicalProfile?.strengthVi ?? menhScore.tierVi})`,
       ],
       doListVi: [
         `Nhìn lại các quyết định liên quan đến ${formatPalaceLabelVi(than.palaceName)} (trục Thân cư ${than.palaceName}) và bối cảnh ${careerLens.labelVi}.`,
@@ -1575,29 +1575,30 @@ export function buildExpertReport(params: BuildExpertReportParams): ExpertReport
         menhScore.satStars.length > 0
           ? `Tránh phản ứng bốc đồng dưới sức ép từ ${menhScore.satStars.slice(0, 2).join(', ')}.`
           : 'Không ôm nhiều hướng phân tán cùng lúc làm mỏng nội lực.',
-        'Không xem lá số như định mệnh cứng nhắc mà bỏ qua rèn luyện và gia cảnh thực tế.',
+        'Không xem lá số như định mệnh cố định mà bỏ qua rèn luyện thực tế.',
       ],
     },
     layer2Evidence: {
       focusPalaces: [
-        buildFocusPalaceProof(menh, 'Bản cung Mệnh'),
-        buildFocusPalaceProof(than, 'Cung Thân (hậu vận)'),
-        buildFocusPalaceProof(phuc, 'Cung Phúc Đức (nội tâm)'),
+        buildFocusPalaceProof(menh, 'Bản cung'),
+        buildFocusPalaceProof(than, 'Cung Thân'),
+        buildFocusPalaceProof(phuc, 'Phúc Đức'),
       ],
       matchedPatterns: patternSummaryFor(['Mệnh', 'Phúc Đức', 'Thiên Di']),
       classicalCitations: collectClassicalCitations({
         domains: ['menh', 'phuc', 'thien_di'],
         solverReport,
         kbRuleMap,
-        patterns,
+        patterns: [],
         palaceNames: ['Mệnh', 'Phúc Đức', 'Thiên Di'],
         activeSilo: input.activeSilo,
         bazi: chart.bazi,
+        maxCount: 1,
         fallbackAxioms: [
           {
             kind: 'classical_axiom',
             sourceVi: `${sourcePrefix} · Luận Mệnh Thân`,
-            quoteVi: 'Xem Mệnh phải hợp xem Cục, Thân và Tam Phương Tứ Chính; Mệnh vững chịu được sóng gió, Phúc dày gặp hung hóa cát.',
+            quoteVi: 'Xem Mệnh hợp Cục, Thân và Tam Phương; Mệnh vững chịu sóng gió, Phúc dày hóa cát.',
           },
         ],
       }),
@@ -1646,19 +1647,19 @@ export function buildExpertReport(params: BuildExpertReportParams): ExpertReport
               : 'chiều sâu chuyên môn và tư duy giải bài toán khó'
         }. Nguyên tắc giữ uy tín dài hạn: ${careerLens.guardrailVi}.`,
         `${quanTimingVi}${
-          bestDh ? ` Nhìn xa hơn, đại hạn sáng lực nhất để mở rộng quy mô rơi vào ${bestDh.startAge}–${bestDh.endAge} tuổi (${bestDh.startYear}–${bestDh.endYear}, cung ${bestDh.palaceName}, ${bestDh.score}/100).` : ''
+          bestDh ? ` Đại hạn sáng nhất để mở rộng rơi vào ${bestDh.startAge}–${bestDh.endAge} tuổi (${bestDh.startYear}–${bestDh.endYear}, cung ${bestDh.palaceName}).` : ''
         }`,
       ],
       highlightsVi: [
         `Lĩnh vực: ${careerLens.labelVi} · ${quanInfo.profile.careerMode === 'QUAN_LY' ? 'Quản lý / Điều phối' : quanInfo.profile.careerMode === 'TU_CHU' ? 'Thực chiến / Tự chủ' : 'Chuyên gia lõi'}`,
-        `Quan Lộc: ${quanScore.score}/100 (${quanScore.tierVi})`,
+        `Quan Lộc: ${quanScore.tierVi} (${quanScore.classicalProfile?.strengthVi ?? quanScore.tierVi})`,
         `Nhịp ${targetYear}: ${describeAnnualShiftPlain(quanScore, targetYear)}`,
       ],
       doListVi: [
         nominalAge > 55
           ? `Ưu tiên vai trò cố vấn, kiểm soát chất lượng và chuyển giao kinh nghiệm trong mảng ${careerLens.labelVi}.`
           : `Chọn vai trò sát nhất với ${careerLens.roleByMode[quanInfo.profile.careerMode]}.`,
-        'Chuẩn hóa đầu việc, chỉ số đo lường và thỏa thuận quyền lợi bằng văn bản.',
+        'Chuẩn hóa đầu việc và thỏa thuận quyền lợi rõ ràng.',
       ],
       dontListVi: [
         `Trong ${careerLens.labelVi}: ${careerLens.guardrailVi}.`,
@@ -1669,24 +1670,25 @@ export function buildExpertReport(params: BuildExpertReportParams): ExpertReport
     },
     layer2Evidence: {
       focusPalaces: [
-        buildFocusPalaceProof(quan, 'Chủ quản Công Danh'),
-        buildFocusPalaceProof(menh, 'Tam hợp Mệnh'),
-        buildFocusPalaceProof(tai, 'Tam hợp Tài Bạch'),
+        buildFocusPalaceProof(quan, 'Công Danh'),
+        buildFocusPalaceProof(menh, 'Tam hợp'),
+        buildFocusPalaceProof(tai, 'Tam hợp'),
       ],
       matchedPatterns: patternSummaryFor(['Quan Lộc', 'Mệnh']),
       classicalCitations: collectClassicalCitations({
         domains: ['quan', 'menh'],
         solverReport,
         kbRuleMap,
-        patterns,
+        patterns: [],
         palaceNames: ['Quan Lộc'],
         activeSilo: input.activeSilo,
         bazi: chart.bazi,
+        maxCount: 1,
         fallbackAxioms: [
           {
             kind: 'classical_axiom',
             sourceVi: `${sourcePrefix} · Luận Cung Quan Lộc`,
-            quoteVi: `Cung Quan Lộc (${quan.branchVi}) chủ phương thức lập công danh; hợp xét cùng Mệnh, Tài Bạch và đối cung Phu Thê.`,
+            quoteVi: `Quan Lộc (${quan.branchVi}) chủ công danh, hợp xét cùng Mệnh, Tài và Phu Thê.`,
           },
         ],
       }),
@@ -1711,7 +1713,7 @@ export function buildExpertReport(params: BuildExpertReportParams): ExpertReport
     hanSeal: '財',
     palacesLabelVi: `Tài Bạch (${tai.branchVi}) · Điền Trạch (${dien.branchVi}) · Phúc Đức (${phuc.branchVi})`,
     layer1Practical: {
-      bottomLineVi: `Tài Bạch đạt ${taiScore.score}/100 (${taiScore.tierVi}) và Điền Trạch đạt ${dienScore.score}/100 (${dienScore.tierVi}) — ưu tiên ${taiScore.score >= 70 ? 'mở rộng nguồn thu chính và đều đặn cất phần dư sang tài sản giữ lâu dài' : 'giảm các khoản chi ngoài kế hoạch và luôn giữ sẵn tiền phòng thân'}.`,
+      bottomLineVi: `Tài Bạch ở mức ${taiScore.tierVi} (${taiScore.classicalProfile?.strengthVi ?? taiScore.tierVi}) và Điền Trạch ở mức ${dienScore.tierVi} (${dienScore.classicalProfile?.strengthVi ?? dienScore.tierVi}) — ưu tiên ${taiScore.score >= 70 ? 'mở rộng nguồn thu chính và đều đặn cất phần dư sang tài sản giữ lâu dài' : 'giảm các khoản chi ngoài kế hoạch và luôn giữ sẵn tiền phòng thân'}.`,
       paragraphsVi: [
         `Thói quen tiền bạc nổi bật: ${taiInfo.profile.moneyHabit}${describeDualStarBlendVi(taiInfo, 'money')}. ${
           isPhiTinh
@@ -1728,17 +1730,17 @@ export function buildExpertReport(params: BuildExpertReportParams): ExpertReport
         `${taiTimingVi} ${
           taiDrainStars.length > 0
             ? describeTaiDrainGuidanceVi(tai, taiScore, taiDrainStars)
-            : 'Nên duy trì thói quen để dành sẵn khoản dự phòng khoảng 6 tháng sinh hoạt và tránh vay trả góp vượt quá 1/3 thu nhập hằng tháng.'
+            : 'Nên giữ quỹ dự phòng 6 tháng sinh hoạt và trả góp dưới 1/3 thu nhập.'
         }`,
       ],
       highlightsVi: [
-        `Tài Bạch: ${taiScore.score}/100 · ${describeAnnualShiftPlain(taiScore, targetYear)}`,
-        `Điền Trạch: ${dienScore.score}/100 (${dienScore.tierVi})`,
+        `Tài Bạch: ${taiScore.tierVi} · ${describeAnnualShiftPlain(taiScore, targetYear)}`,
+        `Điền Trạch: ${dienScore.tierVi} (${dienScore.classicalProfile?.strengthVi ?? dienScore.tierVi})`,
         `Cấu trúc tiền: ${careerLens.labelVi}`,
       ],
       doListVi: [
-        'Tách riêng tiền chi tiêu hằng ngày, tiền xoay vòng công việc và khoản để dành lâu dài.',
-        'Kiểm tra kỹ sổ đỏ, quy hoạch và giữ tiền trả góp hằng tháng dưới 1/3 thu nhập.',
+        'Tách riêng chi tiêu hằng ngày, vốn công việc và khoản dự phòng.',
+        'Kiểm tra kỹ pháp lý và giữ trả góp dưới 1/3 thu nhập.',
       ],
       dontListVi: [
         taiDrainStars.length > 0
@@ -1749,19 +1751,20 @@ export function buildExpertReport(params: BuildExpertReportParams): ExpertReport
     },
     layer2Evidence: {
       focusPalaces: [
-        buildFocusPalaceProof(tai, 'Chủ quản Tài Lộc'),
-        buildFocusPalaceProof(dien, 'Chủ quản Nhà Đất / Tích Sản'),
-        buildFocusPalaceProof(phuc, 'Xung chiếu Tài Bạch'),
+        buildFocusPalaceProof(tai, 'Tài Lộc'),
+        buildFocusPalaceProof(dien, 'Điền Trạch'),
+        buildFocusPalaceProof(phuc, 'Xung chiếu'),
       ],
       matchedPatterns: patternSummaryFor(['Tài Bạch', 'Điền Trạch']),
       classicalCitations: collectClassicalCitations({
         domains: ['tai', 'dien'],
         solverReport,
         kbRuleMap,
-        patterns,
+        patterns: [],
         palaceNames: ['Tài Bạch', 'Điền Trạch'],
         activeSilo: input.activeSilo,
         bazi: chart.bazi,
+        maxCount: 1,
         fallbackAxioms: [
           {
             kind: 'classical_axiom',
@@ -1829,36 +1832,37 @@ export function buildExpertReport(params: BuildExpertReportParams): ExpertReport
         children?.overview ?? `Về đường con cái: nếu đang chăm sóc trẻ, bạn thường lắng nghe mong muốn của trẻ hay đặt ra mục tiêu trước?`,
       ],
       highlightsVi: [
-        `Phu Thê (${phuThe.branchVi}): ${phuTheScore.score}/100 · ${describeAnnualShiftPlain(phuTheScore, targetYear)}`,
+        `Phu Thê (${phuThe.branchVi}): ${phuTheScore.tierVi} · ${describeAnnualShiftPlain(phuTheScore, targetYear)}`,
         `Nhịp gắn kết: ${hasLateMarriageSignal ? 'Hợp chín muồi & tôn trọng không gian riêng' : 'Hài hòa khi đồng thuận mục tiêu'}`,
         `Tử Tức (${tuTuc.branchVi}): ${tuTucInfo.starPhraseVi}`,
       ],
       doListVi: [
-        'Thống nhất rõ cách chi tiêu, phân công việc nhà và thời gian cho gia đình.',
-        'Khuyến khích tính tự lập của con cái thay vì áp đặt kỳ vọng một chiều.',
+        'Thống nhất rõ chi tiêu, việc nhà và thời gian cho gia đình.',
+        'Khuyến khích tính tự lập thay vì áp đặt kỳ vọng một chiều.',
       ],
       dontListVi: [
         nominalAge > 35
-          ? 'Không để áp lực công việc hoặc hiểu lầm nhỏ kéo dài thành khoảng lặng trong tổ ấm.'
-          : 'Không quyết định chuyện trăm năm trong lúc vội vã hay chịu thúc giục từ bên ngoài.',
-        'Tránh im lặng dồn nén hoặc lôi chuyện cũ ra phân bua khi đang căng thẳng công việc.',
+          ? 'Không để áp lực công việc hay hiểu lầm nhỏ kéo dài thành khoảng lặng.'
+          : 'Không vội quyết định hôn nhân khi chưa đủ hiểu nhau hay chịu thúc giục.',
+        'Tránh im lặng dồn nén hay nhắc chuyện cũ lúc đang căng thẳng.',
       ],
     },
     layer2Evidence: {
       focusPalaces: [
-        buildFocusPalaceProof(phuThe, 'Chủ quản Hôn Nhân'),
-        buildFocusPalaceProof(quan, 'Xung chiếu Phu Thê'),
-        buildFocusPalaceProof(tuTuc, 'Chủ quản Con Cái'),
+        buildFocusPalaceProof(phuThe, 'Hôn Nhân'),
+        buildFocusPalaceProof(quan, 'Xung chiếu'),
+        buildFocusPalaceProof(tuTuc, 'Con Cái'),
       ],
       matchedPatterns: patternSummaryFor(['Phu Thê', 'Tử Tức']),
       classicalCitations: collectClassicalCitations({
         domains: ['phu_the', 'tu_tuc'],
         solverReport,
         kbRuleMap,
-        patterns,
+        patterns: [],
         palaceNames: ['Phu Thê', 'Tử Tức'],
         activeSilo: input.activeSilo,
         bazi: chart.bazi,
+        maxCount: 1,
         fallbackAxioms: [
           {
             kind: 'classical_axiom',
@@ -1912,8 +1916,8 @@ export function buildExpertReport(params: BuildExpertReportParams): ExpertReport
     },
     layer2Evidence: {
       focusPalaces: [
-        buildFocusPalaceProof(tat, 'Chủ quản Sức Khỏe / Tật Ách'),
-        buildFocusPalaceProof(menh, 'Nền tảng thể chất bản mệnh'),
+        buildFocusPalaceProof(tat, 'Tật Ách'),
+        buildFocusPalaceProof(menh, 'Bản mệnh'),
       ],
       matchedPatterns: [],
       classicalCitations: collectClassicalCitations({
@@ -1924,6 +1928,7 @@ export function buildExpertReport(params: BuildExpertReportParams): ExpertReport
         palaceNames: [],
         activeSilo: input.activeSilo,
         bazi,
+        maxCount: 1,
         fallbackAxioms: [
           {
             kind: 'classical_axiom',
@@ -1961,7 +1966,7 @@ export function buildExpertReport(params: BuildExpertReportParams): ExpertReport
     .map((h) => ({
       kind: 'dinh_tap' as const,
       sourceVi: `Định Tập · ${h.classicalNote}`,
-      quoteVi: capCitationText(`${h.nameVi} (tuổi ${h.startAge}–${h.endAge}, cung ${h.palaceName}): ${h.detailVi}`, 78),
+      quoteVi: capCitationText(`${h.nameVi} (tuổi ${h.startAge}–${h.endAge}, cung ${h.palaceName}): ${h.detailVi}`, 58),
       ...(h.hanziOriginal ? { hanziOriginal: h.hanziOriginal } : {}),
     }));
 
@@ -2013,7 +2018,7 @@ export function buildExpertReport(params: BuildExpertReportParams): ExpertReport
         }`,
       ],
       highlightsVi: [
-        activeDh ? `Đại hạn: ${activeDh.startAge}–${activeDh.endAge}t · ${activeDh.palaceName} (${activeDh.score}/100)` : `Tuổi xem hạn: ${nominalAge} tuổi âm`,
+        activeDh ? `Đại hạn: ${activeDh.startAge}–${activeDh.endAge}t · ${activeDh.palaceName} (${activeDh.verdictVi})` : `Tuổi xem hạn: ${nominalAge} tuổi âm`,
         `Tháng sáng ${targetYear}: ${peakMonths.join(', ')} ÂL`,
         `Tháng cần thủ ${targetYear}: ${troughMonths.join(', ')} ÂL`,
       ],
@@ -2021,11 +2026,11 @@ export function buildExpertReport(params: BuildExpertReportParams): ExpertReport
         `Tập trung ký kết, ra mắt hoặc đàm phán vào tháng sáng (${peakMonths.join(', ')} ÂL)${lnLoc ? ` gắn với cung ${lnLoc.palaceName}` : ''}.`,
         activeDh && activeDh.tone === 'THU_THACH'
           ? 'Ưu tiên củng cố chuyên môn, thu gọn nợ và chuẩn bị nội lực cho đại hạn kế.'
-          : 'Lập lộ trình 3–5 năm bám sát trục Đại Hạn thay vì chạy theo tin ngắn hạn.',
+          : 'Lập lộ trình 3–5 năm theo trục Đại Hạn thay vì chạy theo tin ngắn hạn.',
       ],
       dontListVi: [
         `Tránh xuống tiền lớn hay tranh chấp vào tháng đáy hạn (${troughMonths.join(', ')} ÂL)${lnKy ? ` hoặc ở mảng ${formatPalaceLabelVi(lnKy.palaceName)}` : ''}.`,
-        'Không buông lỏng kỷ luật khi đang ở vận thuận vì sai sót chủ quan thường tích tụ từ đỉnh vận.',
+        'Không buông kỷ luật khi đang thuận vận vì chủ quan dễ sinh sai sót.',
       ],
     },
     layer2Evidence: {
@@ -2041,7 +2046,7 @@ export function buildExpertReport(params: BuildExpertReportParams): ExpertReport
               {
                 kind: 'classical_axiom',
                 sourceVi: `${sourcePrefix} · Luận Đại Hạn & Lưu Niên`,
-                quoteVi: 'Đại Hạn chủ 10 năm hưng suy, Lưu Niên chủ 1 năm ứng sự; vận thuận gặp năm cát tiến bước, vận khó gặp năm hung lấy thủ làm thắng.',
+                quoteVi: 'Đại Hạn chủ 10 năm, Lưu Niên chủ từng năm; vận thuận tiến bước, vận khó giữ thủ.',
               },
             ],
     },

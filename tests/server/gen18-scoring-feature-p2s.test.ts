@@ -146,7 +146,8 @@ describe('Gen-18A Scoring Calibration & Feature Mastery P2 Closures', () => {
     expect(diaKiepPhuThe.score).toBeGreaterThanOrEqual(70);
     expect(diaKiepPhuThe.catTrungTangSatVi).toContain('Địa Kiếp');
 
-    // Non-Phu Thê dim heavy-sát palace still retains protective Triệt relief
+    // Non-Phu Thê dim heavy-sát palace retains age-invariant protective Triệt relief
+    // while expressing the pre-30 vs post-30 lifecycle distinction in classicalProfile.stageNoteVi
     const otherPalace = sheet.palaces.find((p) => p.palaceName === 'Huynh Đệ')!;
     otherPalace.voChinhDieu = false;
     otherPalace.majorStars = [makeStar('Phá Quân', 'major', 'Hãm')];
@@ -156,8 +157,13 @@ describe('Gen-18A Scoring Calibration & Feature Mastery P2 Closures', () => {
     ];
     otherPalace.trietLo = true;
     otherPalace.tuanTrung = false;
-    expect(computeExpertPalaceScores(sheet, { nominalAge: 24 })[otherPalace.branchIndex]!.breakdown!.tuanTrietAdj).toBe(6);
-    expect(computeExpertPalaceScores(sheet, { nominalAge: 36 })[otherPalace.branchIndex]!.breakdown!.tuanTrietAdj).toBe(3);
+    const youngOther = computeExpertPalaceScores(sheet, { nominalAge: 24 })[otherPalace.branchIndex]!;
+    const matureOther = computeExpertPalaceScores(sheet, { nominalAge: 36 })[otherPalace.branchIndex]!;
+    expect(youngOther.breakdown!.tuanTrietAdj).toBe(6);
+    expect(matureOther.breakdown!.tuanTrietAdj).toBe(6);
+    expect(youngOther.score).toBe(matureOther.score);
+    expect(youngOther.classicalProfile!.stageNoteVi).toContain('trước tuổi 30');
+    expect(matureOther.classicalProfile!.stageNoteVi).toContain('sau tuổi 30');
   });
 
   it('Task 2: keeps computePastThreeYears in 100% numeric parity with calibrated palaceScores across silos and age-30 Triệt boundary', async () => {

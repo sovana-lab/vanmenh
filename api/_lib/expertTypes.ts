@@ -1,5 +1,26 @@
 export type ExpertScoreTierVi = 'Đại Cát' | 'Thuận Lợi' | 'Trung Hòa' | 'Cần Lưu Tâm' | 'Báo Động';
 
+export type ClassicalStrengthLevel = 'RAT_VUNG' | 'VUNG' | 'TRUNG_BINH' | 'MONG';
+export type ClassicalPressureLevel = 'RAT_EM' | 'IT_CAN_TRO' | 'CO_THU_THACH' | 'AP_LUC_MANH';
+export type ClassicalAnnualPulseVi =
+  | 'Vượng khí'
+  | 'Thuận nhịp'
+  | 'Bình hòa'
+  | 'Chậm lại'
+  | 'Áp lực cao';
+
+export interface ExpertClassicalPalaceProfile {
+  rubricVersion: 'classical-2axis-v1';
+  strengthLevel: ClassicalStrengthLevel;
+  strengthVi: 'Rất vững' | 'Vững' | 'Trung bình' | 'Mỏng / VCD';
+  strengthStarsVi: string[];
+  pressureLevel: ClassicalPressureLevel;
+  pressureVi: 'Rất êm' | 'Ít cản trở' | 'Có cản trở' | 'Áp lực mạnh';
+  pressureStarsVi: string[];
+  annualPulseVi: ClassicalAnnualPulseVi;
+  stageNoteVi?: string | null;
+}
+
 export type ExpertQaTopicId =
   | 'cong-danh'
   | 'tien-bac'
@@ -45,6 +66,7 @@ export interface ExpertPalaceScore {
   tuanTrietFlags: string[];
   summaryVi: string;
   catTrungTangSatVi?: string | null;
+  classicalProfile?: ExpertClassicalPalaceProfile;
 }
 
 export interface ExpertTuHuyetAlert {
@@ -83,6 +105,7 @@ export interface ExpertMonthlyWaveEntry {
   branchVi: string;
   palaceName: string;
   score: number;
+  pulseLabelVi?: ClassicalAnnualPulseVi;
   tag: 'DINH_LOC' | 'THUAN' | 'BINH' | 'DAY_HAN';
   sihuaTags: string[];
   headlineVi: string;

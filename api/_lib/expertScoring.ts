@@ -21,6 +21,10 @@ import {
   scoreTierFromNumber,
 } from 'sovana-solver';
 import type {
+  ClassicalAnnualPulseVi,
+  ClassicalPressureLevel,
+  ClassicalStrengthLevel,
+  ExpertClassicalPalaceProfile,
   ExpertMonthlyWaveEntry,
   ExpertPalaceScore,
   ExpertPastYearCheck,
@@ -487,6 +491,22 @@ function buildAnnualLabelVi(annualDelta: number, yr: number): string {
   return `${annualDelta} · Năm ${yr} Cần thủ`;
 }
 
+export function classifyAnnualPulseVi(annualDelta: number): ClassicalAnnualPulseVi {
+  if (annualDelta >= 6) return 'Vượng khí';
+  if (annualDelta >= 2) return 'Thuận nhịp';
+  if (annualDelta <= -6) return 'Áp lực cao';
+  if (annualDelta <= -2) return 'Chậm lại';
+  return 'Bình hòa';
+}
+
+export function classifyMonthlyPulseVi(score: number): ClassicalAnnualPulseVi {
+  if (score >= 82) return 'Vượng khí';
+  if (score >= 70) return 'Thuận nhịp';
+  if (score >= 55) return 'Bình hòa';
+  if (score >= 42) return 'Chậm lại';
+  return 'Áp lực cao';
+}
+
 export function computeExpertPalaceScores(
   sheet: ZiweiChartIR,
   options?: ComputeExpertPalaceScoresOptions,
@@ -641,19 +661,18 @@ export function computeExpertPalaceScores(
     const isProtective = !isPhuThe && (hasHamMajor || lucSatCount >= 2);
     const isModerating = !isProtective && (hasBrightMajor || hasLocMa);
 
+    // Natal Tuần/Triệt adjustment is strictly age/year-invariant (trietScale = 1.0).
+    // Classical pre-30 vs post-30 Triệt lifecycle nuance is expressed in classicalProfile.stageNoteVi.
     let tuanTrietAdj = 0;
     if (palace.tuanTrung || palace.trietLo) {
-      const trietScale = nominalAge >= 30 ? 0.45 : 1.0;
       const trietBase = hasHamMajor && lucSatCount >= 2 ? 6 : 5;
       const trietVal = isProtective
-        ? nominalAge >= 30
-          ? Math.max(2, Math.round(trietBase * trietScale))
-          : trietBase
+        ? trietBase
         : isModerating
-          ? Math.round(-6 * trietScale)
+          ? -6
           : isVcd
             ? 0
-            : Math.round(-2 * trietScale);
+            : -2;
 
       const tuanVal = isProtective
         ? hasHamMajor && lucSatCount >= 2
@@ -915,6 +934,73 @@ export function computeExpertPalaceScores(
         ? [...(hasNatalKy ? ['Hóa Kỵ'] : []), ...lucSatSeated.map((s) => s.name)]
         : [];
 
+    let strengthLevel: ClassicalStrengthLevel;
+    let strengthVi: ExpertClassicalPalaceProfile['strengthVi'];
+    if ((!isVcd && majorBase >= 10 && catBonus >= 12) || (!isVcd && majorBase >= 6 && catBonus >= 18)) {
+      strengthLevel = 'RAT_VUNG';
+      strengthVi = 'Rất vững';
+    } else if (
+      (!isVcd && (majorBase >= 6 || (majorBase >= 0 && catBonus >= 12))) ||
+      (isVcd && majorBase >= 6 && catBonus >= 12)
+    ) {
+      strengthLevel = 'VUNG';
+      strengthVi = 'Vững';
+    } else if ((isVcd && catBonus < 8) || (!isVcd && majorBase <= -5 && catBonus < 10)) {
+      strengthLevel = 'MONG';
+      strengthVi = 'Mỏng / VCD';
+    } else {
+      strengthLevel = 'TRUNG_BINH';
+      strengthVi = 'Trung bình';
+    }
+
+    let pressureLevel: ClassicalPressureLevel;
+    let pressureVi: ExpertClassicalPalaceProfile['pressureVi'];
+    if (
+      satPenalty <= -12 ||
+      hasKhongKiepPair ||
+      (hasNatalKy && lucSatCount >= 1) ||
+      lucSatCount >= 2
+    ) {
+      pressureLevel = 'AP_LUC_MANH';
+      pressureVi = 'Áp lực mạnh';
+    } else if (
+      satPenalty <= -4 ||
+      hasDirectKhongKiep ||
+      hasNatalKy ||
+      palace.tuanTrung ||
+      palace.trietLo
+    ) {
+      pressureLevel = 'CO_THU_THACH';
+      pressureVi = 'Có cản trở';
+    } else if (satPenalty < 0 || externalPressures.length > 0) {
+      pressureLevel = 'IT_CAN_TRO';
+      pressureVi = 'Ít cản trở';
+    } else {
+      pressureLevel = 'RAT_EM';
+      pressureVi = 'Rất êm';
+    }
+
+    const strengthStarsVi = [...effectiveMajorStars, ...catStars].slice(0, 4);
+    const pressureStarsVi = [...tuanTrietFlags, ...satStars].slice(0, 4);
+    const annualPulseVi = classifyAnnualPulseVi(annualDelta);
+    const stageNoteVi = palace.trietLo
+      ? nominalAge < 30
+        ? 'Triệt án ngữ — nhịp cản trở rõ hơn ở giai đoạn trước tuổi 30; càng về trung vận lực cản càng lắng dần.'
+        : 'Triệt án ngữ — sau tuổi 30 lực cản của Triệt lắng dần, nền chính tinh dễ phát huy hơn giai đoạn đầu.'
+      : undefined;
+
+    const classicalProfile: ExpertClassicalPalaceProfile = {
+      rubricVersion: 'classical-2axis-v1',
+      strengthLevel,
+      strengthVi,
+      strengthStarsVi,
+      pressureLevel,
+      pressureVi,
+      pressureStarsVi,
+      annualPulseVi,
+      ...(stageNoteVi ? { stageNoteVi } : {}),
+    };
+
     const entry: ExpertPalaceScore = {
       branchIndex: palace.branchIndex,
       branchVi: palace.branchVi,
@@ -937,6 +1023,7 @@ export function computeExpertPalaceScores(
             catTrungTangSatVi: `Cát trung tàng Sát: có ${catTrungTangSatHits.slice(0, 2).join(', ')}, tránh chủ quan.`,
           }
         : {}),
+      classicalProfile,
       breakdown: {
         majorBase,
         catBonus,
@@ -965,11 +1052,17 @@ export function detectTuHuyetAlert(
   scores: readonly ExpertPalaceScore[],
   lunarBirthYear?: number,
 ): ExpertTuHuyetAlert {
-  return vanmenhWasm('scoring.detectTuHuyetAlert', {
+  const alert = vanmenhWasm<ExpertTuHuyetAlert>('scoring.detectTuHuyetAlert', {
     sheet,
     scores,
     ...(lunarBirthYear !== undefined ? { lunarBirthYear } : {}),
   });
+  const stripRawScore = (text: string): string => text.replace(/\s*\(\d+\/100\)/g, '');
+  return {
+    ...alert,
+    headlineVi: stripRawScore(alert.headlineVi),
+    plainReasonVi: stripRawScore(alert.plainReasonVi),
+  };
 }
 
 export function computePastThreeYears(
@@ -1013,12 +1106,16 @@ export function computeMonthlyFortuneWave(
   scores: readonly ExpertPalaceScore[],
   targetYear: number,
 ): EnrichedExpertMonthlyWaveEntry[] {
-  return vanmenhWasm('scoring.monthlyFortuneWave', {
+  const rawWave = vanmenhWasm<EnrichedExpertMonthlyWaveEntry[]>('scoring.monthlyFortuneWave', {
     sheet,
     temporal,
     scores,
     targetYear,
   });
+  return rawWave.map((entry) => ({
+    ...entry,
+    pulseLabelVi: classifyMonthlyPulseVi(entry.score),
+  }));
 }
 
 export function computeAnnualTransitSummary(
