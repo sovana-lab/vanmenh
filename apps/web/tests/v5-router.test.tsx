@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RootRouter } from '../src/App';
 import { resolveRoute } from '../src/lib/router';
 import { THEME_STORAGE_KEY } from '../src/lib/theme';
@@ -49,6 +49,14 @@ function stubFetch() {
 }
 
 describe('V5-02 RootRouter (/, /vi/east, /en/west, /agents), /app* -> /vi/east* Redirect & Default Hoang Giay Theme', () => {
+  beforeAll(async () => {
+    await Promise.all([
+      import('../src/components/studio/BirthProfileForm'),
+      import('../src/components/MotionProvider'),
+      import('../src/east/EastApp'),
+    ]);
+  });
+
   beforeEach(() => {
     window.localStorage.clear();
     window.history.replaceState(null, '', '/');
