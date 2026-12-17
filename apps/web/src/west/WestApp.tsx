@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import './west.css';
+import { handleRovingTabKeyDown } from '../lib/useDialogA11y';
 import { BODY_GLYPHS, BODY_LABELS, NatalWheelSvg } from './NatalWheelSvg';
 import {
   fetchWestNatal,
@@ -22,6 +23,21 @@ import {
 
 type WestMode = 'natal' | 'transits' | 'synastry' | 'vedic';
 type WestTableTab = 'planets' | 'houses' | 'aspects' | 'dignities' | 'hellenistic';
+
+const WEST_MODE_ITEMS: ReadonlyArray<{ id: WestMode; label: string }> = [
+  { id: 'natal', label: 'Natal Chart' },
+  { id: 'transits', label: 'Transits' },
+  { id: 'synastry', label: 'Synastry & Composite' },
+  { id: 'vedic', label: 'Vedic · Jyotish' },
+];
+
+const WEST_TABLE_TABS: ReadonlyArray<{ id: WestTableTab; label: string }> = [
+  { id: 'planets', label: 'Planets' },
+  { id: 'houses', label: '12 Houses' },
+  { id: 'aspects', label: 'Aspects' },
+  { id: 'dignities', label: 'Essential Dignities' },
+  { id: 'hellenistic', label: 'Hellenistic' },
+];
 
 const JYOTISH_AYANAMSA_OPTIONS: ReadonlyArray<{ id: JyotishAyanamsa; label: string }> = [
   { id: 'sidereal_lahiri', label: 'Lahiri (Chitra Paksha)' },
@@ -144,6 +160,8 @@ export function WestApp({ onSwitchToEast }: WestAppProps) {
   const [vedicAyanamsa, setVedicAyanamsa] = useState<JyotishAyanamsa>('sidereal_lahiri');
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
+  const [initialVedicTargetUtcIso] = useState<string>(() => new Date().toISOString());
+  const vedicTargetUtcIsoRef = useRef<string>(initialVedicTargetUtcIso);
 
   const runCompute = useCallback(
     async (signal?: AbortSignal) => {
@@ -164,7 +182,7 @@ export function WestApp({ onSwitchToEast }: WestAppProps) {
           }
         } else if (mode === 'vedic') {
           const vedicRes = await fetchWestVedic(
-            { ...personA, ayanamsa: vedicAyanamsa, targetUtcIso: new Date().toISOString() },
+            { ...personA, ayanamsa: vedicAyanamsa, targetUtcIso: vedicTargetUtcIsoRef.current },
             signal,
           );
           if (!signal?.aborted) {
@@ -199,6 +217,13 @@ export function WestApp({ onSwitchToEast }: WestAppProps) {
     };
   }, [runCompute]);
 
+  const handleExplicitRecast = () => {
+    if (mode === 'vedic') {
+      vedicTargetUtcIsoRef.current = new Date().toISOString();
+    }
+    void runCompute();
+  };
+
   const activeChart = mode === 'synastry' ? (synastryData?.chartA ?? natalData) : natalData;
   const activeSource =
     mode === 'vedic'
@@ -208,6 +233,14 @@ export function WestApp({ onSwitchToEast }: WestAppProps) {
         : mode === 'synastry'
           ? (synastryData?.ephemerisSource ?? activeChart?.ephemerisSource)
           : activeChart?.ephemerisSource;
+  const activeEngine =
+    mode === 'vedic'
+      ? ((vedicData as (JyotishChartResponse & { engine?: string }) | null)?.engine ?? 'sovana-jyotish/v1')
+      : mode === 'transits'
+        ? (transitsData?.engine ?? activeChart?.engine ?? 'sovana-west/0.7.0')
+        : mode === 'synastry'
+          ? (synastryData?.engine ?? activeChart?.engine ?? 'sovana-west/0.7.0')
+          : (activeChart?.engine ?? 'sovana-west/0.7.0');
   const isStubPreview = activeSource === 'STUB_PREVIEW';
   const selectedBody = activeChart?.bodies.find((b) => b.id === selectedBodyId) ?? null;
 
@@ -306,22 +339,23 @@ export function WestApp({ onSwitchToEast }: WestAppProps) {
         {/* Mode Switcher Bar */}
         <div className="west-mode-bar">
           <div className="west-tabs" role="tablist" aria-label="Western astrology modes">
-            {(
-              [
-                { id: 'natal', label: 'Natal Chart' },
-                { id: 'transits', label: 'Transits' },
-                { id: 'synastry', label: 'Synastry & Composite' },
-                { id: 'vedic', label: 'Vedic · Jyotish' },
-              ] as const
-            ).map((item) => (
+            {WEST_MODE_ITEMS.map((item, idx) => (
               <button
                 key={item.id}
+                id={`west-mode-tab-${item.id}`}
                 type="button"
                 role="tab"
                 data-testid={`west-mode-${item.id}`}
                 aria-selected={mode === item.id}
+                aria-controls="west-mode-tabpanel"
+                tabIndex={mode === item.id ? 0 : -1}
                 className={`west-tab ${mode === item.id ? 'active' : ''}`}
                 onClick={() => setMode(item.id)}
+                onKeyDown={(e) =>
+                  handleRovingTabKeyDown(e, idx, WEST_MODE_ITEMS.length, (nextIdx) =>
+                    setMode(WEST_MODE_ITEMS[nextIdx]!.id),
+                  )
+                }
               >
                 {item.label}
               </button>
@@ -332,7 +366,7 @@ export function WestApp({ onSwitchToEast }: WestAppProps) {
             type="button"
             className="west-btn west-btn-primary"
             data-testid="west-recompute-btn"
-            onClick={() => void runCompute()}
+            onClick={handleExplicitRecast}
             disabled={loading}
           >
             {loading ? 'Computing…' : 'Recalculate Chart'}
@@ -679,6 +713,35 @@ export function WestApp({ onSwitchToEast }: WestAppProps) {
           </div>
         )}
 
+        <div
+          id="west-mode-tabpanel"
+          role="tabpanel"
+          aria-labelledby={`west-mode-tab-${mode}`}
+          className="west-mode-tabpanel"
+        >
+          {mode !== 'vedic' && !activeChart && (
+            <section
+              className="west-card west-empty-state"
+              data-testid="west-chart-state"
+              aria-live="polite"
+              aria-busy={loading}
+            >
+              {loading ? (
+                <>
+                  <strong>Computing Western Ephemeris…</strong>
+                  <span>Calculating planetary longitudes, house cusps, aspects, and Hellenistic lots.</span>
+                </>
+              ) : (
+                <>
+                  <strong>No chart computed yet</strong>
+                  <span>
+                    Adjust birth coordinates above or select Recalculate Chart to render the wheel and tables.
+                  </span>
+                </>
+              )}
+            </section>
+          )}
+
         {/* Astronomical Telemetry Bar */}
         {activeChart && mode !== 'vedic' && (
           <section className="west-telemetry-grid" aria-label="Astronomical telemetry">
@@ -807,29 +870,34 @@ export function WestApp({ onSwitchToEast }: WestAppProps) {
               {mode === 'natal' && (
                 <>
                   <div className="west-tabs" role="tablist" aria-label="Natal analysis panels" style={{ marginBottom: '0.9rem' }}>
-                    {(
-                      [
-                        { id: 'planets', label: 'Planets' },
-                        { id: 'houses', label: '12 Houses' },
-                        { id: 'aspects', label: `Aspects (${activeChart.aspects.length})` },
-                        { id: 'dignities', label: 'Essential Dignities' },
-                        { id: 'hellenistic', label: 'Hellenistic' },
-                      ] as const
-                    ).map((t) => (
+                    {WEST_TABLE_TABS.map((t, idx) => (
                       <button
                         key={t.id}
+                        id={`west-natal-tab-${t.id}`}
                         type="button"
                         role="tab"
                         data-testid={`west-tab-${t.id}`}
                         aria-selected={tableTab === t.id}
+                        aria-controls="west-natal-tabpanel"
+                        tabIndex={tableTab === t.id ? 0 : -1}
                         className={`west-tab ${tableTab === t.id ? 'active' : ''}`}
                         onClick={() => setTableTab(t.id)}
+                        onKeyDown={(e) =>
+                          handleRovingTabKeyDown(e, idx, WEST_TABLE_TABS.length, (nextIdx) =>
+                            setTableTab(WEST_TABLE_TABS[nextIdx]!.id),
+                          )
+                        }
                       >
-                        {t.label}
+                        {t.id === 'aspects' ? `${t.label} (${activeChart.aspects.length})` : t.label}
                       </button>
                     ))}
                   </div>
 
+                  <div
+                    id="west-natal-tabpanel"
+                    role="tabpanel"
+                    aria-labelledby={`west-natal-tab-${tableTab}`}
+                  >
                   {tableTab === 'planets' && (
                     <div className="west-table-wrap" data-testid="west-planets-table">
                       <table className="west-table">
@@ -844,35 +912,49 @@ export function WestApp({ onSwitchToEast }: WestAppProps) {
                           </tr>
                         </thead>
                         <tbody>
-                          {activeChart.bodies.map((b) => (
-                            <tr
-                              key={b.id}
-                              onClick={() => setSelectedBodyId(selectedBodyId === b.id ? null : b.id)}
-                              style={{ cursor: 'pointer' }}
-                            >
-                              <td>
-                                <strong>
-                                  {BODY_GLYPHS[b.id]} {BODY_LABELS[b.id] ?? b.id}
-                                </strong>
-                              </td>
-                              <td className="west-mono">
-                                {formatDms(b.degreeInSign)} {formatWestSignLabel(b.sign)}
-                              </td>
-                              <td className="west-mono">H{b.house}</td>
-                              <td className="west-mono">{b.speedLonDegPerDay.toFixed(3)}°</td>
-                              <td className="west-mono">{b.declinationDeg.toFixed(2)}°</td>
-                              <td>
-                                <div className="west-badge-row">
-                                  {b.isRetrograde && <span className="west-badge west-badge-rose">Rx</span>}
-                                  {b.isStationary && <span className="west-badge west-badge-gold">Stat</span>}
-                                  {b.isOutOfBounds && <span className="west-badge west-badge-azure">OOB</span>}
-                                  {!b.isRetrograde && !b.isStationary && !b.isOutOfBounds && (
-                                    <span className="west-badge">Direct</span>
-                                  )}
-                                </div>
-                              </td>
-                            </tr>
-                          ))}
+                          {activeChart.bodies.map((b) => {
+                            const isSelected = selectedBodyId === b.id;
+                            const toggleBody = () => setSelectedBodyId(isSelected ? null : b.id);
+                            return (
+                              <tr
+                                key={b.id}
+                                tabIndex={0}
+                                className={`west-planet-row ${isSelected ? 'is-selected' : ''}`}
+                                data-selected={isSelected ? 'true' : 'false'}
+                                aria-label={`Select ${BODY_LABELS[b.id] ?? b.id} in ${formatWestSignLabel(b.sign)}, House ${b.house}`}
+                                onClick={toggleBody}
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Enter' || e.key === ' ') {
+                                    e.preventDefault();
+                                    toggleBody();
+                                  }
+                                }}
+                                style={{ cursor: 'pointer' }}
+                              >
+                                <td>
+                                  <strong>
+                                    {BODY_GLYPHS[b.id]} {BODY_LABELS[b.id] ?? b.id}
+                                  </strong>
+                                </td>
+                                <td className="west-mono">
+                                  {formatDms(b.degreeInSign)} {formatWestSignLabel(b.sign)}
+                                </td>
+                                <td className="west-mono">H{b.house}</td>
+                                <td className="west-mono">{b.speedLonDegPerDay.toFixed(3)}°</td>
+                                <td className="west-mono">{b.declinationDeg.toFixed(2)}°</td>
+                                <td>
+                                  <div className="west-badge-row">
+                                    {b.isRetrograde && <span className="west-badge west-badge-rose">Rx</span>}
+                                    {b.isStationary && <span className="west-badge west-badge-gold">Stat</span>}
+                                    {b.isOutOfBounds && <span className="west-badge west-badge-azure">OOB</span>}
+                                    {!b.isRetrograde && !b.isStationary && !b.isOutOfBounds && (
+                                      <span className="west-badge">Direct</span>
+                                    )}
+                                  </div>
+                                </td>
+                              </tr>
+                            );
+                          })}
                         </tbody>
                       </table>
                     </div>
@@ -940,40 +1022,48 @@ export function WestApp({ onSwitchToEast }: WestAppProps) {
                           </tr>
                         </thead>
                         <tbody>
-                          {activeChart.aspects.map((asp, idx) => (
-                            <tr key={`${asp.bodyA}-${asp.bodyB}-${idx}`}>
-                              <td>
-                                {BODY_GLYPHS[asp.bodyA]} {BODY_LABELS[asp.bodyA] ?? asp.bodyA} —{' '}
-                                {BODY_GLYPHS[asp.bodyB]} {BODY_LABELS[asp.bodyB] ?? asp.bodyB}
-                              </td>
-                              <td>
-                                <span
-                                  className={`west-badge ${
-                                    asp.aspect === 'trine' || asp.aspect === 'sextile'
-                                      ? 'west-badge-emerald'
-                                      : asp.aspect === 'square' || asp.aspect === 'opposition'
-                                        ? 'west-badge-rose'
-                                        : 'west-badge-gold'
-                                  }`}
-                                >
-                                  {asp.aspect} ({asp.exactAngleDeg}°)
-                                </span>
-                              </td>
-                              <td className="west-mono">{asp.orbDeg.toFixed(2)}°</td>
-                              <td>
-                                <span className={`west-badge ${asp.applying ? 'west-badge-azure' : ''}`}>
-                                  {asp.applying ? 'Applying' : 'Separating'}
-                                </span>
-                              </td>
-                              <td>
-                                {asp.outOfSign ? (
-                                  <span className="west-badge west-badge-rose">Out of Sign</span>
-                                ) : (
-                                  <span className="west-badge">In Sign</span>
-                                )}
+                          {activeChart.aspects.length === 0 ? (
+                            <tr data-testid="west-aspects-empty">
+                              <td colSpan={5} className="west-empty-cell">
+                                No major natal aspects detected within configured orbs.
                               </td>
                             </tr>
-                          ))}
+                          ) : (
+                            activeChart.aspects.map((asp, idx) => (
+                              <tr key={`${asp.bodyA}-${asp.bodyB}-${idx}`}>
+                                <td>
+                                  {BODY_GLYPHS[asp.bodyA]} {BODY_LABELS[asp.bodyA] ?? asp.bodyA} —{' '}
+                                  {BODY_GLYPHS[asp.bodyB]} {BODY_LABELS[asp.bodyB] ?? asp.bodyB}
+                                </td>
+                                <td>
+                                  <span
+                                    className={`west-badge ${
+                                      asp.aspect === 'trine' || asp.aspect === 'sextile'
+                                        ? 'west-badge-emerald'
+                                        : asp.aspect === 'square' || asp.aspect === 'opposition'
+                                          ? 'west-badge-rose'
+                                          : 'west-badge-gold'
+                                    }`}
+                                  >
+                                    {asp.aspect} ({asp.exactAngleDeg}°)
+                                  </span>
+                                </td>
+                                <td className="west-mono">{asp.orbDeg.toFixed(2)}°</td>
+                                <td>
+                                  <span className={`west-badge ${asp.applying ? 'west-badge-azure' : ''}`}>
+                                    {asp.applying ? 'Applying' : 'Separating'}
+                                  </span>
+                                </td>
+                                <td>
+                                  {asp.outOfSign ? (
+                                    <span className="west-badge west-badge-rose">Out of Sign</span>
+                                  ) : (
+                                    <span className="west-badge">In Sign</span>
+                                  )}
+                                </td>
+                              </tr>
+                            ))
+                          )}
                         </tbody>
                       </table>
                     </div>
@@ -1091,153 +1181,212 @@ export function WestApp({ onSwitchToEast }: WestAppProps) {
                       </div>
                     </div>
                   )}
+                  </div>
                 </>
               )}
 
-              {mode === 'transits' && transitsData && (
-                <div data-testid="west-transits-panel" style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                  <div>
-                    <p className="west-kicker">Transit Snapshot · {transitsData.transitUtcIso}</p>
-                    <h2 className="west-section-title">Natal-to-Transit Aspects ({transitsData.natalToTransitAspects.length})</h2>
-                  </div>
+              {mode === 'transits' && (
+                transitsData ? (
+                  <div data-testid="west-transits-panel" style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                    <div>
+                      <p className="west-kicker">Transit Snapshot · {transitsData.transitUtcIso}</p>
+                      <h2 className="west-section-title">Natal-to-Transit Aspects ({transitsData.natalToTransitAspects.length})</h2>
+                    </div>
 
-                  <div className="west-table-wrap">
-                    <table className="west-table">
-                      <thead>
-                        <tr>
-                          <th>Transit Body</th>
-                          <th>Aspect</th>
-                          <th>Natal Body</th>
-                          <th>Orb</th>
-                          <th>Motion</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {transitsData.natalToTransitAspects.slice(0, 24).map((asp, idx) => (
-                          <tr key={`tr-${asp.bodyA}-${asp.bodyB}-${idx}`}>
-                            <td>
-                              {BODY_GLYPHS[asp.bodyA]} {BODY_LABELS[asp.bodyA] ?? asp.bodyA}
-                            </td>
-                            <td>
-                              <span className="west-badge west-badge-azure">{asp.aspect}</span>
-                            </td>
-                            <td>
-                              {BODY_GLYPHS[asp.bodyB]} {BODY_LABELS[asp.bodyB] ?? asp.bodyB}
-                            </td>
-                            <td className="west-mono">{asp.orbDeg.toFixed(2)}°</td>
-                            <td>
-                              <span className="west-badge">{asp.applying ? 'Applying' : 'Separating'}</span>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-
-                  <div>
-                    <p className="west-kicker">Transit Positions in Natal Houses</p>
                     <div className="west-table-wrap">
                       <table className="west-table">
                         <thead>
                           <tr>
                             <th>Transit Body</th>
-                            <th>Position</th>
-                            <th>Natal House</th>
-                            <th>Status</th>
+                            <th>Aspect</th>
+                            <th>Natal Body</th>
+                            <th>Orb</th>
+                            <th>Motion</th>
                           </tr>
                         </thead>
                         <tbody>
-                          {transitsData.transitBodies.map((tb) => (
-                            <tr key={tb.id}>
-                              <td>
-                                {BODY_GLYPHS[tb.id]} {BODY_LABELS[tb.id] ?? tb.id}
-                              </td>
-                              <td className="west-mono">
-                                {formatDms(tb.degreeInSign)} {formatWestSignLabel(tb.sign)}
-                              </td>
-                              <td className="west-mono">H{tb.house}</td>
-                              <td>
-                                {tb.isRetrograde ? (
-                                  <span className="west-badge west-badge-rose">Rx</span>
-                                ) : (
-                                  <span className="west-badge">Direct</span>
-                                )}
+                          {transitsData.natalToTransitAspects.length === 0 ? (
+                            <tr data-testid="west-transits-aspects-empty">
+                              <td colSpan={5} className="west-empty-cell">
+                                No natal-to-transit aspects detected for this epoch.
                               </td>
                             </tr>
-                          ))}
+                          ) : (
+                            transitsData.natalToTransitAspects.slice(0, 24).map((asp, idx) => (
+                              <tr key={`tr-${asp.bodyA}-${asp.bodyB}-${idx}`}>
+                                <td>
+                                  {BODY_GLYPHS[asp.bodyA]} {BODY_LABELS[asp.bodyA] ?? asp.bodyA}
+                                </td>
+                                <td>
+                                  <span className="west-badge west-badge-azure">{asp.aspect}</span>
+                                </td>
+                                <td>
+                                  {BODY_GLYPHS[asp.bodyB]} {BODY_LABELS[asp.bodyB] ?? asp.bodyB}
+                                </td>
+                                <td className="west-mono">{asp.orbDeg.toFixed(2)}°</td>
+                                <td>
+                                  <span className="west-badge">{asp.applying ? 'Applying' : 'Separating'}</span>
+                                </td>
+                              </tr>
+                            ))
+                          )}
                         </tbody>
                       </table>
                     </div>
+
+                    <div>
+                      <p className="west-kicker">Transit Positions in Natal Houses</p>
+                      <div className="west-table-wrap">
+                        <table className="west-table">
+                          <thead>
+                            <tr>
+                              <th>Transit Body</th>
+                              <th>Position</th>
+                              <th>Natal House</th>
+                              <th>Status</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {transitsData.transitBodies.map((tb) => (
+                              <tr key={tb.id}>
+                                <td>
+                                  {BODY_GLYPHS[tb.id]} {BODY_LABELS[tb.id] ?? tb.id}
+                                </td>
+                                <td className="west-mono">
+                                  {formatDms(tb.degreeInSign)} {formatWestSignLabel(tb.sign)}
+                                </td>
+                                <td className="west-mono">H{tb.house}</td>
+                                <td>
+                                  {tb.isRetrograde ? (
+                                    <span className="west-badge west-badge-rose">Rx</span>
+                                  ) : (
+                                    <span className="west-badge">Direct</span>
+                                  )}
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
                   </div>
-                </div>
+                ) : (
+                  <div
+                    className="west-empty-state"
+                    data-testid="west-transits-state"
+                    aria-live="polite"
+                    aria-busy={loading}
+                  >
+                    {loading ? (
+                      <>
+                        <strong>Computing Transit Overlay…</strong>
+                        <span>Calculating transit positions and natal-to-transit aspect chords.</span>
+                      </>
+                    ) : (
+                      <>
+                        <strong>Transit overlay not yet computed</strong>
+                        <span>Adjust the transit epoch or select Recalculate Chart to load transits.</span>
+                      </>
+                    )}
+                  </div>
+                )
               )}
 
-              {mode === 'synastry' && synastryData && (
-                <div data-testid="west-synastry-panel" style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                  <div>
-                    <p className="west-kicker">Bi-Wheel Comparison</p>
-                    <h2 className="west-section-title">
-                      Inter-Chart Aspects ({synastryData.interAspects.length})
-                    </h2>
-                  </div>
+              {mode === 'synastry' && (
+                synastryData ? (
+                  <div data-testid="west-synastry-panel" style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                    <div>
+                      <p className="west-kicker">Bi-Wheel Comparison</p>
+                      <h2 className="west-section-title">
+                        Inter-Chart Aspects ({synastryData.interAspects.length})
+                      </h2>
+                    </div>
 
-                  <div className="west-table-wrap">
-                    <table className="west-table">
-                      <thead>
-                        <tr>
-                          <th>Chart A</th>
-                          <th>Aspect</th>
-                          <th>Chart B</th>
-                          <th>Orb</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {synastryData.interAspects.slice(0, 24).map((asp, idx) => (
-                          <tr key={`syn-${asp.bodyA}-${asp.bodyB}-${idx}`}>
-                            <td>
-                              {BODY_GLYPHS[asp.bodyA]} {BODY_LABELS[asp.bodyA] ?? asp.bodyA}
-                            </td>
-                            <td>
-                              <span className="west-badge west-badge-gold">{asp.aspect}</span>
-                            </td>
-                            <td>
-                              {BODY_GLYPHS[asp.bodyB]} {BODY_LABELS[asp.bodyB] ?? asp.bodyB}
-                            </td>
-                            <td className="west-mono">{asp.orbDeg.toFixed(2)}°</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-
-                  <div>
-                    <p className="west-kicker">Composite Midpoints</p>
                     <div className="west-table-wrap">
                       <table className="west-table">
                         <thead>
                           <tr>
-                            <th>Body</th>
-                            <th>Composite Position</th>
-                            <th>Composite House</th>
+                            <th>Chart A</th>
+                            <th>Aspect</th>
+                            <th>Chart B</th>
+                            <th>Orb</th>
                           </tr>
                         </thead>
                         <tbody>
-                          {synastryData.compositeMidpoints.map((mp) => (
-                            <tr key={mp.id}>
-                              <td>
-                                {BODY_GLYPHS[mp.id]} {BODY_LABELS[mp.id] ?? mp.id}
+                          {synastryData.interAspects.length === 0 ? (
+                            <tr data-testid="west-synastry-aspects-empty">
+                              <td colSpan={4} className="west-empty-cell">
+                                No inter-chart aspects detected between Chart A and Chart B.
                               </td>
-                              <td className="west-mono">
-                                {formatDms(mp.degreeInSign)} {formatWestSignLabel(mp.sign)}
-                              </td>
-                              <td className="west-mono">{mp.house ? `H${mp.house}` : '—'}</td>
                             </tr>
-                          ))}
+                          ) : (
+                            synastryData.interAspects.slice(0, 24).map((asp, idx) => (
+                              <tr key={`syn-${asp.bodyA}-${asp.bodyB}-${idx}`}>
+                                <td>
+                                  {BODY_GLYPHS[asp.bodyA]} {BODY_LABELS[asp.bodyA] ?? asp.bodyA}
+                                </td>
+                                <td>
+                                  <span className="west-badge west-badge-gold">{asp.aspect}</span>
+                                </td>
+                                <td>
+                                  {BODY_GLYPHS[asp.bodyB]} {BODY_LABELS[asp.bodyB] ?? asp.bodyB}
+                                </td>
+                                <td className="west-mono">{asp.orbDeg.toFixed(2)}°</td>
+                              </tr>
+                            ))
+                          )}
                         </tbody>
                       </table>
                     </div>
+
+                    <div>
+                      <p className="west-kicker">Composite Midpoints</p>
+                      <div className="west-table-wrap">
+                        <table className="west-table">
+                          <thead>
+                            <tr>
+                              <th>Body</th>
+                              <th>Composite Position</th>
+                              <th>Composite House</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {synastryData.compositeMidpoints.map((mp) => (
+                              <tr key={mp.id}>
+                                <td>
+                                  {BODY_GLYPHS[mp.id]} {BODY_LABELS[mp.id] ?? mp.id}
+                                </td>
+                                <td className="west-mono">
+                                  {formatDms(mp.degreeInSign)} {formatWestSignLabel(mp.sign)}
+                                </td>
+                                <td className="west-mono">{mp.house ? `H${mp.house}` : '—'}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
                   </div>
-                </div>
+                ) : (
+                  <div
+                    className="west-empty-state"
+                    data-testid="west-synastry-state"
+                    aria-live="polite"
+                    aria-busy={loading}
+                  >
+                    {loading ? (
+                      <>
+                        <strong>Computing Synastry &amp; Composite…</strong>
+                        <span>Calculating bi-wheel inter-chart aspects and composite midpoints.</span>
+                      </>
+                    ) : (
+                      <>
+                        <strong>Synastry comparison not yet computed</strong>
+                        <span>Verify Chart B coordinates or select Recalculate Chart to compare charts.</span>
+                      </>
+                    )}
+                  </div>
+                )
               )}
             </section>
           </div>
@@ -1253,7 +1402,7 @@ export function WestApp({ onSwitchToEast }: WestAppProps) {
                 </p>
                 {vedicData && (
                   <p style={{ margin: 0, fontSize: '0.84rem', color: 'var(--west-ink-secondary)' }}>
-                    Lagna: <strong style={{ color: 'var(--west-ink-primary)' }}>{vedicData.lagna.rashiName}</strong> (
+                    Lagna: <strong style={{ color: 'var(--west-ink)' }}>{vedicData.lagna.rashiName}</strong> (
                     {formatWestSignLabel(vedicData.lagna.signEn)} {formatDms(vedicData.lagna.degreeInSign)}) ·{' '}
                     {vedicData.lagna.nakshatraName} Pada {vedicData.lagna.pada} · Ayanamsa{' '}
                     <span className="west-mono">{vedicData.ayanamsaDeg.toFixed(4)}°</span>
@@ -1308,7 +1457,7 @@ export function WestApp({ onSwitchToEast }: WestAppProps) {
                   <div style={{ textAlign: 'right', fontSize: '0.78rem', color: 'var(--west-ink-secondary)' }}>
                     <div>
                       Birth Janma Nakshatra:{' '}
-                      <strong style={{ color: 'var(--west-ink-primary)' }}>
+                      <strong style={{ color: 'var(--west-ink)' }}>
                         {vedicData.vimshottariDasha.birthNakshatra}
                       </strong>{' '}
                       ({vedicData.vimshottariDasha.birthNakshatraLord})
@@ -1417,12 +1566,28 @@ export function WestApp({ onSwitchToEast }: WestAppProps) {
                 </div>
               </div>
             ) : (
-              <p style={{ color: 'var(--west-ink-secondary)', fontSize: '0.88rem' }}>
-                Computing Sidereal Jyotish D1 / D9 / D10 &amp; Vimshottari Dasha…
-              </p>
+              <div
+                data-testid="west-vedic-state"
+                className="west-empty-state"
+                aria-live="polite"
+                aria-busy={loading}
+              >
+                {loading ? (
+                  <>
+                    <strong>Computing Sidereal Jyotish D1 / D9 / D10 &amp; Vimshottari Dasha…</strong>
+                    <span>Calculating planetary rashis, 27 nakshatras, divisional charts, and dasha timeline.</span>
+                  </>
+                ) : (
+                  <>
+                    <strong>Sidereal Jyotish chart not yet computed</strong>
+                    <span>Adjust coordinates or select Recalculate Chart to calculate Jyotish D1 / D9 / D10 &amp; Dasha.</span>
+                  </>
+                )}
+              </div>
             )}
           </section>
         )}
+        </div>
 
         <footer className="west-footer">
           <div>
@@ -1430,7 +1595,7 @@ export function WestApp({ onSwitchToEast }: WestAppProps) {
             <code className="west-mono">
               {mode === 'vedic' ? (vedicData?.contractVersion ?? 'jyotish-v1') : (activeChart?.contractVersion ?? 'west-v1')}
             </code>{' '}
-            · Engine <code className="west-mono">{activeChart?.engine ?? 'sovana-west/0.7.0'}</code> · Source{' '}
+            · Engine <code className="west-mono" data-testid="west-footer-engine">{activeEngine}</code> · Source{' '}
             <code className="west-mono">{activeSource ?? 'SVNEPH02_JPL_DE440S'}</code>
           </div>
         </footer>

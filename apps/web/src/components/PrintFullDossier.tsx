@@ -1,6 +1,11 @@
 import type { ChapterDocumentV2 } from '../../../../shared/contracts/index.js';
 import { collectDisplayMinorStars, getStarElement, SHA_STAR_NAMES } from '../lib/starMetadata';
-import { describeBirthHour, describeTemporalBirth } from '../lib/textDossier';
+import {
+  describeBirthHour,
+  describeTemporalBirth,
+  isRestrictedMedicalChip,
+  isRestrictedMedicalText,
+} from '../lib/textDossier';
 import type { BirthProfileState } from '../lib/urlState';
 import type { FiveElementVi, WebFullBundle, WebPalaceViewModel } from '../types/viewModels';
 
@@ -32,6 +37,26 @@ const AVOID_BREAK_AFTER_STYLE: React.CSSProperties = {
   breakAfter: 'avoid',
   pageBreakAfter: 'avoid',
 };
+
+const AUTO_BREAK_INSIDE_STYLE: React.CSSProperties = {
+  breakInside: 'auto',
+  pageBreakInside: 'auto',
+};
+
+/**
+ * Defense-in-depth print filter for II.11 / clinical medical rule metadata.
+ */
+function isRestrictedPrintRule(rule: ChapterDocumentV2['provenance']['rules'][number]): boolean {
+  return (
+    isRestrictedMedicalText(rule.section) ||
+    isRestrictedMedicalText(rule.term) ||
+    isRestrictedMedicalText(rule.sourceLabelVi) ||
+    isRestrictedMedicalText(rule.meaningVi) ||
+    isRestrictedMedicalText(rule.placementVi) ||
+    isRestrictedMedicalText(rule.practicalCueVi) ||
+    isRestrictedMedicalText(rule.toanThuNoteVi)
+  );
+}
 
 function splitNonEmptyParagraphs(text: string): string[] {
   return text
@@ -309,9 +334,7 @@ export function PrintFullDossier({ profile, bundle }: PrintFullDossierProps) {
               <div>
                 <strong>VẬN MỆNH · HỒ SƠ THEO NGÀY (CHƯA KHÓA GIỜ SINH)</strong>
               </div>
-              <div>
-                Lưu Niên {profile.targetYear} · Mã kiểm chứng {bundle.chartSha256.slice(0, 16)}
-              </div>
+              <div>Mã kiểm chứng {bundle.chartSha256.slice(0, 16)}</div>
             </header>
 
             <div className="vm-print-invariant-card" data-testid="print-invariant-cover">
@@ -551,8 +574,11 @@ export function PrintFullDossier({ profile, bundle }: PrintFullDossierProps) {
         </table>
 
         <div className="vm-print-bazi-notes">
-          <p>
-            <strong>Điều Hậu (Cùng Thông Bảo Giám):</strong> {bazi.dieuHauSummaryVi}
+          <p data-testid="print-bazi-dieu-hau-summary">
+            <strong>Điều Hậu (Cùng Thông Bảo Giám):</strong>{' '}
+            {isInvariantOnly
+              ? (dateReading?.dieuHauNoteVi ?? bazi.dieuHauSummaryVi)
+              : bazi.dieuHauSummaryVi}
           </p>
           {!isInvariantOnly && synth && (
             <p>
@@ -586,8 +612,12 @@ export function PrintFullDossier({ profile, bundle }: PrintFullDossierProps) {
       {isInvariantOnly ? (
         <section className="vm-print-section vm-print-page-break">
           <h2 className="vm-print-h2">Tổng Hợp Luận Giải Bảo Toàn (Chưa Khóa Giờ Sinh)</h2>
-          <article className="vm-print-chapter" data-testid="print-invariant-summary">
-            <h3 className="vm-print-h3">
+          <article
+            className="vm-print-chapter"
+            data-testid="print-invariant-summary"
+            style={AUTO_BREAK_INSIDE_STYLE}
+          >
+            <h3 className="vm-print-h3" style={AVOID_BREAK_AFTER_STYLE}>
               {dateReading?.headlineVi ??
                 expertReport?.invariantFallback?.headlineVi ??
                 'Đang đọc theo ngày (chưa rõ giờ sinh)'}
@@ -639,8 +669,14 @@ export function PrintFullDossier({ profile, bundle }: PrintFullDossierProps) {
           data-testid="print-six-chapters-grounded"
         >
           <h2 className="vm-print-h2">Luận giải 6 chương có căn cứ ({sheet.siloLabelVi})</h2>
-          <div className="vm-print-chapter" data-testid="print-hero-summary">
-            <h3 className="vm-print-h3">{doc.hero.headlineVi}</h3>
+          <div
+            className="vm-print-chapter"
+            data-testid="print-hero-summary"
+            style={AUTO_BREAK_INSIDE_STYLE}
+          >
+            <h3 className="vm-print-h3" style={AVOID_BREAK_AFTER_STYLE}>
+              {doc.hero.headlineVi}
+            </h3>
             {doc.hero.subtitleVi && <p className="vm-print-prose">{doc.hero.subtitleVi}</p>}
             {doc.hero.chartBasisMetaVi && (
               <p className="vm-print-citations">{doc.hero.chartBasisMetaVi}</p>
@@ -673,17 +709,22 @@ export function PrintFullDossier({ profile, bundle }: PrintFullDossierProps) {
               ch.readingMinutes > 0
                 ? Math.round(ch.readingMinutes)
                 : null;
+            const safeProvenanceRules = ch.provenance.rules.filter((r) => !isRestrictedPrintRule(r));
+            const safeBaziBasis =
+              ch.provenance.baziBasis && !isRestrictedMedicalText(ch.provenance.baziBasis.sourceVi)
+                ? ch.provenance.baziBasis
+                : undefined;
+            const safeRuleCount =
+              safeProvenanceRules.length === ch.provenance.rules.length
+                ? ch.provenance.ruleCount
+                : safeProvenanceRules.length;
 
             return (
               <article
                 key={ch.id}
                 id={`chapter-print-${ch.id}`}
                 className="vm-print-chapter"
-                style={
-                  sections.length > 0
-                    ? { breakInside: 'auto', pageBreakInside: 'auto' }
-                    : undefined
-                }
+                style={sections.length > 0 ? AUTO_BREAK_INSIDE_STYLE : undefined}
               >
                 <h3 className="vm-print-h3 break-after-avoid" style={AVOID_BREAK_AFTER_STYLE}>
                   Chương {idx + 1} · {ch.titleVi}
@@ -842,17 +883,21 @@ export function PrintFullDossier({ profile, bundle }: PrintFullDossierProps) {
                       ))}
                     </div>
                   )}
-                {(ch.provenance.rules.length > 0 || ch.provenance.baziBasis) && (
+                {(safeProvenanceRules.length > 0 || safeBaziBasis) && (
                   <div
                     className="vm-print-citations break-inside-avoid"
                     style={AVOID_BREAK_INSIDE_STYLE}
                   >
-                    <strong>Cơ sở &amp; Nguồn ({ch.provenance.ruleCount} quy tắc):</strong>{' '}
-                    {ch.provenance.rules
+                    <strong>
+                      {safeProvenanceRules.length > 0
+                        ? `Cơ sở & Nguồn (${safeRuleCount} quy tắc):`
+                        : 'Cơ sở & Nguồn:'}
+                    </strong>{' '}
+                    {safeProvenanceRules
                       .map((r) => `${r.term} (${r.section}, ${r.sourceLabelVi})`)
                       .join(' · ')}
-                    {ch.provenance.baziBasis
-                      ? `${ch.provenance.rules.length > 0 ? ' · ' : ''}${ch.provenance.baziBasis.sourceVi}`
+                    {safeBaziBasis
+                      ? `${safeProvenanceRules.length > 0 ? ' · ' : ''}${safeBaziBasis.sourceVi}`
                       : ''}
                   </div>
                 )}
@@ -870,42 +915,68 @@ export function PrintFullDossier({ profile, bundle }: PrintFullDossierProps) {
           <h2 className="vm-print-h2">Luận giải lá số ({sheet.siloLabelVi})</h2>
 
           {chapters.length >= 6
-            ? chapters.map((ch) => (
-                <article key={ch.id} id={`chapter-print-${ch.id}`} className="vm-print-chapter">
-                  <h3 className="vm-print-h3">
-                    Chương {ch.number} · {ch.titleVi} ({ch.palacesLabelVi})
-                  </h3>
-                  <p className="vm-print-prose">
-                    <strong>{ch.layer1Practical.bottomLineVi}</strong>
-                  </p>
-                  {ch.layer1Practical.paragraphsVi.map((para, idx) => (
-                    <p key={`${ch.id}-p-${idx}`} className="vm-print-prose">
-                      {para}
+            ? chapters.map((ch) => {
+                const safeCitations = ch.layer2Evidence.classicalCitations.filter(
+                  (c) =>
+                    !isRestrictedMedicalText(c.sourceVi) && !isRestrictedMedicalText(c.quoteVi),
+                );
+                return (
+                  <article
+                    key={ch.id}
+                    id={`chapter-print-${ch.id}`}
+                    className="vm-print-chapter"
+                    style={AUTO_BREAK_INSIDE_STYLE}
+                  >
+                    <h3 className="vm-print-h3" style={AVOID_BREAK_AFTER_STYLE}>
+                      Chương {ch.number} · {ch.titleVi} ({ch.palacesLabelVi})
+                    </h3>
+                    <p className="vm-print-prose">
+                      <strong>{ch.layer1Practical.bottomLineVi}</strong>
                     </p>
-                  ))}
-                  {ch.layer2Evidence.classicalCitations.length > 0 && (
-                    <div className="vm-print-citations">
-                      <strong>Căn cứ cổ thư:</strong>{' '}
-                      {ch.layer2Evidence.classicalCitations
-                        .map((c) => `${c.sourceVi} (${c.quoteVi})`)
-                        .join(' · ')}
-                    </div>
-                  )}
-                </article>
-              ))
-            : bundle.domainSections.map((sec, idx) => (
-                <article key={sec.id} id={`chapter-print-${sec.id}`} className="vm-print-chapter">
-                  <h3 className="vm-print-h3">
-                    Chuyên đề {idx + 1} · {sec.titleVi}
-                  </h3>
-                  <p className="vm-print-prose">{sec.leadSummaryVi}</p>
-                  {sec.items.slice(0, 4).map((item) => (
-                    <p key={item.nodeId} className="vm-print-prose">
-                      {item.claimVi}
-                    </p>
-                  ))}
-                </article>
-              ))}
+                    {ch.layer1Practical.paragraphsVi.map((para, idx) => (
+                      <p key={`${ch.id}-p-${idx}`} className="vm-print-prose">
+                        {para}
+                      </p>
+                    ))}
+                    {safeCitations.length > 0 && (
+                      <div className="vm-print-citations">
+                        <strong>Căn cứ cổ thư:</strong>{' '}
+                        {safeCitations.map((c) => `${c.sourceVi} (${c.quoteVi})`).join(' · ')}
+                      </div>
+                    )}
+                  </article>
+                );
+              })
+            : bundle.domainSections.map((sec, idx) => {
+                const safeItems = sec.items.filter(
+                  (item) =>
+                    !isRestrictedMedicalChip(item) && !isRestrictedMedicalText(item.claimVi),
+                );
+                const hasSafeLeadSummary = Boolean(
+                  sec.leadSummaryVi && !isRestrictedMedicalText(sec.leadSummaryVi),
+                );
+                if (safeItems.length === 0 && !hasSafeLeadSummary) {
+                  return null;
+                }
+                return (
+                  <article
+                    key={sec.id}
+                    id={`chapter-print-${sec.id}`}
+                    className="vm-print-chapter"
+                    style={AUTO_BREAK_INSIDE_STYLE}
+                  >
+                    <h3 className="vm-print-h3" style={AVOID_BREAK_AFTER_STYLE}>
+                      Chuyên đề {idx + 1} · {sec.titleVi}
+                    </h3>
+                    {hasSafeLeadSummary && <p className="vm-print-prose">{sec.leadSummaryVi}</p>}
+                    {safeItems.slice(0, 4).map((item) => (
+                      <p key={item.nodeId} className="vm-print-prose">
+                        {item.claimVi}
+                      </p>
+                    ))}
+                  </article>
+                );
+              })}
         </section>
       )}
     </aside>
