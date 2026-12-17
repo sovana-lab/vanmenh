@@ -205,7 +205,7 @@ const LOCAL_MCP_CLIENTS: readonly ClientConfigSpec<LocalClientId>[] = [
     id: 'cursor',
     label: 'Cursor (Local)',
     filePath: '.cursor/mcp.json',
-    note: 'Chạy sovana-mcp v0.7.0 cục bộ cho tác vụ hàng loạt, so sánh đa phái (both/all) và bộ nhớ hồ sơ tùy chọn.',
+    note: 'Chạy sovana-mcp cục bộ cho tác vụ hàng loạt, so sánh đa phái (both/all) và bộ nhớ hồ sơ tùy chọn.',
     snippet: JSON.stringify(
       {
         mcpServers: {
@@ -279,7 +279,7 @@ const LOCAL_MCP_CLIENTS: readonly ClientConfigSpec<LocalClientId>[] = [
     label: 'Goose (Local)',
     filePath: '~/.config/goose/config.yaml',
     formatLabel: 'YAML',
-    note: 'Chạy sovana-mcp v0.7.0 cục bộ qua stdio trong Block Goose (hoặc chạy goose configure → Add Extension → Command-line Extension).',
+    note: 'Chạy sovana-mcp cục bộ qua stdio trong Block Goose (hoặc chạy goose configure → Add Extension → Command-line Extension).',
     snippet: [
       'extensions:',
       '  sovana:',
@@ -874,7 +874,7 @@ export function AgentsGuidePage({ onBack }: AgentsGuidePageProps) {
         aria-labelledby="agents-mcp-setup"
       >
         <h2 id="agents-mcp-setup" className="m-0 text-lg font-bold text-[var(--ink-deep)]">
-          2. Lộ Trình 2 · Local Stdio MCP (sovana-mcp v0.7.0 — Chạy Offline Không Giới Hạn)
+          2. Lộ Trình 2 · Local Stdio MCP (sovana-mcp — Chạy Offline Không Giới Hạn)
         </h2>
         <p className="mt-1.5 mb-4 text-sm leading-relaxed text-[var(--ink-secondary)]">
           Phù hợp khi cần chạy cục bộ hoàn toàn offline, không giới hạn tốc độ, so sánh đa trường phái (<code className="font-code text-xs">both</code> / <code className="font-code text-xs">all</code>) hoặc dùng kho hồ sơ cục bộ tùy chọn (<code className="font-code text-xs">manage_dossier</code>). Yêu cầu Node.js &gt;= 22.
@@ -982,7 +982,7 @@ export function AgentsGuidePage({ onBack }: AgentsGuidePageProps) {
               <tr className="border-b border-[var(--border-fine)] bg-[var(--bg-recessed)] text-[var(--ink-deep)]">
                 <th className="p-3 font-bold">Tiêu chí</th>
                 <th className="p-3 font-bold">Lộ trình 1: Remote MCP (/api/mcp · 2025-06-18)</th>
-                <th className="p-3 font-bold">Lộ trình 2: Local Stdio (sovana-mcp v0.7.0)</th>
+                <th className="p-3 font-bold">Lộ trình 2: Local Stdio (sovana-mcp)</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--border-fine)] text-[var(--ink-secondary)]">
@@ -1074,7 +1074,7 @@ export function AgentsGuidePage({ onBack }: AgentsGuidePageProps) {
           >
             <strong className="text-sm text-[var(--ink-deep)]">sovana-lab/sovana (AGPL-3.0)</strong>
             <span className="text-[13px] leading-relaxed text-[var(--ink-secondary)]">
-              Lõi tính toán tất định mã nguồn mở (Rust + WASM + TS + Python lockstep) &amp; sovana-mcp v0.7.0
+              Lõi tính toán tất định mã nguồn mở (Rust + WASM + TS + Python lockstep) &amp; sovana-mcp
             </span>
           </a>
           <a

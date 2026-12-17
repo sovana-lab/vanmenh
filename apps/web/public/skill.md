@@ -10,7 +10,7 @@ mcp_protocol: "2025-06-18"
 api_endpoint: https://vanmenh-tuvi.vercel.app/api/agent
 west_endpoint: https://vanmenh-tuvi.vercel.app/api/west/natal
 trach_nhat_endpoint: https://vanmenh-tuvi.vercel.app/api/trach-nhat
-mcp_package: sovana-mcp@0.7.0
+mcp_package: sovana-mcp
 local_kernel_repo: https://github.com/sovana-lab/sovana
 author: Nguyễn Thanh Thế (Sovana Lab)
 auth: none
@@ -24,7 +24,7 @@ license: AGPL-3.0-only
 LLMs hallucinate lunar calendars, solar terms (*Tiết Khí*), pre-1975 Vietnamese timezones, and 12-palace star placements. **Vận Mệnh** (`https://vanmenh-tuvi.vercel.app`) gives AI agents two cleanly separated, zero-hallucination integration tracks backed by deterministic **NASA JPL DE440s** astronomy (`73,414` days `1900-01-01..2100-12-31`), **Meeus True Solar Time**, **bi-temporal `63 ↔ 34` Vietnam GIS** (`696` legacy districts under `Nghị quyết 202/2025/QH15`), **pre-1975 RVN/DRV historical timezones**, and clean-room Zi Wei Dou Shu (`105+9` stars in *Nam Phái* & *Toàn Thư*; `104+9` in *Bắc Phái Phi Tinh*), *Bát Tự* (*Cùng Thông Bảo Giám* + `dungThanSynthesis`), *Chu Dịch* (*Tăng San Bốc Dịch*), 11-intent *Kỳ Môn Độn Giáp* (Chai Bu · Ký Khôn 2), 4-mode *Hợp Bàn*, *Trạch Nhật*, Western Astrology (`SVNEPH02_JPL_DE440S` < 0.37″), and Vedic / Jyotish:
 
 1. **Track 1 (Recommended — Zero Install): Hosted Remote MCP (`https://vanmenh-tuvi.vercel.app/api/mcp`)** — Streamable HTTP `2025-06-18` (`sovana-vanmenh-mcp` v`2.0.0`), **17 tools**, **2 static zero-PII resource templates**, **6 canonical workflow prompts**, `outputSchema` + symmetric Markdown & `structuredContent`, zero login (`20` req/min anonymous; `120` req/min with optional `X-API-Key`).
-2. **Track 2 (Offline — Unlimited Rate): Local Open-Source Kernel Stdio MCP (`github.com/sovana-lab/sovana` · `npx -y sovana-mcp` / `sovana-mcp@0.7.0`)** — zero-dependency local Node.js / native Rust binary exposing **16** offline calculation tools, multi-school `both`/`all` empirical forks, and opt-in local Destiny Memory (`manage_dossier` via `SOVANA_DOSSIER_DIR`).
+2. **Track 2 (Offline — Unlimited Rate): Local Open-Source Kernel Stdio MCP (`github.com/sovana-lab/sovana` · `npx -y sovana-mcp`)** — zero-dependency local Node.js / native Rust binary exposing **16** offline calculation tools, multi-school `both`/`all` empirical forks, and opt-in local Destiny Memory (`manage_dossier` via `SOVANA_DOSSIER_DIR`).
 
 ### Clean Responsibility Separation: Hosted Vận Mệnh vs Local `sovana-lab/sovana`
 
@@ -319,7 +319,7 @@ curl -sS -X POST https://vanmenh-tuvi.vercel.app/api/mcp \
 ```
 
 - **Canonical `activity` values:** `"tong-quat"`, `"khai-truong"`, `"ky-hop-dong"`, `"cuoi-hoi"`, `"dong-tho"`, `"nhap-trach"`, `"xuat-hanh"`, `"giao-dich"`.
-- **100% Bit-Exact Personalization Parity (`find_auspicious_dates` ↔ `sovana-mcp@0.7.0`):** Both hosted `/api/mcp` (`find_auspicious_dates`), same-origin `/api/trach-nhat`, and local `sovana-mcp@0.7.0` (`find_auspicious_dates`) execute the unified `dungThanSynthesis` and electional scorer with bit-exact `sha256` parity.
+- **100% Bit-Exact Personalization Parity (`find_auspicious_dates` ↔ `sovana-mcp`):** Both hosted `/api/mcp` (`find_auspicious_dates`), same-origin `/api/trach-nhat`, and local `sovana-mcp` (`find_auspicious_dates`) execute the unified `dungThanSynthesis` and electional scorer with bit-exact `sha256` parity.
 
 ---
 
@@ -369,9 +369,9 @@ Example payload (`{"action":"chart","date":"1990-06-15","time":"14:30","gender":
 
 ---
 
-## Track 2: Local Open-Source Kernel Stdio MCP (`sovana-lab/sovana` · `npx -y sovana-mcp` / `sovana-mcp@0.7.0`)
+## Track 2: Local Open-Source Kernel Stdio MCP (`sovana-lab/sovana` · `npx -y sovana-mcp`)
 
-For offline, zero-rate-limit, full-precision local execution inside coding agents and desktop assistants, use **`sovana-mcp@0.7.0`** from the open-source kernel repository [`sovana-lab/sovana`](https://github.com/sovana-lab/sovana) (Node.js `>= 22`, zero third-party runtime dependencies, or native Rust `crates/sovana-mcp`).
+For offline, zero-rate-limit, full-precision local execution inside coding agents and desktop assistants, use **`sovana-mcp`** from the open-source kernel repository [`sovana-lab/sovana`](https://github.com/sovana-lab/sovana) (Node.js `>= 22`, zero third-party runtime dependencies, or native Rust `crates/sovana-mcp`).
 
 - **Exposed Local Stdio Tools (16):** `resolve_vietnam_location` · `convert_vietnam_calendar` · `compile_ziwei_chart` · `compile_bazi_chart` · `cast_iching_hexagram` · `cast_qimen_chart` · `compare_charts_hopban` · `find_auspicious_dates` · `sweep_past_years` · `rectify_birth_hour` · `manage_dossier` *(opt-in via `SOVANA_DOSSIER_DIR`)* · `cast_western_natal` · `compute_transits` · `compute_synastry` · `compute_profections` · `compile_jyotish_chart`
 - **Bundled Specialist Skills (`skills/`):** `thay-tu-vi` · `thay-dinh-gio` · `thay-bat-tu` · `thay-gieo-que` · `thay-hop-ban` · `thay-nghiem-ly`

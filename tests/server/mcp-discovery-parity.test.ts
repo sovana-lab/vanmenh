@@ -53,6 +53,16 @@ describe('Remote MCP v2 Static Discoverability, Exemptions & Registry Parity', (
   const registryTemplateUris = RESOURCE_TEMPLATES.map((t) => t.uriTemplate);
   const registryPromptNames = MCP_PROMPTS.map((p) => p.name);
 
+  it('package.json version matches api/health.ts APP_VERSION', () => {
+    const pkg = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'package.json'), 'utf8')) as {
+      version: string;
+    };
+    const healthSrc = fs.readFileSync(path.join(REPO_ROOT, 'api', 'health.ts'), 'utf8');
+    const match = /const\s+APP_VERSION\s*=\s*'([^']+)'/.exec(healthSrc);
+    expect(match?.[1]).toBe(pkg.version);
+    expect(pkg.version).toBe('1.0.0');
+  });
+
   it('registry exposes the locked 17 tools, 2 resource templates, and 6 prompts', () => {
     expect(registryToolNames).toHaveLength(17);
     expect(new Set(registryToolNames).size).toBe(17);
