@@ -113,7 +113,9 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
   const profileRef = useRef<BirthProfileState>(profile);
   profileRef.current = profile;
   const [hasCast, setHasCast] = useState<boolean>(initialRef.current.hasCast);
-  const [isDemoChart, setIsDemoChart] = useState<boolean>(false);
+  const [isDemoChart, setIsDemoChart] = useState<boolean>(
+    initialRef.current.profile.id === DEMO_PROFILE_ID,
+  );
   const [destination, setDestination] = useState<Destination>(() =>
     typeof window === 'undefined' ? 'plain' : readDestination(location.search, location.hash));
   const { primaryTab, studioTier, toolSubTab, section, inspectorTab, isInspectorFocused } =

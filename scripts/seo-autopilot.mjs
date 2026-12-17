@@ -102,11 +102,18 @@ async function fetchWithTimeout(url, init = {}) {
   }
 }
 
+export function rebaseUrlToOrigin(url, origin) {
+  const parsed = new URL(url);
+  return new URL(`${parsed.pathname}${parsed.search}`, origin).toString();
+}
+
 export async function runSeoAutopilot({
   origin = SITE_ORIGIN,
   auditOnly = false,
   key = INDEXNOW_KEY,
 } = {}) {
+  const normalizedOrigin = origin.replace(/\/+$/, '');
+  const isProductionOrigin = normalizedOrigin === SITE_ORIGIN;
   const results = [];
   const failures = [];
 
@@ -115,80 +122,109 @@ export async function runSeoAutopilot({
     if (!ok) failures.push(`${name}: ${detail}`);
   };
 
-  // 1. Fetch sitemap.xml
-  const sitemapUrl = `${origin}/sitemap.xml`;
-  const sitemapRes = await fetchWithTimeout(sitemapUrl);
-  const sitemapXml = await sitemapRes.text();
-  const urls = parseSitemapUrls(sitemapXml);
-  const sitemapRobots = sitemapRes.headers.get('x-robots-tag') ?? '';
-  const hasInvalidHreflang = /hreflang/i.test(sitemapXml);
-  record(
-    'sitemap.xml',
-    sitemapRes.status === 200 && urls.length >= 10 && sitemapRobots.includes('index, follow') && !hasInvalidHreflang,
-    `HTTP ${sitemapRes.status}, ${urls.length} URLs, X-Robots-Tag="${sitemapRobots}", invalidHreflang=${hasInvalidHreflang}`,
-  );
+  const runCheck = async (name, fn) => {
+    try {
+      await fn();
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      record(name, false, `Fetch/check error: ${msg}`);
+    }
+  };
 
-  // 2. Audit every URL in sitemap.xml
-  for (const url of urls) {
-    const res = await fetchWithTimeout(url);
-    const robots = res.headers.get('x-robots-tag') ?? '';
-    const ct = res.headers.get('content-type') ?? '';
-    const body = await res.text();
-    const isHtml = ct.includes('text/html');
-    const htmlCheck = isHtml ? auditHtmlDocument(body, url) : { ok: body.trim().length > 20, errors: [] };
-    const ok = res.status === 200 && robots.includes('index, follow') && htmlCheck.ok;
-    const detail = isHtml
-      ? `HTTP ${res.status}, robots="${robots}", jsonLd=${htmlCheck.jsonLdCount}${htmlCheck.errors.length ? `, errors=[${htmlCheck.errors.join('; ')}]` : ''}`
-      : `HTTP ${res.status}, robots="${robots}", bytes=${body.length}`;
-    record(new URL(url).pathname, ok, detail);
+  // 1. Fetch sitemap.xml
+  let urls = [];
+  await runCheck('sitemap.xml', async () => {
+    const sitemapUrl = `${normalizedOrigin}/sitemap.xml`;
+    const sitemapRes = await fetchWithTimeout(sitemapUrl);
+    const sitemapXml = await sitemapRes.text();
+    urls = parseSitemapUrls(sitemapXml);
+    const sitemapRobots = sitemapRes.headers.get('x-robots-tag') ?? '';
+    const hasInvalidHreflang = /hreflang/i.test(sitemapXml);
+    record(
+      'sitemap.xml',
+      sitemapRes.status === 200 && urls.length >= 10 && sitemapRobots.includes('index, follow') && !hasInvalidHreflang,
+      `HTTP ${sitemapRes.status}, ${urls.length} URLs, X-Robots-Tag="${sitemapRobots}", invalidHreflang=${hasInvalidHreflang}`,
+    );
+  });
+
+  // 2. Audit every URL in sitemap.xml (rebased onto target origin, preserving production canonical)
+  for (const canonicalUrl of urls) {
+    const pathname = new URL(canonicalUrl).pathname;
+    await runCheck(pathname, async () => {
+      const fetchUrl = rebaseUrlToOrigin(canonicalUrl, normalizedOrigin);
+      const res = await fetchWithTimeout(fetchUrl);
+      const robots = res.headers.get('x-robots-tag') ?? '';
+      const ct = res.headers.get('content-type') ?? '';
+      const body = await res.text();
+      const isHtml = ct.includes('text/html');
+      const htmlCheck = isHtml ? auditHtmlDocument(body, canonicalUrl) : { ok: body.trim().length > 20, errors: [] };
+      const ok = res.status === 200 && robots.includes('index, follow') && htmlCheck.ok;
+      const detail = isHtml
+        ? `HTTP ${res.status}, robots="${robots}", jsonLd=${htmlCheck.jsonLdCount}${htmlCheck.errors.length ? `, errors=[${htmlCheck.errors.join('; ')}]` : ''}`
+        : `HTTP ${res.status}, robots="${robots}", bytes=${body.length}`;
+      record(pathname, ok, detail);
+    });
   }
 
   // 3. Verify /api/health stays noindex, nofollow
-  const healthRes = await fetchWithTimeout(`${origin}/api/health`);
-  const healthRobots = healthRes.headers.get('x-robots-tag') ?? '';
-  record(
-    '/api/health (noindex guard)',
-    healthRes.status === 200 && healthRobots.includes('noindex'),
-    `HTTP ${healthRes.status}, X-Robots-Tag="${healthRobots}"`,
-  );
+  await runCheck('/api/health (noindex guard)', async () => {
+    const healthRes = await fetchWithTimeout(`${normalizedOrigin}/api/health`);
+    const healthRobots = healthRes.headers.get('x-robots-tag') ?? '';
+    record(
+      '/api/health (noindex guard)',
+      healthRes.status === 200 && healthRobots.includes('noindex'),
+      `HTTP ${healthRes.status}, X-Robots-Tag="${healthRobots}"`,
+    );
+  });
 
   // 4. Verify OG image
-  const ogRes = await fetchWithTimeout(`${origin}/brand/og-cover.png`, { method: 'HEAD' });
-  const ogCt = ogRes.headers.get('content-type') ?? '';
-  const ogRobots = ogRes.headers.get('x-robots-tag') ?? '';
-  record(
-    '/brand/og-cover.png',
-    ogRes.status === 200 && ogCt.includes('image/png') && ogRobots.includes('index, follow'),
-    `HTTP ${ogRes.status}, ct="${ogCt}", robots="${ogRobots}"`,
-  );
+  await runCheck('/brand/og-cover.png', async () => {
+    const ogRes = await fetchWithTimeout(`${normalizedOrigin}/brand/og-cover.png`, { method: 'HEAD' });
+    const ogCt = ogRes.headers.get('content-type') ?? '';
+    const ogRobots = ogRes.headers.get('x-robots-tag') ?? '';
+    record(
+      '/brand/og-cover.png',
+      ogRes.status === 200 && ogCt.includes('image/png') && ogRobots.includes('index, follow'),
+      `HTTP ${ogRes.status}, ct="${ogCt}", robots="${ogRobots}"`,
+    );
+  });
 
   // 5. Verify IndexNow key file
-  const keyUrl = `${origin}/${key}.txt`;
-  const keyRes = await fetchWithTimeout(keyUrl);
-  const keyBody = (await keyRes.text()).trim();
-  const keyOk = keyRes.status === 200 && keyBody === key;
-  record(`/${key}.txt (IndexNow key)`, keyOk, `HTTP ${keyRes.status}, match=${keyBody === key}`);
+  let keyOk = false;
+  await runCheck(`/${key}.txt (IndexNow key)`, async () => {
+    const keyUrl = `${normalizedOrigin}/${key}.txt`;
+    const keyRes = await fetchWithTimeout(keyUrl);
+    const keyBody = (await keyRes.text()).trim();
+    keyOk = keyRes.status === 200 && keyBody === key;
+    record(`/${key}.txt (IndexNow key)`, keyOk, `HTTP ${keyRes.status}, match=${keyBody === key}`);
+  });
 
-  // 6. Submit to IndexNow unless --audit-only
-  let indexNowResult = { skipped: auditOnly, status: null, count: urls.length };
-  if (!auditOnly) {
+  // 6. Submit to IndexNow only for production origin unless --audit-only
+  let indexNowResult = { skipped: auditOnly || !isProductionOrigin, status: null, count: urls.length };
+  if (!auditOnly && !isProductionOrigin) {
+    record('IndexNow API submit', true, `Skipped for non-production origin (${normalizedOrigin})`);
+  } else if (!auditOnly) {
     if (!keyOk) {
-      record('IndexNow submit', false, 'Skipped because IndexNow key file verification failed');
+      record('IndexNow API submit', false, 'Skipped because IndexNow key file verification failed');
+    } else if (urls.length === 0) {
+      record('IndexNow API submit', false, 'Skipped because sitemap returned 0 URLs');
     } else {
-      const payload = buildIndexNowPayload(urls, origin, key);
-      const submitRes = await fetchWithTimeout(INDEXNOW_ENDPOINT, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json; charset=utf-8' },
-        body: JSON.stringify(payload),
+      await runCheck('IndexNow API submit', async () => {
+        const payload = buildIndexNowPayload(urls, normalizedOrigin, key);
+        const submitRes = await fetchWithTimeout(INDEXNOW_ENDPOINT, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json; charset=utf-8' },
+          body: JSON.stringify(payload),
+        });
+        const submitText = (await submitRes.text()).slice(0, 200);
+        const accepted = submitRes.status === 200 || submitRes.status === 202;
+        indexNowResult = { skipped: false, status: submitRes.status, count: payload.urlList.length };
+        record(
+          'IndexNow API submit',
+          accepted,
+          `HTTP ${submitRes.status} for ${payload.urlList.length} URLs${submitText ? ` (${submitText})` : ''}`,
+        );
       });
-      const submitText = (await submitRes.text()).slice(0, 200);
-      const accepted = submitRes.status === 200 || submitRes.status === 202;
-      indexNowResult = { skipped: false, status: submitRes.status, count: payload.urlList.length };
-      record(
-        'IndexNow API submit',
-        accepted,
-        `HTTP ${submitRes.status} for ${payload.urlList.length} URLs${submitText ? ` (${submitText})` : ''}`,
-      );
     }
   }
 
@@ -196,7 +232,7 @@ export async function runSeoAutopilot({
   const summaryPath = process.env.GITHUB_STEP_SUMMARY;
   if (summaryPath) {
     const lines = [
-      `## VẬN MỆNH SEO Autopilot Report (${origin})`,
+      `## VẬN MỆNH SEO Autopilot Report (${normalizedOrigin})`,
       '',
       '| Target | Status | Details |',
       '| :--- | :--- | :--- |',

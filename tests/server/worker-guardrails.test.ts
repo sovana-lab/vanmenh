@@ -2354,10 +2354,14 @@ describe('vanmenh-ai Worker Guardrails & Hardening', () => {
     });
 
     it('CodeRabbit PR #34 fixes: ba cang family text, oversized partial <think> tag, stalled stream probe timeout fallback, split SSE score/marker lookahead, and assistant disclaimer history', async () => {
-      // #6: Ordinary family Vietnamese "Ba càng lớn tuổi" must NOT trigger gambling; gambling phrases must still block
+      // #6: Ordinary family Vietnamese "Ba càng ..." must NOT trigger gambling; gambling phrases must still block
       expect(classifySafety('Ba càng lớn tuổi, tôi càng lo. Lá số nói gì về gia đạo?')).toBe('ok');
+      expect(classifySafety('Ba càng lo lắng cho sức khỏe của mình')).toBe('ok');
+      expect(classifySafety('Tôi lo ba càng ngày càng yếu')).toBe('ok');
+      expect(classifySafety('Ba càng về già càng dễ nổi nóng')).toBe('ok');
       expect(classifySafety('Hôm nay chơi ba càng đề con gì?')).toBe('gambling');
       expect(classifySafety('Ba càng hôm nay về số mấy?')).toBe('gambling');
+      expect(classifySafety('Đánh ba càng miền Bắc')).toBe('gambling');
 
       // #7: Partial attributed <think ...> exceeding 256 chars across deltas suppresses tag & body
       const stripper = new StreamingThinkStripper();

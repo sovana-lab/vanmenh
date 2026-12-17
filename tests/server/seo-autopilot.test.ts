@@ -12,6 +12,7 @@ import {
   auditHtmlDocument,
   buildIndexNowPayload,
   parseSitemapUrls,
+  rebaseUrlToOrigin,
 } from '../../scripts/seo-autopilot.mjs';
 
 const REPO_ROOT = path.resolve(__dirname, '../..');
@@ -89,13 +90,18 @@ describe('Automated SEO, Static Prerender, GEO (llms-full.txt) & IndexNow Pipeli
 
     const serverJson = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'server.json'), 'utf8')) as {
       name: string;
+      description: string;
       remotes: Array<{ type: string; url: string }>;
     };
     expect(serverJson.name).toBe('io.github.sovana-lab/vanmenh');
+    expect(serverJson.description.length).toBeLessThanOrEqual(100);
     expect(serverJson.remotes[0]).toEqual({
       type: 'streamable-http',
       url: `${SITE_ORIGIN}/api/mcp`,
     });
+    expect(rebaseUrlToOrigin(`${SITE_ORIGIN}/guides/tu-vi-nam-phai`, 'https://preview.example')).toBe(
+      'https://preview.example/guides/tu-vi-nam-phai',
+    );
   });
 
   it('vercel.json marks /guides/*, /llms-full.txt, and IndexNow key as index, follow while keeping /api/* noindex', () => {

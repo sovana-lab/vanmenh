@@ -77,51 +77,79 @@ function writeCheckedFile(absPath, content, label) {
   fs.writeFileSync(absPath, content, 'utf8');
 }
 
+function replaceRequired(html, regex, replacement, label) {
+  if (!regex.test(html)) {
+    throw new Error(`[seo-gen] Required pattern did not match in ${label}: ${regex}`);
+  }
+  return html.replace(regex, () => replacement);
+}
+
 function buildPrerenderedSpaHtml(baseIndexHtml, route) {
   const canonical = `${SITE_ORIGIN}${route.routePath}`;
+  const label = route.outRelPath;
   let html = baseIndexHtml;
 
-  html = html.replace(/<html\s+lang="[^"]*"/i, `<html lang="${escapeHtml(route.lang)}"`);
-  html = html.replace(/<title>[\s\S]*?<\/title>/i, `<title>${escapeHtml(route.title)}</title>`);
-  html = html.replace(
+  html = replaceRequired(html, /<html\s+lang="[^"]*"/i, `<html lang="${escapeHtml(route.lang)}"`, `${label}:lang`);
+  html = replaceRequired(html, /<title>[\s\S]*?<\/title>/i, `<title>${escapeHtml(route.title)}</title>`, `${label}:title`);
+  html = replaceRequired(
+    html,
     /<meta\s+name="description"\s+content="[^"]*"\s*\/?>/i,
     `<meta name="description" content="${escapeHtml(route.description)}" />`,
+    `${label}:description`,
   );
-  html = html.replace(
+  html = replaceRequired(
+    html,
     /<link\s+rel="canonical"\s+href="[^"]*"\s*\/?>/i,
     `<link rel="canonical" href="${escapeHtml(canonical)}" />`,
+    `${label}:canonical`,
   );
-  html = html.replace(
+  html = replaceRequired(
+    html,
     /<meta\s+property="og:locale"\s+content="[^"]*"\s*\/?>/i,
     `<meta property="og:locale" content="${escapeHtml(route.ogLocale)}" />`,
+    `${label}:og:locale`,
   );
-  html = html.replace(
+  html = replaceRequired(
+    html,
     /<meta\s+property="og:url"\s+content="[^"]*"\s*\/?>/i,
     `<meta property="og:url" content="${escapeHtml(canonical)}" />`,
+    `${label}:og:url`,
   );
-  html = html.replace(
+  html = replaceRequired(
+    html,
     /<meta\s+property="og:title"\s+content="[^"]*"\s*\/?>/i,
     `<meta property="og:title" content="${escapeHtml(route.ogTitle)}" />`,
+    `${label}:og:title`,
   );
-  html = html.replace(
+  html = replaceRequired(
+    html,
     /<meta\s+property="og:description"\s+content="[^"]*"\s*\/?>/i,
     `<meta property="og:description" content="${escapeHtml(route.description)}" />`,
+    `${label}:og:description`,
   );
-  html = html.replace(
+  html = replaceRequired(
+    html,
     /<meta\s+name="twitter:title"\s+content="[^"]*"\s*\/?>/i,
     `<meta name="twitter:title" content="${escapeHtml(route.ogTitle)}" />`,
+    `${label}:twitter:title`,
   );
-  html = html.replace(
+  html = replaceRequired(
+    html,
     /<meta\s+name="twitter:description"\s+content="[^"]*"\s*\/?>/i,
     `<meta name="twitter:description" content="${escapeHtml(route.description)}" />`,
+    `${label}:twitter:description`,
   );
-  html = html.replace(
+  html = replaceRequired(
+    html,
     /<script\s+type="application\/ld\+json">[\s\S]*?<\/script>/i,
     `<script type="application/ld+json">\n${escapeJsonLd(route.jsonLd)}\n    </script>`,
+    `${label}:jsonld`,
   );
-  html = html.replace(
+  html = replaceRequired(
+    html,
     /<div\s+id="root"><\/div>/i,
     `<div id="root"><noscript>${route.noscriptHtml.trim()}</noscript></div>`,
+    `${label}:root`,
   );
 
   return html;
