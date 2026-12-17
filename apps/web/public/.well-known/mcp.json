@@ -3,7 +3,7 @@
   "name": "sovana-vanmenh-mcp",
   "version": "2.0.0",
   "title": "Vận Mệnh × SOVANA Deterministic Astrology MCP",
-  "description": "Free, stateless, zero-PII Remote MCP server (Streamable HTTP 2025-06-18) for deterministic Vietnamese Zi Wei Dou Shu (3 isolated schools), BaZi Four Pillars, 3-mode Hợp Bàn synastry, Chu Dịch Lục Hào, Qi Men Dun Jia, Trạch Nhật electional dates, Vietnam bi-temporal GIS & calendar, Western Astrology (JPL DE440s), and Vedic Jyotish.",
+  "description": "Free, stateless, zero-PII Remote MCP server (Streamable HTTP 2025-06-18) for deterministic Vietnamese Zi Wei Dou Shu (3 isolated schools), BaZi Four Pillars, 4-mode Hợp Bàn synastry (HON_NHAN, HOP_TAC, CHA_ME_CON_CAI, BAN_BE_DONG_NGHIEP), Chu Dịch Lục Hào, 11-intent Chai Bu Qi Men Dun Jia (including tinh-cam, tim-do, and non-medical suc-khoe), Trạch Nhật electional dates, Vietnam bi-temporal GIS & calendar, Western Astrology (JPL DE440s), and Vedic Jyotish.",
   "homepage": "https://vanmenh-tuvi.vercel.app",
   "documentation": "https://vanmenh-tuvi.vercel.app/agents",
   "license": "AGPL-3.0-only",
@@ -40,7 +40,7 @@
   "servers": [
     {
       "id": "sovana-remote",
-      "label": "Hosted Remote MCP (Recommended — Zero Install)",
+      "label": "Hosted Remote MCP (Recommended — Zero Install · 17 Tools + Grounded Readings & Resources)",
       "transport": "streamable-http",
       "protocolVersion": "2025-06-18",
       "url": "https://vanmenh-tuvi.vercel.app/api/mcp",
@@ -48,8 +48,9 @@
     },
     {
       "id": "sovana-local-stdio",
-      "label": "Local Stdio MCP (Offline — Unlimited Rate)",
+      "label": "Local Stdio MCP (Offline Open-Source Kernel — Unlimited Rate · 16 Tools)",
       "transport": "stdio",
+      "repository": "https://github.com/sovana-lab/sovana",
       "command": "npx",
       "args": [
         "-y",
@@ -60,100 +61,221 @@
   "tools": [
     {
       "name": "cast_ziwei_bazi_chart",
+      "title": "Cast Zi Wei Dou Shu & BaZi Chart",
       "category": "ziwei-bazi",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
       "summary": "Cast a compact (< 8 KB) deterministic Zi Wei Dou Shu & BaZi chart supporting BirthInputV2, civil/true-solar timeMode, and 3-pillar date-only mode when birth time is unknown."
     },
     {
       "name": "inspect_ziwei_detail",
+      "title": "Inspect Lossless Zi Wei & BaZi Details (Batched)",
       "category": "ziwei-bazi",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
       "summary": "Lossless batched drill-down returning full minor stars, all 10 Đại Hạn cycles, Bắc Phái Phi Tinh flights (outbound by default on compact multi-slice calls; set phiTinhDirection: 'both' or compact: false for incoming), BaZi Đại Vận cycles, single-palace slices, or 3-school comparisons in one call."
     },
     {
       "name": "get_grounded_reading",
+      "title": "Get Grounded Classical Reading (Full, Un-truncated)",
       "category": "ziwei-bazi",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
       "summary": "Return full un-truncated Vietnamese readings for selected topics (or topics: ['all'] / '*') with independent BaZi synthesis and verifiable vanmenh:// resource URIs; supports includeExcerpts (default true for 1-2 topics, false for >= 3 topics) and compact (default true on multi-topic calls)."
     },
     {
       "name": "rectify_birth_hour",
+      "title": "Rectify Unknown Birth Hour (Stateless Multi-Step)",
       "category": "ziwei-bazi",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
       "summary": "Multi-step stateless Bayesian birth-hour rectification using a bounded Zero-PII HMAC rectToken (<= 4 KB, 30-minute TTL); continuation calls resend date, gender, and location alongside rectToken and answer."
     },
     {
       "name": "sweep_years",
+      "title": "Sweep Annual Zi Wei & BaZi Transits (<= 12 Years)",
       "category": "ziwei-bazi",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
       "summary": "Multi-year Zi Wei and BaZi annual timing sweep across up to 12 years per call."
     },
     {
       "name": "ask_ziwei_master",
+      "title": "Ask Zi Wei Master (7-Topic Deterministic Q&A)",
       "category": "ziwei-bazi",
-      "summary": "Focused 7-topic deterministic Zi Wei & BaZi consultation with classical citations and SHA-256 verification."
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "summary": "Focused 7-topic deterministic Zi Wei & BaZi consultation (career, wealth, relationships, property, non-medical health/wellness, children, year) with classical citations and SHA-256 verification."
     },
     {
       "name": "analyze_hop_ban_synastry",
+      "title": "Analyze Hợp Bàn Synastry (Eastern 4-Mode)",
       "category": "eastern-oracle",
-      "summary": "3-mode two-chart Hợp Bàn synastry (HON_NHAN, HOP_TAC, CHA_ME_CON_CAI) with 8 cross-chart Phi Hóa flights and explicit school isolation."
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "summary": "4-mode two-chart Hợp Bàn synastry (HON_NHAN, HOP_TAC, CHA_ME_CON_CAI, BAN_BE_DONG_NGHIEP) with 8 cross-chart Phi Hóa flights and explicit school isolation."
     },
     {
       "name": "cast_liuyao_iching",
+      "title": "Cast I Ching Liu Yao / Mai Hoa Hexagram",
       "category": "eastern-oracle",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
       "summary": "Cast deterministic 64-hexagram Chu Dịch Lục Hào & Mai Hoa divination with attached classical hexagram and moving-line texts."
     },
     {
       "name": "cast_qimen_chart",
+      "title": "Cast QiMen Dun Jia Chart (Chai Bu)",
       "category": "eastern-oracle",
-      "summary": "Cast a deterministic Chai Bu Qi Men Dun Jia chart accepting BirthInputV2 and legacy numeric/civil timestamps."
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "summary": "Cast a deterministic Chai Bu Qi Men Dun Jia (Kỳ Môn Độn Giáp · Ký Khôn 2) chart accepting BirthInputV2 or numeric/civil timestamps with directional analysis across 11 intents: tong-quat, tong-quan, xuat-hanh, cau-tai, cong-danh, dam-phan, ky-ket, thi-cu, tinh-cam, tim-do, and suc-khoe (strictly non-medical traditional wellness framing)."
     },
     {
       "name": "resolve_vietnam_location",
+      "title": "Resolve Vietnam Location (Bi-Temporal 63 <-> 34 GIS)",
       "category": "vietnam-geo-calendar",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
       "summary": "Resolve bi-temporal Vietnam administrative geography (696 legacy districts across 63 to 34 provinces) with WGS-84 coordinates and pre-1975 statutory timezone rules."
     },
     {
       "name": "convert_vietnam_calendar",
+      "title": "Convert Vietnam Solar <-> Lunar Calendar",
       "category": "vietnam-geo-calendar",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
       "summary": "Convert solar and lunar dates (1900-2100) using NASA JPL DE440s with explicit Vietnam UTC+7 vs China UTC+8 divergence flags and deterministic SHA-256 verification on both directions."
     },
     {
       "name": "find_auspicious_dates",
+      "title": "Find Auspicious Dates (Trạch Nhật Electional)",
       "category": "vietnam-geo-calendar",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
       "summary": "Personalized Trạch Nhật electional date scoring (up to 93 days) covering 12 Trực, 28 Tú, Hoàng/Hắc Đạo days & 6 hours, classical taboos, and birth clashes; returns compact topDays + rangeSummary by default (set includeAllDays: true for all daily rows)."
     },
     {
       "name": "cast_western_natal",
+      "title": "Cast Western Natal Chart (JPL DE440s)",
       "category": "western-vedic",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
       "summary": "Cast a high-precision (< 0.37 arcsec) Western natal chart via JPL DE440s covering 19 bodies, 9 house systems, Hellenistic dignities, and 4 Lots; accepts unified BirthInputV2 or legacy birth wrapper."
     },
     {
       "name": "compute_transits",
+      "title": "Compute Western Transits",
       "category": "western-vedic",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
       "summary": "Compute exact planetary transits and aspect orbs against a Western natal chart; accepts natal, birth, or flat BirthInputV2 plus transitDate or transitUtcIso. Defaults to compact: true (<= 35 tightest aspects + totalAspectsCount); set compact: false for full lossless list."
     },
     {
       "name": "compute_synastry",
+      "title": "Compute Western Synastry",
       "category": "western-vedic",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
       "summary": "Compare two Western natal charts for inter-aspects and composite midpoints; personA and personB accept full BirthInputV2 or utcIso. Defaults to compact: true (personASummary/personBSummary + top 30 tightest interAspects); set compact: false for full raw chartA/chartB."
     },
     {
       "name": "compute_profections",
+      "title": "Compute Hellenistic Annual Profections",
       "category": "western-vedic",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
       "summary": "Compute Hellenistic Annual Profections, profected house, and Lord of the Year; accepts birth, natal, or flat BirthInputV2 with targetAge, targetDate (YYYY-MM-DD), or targetYear."
     },
     {
       "name": "cast_vedic_chart",
+      "title": "Cast Vedic / Jyotish Sidereal Chart",
       "category": "western-vedic",
-      "summary": "Cast a sidereal Vedic / Jyotish chart with unified BirthInputV2 support, configurable ayanamsa, Nakshatras, and Vimshottari Dasha periods."
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "summary": "Cast a sidereal Vedic / Jyotish chart with unified BirthInputV2 support, configurable ayanamsa (sidereal_lahiri, sidereal_raman, sidereal_krishnamurti, sidereal_fagan_bradley, sidereal_true_citra), Nakshatras, and Vimshottari Dasha periods."
     }
   ],
   "resourceTemplates": [
     {
       "uriTemplate": "vanmenh://excerpts/{id}",
-      "name": "Curated Classical Excerpt",
+      "name": "curated_classical_excerpts",
+      "title": "Curated Classical Excerpts",
       "mimeType": "application/json",
       "description": "Static, zero-PII curated classical source excerpt referenced by grounded readings."
     },
     {
       "uriTemplate": "vanmenh://rules/{id}",
-      "name": "Audited Classical Rule",
+      "name": "curated_classical_rules",
+      "title": "Curated Classical Rules",
       "mimeType": "application/json",
       "description": "Static, zero-PII audited classical interpretation rule from the verified allowlist."
     }
@@ -161,26 +283,32 @@
   "prompts": [
     {
       "name": "read_full_chart_vi",
+      "title": "Read Full Chart (Vietnamese, Grounded)",
       "description": "Guided Vietnamese full-chart workflow combining cast_ziwei_bazi_chart, inspect_ziwei_detail, get_grounded_reading, and vanmenh:// citation checks."
     },
     {
       "name": "unknown_hour_triage",
+      "title": "Unknown Birth-Hour Triage & Rectification",
       "description": "Guided workflow for users with unknown birth time: 3-pillar date-only reading followed by interactive rectify_birth_hour steps."
     },
     {
       "name": "compare_relationship_hopban",
-      "description": "Structured 3-mode Hợp Bàn synastry workflow (HON_NHAN, HOP_TAC, CHA_ME_CON_CAI) with explicit school isolation."
+      "title": "Compare Relationship (Hợp Bàn Synastry)",
+      "description": "Structured 4-mode Hợp Bàn synastry workflow (HON_NHAN, HOP_TAC, CHA_ME_CON_CAI, BAN_BE_DONG_NGHIEP) with explicit school isolation."
     },
     {
       "name": "annual_timing_review",
+      "title": "Annual & Multi-Year Timing Review",
       "description": "Multi-year timing review workflow combining sweep_years, inspect_ziwei_detail, and grounded annual guidance."
     },
     {
       "name": "western_vedic_timing",
+      "title": "Western & Vedic Timing Review",
       "description": "Combined Western & Vedic timing workflow guiding cast_western_natal -> compute_transits, compute_profections, and cast_vedic_chart with unified BirthInputV2 inputs."
     },
     {
       "name": "trach_nhat_date_picker",
+      "title": "Trạch Nhật Auspicious Date Picker",
       "description": "Guided Vietnamese Trạch Nhật electional date-selection workflow combining resolve_vietnam_location -> find_auspicious_dates (with optional convert_vietnam_calendar verification)."
     }
   ],

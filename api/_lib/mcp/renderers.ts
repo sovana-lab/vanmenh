@@ -536,6 +536,7 @@ export function renderMcpToolMarkdown(toolName: string, p: Record<string, unknow
                 warningVi?: string;
               }>;
               directionalAdviceVi?: string;
+              nonMedicalDisclaimerVi?: string;
             })
           : null;
 
@@ -593,6 +594,9 @@ export function renderMcpToolMarkdown(toolName: string, p: Record<string, unknow
       }
       if (analysis?.directionalAdviceVi) {
         lines.push(`- **Directional Advice:** ${esc(analysis.directionalAdviceVi)}`);
+      }
+      if (analysis?.nonMedicalDisclaimerVi) {
+        lines.push('', `> **ℹ️ ${esc(analysis.nonMedicalDisclaimerVi)}**`);
       }
       lines.push('', `- **Digest SHA-256:** \`${String(p.digest ?? '')}\``, FOOTER);
       return lines.join('\n');

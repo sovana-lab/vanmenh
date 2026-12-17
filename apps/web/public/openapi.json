@@ -4,7 +4,7 @@
     "title": "Vận Mệnh × SOVANA Deterministic Astrology & Remote MCP API",
     "version": "2.0.0",
     "summary": "Stateless, zero-PII Remote MCP (Streamable HTTP 2025-06-18) and deterministic Eastern/Western/Vedic astrology HTTP endpoints.",
-    "description": "Public API specification for Vận Mệnh covering the Streamable HTTP 2025-06-18 Remote MCP server (/api/mcp), stateless Agent Oracle (/api/agent), Western & Vedic astrology endpoints (/api/west/*), 3-mode Hợp Bàn synastry (/api/hop-ban), and personalized Trạch Nhật electional dates (/api/trach-nhat). Zero server-side PII retention; SHA-256 verifiable.",
+    "description": "Public API specification for Vận Mệnh covering the Streamable HTTP 2025-06-18 Remote MCP server (/api/mcp), stateless Agent Oracle (/api/agent), same-origin web UI Western & Vedic astrology endpoints (/api/west/*), 4-mode Hợp Bàn synastry (/api/hop-ban), and personalized Trạch Nhật electional dates (/api/trach-nhat). Zero server-side PII retention; SHA-256 verifiable.",
     "contact": {
       "name": "Sovana Lab (Nguyễn Thanh Thế)",
       "url": "https://vanmenh-tuvi.vercel.app/agents"
@@ -35,7 +35,7 @@
     },
     {
       "name": "Eastern Tools",
-      "description": "3-mode Hợp Bàn synastry and personalized Trạch Nhật electional endpoints"
+      "description": "Same-origin web UI 4-mode Hợp Bàn synastry and personalized Trạch Nhật electional endpoints (external agents should use /api/mcp)"
     }
   ],
   "paths": {
@@ -75,6 +75,23 @@
                 }
               }
             }
+          }
+        }
+      },
+      "head": {
+        "tags": ["MCP"],
+        "operationId": "headRemoteMcp",
+        "summary": "Header and protocol probe for /api/mcp (Allow: POST, GET, HEAD, DELETE, OPTIONS)",
+        "description": "Returns 200 OK with MCP-Protocol-Version, CORS, and rate-limit headers and an empty body for uptime and client capability probes.",
+        "responses": {
+          "200": {
+            "description": "Headers only with empty body"
+          },
+          "400": {
+            "description": "Unsupported MCP-Protocol-Version header (JSON-RPC -32600)"
+          },
+          "401": {
+            "description": "Invalid API key supplied via X-API-Key or Authorization Bearer header (INVALID_API_KEY)"
           }
         }
       },
@@ -352,7 +369,18 @@
                 "type": "object",
                 "properties": {
                   "natal": { "$ref": "#/components/schemas/WestBirthRequest" },
-                  "ayanamsa": { "type": "string", "example": "lahiri" },
+                  "ayanamsa": {
+                    "type": "string",
+                    "enum": [
+                      "sidereal_lahiri",
+                      "sidereal_raman",
+                      "sidereal_krishnamurti",
+                      "sidereal_fagan_bradley",
+                      "sidereal_true_citra"
+                    ],
+                    "default": "sidereal_lahiri",
+                    "example": "sidereal_lahiri"
+                  },
                   "targetUtcIso": { "type": "string", "format": "date-time" }
                 }
               }
@@ -372,8 +400,8 @@
       "post": {
         "tags": ["Eastern Tools"],
         "operationId": "computeHopBanSynastry",
-        "summary": "Compute 3-mode Hợp Bàn synastry (HON_NHAN, HOP_TAC, CHA_ME_CON_CAI)",
-        "description": "Same-origin web UI endpoint returning 5-pillar evaluations for all 3 modes plus 8 cross-chart Phi Hóa flights. External AI agents should invoke analyze_hop_ban_synastry via /api/mcp or POST /api/agent with action=\"synastry\".",
+        "summary": "Compute 4-mode Hợp Bàn synastry (HON_NHAN, HOP_TAC, CHA_ME_CON_CAI, BAN_BE_DONG_NGHIEP)",
+        "description": "Same-origin web UI endpoint (enforces same-origin check; external cross-origin clients receive 403) returning 5-pillar evaluations for all 4 modes (honNhan, hopTac, chaMeConCai, banBeDongNghiep) plus 8 cross-chart Phi Hóa flights. External AI agents should invoke analyze_hop_ban_synastry via /api/mcp or POST /api/agent with action=\"synastry\".",
         "requestBody": {
           "required": true,
           "content": {
@@ -384,10 +412,11 @@
         },
         "responses": {
           "200": {
-            "description": "3-mode Hợp Bàn report JSON",
+            "description": "4-mode Hợp Bàn report JSON",
             "content": { "application/json": { "schema": { "type": "object" } } }
           },
-          "400": { "description": "Validation error" }
+          "400": { "description": "Validation error" },
+          "403": { "description": "Cross-origin web-UI request rejected; external agents should call analyze_hop_ban_synastry via /api/mcp" }
         }
       }
     },
@@ -395,8 +424,8 @@
       "post": {
         "tags": ["Eastern Tools"],
         "operationId": "computeTrachNhatDates",
-        "summary": "Evaluate personalized Trạch Nhật auspicious dates (up to 93 days)",
-        "description": "Evaluates 12 Trực, 28 Tú, Hoàng/Hắc Đạo days & 6 Hoàng Đạo hours, classical taboos, and personal BaZi/clashes. Max 93 days, 32 KB body cap, 60 req/min per IP. External AI agents can also invoke find_auspicious_dates via /api/mcp.",
+        "summary": "Evaluate personalized Trạch Nhật auspicious dates (same-origin web UI; up to 93 days)",
+        "description": "Same-origin web UI endpoint (enforces same-origin check; external cross-origin clients receive 403). Evaluates 12 Trực, 28 Tú, Hoàng/Hắc Đạo days & 6 Hoàng Đạo hours, classical taboos, and personal BaZi/clashes. Max 93 days, 32 KB body cap, 60 req/min per IP. External AI agents should invoke find_auspicious_dates via /api/mcp.",
         "requestBody": {
           "required": true,
           "content": {
@@ -411,6 +440,7 @@
             "content": { "application/json": { "schema": { "type": "object" } } }
           },
           "400": { "description": "Validation error" },
+          "403": { "description": "Cross-origin web-UI request rejected; external agents should call find_auspicious_dates via /api/mcp" },
           "429": { "description": "Rate limit exceeded (60 req/min per IP)" }
         }
       }
@@ -461,6 +491,35 @@
           "trach_nhat_date_picker"
         ]
       },
+      "McpToolAnnotations": {
+        "type": "object",
+        "description": "MCP 2025-06-18 tool behavior annotations declared on every tool in sovana-vanmenh-mcp",
+        "required": ["readOnlyHint", "destructiveHint", "idempotentHint", "openWorldHint"],
+        "properties": {
+          "readOnlyHint": { "type": "boolean", "const": true },
+          "destructiveHint": { "type": "boolean", "const": false },
+          "idempotentHint": { "type": "boolean", "const": true },
+          "openWorldHint": { "type": "boolean", "const": false }
+        }
+      },
+      "QimenIntent": {
+        "type": "string",
+        "description": "Supported Chai Bu Qi Men Dun Jia directional intents for cast_qimen_chart on /api/mcp (suc-khoe returns strictly non-medical traditional wellness timing only).",
+        "enum": [
+          "tong-quat",
+          "tong-quan",
+          "xuat-hanh",
+          "cau-tai",
+          "cong-danh",
+          "dam-phan",
+          "ky-ket",
+          "thi-cu",
+          "tinh-cam",
+          "tim-do",
+          "suc-khoe"
+        ],
+        "default": "tong-quat"
+      },
       "McpDiscoveryManifest": {
         "type": "object",
         "properties": {
@@ -486,7 +545,8 @@
               "type": "object",
               "properties": {
                 "name": { "$ref": "#/components/schemas/McpToolName" },
-                "title": { "type": "string" }
+                "title": { "type": "string" },
+                "annotations": { "$ref": "#/components/schemas/McpToolAnnotations" }
               }
             }
           },
@@ -543,7 +603,7 @@
         "properties": {
           "date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$", "example": "1996-05-15" },
           "time": { "type": "string", "pattern": "^\\d{2}:\\d{2}(:\\d{2})?$", "example": "14:30", "description": "Optional. Omit for unknown-hour 3-pillar preservation." },
-          "hourCertaintyMode": { "type": "string", "enum": ["EXACT_TIME", "SHICHEN_ONLY", "UNKNOWN"] },
+          "hourCertaintyMode": { "type": "string", "enum": ["EXACT_TIME", "TIME_WINDOW", "UNKNOWN"] },
           "gender": { "type": "string", "enum": ["male", "female"], "default": "male" },
           "location": { "type": "string", "example": "Hà Nội" },
           "latitude": { "type": "number", "minimum": -90, "maximum": 90 },
@@ -573,12 +633,30 @@
       "WestBirthRequest": {
         "type": "object",
         "properties": {
-          "utcIso": { "type": "string", "format": "date-time" },
+          "name": { "type": "string" },
           "date": { "type": "string", "example": "1996-05-15" },
           "time": { "type": "string", "example": "14:30" },
-          "lat": { "type": "number" },
-          "lon": { "type": "number" },
-          "houseSystem": { "type": "string", "example": "whole-sign" }
+          "tzOffsetMinutes": { "type": "integer", "minimum": -720, "maximum": 840, "example": 420 },
+          "timezone": { "type": "string", "example": "Asia/Ho_Chi_Minh" },
+          "latitudeDeg": { "type": "number", "minimum": -90, "maximum": 90, "example": 21.0285 },
+          "longitudeDeg": { "type": "number", "minimum": -180, "maximum": 180, "example": 105.8542 },
+          "houseSystem": {
+            "type": "string",
+            "enum": [
+              "placidus",
+              "whole_sign",
+              "equal",
+              "porphyry",
+              "koch",
+              "regiomontanus",
+              "campanus",
+              "alcabitius",
+              "topocentric"
+            ],
+            "default": "placidus",
+            "example": "whole_sign"
+          },
+          "zodiac": { "type": "string", "enum": ["tropical", "sidereal"], "default": "tropical" }
         }
       },
       "HopBanRequest": {
@@ -588,7 +666,7 @@
           "personA": { "$ref": "#/components/schemas/BirthInputV2" },
           "personB": { "$ref": "#/components/schemas/BirthInputV2" },
           "activeSilo": { "type": "string", "enum": ["nam-phai", "toan-thu", "bac-phai-phi-tinh"], "default": "nam-phai" },
-          "mode": { "type": "string", "enum": ["HON_NHAN", "HOP_TAC", "CHA_ME_CON_CAI"] },
+          "mode": { "type": "string", "enum": ["HON_NHAN", "HOP_TAC", "CHA_ME_CON_CAI", "BAN_BE_DONG_NGHIEP"] },
           "targetYear": { "type": "integer", "minimum": 1900, "maximum": 2100 }
         }
       },
@@ -613,8 +691,8 @@
           },
           "location": { "type": "string", "default": "Hà Nội" },
           "birthInput": { "$ref": "#/components/schemas/BirthInputV2" },
-          "calendarMode": { "type": "string", "enum": ["solar", "lunar"], "default": "solar" },
-          "topN": { "type": "integer", "minimum": 1, "maximum": 31, "default": 10 }
+          "calendarMode": { "type": "string", "enum": ["VN_HISTORICAL", "VN_UTC7", "CN_UTC8"], "default": "VN_HISTORICAL" },
+          "topN": { "type": "integer", "minimum": 1, "maximum": 31, "default": 5 }
         }
       },
       "ErrorResponse": {

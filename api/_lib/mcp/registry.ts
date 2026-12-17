@@ -16,7 +16,7 @@ export const MCP_SERVER_INFO = {
 } as const;
 
 export const MCP_INSTRUCTIONS =
-  'Vận Mệnh Remote MCP v2 (2025-06-18) provides 17 stateless, Zero-PII deterministic astrology, calendar, and divination tools backed by NASA JPL DE440s ephemeris and True Solar Time. Both Eastern and Western/Vedic tools accept unified BirthInputV2 inputs (with backwards compatibility for utcIso, nested birth/natal, and numeric year/month/day; note rectify_birth_hour, ask_ziwei_master, and analyze_hop_ban_synastry require named location strings rather than raw lat/lon coordinates). Use cast_ziwei_bazi_chart for the compact (< 8 KB) overview, inspect_ziwei_detail for lossless batched drill-downs (compact defaults to true; use phiTinhDirection: "both" or compact: false to include incomingPhiTinhByBranch on multi-slice calls), get_grounded_reading (topics: ["all"] or "*"; includeExcerpts defaults to false for >= 3 topics and true for 1-2 topics, with compact: true on multi-topic calls preserving all Vietnamese insights and vanmenh:// URIs), rectify_birth_hour for multi-step birth-hour verification via Zero-PII HMAC rectToken (resend date, gender, and location on every continuation step), find_auspicious_dates for compact Trạch Nhật topDays + rangeSummary (includeAllDays: true for all days), sweep_years (<= 12 years) for multi-year scans, compute_transits/compute_synastry (both default to compact: true; set compact: false for full lossless lists)/compute_profections/cast_vedic_chart for Western/Vedic timing, and vanmenh://excerpts/{id} or vanmenh://rules/{id} resources for verified classical source lookups. Always ground readings strictly in returned placements, citations, and SHA-256 digests — never invent stars or fabricate 12 palaces or 3-pillar strength/dungThan when birth time is unknown.';
+  'Vận Mệnh Remote MCP v2 (2025-06-18) provides 17 stateless, Zero-PII deterministic astrology, calendar, and divination tools backed by NASA JPL DE440s ephemeris and True Solar Time. Both Eastern and Western/Vedic tools accept unified BirthInputV2 inputs (with backwards compatibility for utcIso, nested birth/natal, and numeric year/month/day; note rectify_birth_hour, ask_ziwei_master, and analyze_hop_ban_synastry require named location strings rather than raw lat/lon coordinates). Use cast_ziwei_bazi_chart for the compact (< 8 KB) overview, inspect_ziwei_detail for lossless batched drill-downs (compact defaults to true; use phiTinhDirection: "both" or compact: false to include incomingPhiTinhByBranch on multi-slice calls), get_grounded_reading (topics: ["all"] or "*"; includeExcerpts defaults to false for >= 3 topics and true for 1-2 topics, with compact: true on multi-topic calls preserving all Vietnamese insights and vanmenh:// URIs), rectify_birth_hour for multi-step birth-hour verification via Zero-PII HMAC rectToken (resend date, gender, and location on every continuation step), analyze_hop_ban_synastry for 4-mode Eastern synastry (HON_NHAN, HOP_TAC, CHA_ME_CON_CAI, BAN_BE_DONG_NGHIEP), cast_qimen_chart for Chai Bu Qi Men Dun Jia across 11 intents (including tinh-cam, tim-do, and strictly non-medical wellness framing for suc-khoe), find_auspicious_dates for compact Trạch Nhật topDays + rangeSummary (includeAllDays: true for all days), sweep_years (<= 12 years) for multi-year scans, compute_transits/compute_synastry (both default to compact: true; set compact: false for full lossless lists)/compute_profections/cast_vedic_chart for Western/Vedic timing, and vanmenh://excerpts/{id} or vanmenh://rules/{id} resources for verified classical source lookups. Always ground readings strictly in returned placements, citations, and SHA-256 digests — never invent stars or fabricate 12 palaces or 3-pillar strength/dungThan when birth time is unknown.';
 
 export interface RemoteMcpToolAnnotations {
   readonly readOnlyHint: boolean;
@@ -367,12 +367,17 @@ export const REMOTE_MCP_TOOLS: readonly RemoteMcpToolDefinition[] = [
         ok: { type: 'boolean' },
         status: { type: 'string', enum: ['IN_PROGRESS', 'LOCKED', 'INVARIANT_INTERSECTION', 'HOSPITAL_VERIFIED'] },
         lockedShichenBranch: { type: ['integer', 'null'] },
+        isInconclusive: { type: 'boolean' },
         topBranchIndex: { type: 'integer' },
         topProbabilityPct: { type: 'number' },
         entropyBits: { type: 'number' },
         askedCount: { type: 'integer' },
         posteriors: { type: 'array' },
         nextQuestion: { type: ['object', 'null'] },
+        headToHeadChallenge: { type: ['object', 'null'] },
+        invariantSummaryVi: { type: ['string', 'null'] },
+        resolvedLocation: { type: 'string' },
+        timezoneId: { type: 'string' },
         rectToken: { type: 'string' },
         verification: { type: 'object' },
       },
@@ -419,13 +424,17 @@ export const REMOTE_MCP_TOOLS: readonly RemoteMcpToolDefinition[] = [
     name: 'ask_ziwei_master',
     title: 'Ask Zi Wei Master (7-Topic Deterministic Q&A)',
     description:
-      'Answer a deterministic 7-topic question (career, wealth, relationships, property, health, children, year) grounded in natal/annual placements and classical citations.',
+      'Answer a deterministic 7-topic Zi Wei & BaZi consultation (career/cong-danh, wealth/tien-bac, relationships/tinh-duyen, property/nha-dat, health/suc-khoe [traditional non-medical wellness framing only], children/con-cai, year/nam-hien-tai) grounded in natal/annual placements and classical citations.',
     annotations: READ_ONLY_ANNOTATIONS,
     inputSchema: {
       type: 'object',
       properties: {
         ...BIRTH_INPUT_V2_PROPERTIES,
-        topic: { type: 'string', description: 'career | wealth | relationships | property | health | children | year or Vietnamese topicId.' },
+        topic: {
+          type: 'string',
+          description:
+            'English alias (career | wealth | relationships | property | health | children | year) or Vietnamese topicId (cong-danh | tien-bac | tinh-duyen | nha-dat | suc-khoe | con-cai | nam-hien-tai). Health/suc-khoe returns non-medical traditional framing only.',
+        },
         question: { type: 'string', minLength: 3, maxLength: 240 },
       },
       required: ['question'],
@@ -436,9 +445,18 @@ export const REMOTE_MCP_TOOLS: readonly RemoteMcpToolDefinition[] = [
       properties: {
         ok: { type: 'boolean' },
         action: { type: 'string' },
+        code: { type: 'string' },
         topicId: { type: 'string' },
+        topicLabel: { type: 'string' },
+        focusYear: { type: 'integer' },
+        question: { type: 'string' },
         verdict: { type: 'string' },
+        starAnalysis: { type: 'string' },
+        timingAnalysis: { type: 'string' },
+        cautionAndAdvice: { type: 'string' },
+        focusPalaces: { type: 'array' },
         citations: { type: 'array' },
+        disclaimer: { type: 'string' },
         verification: { type: 'object' },
       },
       required: ['ok', 'topicId', 'verdict', 'verification'],
@@ -447,9 +465,9 @@ export const REMOTE_MCP_TOOLS: readonly RemoteMcpToolDefinition[] = [
   },
   {
     name: 'analyze_hop_ban_synastry',
-    title: 'Analyze Hợp Bàn Synastry (Eastern 3-Mode)',
+    title: 'Analyze Hợp Bàn Synastry (Eastern 4-Mode)',
     description:
-      'Compute deterministic Eastern Hợp Bàn synastry between two charts across HON_NHAN (marriage), HOP_TAC (partnership), and CHA_ME_CON_CAI (parent-child) with cross-chart Phi Hóa flights. Preserves silo/school and mode parameters.',
+      'Compute deterministic Eastern Hợp Bàn synastry between two charts across all 4 modes — HON_NHAN (marriage/Hôn nhân), HOP_TAC (business partnership/Hợp tác), CHA_ME_CON_CAI (parent-child/Cha mẹ – Con cái), and BAN_BE_DONG_NGHIEP (peer & colleague/Bạn bè – Đồng nghiệp) — with 8 cross-chart Phi Hóa flights and explicit silo/school isolation.',
     annotations: READ_ONLY_ANNOTATIONS,
     inputSchema: {
       type: 'object',
@@ -461,7 +479,12 @@ export const REMOTE_MCP_TOOLS: readonly RemoteMcpToolDefinition[] = [
         activeSilo: { type: 'string', enum: ['nam-phai', 'toan-thu', 'bac-phai-phi-tinh'], default: 'nam-phai' },
         school: { type: 'string', enum: ['nam-phai', 'toan-thu', 'bac-phai-phi-tinh'] },
         silo: { type: 'string', enum: ['nam-phai', 'toan-thu', 'bac-phai-phi-tinh'] },
-        mode: { type: 'string', enum: ['HON_NHAN', 'HOP_TAC', 'CHA_ME_CON_CAI'] },
+        mode: {
+          type: 'string',
+          enum: ['HON_NHAN', 'HOP_TAC', 'CHA_ME_CON_CAI', 'BAN_BE_DONG_NGHIEP'],
+          description:
+            'Optional focus mode: HON_NHAN (marriage), HOP_TAC (partnership), CHA_ME_CON_CAI (parent-child), or BAN_BE_DONG_NGHIEP (peer/colleague).',
+        },
         targetYear: { type: 'integer', minimum: 1900, maximum: 2100 },
       },
       additionalProperties: true,
@@ -478,10 +501,11 @@ export const REMOTE_MCP_TOOLS: readonly RemoteMcpToolDefinition[] = [
         partnership: { type: 'object' },
         romance: { type: 'object' },
         parentChild: { type: 'object' },
+        peerColleague: { type: 'object' },
         topCrossSihuaFlights: { type: 'array' },
         verification: { type: 'object' },
       },
-      required: ['ok', 'school', 'personA', 'personB', 'partnership', 'romance', 'parentChild', 'verification'],
+      required: ['ok', 'school', 'personA', 'personB', 'partnership', 'romance', 'parentChild', 'peerColleague', 'verification'],
       additionalProperties: true,
     },
   },
@@ -537,7 +561,7 @@ export const REMOTE_MCP_TOOLS: readonly RemoteMcpToolDefinition[] = [
     name: 'cast_qimen_chart',
     title: 'Cast QiMen Dun Jia Chart (Chai Bu)',
     description:
-      'Cast a deterministic QiMen Dun Jia (Kỳ Môn Độn Giáp Chai Bu) chart from either BirthInputV2 (date/time) or numeric year/month/day/hour/minute with True Solar Time support.',
+      'Cast a deterministic Chai Bu Qi Men Dun Jia (Lập bàn Kỳ Môn Độn Giáp Sách Bổ · Ký Khôn 2) chart from BirthInputV2 (date/time/location) or numeric year/month/day/hour/minute with True Solar Time support and classical directional analysis across 11 intents: tong-quat/tong-quan (general/Tổng quát), xuat-hanh (travel/Xuất hành), cau-tai (wealth/Cầu tài), cong-danh (career/Công danh), dam-phan (negotiation/Đàm phán), ky-ket (contract signing/Ký kết), thi-cu (exams/Thi cử), tinh-cam (love & harmony/Tình cảm), tim-do (lost-item directional search/Tìm đồ thất lạc), and suc-khoe (traditional non-medical wellness & rest timing/Dưỡng sinh nghỉ ngơi — phi y khoa, never clinical diagnosis).',
     annotations: READ_ONLY_ANNOTATIONS,
     inputSchema: {
       type: 'object',
@@ -554,9 +578,13 @@ export const REMOTE_MCP_TOOLS: readonly RemoteMcpToolDefinition[] = [
             'dam-phan',
             'ky-ket',
             'thi-cu',
+            'tinh-cam',
+            'tim-do',
+            'suc-khoe',
           ],
           default: 'tong-quat',
-          description: 'Optional classical Kỳ Môn purpose focus for directional scoring.',
+          description:
+            'Mục đích luận phương vị Kỳ Môn / Classical Qi Men intent: tong-quat|tong-quan (Tổng quát / general), xuat-hanh (Xuất hành / travel), cau-tai (Cầu tài / wealth & business), cong-danh (Công danh / career), dam-phan (Đàm phán / negotiation), ky-ket (Ký kết / contract signing), thi-cu (Thi cử / exams & study), tinh-cam (Tình cảm – hôn nhân / love & relationships), tim-do (Tìm đồ thất lạc / lost-item directional search), suc-khoe (Dưỡng sinh – nghỉ ngơi phi y khoa / non-medical wellness timing only; never medical diagnosis).',
         },
       },
       additionalProperties: true,
@@ -576,13 +604,17 @@ export const REMOTE_MCP_TOOLS: readonly RemoteMcpToolDefinition[] = [
             intent: { type: 'string' },
             intentLabelVi: { type: 'string' },
             centerPalaceConventionVi: { type: 'string' },
+            centerPalace: { type: 'object' },
+            palaces: { type: 'array' },
             bestDirections: { type: 'array' },
             avoidDirections: { type: 'array' },
             khacUngHighlights: { type: 'array' },
             lucNghiKichHinh: { type: 'array' },
             cuuDonHighlights: { type: 'array' },
+            nhapMoHighlights: { type: 'array' },
             structuralPatterns: { type: 'object' },
             directionalAdviceVi: { type: 'string' },
+            nonMedicalDisclaimerVi: { type: 'string' },
           },
           additionalProperties: true,
         },
@@ -656,7 +688,11 @@ export const REMOTE_MCP_TOOLS: readonly RemoteMcpToolDefinition[] = [
       properties: {
         startDate: { type: 'string', description: 'Start date YYYY-MM-DD.' },
         endDate: { type: 'string', description: 'Optional end date YYYY-MM-DD.' },
-        activity: { type: 'string', description: 'Activity slug (e.g. khai-truong, cuoi-hoi, dong-tho).' },
+        activity: {
+          type: 'string',
+          description:
+            'Activity slug (canonical: tong-quat [general], khai-truong [opening/launch], ky-hop-dong [contract signing], cuoi-hoi [wedding], dong-tho [groundbreaking], nhap-trach [housewarming], xuat-hanh [travel], giao-dich [trade]; underscore aliases like khai_truong are also normalized).',
+        },
         location: { type: 'string', default: 'Hà Nội' },
         calendarMode: { type: 'string', enum: ['VN_HISTORICAL', 'VN_UTC7', 'CN_UTC8'], default: 'VN_HISTORICAL' },
         topN: { type: 'integer', minimum: 1, maximum: 31, default: 5 },
@@ -708,7 +744,22 @@ export const REMOTE_MCP_TOOLS: readonly RemoteMcpToolDefinition[] = [
           maximum: 840,
           description: 'Optional UTC offset in minutes (alias for timezoneOffsetMinutes).',
         },
-        houseSystem: { type: 'string' },
+        houseSystem: {
+          type: 'string',
+          enum: [
+            'placidus',
+            'whole_sign',
+            'equal',
+            'porphyry',
+            'koch',
+            'regiomontanus',
+            'campanus',
+            'alcabitius',
+            'topocentric',
+          ],
+          default: 'placidus',
+          description: 'House system (snake_case; polar fallback applies automatically at |lat| >= 66.55°).',
+        },
         zodiac: { type: 'string', enum: ['tropical', 'sidereal'] },
         includeAsteroids: {
           type: 'boolean',
@@ -909,6 +960,7 @@ export const REMOTE_MCP_TOOLS: readonly RemoteMcpToolDefinition[] = [
       properties: {
         ...BIRTH_INPUT_V2_PROPERTIES,
         birth: WEST_BIRTH_OBJECT_SCHEMA,
+        natal: { ...WEST_BIRTH_OBJECT_SCHEMA, description: 'Alias for birth (accepts BirthInputV2 or utcIso).' },
         tzOffsetMinutes: {
           type: 'number',
           minimum: -720,
@@ -925,6 +977,23 @@ export const REMOTE_MCP_TOOLS: readonly RemoteMcpToolDefinition[] = [
             'sidereal_true_citra',
           ],
           default: 'sidereal_lahiri',
+        },
+        options: {
+          type: 'object',
+          description: 'Optional Vedic options wrapper (only ayanamsa is accepted).',
+          properties: {
+            ayanamsa: {
+              type: 'string',
+              enum: [
+                'sidereal_lahiri',
+                'sidereal_raman',
+                'sidereal_krishnamurti',
+                'sidereal_fagan_bradley',
+                'sidereal_true_citra',
+              ],
+            },
+          },
+          additionalProperties: false,
         },
         targetUtcIso: { type: 'string', description: 'Optional target UTC ISO timestamp for active Mahadasha/Antardasha.' },
       },
@@ -1074,9 +1143,9 @@ export const MCP_PROMPTS: readonly McpPromptDefinition[] = [
     name: 'compare_relationship_hopban',
     title: 'Compare Relationship (Hợp Bàn Synastry)',
     description:
-      'Run deterministic Hợp Bàn synastry between two people with explicit school/silo and relationship mode (HON_NHAN, HOP_TAC, CHA_ME_CON_CAI) and synthesize cross-chart Phi Hóa flights.',
+      'Run deterministic 4-mode Hợp Bàn synastry between two people with explicit school/silo and relationship mode (HON_NHAN, HOP_TAC, CHA_ME_CON_CAI, BAN_BE_DONG_NGHIEP) and synthesize cross-chart Phi Hóa flights.',
     arguments: [
-      { name: 'mode', description: 'HON_NHAN | HOP_TAC | CHA_ME_CON_CAI', required: false },
+      { name: 'mode', description: 'HON_NHAN | HOP_TAC | CHA_ME_CON_CAI | BAN_BE_DONG_NGHIEP', required: false },
       { name: 'activeSilo', description: 'nam-phai | toan-thu | bac-phai-phi-tinh', required: false },
       { name: 'targetYear', description: 'Target year (YYYY)', required: false },
     ],
@@ -1128,7 +1197,7 @@ function currentUtc7Year(): number {
 }
 
 type PromptSilo = 'nam-phai' | 'toan-thu' | 'bac-phai-phi-tinh';
-type PromptHopBanMode = 'HON_NHAN' | 'HOP_TAC' | 'CHA_ME_CON_CAI';
+type PromptHopBanMode = 'HON_NHAN' | 'HOP_TAC' | 'CHA_ME_CON_CAI' | 'BAN_BE_DONG_NGHIEP';
 
 function safeArg(args: Record<string, unknown> | undefined, key: string, fallback: string): string {
   const raw = args?.[key];
@@ -1192,14 +1261,21 @@ function parsePromptHopBanModeArg(
   if (typeof raw !== 'string') {
     return {
       ok: false,
-      message: "Invalid 'mode'. Allowed: 'HON_NHAN', 'HOP_TAC', 'CHA_ME_CON_CAI'.",
+      message:
+        "Invalid 'mode'. Allowed: 'HON_NHAN', 'HOP_TAC', 'CHA_ME_CON_CAI', 'BAN_BE_DONG_NGHIEP'.",
     };
   }
   const trimmed = raw.trim();
-  if (trimmed !== 'HON_NHAN' && trimmed !== 'HOP_TAC' && trimmed !== 'CHA_ME_CON_CAI') {
+  if (
+    trimmed !== 'HON_NHAN' &&
+    trimmed !== 'HOP_TAC' &&
+    trimmed !== 'CHA_ME_CON_CAI' &&
+    trimmed !== 'BAN_BE_DONG_NGHIEP'
+  ) {
     return {
       ok: false,
-      message: "Invalid 'mode'. Allowed: 'HON_NHAN', 'HOP_TAC', 'CHA_ME_CON_CAI'.",
+      message:
+        "Invalid 'mode'. Allowed: 'HON_NHAN', 'HOP_TAC', 'CHA_ME_CON_CAI', 'BAN_BE_DONG_NGHIEP'.",
     };
   }
   return { ok: true, value: trimmed };
