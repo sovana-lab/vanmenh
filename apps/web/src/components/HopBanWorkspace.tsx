@@ -1554,7 +1554,7 @@ export function HopBanWorkspace({
             type="text"
             inputMode="numeric"
             pattern="[0-9]*"
-            placeholder="2026"
+            placeholder={String(new Date().getFullYear())}
             className="vm-input mono"
             style={{ width: '96px', minHeight: '44px' }}
             value={targetYearDraft}

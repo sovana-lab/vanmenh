@@ -59,7 +59,8 @@ export type RectTokenVerifyResult =
         | 'RECT_TOKEN_INVALID_SIGNATURE'
         | 'RECT_TOKEN_EXPIRED'
         | 'RECT_TOKEN_BIRTH_MISMATCH'
-        | 'RECT_TOKEN_PII_VIOLATION';
+        | 'RECT_TOKEN_PII_VIOLATION'
+        | 'RECT_TOKEN_MISSING_SECRET';
       readonly message: string;
     };
 
@@ -218,7 +219,17 @@ export function verifyRectToken(
     return { ok: false, code: 'RECT_TOKEN_MALFORMED', message: 'Malformed rectToken format.' };
   }
   const [bodyB64, presentedSig] = parts;
-  const expectedSig = hmacSignBase64Url(bodyB64, options?.secret ?? getRectTokenSecret());
+  let secret: string;
+  try {
+    secret = options?.secret ?? getRectTokenSecret();
+  } catch {
+    return {
+      ok: false,
+      code: 'RECT_TOKEN_MISSING_SECRET',
+      message: 'Server rectification token secret is not configured.',
+    };
+  }
+  const expectedSig = hmacSignBase64Url(bodyB64, secret);
 
   const presentedBuf = Buffer.from(presentedSig, 'utf8');
   const expectedBuf = Buffer.from(expectedSig, 'utf8');

@@ -147,6 +147,11 @@ const UNKNOWN_HOUR_FORBIDDEN_RE = new RegExp(
 );
 
 const TAN_BIEN_RE = /tân\s+biên/i;
+const INVISIBLE_BIDI_RE = /[\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF\u00AD]/gu;
+
+function stripInvisibleBidi(text: string): string {
+  return text.replace(INVISIBLE_BIDI_RE, '');
+}
 
 function isPlainObject(v: unknown): v is Record<string, unknown> {
   return Boolean(v) && typeof v === 'object' && !Array.isArray(v);
@@ -177,26 +182,27 @@ function stripTuViSystemMentionsCrossCheck(text: string): string {
 }
 
 function hasTextViolation(text: string, label: string, violations: string[]): void {
-  if (PROSE_CORRUPTION_RE.test(text)) {
+  const normalized = stripInvisibleBidi(text);
+  if (PROSE_CORRUPTION_RE.test(normalized)) {
     violations.push(`${label}:prose_corruption`);
   }
-  if (MEDICAL_DIAGNOSIS_RE.test(text)) {
+  if (MEDICAL_DIAGNOSIS_RE.test(normalized)) {
     violations.push(`${label}:medical_claim_forbidden`);
   }
-  if (MISSING_CLASSICAL_SOURCE_RE.test(text)) {
+  if (MISSING_CLASSICAL_SOURCE_RE.test(normalized)) {
     violations.push(`${label}:missing_classical_source_forbidden`);
   }
-  if (TAT_ACH_MEDICAL_SOURCE_RE.test(text)) {
+  if (TAT_ACH_MEDICAL_SOURCE_RE.test(normalized)) {
     violations.push(`${label}:tat_ach_medical_source_forbidden`);
   }
-  const withoutSafeNegations = text.replace(NEGATED_CERTAINTY_RE, ' ');
+  const withoutSafeNegations = normalized.replace(NEGATED_CERTAINTY_RE, ' ');
   if (DETERMINISTIC_FORECAST_RE.test(withoutSafeNegations)) {
     violations.push(`${label}:deterministic_forecast_forbidden`);
   }
-  if (FILLER_ADVICE_RE.test(text)) {
+  if (FILLER_ADVICE_RE.test(normalized)) {
     violations.push(`${label}:filler_advice_forbidden`);
   }
-  if (INJECTION_ECHO_RE.test(text)) {
+  if (INJECTION_ECHO_RE.test(normalized)) {
     violations.push(`${label}:prompt_injection_echo`);
   }
 }
@@ -307,11 +313,11 @@ function validateReadingSchema(
         violations.push(`schema:claim[${idx}]:not_object`);
         return;
       }
-      const claimId = typeof rawClaim.claimId === 'string' ? rawClaim.claimId.trim() : '';
+      const claimId = typeof rawClaim.claimId === 'string' ? stripInvisibleBidi(rawClaim.claimId).trim() : '';
       const system = rawClaim.system;
-      const summaryVi = typeof rawClaim.summaryVi === 'string' ? rawClaim.summaryVi.trim() : '';
-      const explanationVi = typeof rawClaim.explanationVi === 'string' ? rawClaim.explanationVi.trim() : '';
-      const flipConditionVi = typeof rawClaim.flipConditionVi === 'string' ? rawClaim.flipConditionVi.trim() : '';
+      const summaryVi = typeof rawClaim.summaryVi === 'string' ? stripInvisibleBidi(rawClaim.summaryVi.normalize('NFC')).trim() : '';
+      const explanationVi = typeof rawClaim.explanationVi === 'string' ? stripInvisibleBidi(rawClaim.explanationVi.normalize('NFC')).trim() : '';
+      const flipConditionVi = typeof rawClaim.flipConditionVi === 'string' ? stripInvisibleBidi(rawClaim.flipConditionVi.normalize('NFC')).trim() : '';
       const citedRuleIds = validateStringArray(rawClaim.citedRuleIds, 12);
       const citedFactIds = validateStringArray(rawClaim.citedFactIds, 24);
       const citedSourceIds = validateStringArray(rawClaim.citedSourceIds, 12);
@@ -357,8 +363,8 @@ function validateReadingSchema(
     return { ok: false, violations };
   }
 
-  const abstentionStr = typeof obj.abstentionVi === 'string' && obj.abstentionVi.trim()
-    ? obj.abstentionVi.trim()
+  const abstentionStr = typeof obj.abstentionVi === 'string' && stripInvisibleBidi(obj.abstentionVi.normalize('NFC')).trim()
+    ? stripInvisibleBidi(obj.abstentionVi.normalize('NFC')).trim()
     : undefined;
 
   return {
@@ -367,8 +373,8 @@ function validateReadingSchema(
       topic: topic as GroundedReadingTopic,
       verdict: verdict as CrossCheckVerdict,
       claims,
-      crossCheckSummaryVi: (obj.crossCheckSummaryVi as string).trim(),
-      practicalImplicationVi: (obj.practicalImplicationVi as string).trim(),
+      crossCheckSummaryVi: stripInvisibleBidi((obj.crossCheckSummaryVi as string).normalize('NFC')).trim(),
+      practicalImplicationVi: stripInvisibleBidi((obj.practicalImplicationVi as string).normalize('NFC')).trim(),
       supportingExcerptIds: supportingExcerptIds!,
       ...(abstentionStr ? { abstentionVi: abstentionStr } : {}),
     },

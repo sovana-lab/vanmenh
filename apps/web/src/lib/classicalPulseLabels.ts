@@ -169,17 +169,17 @@ export function formatPalaceTwoAxisSummary(s: WebExpertPalaceScore): PalaceTwoAx
  * tiers without altering dates, percentages, or non-Tử Vi systems.
  */
 export function sanitizeLegacyTuViScoreText(text: string): string {
-  if (!text || !text.includes('/100')) return text;
+  if (!text || !/\/\s*100\b/.test(text)) return text;
   return text
-    .replace(/(^|[\s(,;·–—-])đạt\s+(\d{1,3})\/100\s*\(([^)]+)\)/giu, '$1thuộc bậc $3')
-    .replace(/:\s*(\d{1,3})\/100\s*\(([^)]+)\)/gu, ': $2')
+    .replace(/(^|[\s(,;·–—-])đạt\s+(\d{1,3})\s*\/\s*100\s*\(([^)]+)\)/giu, '$1thuộc bậc $3')
+    .replace(/:\s*(\d{1,3})\s*\/\s*100\s*\(([^)]+)\)/gu, ': $2')
     .replace(
-      /\b(\d{1,3})\/100\s*·\s*(Đại Cát|Thuận Lợi|Trung Hòa|Cần Lưu Tâm|Báo Động)(?![\p{L}\p{N}_])/gu,
+      /\b(\d{1,3})\s*\/\s*100\s*·\s*(Đại Cát|Thuận Lợi|Trung Hòa|Cần Lưu Tâm|Báo Động)(?![\p{L}\p{N}_])/gu,
       '$2',
     )
     .replace(
-      /\b(\d{1,3})\/100\s*\((Đại Cát|Thuận Lợi|Trung Hòa|Cần Lưu Tâm|Báo Động)\)/gu,
+      /\b(\d{1,3})\s*\/\s*100\s*\((Đại Cát|Thuận Lợi|Trung Hòa|Cần Lưu Tâm|Báo Động)\)/gu,
       '$2',
     )
-    .replace(/\b(\d{1,3})\/100\b/gu, (_match, rawNum: string) => tierFromScore(Number(rawNum)));
+    .replace(/\b(\d{1,3})\s*\/\s*100\b/gu, (_match, rawNum: string) => tierFromScore(Number(rawNum)));
 }

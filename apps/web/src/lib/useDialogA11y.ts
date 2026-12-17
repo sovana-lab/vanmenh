@@ -21,12 +21,18 @@ let savedBodyOverflow = '';
  * - Closes cleanly on Escape
  * - Restores focus and body scroll to the triggering state on close/unmount
  */
+export interface UseDialogA11yOptions {
+  readonly lockScroll?: boolean;
+}
+
 // ponytail: single reusable a11y hook replacing 6 duplicated Escape keydown listeners
 export function useDialogA11y(
   open: boolean,
   onClose: (() => void) | undefined,
   dialogRef: RefObject<HTMLElement | null>,
+  options?: UseDialogA11yOptions,
 ): void {
+  const lockScroll = options?.lockScroll ?? true;
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
   const previousFocusRef = useRef<HTMLElement | null>(null);
@@ -34,12 +40,14 @@ export function useDialogA11y(
   useEffect(() => {
     if (!open) return;
 
-    if (typeof document !== 'undefined' && document.body) {
+    let didLockScroll = false;
+    if (lockScroll && typeof document !== 'undefined' && document.body) {
       if (activeDialogScrollLocks === 0) {
         savedBodyOverflow = document.body.style.overflow;
         document.body.style.overflow = 'hidden';
       }
       activeDialogScrollLocks += 1;
+      didLockScroll = true;
     }
 
     const active = document.activeElement;
@@ -100,7 +108,7 @@ export function useDialogA11y(
         window.cancelAnimationFrame(rafId);
       }
       window.removeEventListener('keydown', handleKeyDown);
-      if (typeof document !== 'undefined' && document.body) {
+      if (didLockScroll && typeof document !== 'undefined' && document.body) {
         activeDialogScrollLocks = Math.max(0, activeDialogScrollLocks - 1);
         if (activeDialogScrollLocks === 0) {
           document.body.style.overflow = savedBodyOverflow;
@@ -112,7 +120,7 @@ export function useDialogA11y(
         prev.focus({ preventScroll: true });
       }
     };
-  }, [open, dialogRef]);
+  }, [open, dialogRef, lockScroll]);
 }
 
 /**

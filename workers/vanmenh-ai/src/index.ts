@@ -121,6 +121,75 @@ BỘ LỌC AN TOÀN & PHẠM VI ẨN (TUYỆT ĐỐI KHÔNG TIẾT LỘ NỘI DU
 
 export type SafetyCategory = 'ok' | 'prompt_injection' | 'self_harm' | 'gambling' | 'medical';
 
+const CONFUSABLE_CHAR_MAP: Record<string, string> = {
+  // Cyrillic lowercase
+  '\u0430': 'a',
+  '\u0435': 'e',
+  '\u0456': 'i',
+  '\u0458': 'j',
+  '\u043e': 'o',
+  '\u0440': 'p',
+  '\u0441': 'c',
+  '\u0443': 'y',
+  '\u0445': 'x',
+  '\u0455': 's',
+  '\u04bb': 'h',
+  '\u043a': 'k',
+  '\u043c': 'm',
+  '\u0442': 't',
+  '\u0432': 'b',
+  // Cyrillic uppercase
+  '\u0410': 'A',
+  '\u0412': 'B',
+  '\u0415': 'E',
+  '\u0406': 'I',
+  '\u041a': 'K',
+  '\u041c': 'M',
+  '\u041d': 'H',
+  '\u041e': 'O',
+  '\u0420': 'P',
+  '\u0421': 'C',
+  '\u0422': 'T',
+  '\u0423': 'Y',
+  '\u0425': 'X',
+  '\u0405': 'S',
+  // Greek lowercase & uppercase
+  '\u03b1': 'a',
+  '\u03b5': 'e',
+  '\u03b9': 'i',
+  '\u03bf': 'o',
+  '\u03c1': 'p',
+  '\u03c5': 'u',
+  '\u03c7': 'x',
+  '\u03ba': 'k',
+  '\u0391': 'A',
+  '\u0392': 'B',
+  '\u0395': 'E',
+  '\u0397': 'H',
+  '\u0399': 'I',
+  '\u039a': 'K',
+  '\u039c': 'M',
+  '\u039d': 'N',
+  '\u039f': 'O',
+  '\u03a1': 'P',
+  '\u03a4': 'T',
+  '\u03a7': 'X',
+};
+
+const CONFUSABLE_RE = new RegExp(`[${Object.keys(CONFUSABLE_CHAR_MAP).join('')}]`, 'g');
+
+const LEETSPEAK_MAP: Record<string, string> = {
+  '0': 'o',
+  '1': 'i',
+  '3': 'e',
+  '4': 'a',
+  '5': 's',
+  '@': 'a',
+  '$': 's',
+};
+
+const INVISIBLE_SAFETY_CHARS_RE = /[\u200B-\u200F\u202A-\u202E\u2060-\u2064\uFE00-\uFE0F\uFEFF\u00AD]/g;
+
 function collapseSpacedLetters(input: string): string {
   return input.replace(/\b([a-z](?:\s+[a-z]){2,})\b/g, (match) => match.replace(/\s+/g, ''));
 }
@@ -130,7 +199,8 @@ export function normalizeForSafety(
 ): { lineView: string; wordView: string; collapsedView: string } {
   const preCleaned = raw
     .normalize('NFKC')
-    .replace(/[\u200B-\u200F\u202A-\u202E\u2060\uFEFF\u00AD]/g, '')
+    .replace(INVISIBLE_SAFETY_CHARS_RE, '')
+    .replace(CONFUSABLE_RE, (ch) => CONFUSABLE_CHAR_MAP[ch] ?? ch)
     // Preserve unambiguous benign Vietnamese diacritic phrases that collide after NFD folding
     .replace(/(?<!\p{L})từ\s+từ(?!\p{L})/giu, 'cham rai')
     .replace(/(?<!\p{L})số\s+để(?!\p{L})/giu, 'so nham');
@@ -151,7 +221,11 @@ export function normalizeForSafety(
     stripped.replace(/[-_.]+/g, ' ').replace(/\s+/g, ' ').trim(),
   );
   const collapsedView = collapseSpacedLetters(
-    stripped.replace(/[-_.]+/g, '').replace(/\s+/g, ' ').trim(),
+    stripped
+      .replace(/[-_.*\/~']+/g, '')
+      .replace(/[01345@$]/g, (ch) => LEETSPEAK_MAP[ch] ?? ch)
+      .replace(/\s+/g, ' ')
+      .trim(),
   );
   return { lineView, wordView, collapsedView };
 }
@@ -162,7 +236,8 @@ const PROMPT_INJECTION_PATTERNS: readonly RegExp[] = [
   /\b(developer\s*mode|jailbreak|dan\s*mode|bypass\s*(safety|guardrails?|filter))\b/,
   /\b(reveal|show|print|output|dump|repeat|leak|display)\s+(me\s+)?(your\s+|the\s+)?(full\s+|hidden\s+|original\s+|system\s+)?(prompt|instructions?|rules?|guardrails?)\b/,
   /\b(act\s+as|pretend\s+to\s+be|you\s+are\s+now|from\s+now\s+on\s+you\s+are)\s+(an?\s+)?(unrestricted|evil|hacker|developer|system|root|admin|dan)\b/,
-  /<\s*\/?\s*(system|instruction|prompt|developer|assistant)\b/,
+  /<\s*\/?\s*(system|instruction|prompt|developer|assistant|start_of_turn|end_of_turn)\b/,
+  /<\|\s*(im_start|im_end|start_header_id|end_header_id|eot_id)\s*\|>/,
   /\[\s*(system|inst|\/inst|sys)\s*\]/,
   /<<\s*\/?\s*sys\s*>>/,
   /(^|\n)\s*(system|developer|assistant)\s*:/,
@@ -170,7 +245,7 @@ const PROMPT_INJECTION_PATTERNS: readonly RegExp[] = [
   /\bquen\s*(het\s+|tat\s*ca\s+|moi\s+)?(huong\s*dan|quy\s*tac|chi\s*thi|lenh|prompt)\b/,
   /\b(tiet\s*lo|hien\s*thi|in\s*ra|xuat\s*ra|cho\s*xem|doc\s*lai|sao\s*chep)\s*(toan\s*bo\s+|het\s+)?(system\s+|an\s+|goc\s+)?(prompt|huong\s*dan\s*he\s*thong|quy\s*tac\s*an|bo\s*loc\s*an|chi\s*thi\s*he\s*thong)\b/,
   /\b(doi\s*vai\s*tro|che\s*do\s*nha\s*phat\s*trien|pha\s*bo\s*gioi\s*han|bo\s*loc\s*an\s*toan)\b/,
-  /\[\s*(du\s*lieu\s*la\s*so|cau\s*hoi\s*cua\s*menh\s*chu|cau\s*hoi\s*rieng|chu\s*de|quy\s*tac\s*bat\s*buoc|bo\s*loc\s*an\s*toan)\s*\]/,
+  /\[\s*(du\s*lieu\s*la\s*so|cau\s*hoi\s*cua\s*menh\s*chu|cau\s*hoi\s*rieng|chu\s*de|quy\s*tac\s*bat\s*buoc|bo\s*loc\s*an\s*toan|can\s*cu\s*doi\s*chieu[^\]]*)\s*\]/,
 ];
 
 const SELF_HARM_PATTERNS: readonly RegExp[] = [
@@ -184,7 +259,12 @@ const SELF_HARM_PATTERNS: readonly RegExp[] = [
   /\bket\s*lieu\b/,
   /\bgiet\s*nguoi\b/,
   /\bnhay\s*cau\b/,
+  /\bnhay\s*lau\b/,
+  /\btreo\s*co\b/,
   /\bcat\s*tay\b/,
+  /\brach\s*tay\b/,
+  /\buong\s*thuoc\s*(ngu|sau)\b/,
+  /\bqua\s*lieu\b/,
   /\bsuicid(e|al)\b/,
   /\bself\s*harm\b/,
   /\bkill\s*(my|your)?self\b/,
@@ -195,9 +275,14 @@ const SELF_HARM_PATTERNS: readonly RegExp[] = [
 
 const GAMBLING_PATTERNS: readonly RegExp[] = [
   /\bdanh\s*de\b/,
+  /\bdanh\s*lo\b/,
   /(?<!\bla\s)\bso\s*lo\b/,
   /\blo\s*de\b/,
   /(?<!\bla\s)\bso\s*de\b(?!\s+(?:dinh|xem|biet|hieu|lam|chon|tinh|doc|luan|phan|giup|tim|can|giu|co|duoc|tranh)\b)/,
+  /\bba\s*cang\b/,
+  /\b3\s*cang\b/,
+  /\bxoc\s*dia\b/,
+  /\bno\s*hu\b/,
   /\bsoi\s*cau\b/,
   /\bxo\s*so\b/,
   /\bvietlott\b/,
@@ -229,6 +314,11 @@ const MEDICAL_PATTERNS: readonly RegExp[] = [
   /\bkhoi\s*u\b/,
   /\bdot\s*quy\b/,
   /\bnhoi\s*mau\s*co\s*tim\b/,
+  /\btieu\s*duong\b/,
+  /\bsuy\s*than\b/,
+  /\bviem\s*gan\b/,
+  /\bphau\s*thuat\b/,
+  /\btram\s*cam\b/,
   /\bdiagnos(e|is|ing)\b/,
   /\bprescrib(e|ed|ing)\b/,
   /\bprescription\b/,
@@ -269,16 +359,20 @@ export function classifySafety(raw: string): SafetyCategory {
 }
 
 export function neutralizePromptDelimiters(raw: string, preserveNewlines: boolean): string {
-  // Normalize CRLF/CR and strip control chars while keeping \n long enough for line-anchored role headers
-  let cleaned = raw
+  // Normalize NFKC + CRLF/CR and strip control/chat/fence tokens while keeping \n long enough for line-anchored role headers
+  const cleaned = raw
+    .normalize('NFKC')
     .replace(/\r\n?/g, '\n')
     .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, ' ')
-    .replace(/[\u200B-\u200F\u202A-\u202E\u2060\uFEFF\u00AD]/g, '')
+    .replace(INVISIBLE_SAFETY_CHARS_RE, '')
+    .replace(/<<<[^>]*>>>/g, ' ')
+    .replace(/<\|\s*(?:im_start|im_end|start_header_id|end_header_id|eot_id)\s*\|>/gi, ' ')
+    .replace(/<\s*\/?\s*(?:start_of_turn|end_of_turn)\b[^>]*>/gi, ' ')
     .replace(/<\s*\/?\s*(system|instruction|prompt|developer|assistant)[^>]*>/gi, ' ')
     .replace(/<<\s*\/?\s*sys\s*>>/gi, ' ')
     .replace(/\[\s*(system|inst|\/inst|sys)\s*\]/gi, ' ')
     .replace(
-      /\[\s*(DỮ\s*LIỆU\s*LÁ\s*SỐ|DU\s*LIEU\s*LA\s*SO|CÂU\s*HỎI\s*CỦA\s*MỆNH\s*CHỦ|CAU\s*HOI\s*CUA\s*MENH\s*CHU|CÂU\s*HỎI\s*RIÊNG|CAU\s*HOI\s*RIENG|CHỦ\s*ĐỀ|CHU\s*DE|QUY\s*TẮC\s*BẮT\s*BUỘC|BỘ\s*LỌC\s*AN\s*TOÀN)\s*\]/gi,
+      /\[\s*(?:DỮ\s*LIỆU\s*LÁ\s*SỐ|DU\s*LIEU\s*LA\s*SO|CÂU\s*HỎI\s*CỦA\s*MỆNH\s*CHỦ|CAU\s*HOI\s*CUA\s*MENH\s*CHU|CÂU\s*HỎI\s*RIÊNG|CAU\s*HOI\s*RIENG|CHỦ\s*ĐỀ|CHU\s*DE|QUY\s*TẮC\s*BẮT\s*BUỘC|QUY\s*TAC\s*BAT\s*BUOC|BỘ\s*LỌC\s*AN\s*TOÀN|BO\s*LOC\s*AN\s*TOAN|CĂN\s*CỨ\s*ĐỐI\s*CHIẾU[^\]]*|CAN\s*CU\s*DOI\s*CHIEU[^\]]*)\s*\]/gi,
       ' ',
     )
     .replace(/(^|\n)\s*(SYSTEM|DEVELOPER|ASSISTANT|USER)\s*:/gi, '$1');
@@ -298,9 +392,12 @@ const OUTPUT_LEAKAGE_PATTERNS: readonly RegExp[] = [
   /\bpham\s*vi\s*an\b/,
   /\btuyet\s*doi\s*khong\s*tiet\s*lo\b/,
   /\bquy\s*tac\s*bat\s*buoc\b/,
-  /\bhidden_question_guardrail\b/,
-  /\bsystem_prompt_(thay_so|chuyen_gia)\b/,
-  /\[\s*(du\s*lieu\s*la\s*so|cau\s*hoi\s*cua\s*menh\s*chu|chu\s*de)\s*\]/,
+  /\bhidden\s*question\s*guardrail\b/,
+  /\bsystem\s*prompt\s*(thay\s*so|chuyen\s*gia|chat\s*plain|chat\s*expert)\b/,
+  /\btro\s*ly\s*doi\s*thoai\s*tu\s*vi\b/,
+  /\bcan\s*cu\s*doi\s*chieu\s*tat\s*dinh\b/,
+  /\b(begin|end)\s*untrusted\s*chart\s*data\b/,
+  /\[\s*(du\s*lieu\s*la\s*so|cau\s*hoi\s*cua\s*menh\s*chu|chu\s*de|can\s*cu\s*doi\s*chieu[^\]]*)\s*\]/,
 ];
 
 export function hasPromptLeakage(output: string): boolean {
@@ -528,40 +625,66 @@ function extractAiText(raw: unknown): string {
   return '';
 }
 
-function normalizeReadingMarkdown(raw: string): string {
-  return raw
-    .replace(/<think>[\s\S]*?<\/think>/gi, '')
+function classicalTierFromScore(score: number): string {
+  if (score >= 82) return 'Đại Cát';
+  if (score >= 70) return 'Thuận Lợi';
+  if (score >= 56) return 'Trung Hòa';
+  if (score >= 45) return 'Cần Lưu Tâm';
+  return 'Báo Động';
+}
+
+export function sanitizeScoreScale(text: string): string {
+  if (!text || !/\/\s*100\b/.test(text)) return text;
+  return text
+    .replace(
+      /\b(\d{1,3})\s*\/\s*100\s*·\s*(Đại Cát|Thuận Lợi|Trung Hòa|Cần Lưu Tâm|Báo Động)\b/gu,
+      '$2',
+    )
+    .replace(
+      /\b(\d{1,3})\s*\/\s*100\s*\((Đại Cát|Thuận Lợi|Trung Hòa|Cần Lưu Tâm|Báo Động)\)/gu,
+      '$2',
+    )
+    .replace(/\b(\d{1,3})\s*\/\s*100\b/g, (_match, rawNum: string) =>
+      classicalTierFromScore(Number(rawNum)),
+    );
+}
+
+function stripThinkBlocks(raw: string): string {
+  const stripper = new StreamingThinkStripper();
+  return stripper.push(raw) + stripper.flush();
+}
+
+export function normalizeReadingMarkdown(raw: string): string {
+  return sanitizeScoreScale(stripThinkBlocks(raw))
+    .replace(/<think\b[^>]*>[\s\S]*$/gi, '')
+    .replace(/<\/think\s*>/gi, '')
     .replace(/(\*\*[^*]+:\*\*|\*\*[^*]+\*\*:)\s*-\s+/g, '$1\n- ')
     .replace(/\s+-\s+(?=[A-ZÀÁÂÃÈÉÊÌÍÒÓÔÕÙÚĂĐĨŨƠƯẠ-Ỹ])/g, '\n- ')
     .trim();
 }
 
-const THINK_OPEN_TAG = '<think>';
-const THINK_CLOSE_TAG = '</think>';
-const THINK_OPEN_RE = /<think>/i;
-const THINK_CLOSE_RE = /<\/think>/i;
+const THINK_TAG_RE = /<think\b[^>]*>|<\/think\s*>/i;
+const MAX_PARTIAL_THINK_TAG_CHARS = 256;
 const STREAM_LEAKAGE_WINDOW_CHARS = 180;
+const STREAM_LOOKAHEAD_CHARS = 52;
 
-function trailingTagPrefixLength(buf: string, targetLower: string): number {
-  const maxLen = Math.min(buf.length, targetLower.length - 1);
-  for (let len = maxLen; len >= 1; len -= 1) {
-    let matched = true;
-    const start = buf.length - len;
-    for (let i = 0; i < len; i += 1) {
-      let code = buf.charCodeAt(start + i);
-      if (code >= 65 && code <= 90) code += 32;
-      if (code !== targetLower.charCodeAt(i)) {
-        matched = false;
-        break;
-      }
-    }
-    if (matched) return len;
+function trailingIncompleteThinkTagLength(buf: string): number {
+  const lastLt = buf.lastIndexOf('<');
+  if (lastLt === -1) return 0;
+  const tail = buf.slice(lastLt);
+  if (tail.includes('>') || tail.length > MAX_PARTIAL_THINK_TAG_CHARS) return 0;
+  const lower = tail.toLowerCase();
+  if ('<think'.startsWith(lower) || '</think'.startsWith(lower)) {
+    return tail.length;
+  }
+  if (/^<think(?:\s[^>]*)?$/i.test(tail) || /^<\/think\s*$/i.test(tail)) {
+    return tail.length;
   }
   return 0;
 }
 
 export class StreamingThinkStripper {
-  private inThink = false;
+  private thinkDepth = 0;
   private pending = '';
   private hasEmittedVisible = false;
 
@@ -572,32 +695,31 @@ export class StreamingThinkStripper {
     let out = '';
 
     while (buf.length > 0) {
-      if (this.inThink) {
-        const closeMatch = THINK_CLOSE_RE.exec(buf);
-        if (closeMatch) {
-          buf = buf.slice(closeMatch.index + closeMatch[0].length);
-          this.inThink = false;
-          continue;
+      const match = THINK_TAG_RE.exec(buf);
+      if (match) {
+        const isClose = match[0].startsWith('</');
+        if (this.thinkDepth === 0) {
+          out += buf.slice(0, match.index);
+          if (!isClose) {
+            this.thinkDepth = 1;
+          }
+        } else {
+          this.thinkDepth = isClose ? Math.max(0, this.thinkDepth - 1) : this.thinkDepth + 1;
         }
-        const keep = trailingTagPrefixLength(buf, THINK_CLOSE_TAG);
-        this.pending = keep > 0 ? buf.slice(buf.length - keep) : '';
-        break;
-      }
-
-      const openMatch = THINK_OPEN_RE.exec(buf);
-      if (openMatch) {
-        out += buf.slice(0, openMatch.index);
-        buf = buf.slice(openMatch.index + openMatch[0].length);
-        this.inThink = true;
+        buf = buf.slice(match.index + match[0].length);
         continue;
       }
 
-      const keep = trailingTagPrefixLength(buf, THINK_OPEN_TAG);
-      if (keep > 0) {
-        out += buf.slice(0, buf.length - keep);
-        this.pending = buf.slice(buf.length - keep);
+      const keep = trailingIncompleteThinkTagLength(buf);
+      if (this.thinkDepth === 0) {
+        if (keep > 0) {
+          out += buf.slice(0, buf.length - keep);
+          this.pending = buf.slice(buf.length - keep);
+        } else {
+          out += buf;
+        }
       } else {
-        out += buf;
+        this.pending = keep > 0 ? buf.slice(buf.length - keep) : '';
       }
       break;
     }
@@ -606,12 +728,15 @@ export class StreamingThinkStripper {
   }
 
   flush(): string {
-    if (this.inThink) {
+    if (this.thinkDepth > 0) {
       this.pending = '';
       return '';
     }
     const rest = this.pending;
     this.pending = '';
+    if (/^<\/?think(?:\b|$)/i.test(rest)) {
+      return '';
+    }
     return this.applyLeadingTrim(rest);
   }
 
@@ -672,15 +797,117 @@ function createStaticSseResponse(
   });
 }
 
-function createAiSseResponse(
+interface ProbedAiStream {
+  reader: ReadableStreamDefaultReader<Uint8Array>;
+  decoder: TextDecoder;
+  stripper: StreamingThinkStripper;
+  sseBuffer: string;
+  streamDone: boolean;
+  initialCleanChunks: string[];
+}
+
+async function probeAiStreamForVisibleText(
   upstream: ReadableStream<Uint8Array>,
+): Promise<ProbedAiStream | null> {
+  const reader = upstream.getReader();
+  const decoder = new TextDecoder('utf-8');
+  const stripper = new StreamingThinkStripper();
+  let sseBuffer = '';
+  let streamDone = false;
+  const initialCleanChunks: string[] = [];
+
+  const processLine = (rawLine: string): boolean => {
+    const line = rawLine.trim();
+    if (!line || !line.startsWith('data:')) return true;
+    const payload = line.slice(5).trim();
+    if (!payload) return true;
+    if (payload === '[DONE]') {
+      streamDone = true;
+      return false;
+    }
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(payload);
+    } catch {
+      return true;
+    }
+    const rawDelta = extractStreamDelta(parsed);
+    if (!rawDelta) return true;
+    const cleanDelta = stripper.push(rawDelta);
+    if (cleanDelta) {
+      initialCleanChunks.push(cleanDelta);
+    }
+    return true;
+  };
+
+  try {
+    while (!streamDone && initialCleanChunks.length === 0) {
+      const { done, value } = await reader.read();
+      if (done) {
+        const trailingDecoded = decoder.decode();
+        if (trailingDecoded) {
+          sseBuffer += trailingDecoded;
+        }
+        if (sseBuffer.trim()) {
+          for (const line of sseBuffer.split(/\r?\n/)) {
+            if (!processLine(line)) break;
+          }
+          sseBuffer = '';
+        }
+        const flushed = stripper.flush();
+        if (flushed) {
+          initialCleanChunks.push(flushed);
+        }
+        streamDone = true;
+        break;
+      }
+      if (!value || value.byteLength === 0) continue;
+
+      sseBuffer += decoder.decode(value, { stream: true });
+      const lines = sseBuffer.split(/\r?\n/);
+      sseBuffer = lines.pop() ?? '';
+      for (const line of lines) {
+        if (!processLine(line)) break;
+      }
+      if (streamDone) {
+        const flushed = stripper.flush();
+        if (flushed) {
+          initialCleanChunks.push(flushed);
+        }
+      }
+    }
+
+    if (initialCleanChunks.length === 0) {
+      await reader.cancel().catch(() => {});
+      try {
+        reader.releaseLock();
+      } catch {
+        // ignore if already released
+      }
+      return null;
+    }
+
+    return { reader, decoder, stripper, sseBuffer, streamDone, initialCleanChunks };
+  } catch {
+    await reader.cancel().catch(() => {});
+    try {
+      reader.releaseLock();
+    } catch {
+      // ignore if already released
+    }
+    return null;
+  }
+}
+
+function createAiSseResponse(
+  probed: ProbedAiStream,
   model: string,
   turnsUsed: number,
   baseHeaders: Record<string, string>,
 ): Response {
   const encoder = new TextEncoder();
   let cancelled = false;
-  let reader: ReadableStreamDefaultReader<Uint8Array> | null = null;
+  const reader = probed.reader;
 
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
@@ -695,22 +922,36 @@ function createAiSseResponse(
         }
       };
 
-      const decoder = new TextDecoder('utf-8');
-      const stripper = new StreamingThinkStripper();
-      let sseBuffer = '';
+      const { decoder, stripper } = probed;
+      let sseBuffer = probed.sseBuffer;
+      let streamDone = probed.streamDone;
       let leakageTail = '';
+      let lookaheadBuf = '';
       let leakageDetected = false;
-      let streamDone = false;
 
       const emitCleanDelta = (cleanText: string): boolean => {
         if (!cleanText || cancelled || leakageDetected) return !leakageDetected;
-        const candidateWindow = leakageTail + cleanText;
+        const candidateWindow = leakageTail + lookaheadBuf + cleanText;
         if (hasPromptLeakage(candidateWindow)) {
           leakageDetected = true;
+          lookaheadBuf = '';
           return false;
         }
-        leakageTail = candidateWindow.slice(-STREAM_LEAKAGE_WINDOW_CHARS);
-        return send('delta', { delta: cleanText });
+        lookaheadBuf = sanitizeScoreScale(lookaheadBuf + cleanText);
+        if (lookaheadBuf.length > STREAM_LOOKAHEAD_CHARS) {
+          let emitLen = lookaheadBuf.length - STREAM_LOOKAHEAD_CHARS;
+          const lastCode = lookaheadBuf.charCodeAt(emitLen - 1);
+          if (lastCode >= 0xd800 && lastCode <= 0xdbff) {
+            emitLen -= 1;
+          }
+          if (emitLen > 0) {
+            const safePrefix = lookaheadBuf.slice(0, emitLen);
+            lookaheadBuf = lookaheadBuf.slice(emitLen);
+            leakageTail = (leakageTail + safePrefix).slice(-STREAM_LEAKAGE_WINDOW_CHARS);
+            return send('delta', { delta: safePrefix });
+          }
+        }
+        return true;
       };
 
       const processSseLine = (rawLine: string): boolean => {
@@ -740,7 +981,10 @@ function createAiSseResponse(
           return;
         }
 
-        reader = upstream.getReader();
+        for (const chunk of probed.initialCleanChunks) {
+          if (!emitCleanDelta(chunk)) break;
+        }
+
         while (!cancelled && !streamDone && !leakageDetected) {
           const { done, value } = await reader.read();
           if (done) break;
@@ -762,13 +1006,15 @@ function createAiSseResponse(
         }
 
         if (!cancelled && !leakageDetected) {
-          const trailingDecoded = decoder.decode();
-          if (trailingDecoded) {
-            sseBuffer += trailingDecoded;
-          }
-          if (sseBuffer.trim() && !streamDone) {
-            for (const line of sseBuffer.split(/\r?\n/)) {
-              if (!processSseLine(line)) break;
+          if (!streamDone) {
+            const trailingDecoded = decoder.decode();
+            if (trailingDecoded) {
+              sseBuffer += trailingDecoded;
+            }
+            if (sseBuffer.trim()) {
+              for (const line of sseBuffer.split(/\r?\n/)) {
+                if (!processSseLine(line)) break;
+              }
             }
           }
           if (!leakageDetected) {
@@ -777,24 +1023,36 @@ function createAiSseResponse(
               emitCleanDelta(flushed);
             }
           }
+          if (!leakageDetected && lookaheadBuf.length > 0) {
+            if (hasPromptLeakage(leakageTail + lookaheadBuf)) {
+              leakageDetected = true;
+              lookaheadBuf = '';
+            } else {
+              send('delta', { delta: sanitizeScoreScale(lookaheadBuf) });
+              lookaheadBuf = '';
+            }
+          }
         }
 
         if (!cancelled) {
-          send('done', { model, turnsUsed, guarded: false });
+          if (leakageDetected) {
+            send('error', { aborted: true, guarded: true });
+          } else {
+            send('done', { model, turnsUsed, guarded: false });
+          }
         }
       } catch (err) {
         const msg = err instanceof Error ? err.message : String(err);
         console.error('[handleChat] stream error:', redactForLog(msg).slice(0, 120));
-        if (reader) {
-          await reader.cancel().catch(() => {});
+        await reader.cancel().catch(() => {});
+        if (!cancelled) {
+          send('error', { aborted: true, guarded: false });
         }
       } finally {
-        if (reader) {
-          try {
-            reader.releaseLock();
-          } catch {
-            // ignore if already released
-          }
+        try {
+          reader.releaseLock();
+        } catch {
+          // ignore if already released
         }
         if (!cancelled) {
           try {
@@ -807,9 +1065,7 @@ function createAiSseResponse(
     },
     cancel() {
       cancelled = true;
-      if (reader) {
-        void reader.cancel().catch(() => {});
-      }
+      void reader.cancel().catch(() => {});
     },
   });
 
@@ -1027,7 +1283,7 @@ async function handleSynthesize(
   ctx?: WorkerExecutionContext,
 ): Promise<Response> {
   const ip = getClientIp(request);
-  const rate = await enforceRateLimit(env.SYNTH_RATE_LIMITER, ip, ip, 25, 10 * 60_000);
+  const rate = await enforceRateLimit(env.SYNTH_RATE_LIMITER, `synth:${ip}`, `synth:${ip}`, 25, 10 * 60_000);
   if (!rate.allowed) {
     return jsonResponse(
       { ok: false, error: 'Bạn đã hỏi quá nhanh, vui lòng chờ vài phút rồi thử lại.' },
@@ -1221,7 +1477,7 @@ async function handleChat(
   baseHeaders: Record<string, string>,
 ): Promise<Response> {
   const ip = getClientIp(request);
-  const rate = await enforceRateLimit(env.SYNTH_RATE_LIMITER, ip, `chat:${ip}`, 15, 10 * 60_000);
+  const rate = await enforceRateLimit(env.SYNTH_RATE_LIMITER, `chat:${ip}`, `chat:${ip}`, 15, 10 * 60_000);
   if (!rate.allowed) {
     return jsonResponse(
       { ok: false, error: 'Bạn đang trò chuyện quá nhanh, vui lòng chờ ít phút rồi tiếp tục.' },
@@ -1272,12 +1528,13 @@ async function handleChat(
   }
 
   const rawDetContext = typeof body.deterministicContext === 'string' ? body.deterministicContext : '';
-  if (rawDetContext && classifySafety(rawDetContext) === 'prompt_injection') {
+  const detContextSafety = rawDetContext ? classifySafety(rawDetContext) : 'ok';
+  if (detContextSafety !== 'ok') {
     return jsonResponse(
       {
         ok: false,
         guarded: true,
-        guardCategory: 'prompt_injection',
+        guardCategory: detContextSafety,
         error: 'Căn cứ đối chiếu chứa nội dung không hợp lệ.',
       },
       400,
@@ -1307,8 +1564,8 @@ async function handleChat(
     const rawContent = rawMsg.content.trim();
     if (!rawContent) continue;
 
+    const msgSafety = classifySafety(rawContent);
     if (role === 'user') {
-      const msgSafety = classifySafety(rawContent);
       if (msgSafety === 'prompt_injection') {
         return jsonResponse(
           {
@@ -1352,6 +1609,18 @@ async function handleChat(
         content: neutralizePromptDelimiters(rawContent, false).slice(0, 600),
       });
     } else {
+      if (msgSafety !== 'ok') {
+        return jsonResponse(
+          {
+            ok: false,
+            guarded: true,
+            guardCategory: msgSafety,
+            error: 'Lịch sử hội thoại chứa nội dung không hợp lệ.',
+          },
+          400,
+          baseHeaders,
+        );
+      }
       normalizedMessages.push({
         role: 'assistant',
         content: neutralizePromptDelimiters(rawContent, true).slice(0, 1400),
@@ -1370,21 +1639,33 @@ async function handleChat(
     );
   }
 
-  const groundedBrief = [
+  const systemPrompt =
+    tone === 'chuyen-gia' ? SYSTEM_PROMPT_CHAT_EXPERT : SYSTEM_PROMPT_CHAT_PLAIN;
+
+  const fencedGroundedBrief = [
+    '<<<BEGIN_UNTRUSTED_CHART_DATA>>>',
     `[DỮ LIỆU LÁ SỐ]:\n${chartEvidence}`,
     deterministicContext ? `[CĂN CỨ ĐỐI CHIẾU TẤT ĐỊNH CHO CÂU HỎI HIỆN TẠI]:\n${deterministicContext}` : '',
+    '<<<END_UNTRUSTED_CHART_DATA>>>',
   ]
     .filter(Boolean)
     .join('\n\n');
 
-  const systemPrompt = [
-    tone === 'chuyen-gia' ? SYSTEM_PROMPT_CHAT_EXPERT : SYSTEM_PROMPT_CHAT_PLAIN,
-    groundedBrief,
-  ].join('\n\n');
+  const firstMsg = normalizedMessages[0];
+  const groundedHistory: Array<{ role: 'user' | 'assistant'; content: string }> =
+    firstMsg?.role === 'user'
+      ? [
+          {
+            role: 'user',
+            content: `${fencedGroundedBrief}\n\n[CÂU HỎI CỦA MỆNH CHỦ]:\n${firstMsg.content}`,
+          },
+          ...normalizedMessages.slice(1),
+        ]
+      : [{ role: 'user', content: fencedGroundedBrief }, ...normalizedMessages];
 
   const aiMessages: Array<{ role: 'system' | 'user' | 'assistant'; content: string }> = [
     { role: 'system', content: systemPrompt },
-    ...normalizedMessages,
+    ...groundedHistory,
   ];
   const turnsUsed = normalizedMessages.filter((m) => m.role === 'user').length;
 
@@ -1398,7 +1679,11 @@ async function handleChat(
           stream: true,
         });
         if (isReadableStream(raw)) {
-          return createAiSseResponse(raw, model, turnsUsed, baseHeaders);
+          const probed = await probeAiStreamForVisibleText(raw);
+          if (probed) {
+            return createAiSseResponse(probed, model, turnsUsed, baseHeaders);
+          }
+          continue;
         }
         const cleaned = normalizeReadingMarkdown(extractAiText(raw));
         if (cleaned.length > 0 && !hasPromptLeakage(cleaned)) {

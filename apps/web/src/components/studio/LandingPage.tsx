@@ -464,18 +464,22 @@ export function LandingPage({
               <ArrowRight size={18} aria-hidden="true" />
             </button>
 
-            <button
-              type="button"
+            <a
+              href="/vi/east"
               data-testid="landing-demo-chart-btn"
               className="vm-sanctuary-cta-secondary"
-              onClick={() => {
+              onClick={(e) => {
+                if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
+                  return;
+                }
+                e.preventDefault();
                 sacredAudio.playWoodblockTap();
                 onOpenStudio(true);
               }}
             >
               <BookOpenCheck size={17} aria-hidden="true" />
               <span>Xem thử lá số mẫu</span>
-            </button>
+            </a>
           </div>
 
           <ul className="vm-sanctuary-trust-strip" aria-label="Cam kết công cụ">
@@ -513,7 +517,10 @@ export function LandingPage({
                     src="/brand/son-thuy-hero.jpg"
                     alt="Tranh sơn thủy thủy mặc núi non mây phủ trên giấy dó"
                     className="vm-hero-mountain-img"
+                    width={1152}
+                    height={864}
                     decoding="async"
+                    {...({ fetchpriority: 'high' } as Record<string, string>)}
                   />
                 </picture>
                 <div aria-hidden="true" className="vm-hero-mountain-fade" />

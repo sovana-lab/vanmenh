@@ -477,6 +477,10 @@ export function computeWestTransits(req: WestTransitsRequest): WestTransitsRespo
     if (!Number.isFinite(parsed)) {
       throw new Error('transitUtcIso must be a valid ISO-8601 UTC timestamp.');
     }
+    const transitYear = new Date(parsed).getUTCFullYear();
+    if (transitYear < 1900 || transitYear > 2100) {
+      throw new Error('transitUtcIso must be within years 1900–2100.');
+    }
     transitUtcMs = parsed;
   } else if (req.transitDate) {
     const check = validateWestNatalRequest(
@@ -485,6 +489,9 @@ export function computeWestTransits(req: WestTransitsRequest): WestTransitsRespo
     );
     if (!check.ok) throw new Error(check.message);
     const [y, m, d] = req.transitDate.trim().split('-').map(Number);
+    if (y! < 1900 || y! > 2100) {
+      throw new Error('transitDate must be within years 1900–2100.');
+    }
     const tParts = (req.transitTime ?? '12:00').trim().split(':').map(Number);
     transitUtcMs = Date.UTC(y!, m! - 1, d!, tParts[0]!, tParts[1]!, tParts[2] ?? 0);
   } else if (req.transitTime) {
@@ -533,7 +540,7 @@ export function computeWestSynastry(req: WestSynastryRequest): WestSynastryRespo
   ) as WestSynastryResponse;
 }
 
-const VALID_JYOTISH_AYANAMSA = new Set<JyotishAyanamsa>([
+export const VALID_JYOTISH_AYANAMSA = new Set<JyotishAyanamsa>([
   'sidereal_lahiri',
   'sidereal_raman',
   'sidereal_krishnamurti',
@@ -543,8 +550,14 @@ const VALID_JYOTISH_AYANAMSA = new Set<JyotishAyanamsa>([
 
 export function computeWestVedic(req: WestVedicRequest): JyotishChartResponse {
   const payload = toRustBirthAndOptions({ ...req, zodiac: 'sidereal', houseSystem: 'whole_sign' });
-  const ayanamsa: JyotishAyanamsa =
-    req.ayanamsa && VALID_JYOTISH_AYANAMSA.has(req.ayanamsa) ? req.ayanamsa : 'sidereal_lahiri';
+  if (req.ayanamsa !== undefined) {
+    if (typeof req.ayanamsa !== 'string' || !VALID_JYOTISH_AYANAMSA.has(req.ayanamsa)) {
+      throw new Error(
+        'ayanamsa must be one of: sidereal_lahiri, sidereal_raman, sidereal_krishnamurti, sidereal_fagan_bradley, sidereal_true_citra.',
+      );
+    }
+  }
+  const ayanamsa: JyotishAyanamsa = req.ayanamsa ?? 'sidereal_lahiri';
   const birthUtcIso = typeof payload.birth.utcIso === 'string' ? payload.birth.utcIso : undefined;
   const birthMs = birthUtcIso ? Date.parse(birthUtcIso) : NaN;
 
@@ -553,6 +566,10 @@ export function computeWestVedic(req: WestVedicRequest): JyotishChartResponse {
     const parsed = Date.parse(req.targetUtcIso);
     if (!Number.isFinite(parsed)) {
       throw new Error('targetUtcIso must be a valid ISO-8601 UTC timestamp.');
+    }
+    const targetYear = new Date(parsed).getUTCFullYear();
+    if (targetYear < 1900 || targetYear > 2100) {
+      throw new Error('targetUtcIso must be within years 1900–2100.');
     }
     requestedMs = parsed;
   } else {

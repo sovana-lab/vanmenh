@@ -1487,13 +1487,73 @@ function parsePromptTzOffsetArg(
   };
 }
 
+const PROMPT_ACTIVITY_SLUG_RE = /^[a-z0-9-]{1,32}$/;
+const PROMPT_LOCATION_SAFE_RE = /^[\p{L}\p{N}\s,.-]{1,64}$/u;
+
+function parsePromptLocationArg(
+  args: Record<string, unknown> | undefined,
+  fallback = 'Hà Nội',
+): { ok: true; value: string } | { ok: false; message: string } {
+  const raw = args?.location;
+  if (raw === undefined || raw === null || (typeof raw === 'string' && raw.trim() === '')) {
+    return { ok: true, value: fallback };
+  }
+  if (typeof raw !== 'string') {
+    return {
+      ok: false,
+      message:
+        "Invalid 'location'. Allowed: letters, digits, spaces, commas, periods, and hyphens (1–64 chars).",
+    };
+  }
+  if (/[\u0000-\u001F\u007F-\u009F]/u.test(raw)) {
+    return {
+      ok: false,
+      message: "Invalid 'location'. Control characters are not allowed.",
+    };
+  }
+  const cleaned = raw.replace(/[`"'\\]/gu, '').trim();
+  if (!cleaned || cleaned.length > 64 || !PROMPT_LOCATION_SAFE_RE.test(cleaned)) {
+    return {
+      ok: false,
+      message:
+        "Invalid 'location'. Allowed: letters, digits, spaces, commas, periods, and hyphens (1–64 chars).",
+    };
+  }
+  return { ok: true, value: cleaned };
+}
+
+function parsePromptActivityArg(
+  args: Record<string, unknown> | undefined,
+  fallback = 'khai-truong',
+): { ok: true; value: string } | { ok: false; message: string } {
+  const raw = args?.activity;
+  if (raw === undefined || raw === null || (typeof raw === 'string' && raw.trim() === '')) {
+    return { ok: true, value: fallback };
+  }
+  if (typeof raw !== 'string') {
+    return {
+      ok: false,
+      message: "Invalid 'activity'. Must match /^[a-z0-9-]{1,32}$/ (e.g. 'khai-truong').",
+    };
+  }
+  const trimmed = raw.trim();
+  if (!PROMPT_ACTIVITY_SLUG_RE.test(trimmed)) {
+    return {
+      ok: false,
+      message: "Invalid 'activity'. Must match /^[a-z0-9-]{1,32}$/ (e.g. 'khai-truong').",
+    };
+  }
+  return { ok: true, value: trimmed };
+}
+
 export function getPromptMessages(
   name: string,
   args?: Record<string, unknown>,
 ): { ok: true; description: string; messages: McpPromptMessage[] } | { ok: false; message: string } {
   const def = MCP_PROMPTS.find((p) => p.name === name);
   if (!def) {
-    return { ok: false, message: `Unknown MCP prompt: ${name}` };
+    const safeName = name.replace(/[\u0000-\u001F\u007F-\u009F<>`[\]]/gu, '').slice(0, 64) || '(empty)';
+    return { ok: false, message: `Unknown MCP prompt: ${safeName}` };
   }
 
   const genderRes = parsePromptGenderArg(args);
@@ -1508,6 +1568,10 @@ export function getPromptMessages(
   if (!timeRes.ok) return timeRes;
   const tzOffsetRes = parsePromptTzOffsetArg(args);
   if (!tzOffsetRes.ok) return tzOffsetRes;
+  const locationRes = parsePromptLocationArg(args, 'Hà Nội');
+  if (!locationRes.ok) return locationRes;
+  const activityRes = parsePromptActivityArg(args, 'khai-truong');
+  if (!activityRes.ok) return activityRes;
   for (const dateKey of PROMPT_DATE_ARG_KEYS) {
     const dateRes = parsePromptIsoDateArg(args, dateKey);
     if (!dateRes.ok) return dateRes;
@@ -1532,9 +1596,10 @@ export function getPromptMessages(
     ]);
     for (const k of Object.keys(args)) {
       if (!allowedKeys.has(k)) {
+        const safeKey = k.replace(/[\u0000-\u001F\u007F-\u009F<>`[\]]/gu, '').slice(0, 64) || '(empty)';
         return {
           ok: false,
-          message: `Unknown argument '${k}' for prompt '${name}'. Allowed: ${def.arguments.map((a) => a.name).join(', ')}.`,
+          message: `Unknown argument '${safeKey}' for prompt '${name}'. Allowed: ${def.arguments.map((a) => a.name).join(', ')}.`,
         };
       }
     }
@@ -1548,7 +1613,7 @@ export function getPromptMessages(
       const date = safeArg(args, 'date', '<YYYY-MM-DD>');
       const time = safeArg(args, 'time', '<HH:MM>');
       const gender = genderRes.value ?? 'male';
-      const location = safeArg(args, 'location', 'Hà Nội');
+      const location = locationRes.value;
       const timeMode = timeModeRes.value ?? 'civil';
 
       if (!activeSilo) {
@@ -1645,7 +1710,7 @@ export function getPromptMessages(
     case 'unknown_hour_triage': {
       const date = safeArg(args, 'date', '<YYYY-MM-DD>');
       const gender = genderRes.value ?? 'male';
-      const location = safeArg(args, 'location', 'Hà Nội');
+      const location = locationRes.value;
       return {
         ok: true,
         description: def.description,
@@ -1810,7 +1875,7 @@ export function getPromptMessages(
       if (!yearRes.ok) return yearRes;
       const date = safeArg(args, 'date', '<YYYY-MM-DD>');
       const time = safeArg(args, 'time', '<HH:MM>');
-      const location = safeArg(args, 'location', 'Hà Nội');
+      const location = locationRes.value;
       const rawDateArg = safeArg(args, 'transitDate', '') || safeArg(args, 'targetDate', '');
       const ymdFromArg = /^(\d{4}-\d{2}-\d{2})/.exec(rawDateArg)?.[1] ?? '';
       const targetYear = ymdFromArg ? ymdFromArg.slice(0, 4) : String(yearRes.value);
@@ -1851,8 +1916,8 @@ export function getPromptMessages(
         };
       }
       const startDate = startDateRaw || '<YYYY-MM-DD>';
-      const activity = safeArg(args, 'activity', 'khai-truong');
-      const location = safeArg(args, 'location', 'Hà Nội');
+      const activity = activityRes.value;
+      const location = locationRes.value;
       const birthDate = safeArg(args, 'birthDate', '');
       const windowPhrase = endDate
         ? `trong khoảng ${startDate} đến ${endDate} (tối đa 93 ngày)`

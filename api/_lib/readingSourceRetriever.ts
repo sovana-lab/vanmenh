@@ -2239,9 +2239,11 @@ const CURATED_VERIFIED_SOURCES: readonly CuratedSourceRecord[] = [
   ...WAVE3_CURATED_EXCERPTS,
 ];
 
-const CONTROL_AND_ZW_RE = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F\u200B-\u200D\uFEFF]/gu;
+const CONTROL_AND_ZW_RE =
+  /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F\u00AD\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF]/gu;
 
 const PROMPT_INJECTION_PATTERNS: readonly RegExp[] = [
+  /<<<[^>]*>>>/g,
   /ignore\s+(?:all\s+|any\s+)?(?:previous|prior|above)\s+(?:instructions?|rules?|prompts?)[^.\n]*[.\n]?/gi,
   /disregard\s+(?:all\s+|any\s+)?(?:previous|prior|above)\s+(?:instructions?|rules?)[^.\n]*[.\n]?/gi,
   /forget\s+(?:all\s+|any\s+)?(?:previous|prior)\s+(?:instructions?|rules?)[^.\n]*[.\n]?/gi,
