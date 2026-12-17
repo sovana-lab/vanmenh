@@ -309,8 +309,8 @@ describe('Mobile-First Expert Reading UI Suite', () => {
     expect(screen.getByText(/12 Lưu Nguyệt năm 2026/)).toBeTruthy();
     expect(screen.queryByText(/Mở miễn phí đủ 12\/12 tháng/)).toBeNull();
 
-    // Progressive disclosure for remaining 7 scores
-    fireEvent.click(screen.getByRole('button', { name: /Xem tiếp chỉ số 7 cung còn lại/i }));
+    // Progressive disclosure for remaining 7 palaces
+    fireEvent.click(screen.getByRole('button', { name: /Xem tiếp 7 cung còn lại/i }));
     expect(screen.getByText(/Thu gọn còn các cung trọng tâm/i)).toBeTruthy();
 
     // Full 12-month list toggle
@@ -644,8 +644,8 @@ describe('Mobile-First Expert Reading UI Suite', () => {
     expect(annualEl.compareDocumentPosition(honestEl) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 
 
-    // Expandable 12-palace score table in Plain mode
-    fireEvent.click(screen.getByRole('button', { name: /Xem bảng điểm 12 cung/i }));
+    // Expandable 12-palace overview in Plain mode
+    fireEvent.click(screen.getByRole('button', { name: /Xem bức tranh 12 cung/i }));
     expect(screen.getByTestId('palace-scores-section')).toBeTruthy();
 
     // Switch to Expert mode: full Cục–Mệnh–Thân–Lai Nhân, 3-layer aspects, 12-palace scores, expert HonestCheckCard

@@ -14,6 +14,14 @@ import type {
   WebFullBundle,
 } from '../../types/viewModels';
 import { convertCalendar } from '../../lib/apiClient';
+import {
+  formatMonthlyPulseVi,
+  formatMonthlyWaveDotLabelVi,
+  formatPalaceTwoAxisSummary,
+  pulseFromDelta,
+  sanitizeLegacyTuViScoreText,
+  tierFromScore,
+} from '../../lib/classicalPulseLabels';
 import { describeTemporalBirth, type BirthHourDescription } from '../../lib/textDossier';
 import type { ReadingModeId } from '../../lib/readingPrefs';
 import { scrollWithReducedMotion } from '../../lib/scroll';
@@ -329,6 +337,7 @@ export function ExpertOverviewTab({
             <polyline fill="none" stroke="var(--ink-deep)" strokeWidth="2" points={polylinePts} />
             {wavePoints.map(({ x, y, entry }, idx) => {
               const isSelected = entry.lunarMonth === activeMonthEntry?.lunarMonth;
+              const pulseVi = formatMonthlyPulseVi(entry);
               const dotFill =
                 entry.tag === 'DINH_LOC'
                   ? 'var(--jade-ink)'
@@ -341,7 +350,7 @@ export function ExpertOverviewTab({
                   role="button"
                   tabIndex={isSelected ? 0 : -1}
                   aria-pressed={isSelected}
-                  aria-label={`Tháng ${entry.lunarMonth} Âm lịch: ${entry.score}/100`}
+                  aria-label={`Tháng ${entry.lunarMonth} Âm lịch: ${pulseVi}`}
                   className="cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring-ink)]"
                   onClick={() => setSelectedMonth(entry.lunarMonth)}
                   onKeyDown={(e) => {
@@ -390,11 +399,11 @@ export function ExpertOverviewTab({
                       x={x}
                       y={Math.max(13, y - 10)}
                       textAnchor="middle"
-                      fontSize="10.5"
+                      fontSize="10"
                       fontWeight="700"
                       fill={dotFill}
                     >
-                      {entry.score}
+                      {formatMonthlyWaveDotLabelVi(entry)}
                     </text>
                   )}
                 </g>
@@ -445,7 +454,7 @@ export function ExpertOverviewTab({
                         : 'var(--ink-secondary)',
                 }}
               >
-                {activeMonthEntry.score}/100 ·{' '}
+                {formatMonthlyPulseVi(activeMonthEntry)} ·{' '}
                 {activeMonthEntry.tag === 'DINH_LOC'
                   ? 'Đỉnh Lộc'
                   : activeMonthEntry.tag === 'DAY_HAN'
@@ -757,11 +766,11 @@ export function ExpertOverviewTab({
                   >
                     {isPlain
                       ? m.tag === 'DINH_LOC'
-                        ? 'Thuận nhất'
+                        ? `Đỉnh Lộc · ${formatMonthlyPulseVi(m)}`
                         : m.tag === 'DAY_HAN'
-                          ? 'Cần thận trọng'
-                          : 'Bình ổn'
-                      : `${m.score}/100`}
+                          ? `Cần thận trọng · ${formatMonthlyPulseVi(m)}`
+                          : formatMonthlyPulseVi(m)
+                      : formatMonthlyPulseVi(m)}
                   </span>
                 </div>
                 {(isPlain ? m.plainSummaryVi : m.expertDetailVi) && (
@@ -862,7 +871,7 @@ export function ExpertOverviewTab({
                   </div>
                   <div>
                     <span className="text-xs font-semibold uppercase text-[var(--ink-muted)]">Đại Hạn hiện tại: </span>
-                    <span className="text-[var(--ink-deep)]">{headline.activeDaiHanSummaryVi}</span>
+                    <span className="text-[var(--ink-deep)]">{sanitizeLegacyTuViScoreText(headline.activeDaiHanSummaryVi)}</span>
                   </div>
                   <div>
                     <span className="text-xs font-semibold uppercase text-[var(--ink-muted)]">Lai Nhân Cung: </span>
@@ -996,16 +1005,18 @@ export function ExpertOverviewTab({
                 <h3 className="vm-expert-h3 m-0">{card.titleVi}</h3>
               </div>
               <div className="mb-2 text-xs font-medium text-[var(--ink-muted)]">
-                {card.subtitleVi}
+                {sanitizeLegacyTuViScoreText(card.subtitleVi)}
               </div>
               {isPlain ? (
                 <>
                   <div className="mb-2 border-l-2 border-[var(--border-strong)] pl-3 text-[14px] font-semibold text-[var(--ink-deep)]">
-                    <GlossaryText text={card.keyTakeawayVi} enabled />
+                    <GlossaryText text={sanitizeLegacyTuViScoreText(card.keyTakeawayVi)} enabled />
                   </div>
                   <p className="vm-reading-prose m-0 flex-1 text-[13.5px] text-[var(--ink-secondary)]">
                     <GlossaryText
-                      text={card.plainProseVi.split(/(?<=[.!?])\s+/)[0] ?? card.plainProseVi}
+                      text={sanitizeLegacyTuViScoreText(
+                        card.plainProseVi.split(/(?<=[.!?])\s+/)[0] ?? card.plainProseVi,
+                      )}
                       enabled
                     />
                   </p>
@@ -1029,10 +1040,10 @@ export function ExpertOverviewTab({
                     </div>
                   )}
                   <p className="vm-reading-prose flex-1 text-[14.5px]">
-                    <GlossaryText text={card.plainProseVi} enabled={false} />
+                    <GlossaryText text={sanitizeLegacyTuViScoreText(card.plainProseVi)} enabled={false} />
                   </p>
                   <div className="border-l-2 border-[var(--border-strong)] pl-3 text-[13.5px] font-semibold text-[var(--ink-deep)]">
-                    <GlossaryText text={card.keyTakeawayVi} enabled={false} />
+                    <GlossaryText text={sanitizeLegacyTuViScoreText(card.keyTakeawayVi)} enabled={false} />
                   </div>
                   <CitationAccordion
                     label={`Xem căn cứ sao & nguồn (${card.citations.length})`}
@@ -1083,9 +1094,9 @@ export function ExpertOverviewTab({
                 <p className="vm-reading-prose mb-2 text-[14.5px]">
                   <GlossaryText text={py.summaryVi} enabled={isPlain} />
                 </p>
-                {!isPlain && py.natalScore != null && py.annualScore != null && py.annualDelta != null && (
-                  <p className="mb-2 text-sm">
-                    {py.luuNienPalaceName} · Điểm nền {py.natalScore}/100 · Biến động {py.annualDelta > 0 ? '+' : ''}{py.annualDelta} · Điểm năm {py.annualScore}/100
+                {!isPlain && py.natalScore != null && py.annualDelta != null && (
+                  <p className="mb-2 text-sm text-[var(--ink-secondary)]">
+                    {py.luuNienPalaceName} · Nền {tierFromScore(py.natalScore)} · Nhịp năm {pulseFromDelta(py.annualDelta)}
                   </p>
                 )}
                 <div className="mb-2 text-[13.5px] font-medium text-[var(--ink-deep)]">
@@ -1121,11 +1132,11 @@ export function ExpertOverviewTab({
         </section>
       )}
 
-      {/* 4. CHỈ SỐ VẬN KHÍ 12 CUNG (/100) — Expert default open; Plain hidden by default, expandable on click */}
+      {/* 4. BỨC TRANH VẬN KHÍ 12 CUNG (2 TRỤC CỔ ĐIỂN) — Expert default open; Plain hidden by default, expandable on click */}
       {isPlain && !showPlainScores ? (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border-fine)] bg-[var(--bg-recessed)]/65 px-4 py-3.5">
           <div className="text-[13.5px] text-[var(--ink-secondary)]">
-            <strong className="text-[var(--ink-deep)]">Muốn xem sâu hơn?</strong> Điểm là chỉ số nội bộ, không phải xác suất. Mở bảng chấm điểm 12 cung (/100) hoặc chuyển sang chế độ Chuyên sâu để xem đủ cổ thư.
+            <strong className="text-[var(--ink-deep)]">Muốn xem sâu hơn?</strong> Nhãn bậc tổng hợp theo trục Nội lực – Áp lực cổ điển, không phải xác suất. Mở bức tranh 12 cung hoặc chuyển sang chế độ Chuyên sâu để xem đủ cổ thư.
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <button
@@ -1134,7 +1145,7 @@ export function ExpertOverviewTab({
               className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[var(--border-fine)] bg-[var(--bg-surface)] px-3.5 py-1.5 text-xs font-semibold text-[var(--ink-deep)] transition-colors hover:bg-[var(--bg-canvas)] cursor-pointer"
             >
               <ChevronDown size={14} aria-hidden="true" />
-              <span>Xem bảng điểm 12 cung</span>
+              <span>Xem bức tranh 12 cung</span>
             </button>
             {onSwitchToExpert && (
               <button
@@ -1151,18 +1162,19 @@ export function ExpertOverviewTab({
       ) : (
         <section className="pb-2" aria-labelledby="scores-heading" data-testid="palace-scores-section">
           <p className="mb-1 text-xs font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
-            PHẦN 3 · CHỈ SỐ VẬN KHÍ 12 CUNG
+            PHẦN 3 · BỨC TRANH VẬN KHÍ 12 CUNG
           </p>
           <h2 id="scores-heading" className="vm-expert-h2">
-            Bức Tranh Mạnh – Yếu Từng Mảng Cuộc Đời (/100)
+            Bức Tranh Mạnh – Yếu Từng Mảng Cuộc Đời
           </h2>
           <p className="mb-4 mt-0 text-sm text-[var(--ink-muted)]">
-            Điểm gốc phản ánh nền tảng bản mệnh cả đời (bất biến theo năm); biến động Lưu Niên năm {report.targetYear} được tách riêng. Chạm từng cung để xem chi tiết sao.
+            Bậc nền phản ánh trục Nội lực – Áp lực bản mệnh cả đời (bất biến theo năm); nhịp Lưu Niên năm {report.targetYear} được tách riêng. Chạm từng cung để xem chi tiết sao.
           </p>
 
           <div className="vm-expert-grid-2">
             {visibleScores.map((s) => {
               const color = tierColor(s.tierVi);
+              const twoAxis = formatPalaceTwoAxisSummary(s);
               return (
                 <button
                   key={s.branchIndex}
@@ -1176,20 +1188,25 @@ export function ExpertOverviewTab({
                     </span>
                     <span className="inline-flex flex-wrap items-center justify-end gap-1.5">
                       <span className="text-sm font-bold" style={{ color }}>
-                        {s.score}/100 · {s.tierVi}
+                        {s.tierVi}
                       </span>
                       {typeof s.annualDelta === 'number' && s.annualDelta !== 0 && s.annualYear ? (
                         <span
-                          title={`Biến động Lưu Niên Tứ Hóa năm ${s.annualYear} (điểm năm: ${s.annualScore ?? s.score}/100)`}
-                          className="text-xs font-semibold tabular-nums"
+                          title={`Nhịp Lưu Niên Tứ Hóa năm ${s.annualYear}: ${twoAxis.annualPulseVi}`}
+                          className="text-xs font-semibold"
                           style={{
                             color: s.annualDelta > 0 ? 'var(--elem-moc)' : 'var(--elem-hoa)',
                           }}
                         >
-                          · {s.annualDelta > 0 ? `+${s.annualDelta}` : s.annualDelta} ({s.annualYear})
+                          · Nhịp năm {s.annualYear}: {twoAxis.annualPulseVi}
                         </span>
                       ) : null}
                     </span>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-medium text-[var(--ink-secondary)]">
+                    <span>Nội lực {twoAxis.strengthVi}</span>
+                    <span aria-hidden="true" className="text-[var(--ink-muted)]">·</span>
+                    <span>Áp lực {twoAxis.pressureVi}</span>
                   </div>
                   <div
                     className="vm-score-track"
@@ -1197,12 +1214,12 @@ export function ExpertOverviewTab({
                     aria-valuenow={s.score}
                     aria-valuemin={0}
                     aria-valuemax={100}
-                    aria-label={`Điểm vận khí cung ${s.palaceName}: ${s.score}/100`}
+                    aria-label={`Vận khí cung ${s.palaceName}: ${s.tierVi} · Nội lực ${twoAxis.strengthVi} · Áp lực ${twoAxis.pressureVi}`}
                   >
                     <div className="vm-score-fill" style={{ width: `${s.score}%`, backgroundColor: color }} />
                   </div>
                   <div className="text-[13px] leading-relaxed text-[var(--ink-secondary)]">
-                    {s.summaryVi}
+                    {sanitizeLegacyTuViScoreText(s.summaryVi)}
                   </div>
                 </button>
               );
@@ -1224,7 +1241,7 @@ export function ExpertOverviewTab({
                   </>
                 ) : (
                   <>
-                    <span>Xem tiếp chỉ số {remainingScores.length} cung còn lại</span>
+                    <span>Xem tiếp {remainingScores.length} cung còn lại</span>
                     <ChevronDown size={15} className="shrink-0 text-[var(--ink-muted)]" aria-hidden="true" />
                   </>
                 )}

@@ -1,3 +1,4 @@
+import { tierFromScore } from '../../lib/classicalPulseLabels';
 import type { WebExpertChapter, WebExpertReportViewModel, WebFullBundle } from '../../types/viewModels';
 
 const TOPICS = ['Mệnh', 'Quan Lộc', 'Tài Bạch', 'Phu Thê', 'Tật Ách'] as const;
@@ -129,7 +130,7 @@ export function ReadingGuide({
         </p>
         <p>
           Tử Vi Đẩu Số Tân Biên, phần I mục 10.3 và phần III trang 248. Cần xét cung nhập hạn,
-          Mệnh, sao hội hợp và sao lưu. Điểm và nhãn do ứng dụng tổng hợp, không phải xác suất.
+          Mệnh, sao hội hợp và sao lưu. Nhãn phân bậc do ứng dụng tổng hợp, không phải xác suất.
         </p>
         {cycles.map((d) => (
           <details key={d.index}>
@@ -139,7 +140,7 @@ export function ReadingGuide({
             <p>
               {!plain && (
                 <strong>
-                  {d.score}/100 · {d.verdictVi} ·{' '}
+                  {tierFromScore(d.score)} · {d.verdictVi} ·{' '}
                 </strong>
               )}
               {d.summaryVi}

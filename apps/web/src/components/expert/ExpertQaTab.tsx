@@ -18,6 +18,7 @@ import {
   type RectificationAnswerInput,
 } from '../../lib/apiClient';
 import { copyTextWithFallback } from '../../lib/clipboard';
+import { sanitizeLegacyTuViScoreText } from '../../lib/classicalPulseLabels';
 import { cn } from '../../lib/cn';
 import type { ReadingModeId } from '../../lib/readingPrefs';
 import type { BirthProfileState } from '../../lib/urlState';
@@ -51,10 +52,10 @@ function formatDeterministicAnswerForCopy(answer: WebExpertQaAnswer): string {
     `HỎI CHUYÊN GIA · ${answer.topicLabelVi.trim()} (${answer.code})`,
     `Câu hỏi: ${answer.questionEchoVi}`,
     '',
-    answer.verdictVi,
-    answer.starAnalysisVi,
-    answer.timingAnalysisVi,
-    answer.cautionAndAdviceVi,
+    sanitizeLegacyTuViScoreText(answer.verdictVi),
+    sanitizeLegacyTuViScoreText(answer.starAnalysisVi),
+    sanitizeLegacyTuViScoreText(answer.timingAnalysisVi),
+    sanitizeLegacyTuViScoreText(answer.cautionAndAdviceVi),
   ];
   if (answer.specialNoticeVi) {
     parts.push('', `${answer.specialNoticeVi.titleVi}: ${answer.specialNoticeVi.bodyVi}`);
@@ -780,16 +781,16 @@ export function ExpertQaTab({
 
           <div className="space-y-3.5 text-[15.5px] leading-[1.78] text-[var(--ink-deep)] max-w-[62ch]">
             <p className="m-0 font-medium">
-              <GlossaryText text={activeAnswer.verdictVi} enabled={isPlain} />
+              <GlossaryText text={sanitizeLegacyTuViScoreText(activeAnswer.verdictVi)} enabled={isPlain} />
             </p>
             <p className="m-0">
-              <GlossaryText text={activeAnswer.starAnalysisVi} enabled={isPlain} />
+              <GlossaryText text={sanitizeLegacyTuViScoreText(activeAnswer.starAnalysisVi)} enabled={isPlain} />
             </p>
             <p className="m-0">
-              <GlossaryText text={activeAnswer.timingAnalysisVi} enabled={isPlain} />
+              <GlossaryText text={sanitizeLegacyTuViScoreText(activeAnswer.timingAnalysisVi)} enabled={isPlain} />
             </p>
             <p className="m-0">
-              <GlossaryText text={activeAnswer.cautionAndAdviceVi} enabled={isPlain} />
+              <GlossaryText text={sanitizeLegacyTuViScoreText(activeAnswer.cautionAndAdviceVi)} enabled={isPlain} />
             </p>
           </div>
 

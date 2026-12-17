@@ -1,4 +1,5 @@
 import type { ChapterDocumentV2 } from '../../../../shared/contracts/index.js';
+import { sanitizeLegacyTuViScoreText } from '../lib/classicalPulseLabels';
 import { collectDisplayMinorStars, getStarElement, SHA_STAR_NAMES } from '../lib/starMetadata';
 import {
   classifyThanSatAnchorNotesUi,
@@ -1163,11 +1164,11 @@ export function PrintFullDossier({ profile, bundle }: PrintFullDossierProps) {
                       Chương {ch.number} · {ch.titleVi} ({ch.palacesLabelVi})
                     </h3>
                     <p className="vm-print-prose">
-                      <strong>{ch.layer1Practical.bottomLineVi}</strong>
+                      <strong>{sanitizeLegacyTuViScoreText(ch.layer1Practical.bottomLineVi)}</strong>
                     </p>
                     {ch.layer1Practical.paragraphsVi.map((para, idx) => (
                       <p key={`${ch.id}-p-${idx}`} className="vm-print-prose">
-                        {para}
+                        {sanitizeLegacyTuViScoreText(para)}
                       </p>
                     ))}
                     {safeCitations.length > 0 && (
