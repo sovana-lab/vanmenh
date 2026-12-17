@@ -89,7 +89,7 @@ const EXTRA_BLOCKED_ID_PATTERNS: readonly RegExp[] = [
   /^11[-_.][12](?:$|[-_.])/i,
   /^(?:VM|KBR)[-_.]|^(?:VM|KBR)$/i,
   /vanmenh[-_.]?rules/i,
-  /^BP[-_.]PHI[-_.](?:(?:LNC|COL)[-_.]?)?TAT(?:[-_.]?ACH)?(?:$|[-_.])/i,
+  /^(?:BP[-_.]PHI[-_.](?:(?:LNC|COL)[-_.]?)?)?TAT(?:[-_.]?ACH)?(?:$|[-_.])/i,
 ];
 
 export function isBlockedResourceId(rawId: string): boolean {
@@ -107,7 +107,11 @@ export function isBlockedResourceId(rawId: string): boolean {
     const withoutEx = base.replace(/^EX[-_.]/i, '');
     if (withoutEx) candidateSet.add(withoutEx);
     const withoutSchoolPrefix = withoutEx.replace(/^(?:TB|TT|BP|DTS)[-_.]/i, '');
-    if (withoutSchoolPrefix) candidateSet.add(withoutSchoolPrefix);
+    if (withoutSchoolPrefix) {
+      candidateSet.add(withoutSchoolPrefix);
+      const withoutReversedEx = withoutSchoolPrefix.replace(/^EX[-_.]/i, '');
+      if (withoutReversedEx) candidateSet.add(withoutReversedEx);
+    }
   }
   const candidates = [...candidateSet];
   if (candidates.some((candidate) => isBlockedCorpusId(candidate))) {

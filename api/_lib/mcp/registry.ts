@@ -954,17 +954,7 @@ const WESTERN_VEDIC_TOOL_NAMES = new Set([
 const PER_TOOL_EXTRA_ALIAS_KEYS: Readonly<Record<string, readonly string[]>> = {
   ask_ziwei_master: ['questionText', 'topicId'],
   analyze_hop_ban_synastry: ['agentA', 'agentB'],
-  cast_liuyao_iching: [
-    'action',
-    'method',
-    'lines',
-    'numbers',
-    'createdAt',
-    'date',
-    'time',
-    'timezoneOffsetMinutes',
-    'tzOffsetMinutes',
-  ],
+  cast_liuyao_iching: ['action', 'createdAt'],
 };
 
 export const ALLOWED_MCP_TOOL_ARG_KEYS: Readonly<Record<string, ReadonlySet<string>>> = Object.freeze(
@@ -1302,6 +1292,81 @@ function parsePromptAyanamsaArg(
   };
 }
 
+const PROMPT_COMMON_COMPAT_KEYS: readonly string[] = ['date', 'time', 'targetYear'];
+const PROMPT_EXTRA_ALIAS_KEYS: Readonly<Record<string, readonly string[]>> = {
+  read_full_chart_vi: ['school', 'silo'],
+  compare_relationship_hopban: ['school', 'silo'],
+  annual_timing_review: ['school', 'silo'],
+  western_vedic_timing: ['targetDate', 'timezoneOffsetMinutes'],
+};
+
+const PROMPT_DATE_ARG_KEYS = ['date', 'transitDate', 'targetDate', 'startDate', 'endDate', 'birthDate'] as const;
+
+function parsePromptIsoDateArg(
+  args: Record<string, unknown> | undefined,
+  key: string,
+): { ok: true; value: string | undefined } | { ok: false; message: string } {
+  const raw = args?.[key];
+  if (raw === undefined || raw === null || (typeof raw === 'string' && raw.trim() === '')) {
+    return { ok: true, value: undefined };
+  }
+  if (typeof raw === 'string') {
+    const trimmed = raw.trim();
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(trimmed);
+    if (m) {
+      const y = Number(m[1]);
+      const mo = Number(m[2]);
+      const d = Number(m[3]);
+      if (y >= 1900 && y <= 2100 && mo >= 1 && mo <= 12 && d >= 1 && d <= 31) {
+        const dt = new Date(Date.UTC(y, mo - 1, d));
+        if (dt.getUTCFullYear() === y && dt.getUTCMonth() === mo - 1 && dt.getUTCDate() === d) {
+          return { ok: true, value: trimmed };
+        }
+      }
+    }
+  }
+  return {
+    ok: false,
+    message: `Invalid '${key}'. Must be a valid calendar date YYYY-MM-DD in [1900, 2100].`,
+  };
+}
+
+function parsePromptTimeArg(
+  args: Record<string, unknown> | undefined,
+): { ok: true; value: string | undefined } | { ok: false; message: string } {
+  const raw = args?.time;
+  if (raw === undefined || raw === null || (typeof raw === 'string' && raw.trim() === '')) {
+    return { ok: true, value: undefined };
+  }
+  if (typeof raw === 'string') {
+    const trimmed = raw.trim();
+    if (/^([01]?\d|2[0-3]):[0-5]\d$/.test(trimmed)) {
+      return { ok: true, value: trimmed };
+    }
+  }
+  return {
+    ok: false,
+    message: "Invalid 'time'. Must be a 24-hour time HH:MM (00:00–23:59).",
+  };
+}
+
+function parsePromptTzOffsetArg(
+  args: Record<string, unknown> | undefined,
+): { ok: true; value: string | undefined } | { ok: false; message: string } {
+  const raw = args?.timezoneOffsetMinutes;
+  if (raw === undefined || raw === null || (typeof raw === 'string' && raw.trim() === '')) {
+    return { ok: true, value: undefined };
+  }
+  const num = typeof raw === 'number' ? raw : typeof raw === 'string' ? Number(raw.trim()) : Number.NaN;
+  if (Number.isFinite(num) && num >= -720 && num <= 840) {
+    return { ok: true, value: String(Math.trunc(num)) };
+  }
+  return {
+    ok: false,
+    message: "Invalid 'timezoneOffsetMinutes'. Must be a finite offset in [-720, 840].",
+  };
+}
+
 export function getPromptMessages(
   name: string,
   args?: Record<string, unknown>,
@@ -1319,6 +1384,41 @@ export function getPromptMessages(
   if (!outputFormatRes.ok) return outputFormatRes;
   const ayanamsaRes = parsePromptAyanamsaArg(args);
   if (!ayanamsaRes.ok) return ayanamsaRes;
+  const timeRes = parsePromptTimeArg(args);
+  if (!timeRes.ok) return timeRes;
+  const tzOffsetRes = parsePromptTzOffsetArg(args);
+  if (!tzOffsetRes.ok) return tzOffsetRes;
+  for (const dateKey of PROMPT_DATE_ARG_KEYS) {
+    const dateRes = parsePromptIsoDateArg(args, dateKey);
+    if (!dateRes.ok) return dateRes;
+  }
+  if (args) {
+    const globalSiloRes = parsePromptSiloArg(args);
+    if (!globalSiloRes.ok) return globalSiloRes;
+    if (args.mode !== undefined) {
+      const globalModeRes = parsePromptHopBanModeArg(args);
+      if (!globalModeRes.ok) return globalModeRes;
+    }
+    for (const yearKey of ['targetYear', 'startYear', 'endYear'] as const) {
+      if (args[yearKey] !== undefined) {
+        const yRes = parsePromptYearArg(args, yearKey, currentUtc7Year());
+        if (!yRes.ok) return yRes;
+      }
+    }
+    const allowedKeys = new Set<string>([
+      ...def.arguments.map((a) => a.name),
+      ...PROMPT_COMMON_COMPAT_KEYS,
+      ...(PROMPT_EXTRA_ALIAS_KEYS[name] ?? []),
+    ]);
+    for (const k of Object.keys(args)) {
+      if (!allowedKeys.has(k)) {
+        return {
+          ok: false,
+          message: `Unknown argument '${k}' for prompt '${name}'. Allowed: ${def.arguments.map((a) => a.name).join(', ')}.`,
+        };
+      }
+    }
+  }
 
   switch (name) {
     case 'read_full_chart_vi': {

@@ -719,4 +719,109 @@ describe('Gen-15 Remote MCP v2 5.0 Closure Verification Suite (P1-A..C & P2-A..E
       }
     });
   });
+
+  describe('Judge #6 Closure (46.4 -> 50.0): ask_ziwei_master BP Silo, Nested Unknown Keys, Strict Liuyao/Prompts & Reversed Medical/Prefix Guard', () => {
+    it('P1-1: ask_ziwei_master under bac-phai-phi-tinh strips Toàn Thư/Tân Biên citations and Tiểu Hạn/Lưu Thái Tuế/Lưu Lộc Tồn/Lưu Thiên Mã across all topics + nam-hien-tai', async () => {
+      const chart = CHARTS[0]!;
+      let rpcId = 700;
+      const questions = [
+        'Luận vận hạn năm hiện tại 2026 và những năm tới',
+        'Luận nghề nghiệp và công danh năm nay',
+        'Luận tài bạch và điền trạch',
+        'Luận tình duyên phu thê',
+        'Luận bản thân và tổng quan lá số',
+      ];
+      for (const question of questions) {
+        resetRateLimitStore();
+        const res = await callMcpToolHttp(
+          'ask_ziwei_master',
+          {
+            name: chart.name,
+            date: chart.date,
+            time: chart.time,
+            gender: chart.gender,
+            location: chart.location,
+            activeSilo: 'bac-phai-phi-tinh',
+            targetYear: 2026,
+            question,
+          },
+          rpcId++,
+        );
+        expect(res.status).toBe(200);
+        expect(res.isError, res.contentText).toBe(false);
+        const body = `${res.contentText}\n${JSON.stringify(res.structuredContent)}`;
+        expect(body).not.toMatch(/紫微斗數全書|Toàn Thư|Tân Biên|Tiểu Hạn|Lưu Thái Tuế|Lưu Lộc Tồn|Lưu Thiên Mã/u);
+        expect(body).not.toMatch(/(?<!\.)\.\.(?!\.)/);
+      }
+    });
+
+    it('P2-1 & P2-2: cast_liuyao_iching rejects ignored method/lines keys; cast_western_natal options & find_auspicious_dates birth reject unknown nested keys', async () => {
+      const badLiuyao1 = await executeMcpTool('cast_liuyao_iching', {
+        question: 'Kiểm tra tham số',
+        method: 'three_coins',
+      });
+      expect(badLiuyao1.ok).toBe(false);
+      if (!badLiuyao1.ok) expect(badLiuyao1.message).toMatch(/Unknown parameter/i);
+
+      const badLiuyao2 = await executeMcpTool('cast_liuyao_iching', {
+        question: 'Kiểm tra tham số',
+        lines: [7, 8, 9, 7, 8, 6],
+      });
+      expect(badLiuyao2.ok).toBe(false);
+
+      const badWestOpt = await executeMcpTool('cast_western_natal', {
+        date: '1995-06-15',
+        time: '08:30',
+        gender: 'female',
+        location: 'Hà Nội',
+        options: { bogusOption: true },
+      });
+      expect(badWestOpt.ok).toBe(false);
+      if (!badWestOpt.ok) expect(badWestOpt.message).toMatch(/Unknown parameter.*options\.bogusOption/i);
+
+      const badTrachBirth = await executeMcpTool('find_auspicious_dates', {
+        startDate: '2026-09-01',
+        endDate: '2026-09-03',
+        activity: 'khai-truong',
+        birth: { date: '1995-06-15', bogusNested: 123 },
+      });
+      expect(badTrachBirth.ok).toBe(false);
+      if (!badTrachBirth.ok) expect(badTrachBirth.message).toMatch(/Unknown parameter.*birth\.bogusNested/i);
+    });
+
+    it('P2-3 & P2-4: prompts/get rejects bogus args & invalid date/time with -32602; resources/read blocks reversed TB-EX-II.11.1 & BP-TAT-ACH', async () => {
+      type RpcRes = { result?: unknown; error?: { code: number; message: string } };
+      let rpcId = 750;
+
+      const badPromptCases: Array<[string, Record<string, unknown>, RegExp]> = [
+        ['read_full_chart_vi', { date: '2026-02-30', time: '08:30' }, /date/i],
+        ['read_full_chart_vi', { date: '1995-06-15', time: '25:99' }, /time/i],
+        ['read_full_chart_vi', { date: '1995-06-15', time: '08:30', bogusArg: 'x' }, /Unknown argument/i],
+        ['trach_nhat_date_picker', { startDate: '2026-13-45' }, /startDate/i],
+        ['trach_nhat_date_picker', { startDate: '2026-09-01', activeSilo: 'nam-phai' }, /Unknown argument/i],
+        ['western_vedic_timing', { date: '1995-06-15', time: '08:30', transitDate: 'not-a-date' }, /transitDate/i],
+      ];
+      for (const [name, args, re] of badPromptCases) {
+        resetRateLimitStore();
+        const res = await callMcpRpc<RpcRes>('prompts/get', { name, arguments: args }, rpcId++);
+        expect(res.status).toBe(200);
+        expect(res.parsed.error?.code, `${name} ${JSON.stringify(args)}`).toBe(-32602);
+        expect(res.parsed.error?.message).toMatch(re);
+      }
+
+      for (const blockedUri of [
+        'vanmenh://rules/TB-EX-II.11.1',
+        'vanmenh://excerpts/TB-EX-II.11.1',
+        'vanmenh://rules/TT-EX-II.11.2',
+        'vanmenh://rules/BP-TAT-ACH',
+        'vanmenh://rules/TAT-ACH',
+        'vanmenh://rules/BP-PHI-TAT-ACH',
+      ]) {
+        resetRateLimitStore();
+        const res = await callMcpRpc<RpcRes>('resources/read', { uri: blockedUri }, rpcId++);
+        expect(res.status).toBe(200);
+        expect(res.parsed.error?.code, blockedUri).toBe(-32602);
+      }
+    });
+  });
 });

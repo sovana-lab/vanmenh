@@ -164,6 +164,33 @@ export function sanitizeBacPhaiExpertTextVi(text: string): string {
     .trim();
 }
 
+const BAC_PHAI_FORBIDDEN_REASON_RE =
+  /Tiểu Hạn|Lưu Thái Tuế|Lưu Lộc Tồn|Lưu Thiên Mã|Lưu Kình Dương|Lưu Đà La|Lưu Tang Môn|Lưu Bạch Hổ/i;
+const BAC_PHAI_FORBIDDEN_CITATION_RE =
+  /紫微斗數全書|Toàn Thư|Tân Biên|廟旺|陷地|得地|平地|利地/i;
+
+function filterPhiTinhForwardYears<T extends { readonly reasons: readonly string[] }>(
+  hits: readonly T[],
+  isPhiTinh: boolean,
+): T[] {
+  if (!isPhiTinh) return [...hits];
+  const out: T[] = [];
+  for (const hit of hits) {
+    const cleanReasons = hit.reasons
+      .filter((r) => !BAC_PHAI_FORBIDDEN_REASON_RE.test(r))
+      .map(sanitizeBacPhaiExpertTextVi)
+      .filter(Boolean);
+    if (cleanReasons.length > 0) {
+      out.push({ ...hit, reasons: cleanReasons });
+    }
+  }
+  return out;
+}
+
+function normalizeCleanPunctuationVi(text: string): string {
+  return text.replace(/\.{2,}/g, '.').replace(/\s{2,}/g, ' ').trim();
+}
+
 function isFilteredQaDinhTapHit(hit: ZiweiDinhTapHitIR): boolean {
   const fields = [
     hit.nameVi,
@@ -380,20 +407,23 @@ export function computeServerExpertAskWithContext(
           findStarPalace(pureSheet, 'Đào Hoa')?.branchIndex,
         ].filter((b): b is number => typeof b === 'number');
 
-    const marriageYears = scanForwardYears({
-      temporal,
-      gender: input.gender,
-      silo: pureSheet.silo,
-      startYear: Math.max(intent.focusYear, birthYear + 21),
-      spanYears: 12,
-      targetPalaceName: 'Phu Thê',
-      targetBranchIndex: focusPalace.branchIndex,
-      oppBranchIndex: oppPalace.branchIndex,
-      tri1BranchIndex: (focusPalace.branchIndex + 4) % 12,
-      tri2BranchIndex: (focusPalace.branchIndex + 8) % 12,
-      bonusBranches,
-      daiHanRoadmap,
-    });
+    const marriageYears = filterPhiTinhForwardYears(
+      scanForwardYears({
+        temporal,
+        gender: input.gender,
+        silo: pureSheet.silo,
+        startYear: Math.max(intent.focusYear, birthYear + 21),
+        spanYears: 12,
+        targetPalaceName: 'Phu Thê',
+        targetBranchIndex: focusPalace.branchIndex,
+        oppBranchIndex: oppPalace.branchIndex,
+        tri1BranchIndex: (focusPalace.branchIndex + 4) % 12,
+        tri2BranchIndex: (focusPalace.branchIndex + 8) % 12,
+        bonusBranches,
+        daiHanRoadmap,
+      }),
+      isPhiTinh,
+    );
 
     const hasDelay =
       focusPalace.trietLo ||
@@ -496,20 +526,23 @@ export function computeServerExpertAskWithContext(
         : 'Hai người cần thống nhất rõ quan điểm tài chính và chia sẻ trách nhiệm gia đình ngay từ đầu.'
     }`;
   } else if (intent.topicId === 'cong-danh') {
-    const careerYears = scanForwardYears({
-      temporal,
-      gender: input.gender,
-      silo: pureSheet.silo,
-      startYear: intent.focusYear,
-      spanYears: 8,
-      targetPalaceName: 'Quan Lộc',
-      targetBranchIndex: focusPalace.branchIndex,
-      oppBranchIndex: oppPalace.branchIndex,
-      tri1BranchIndex: (focusPalace.branchIndex + 4) % 12,
-      tri2BranchIndex: (focusPalace.branchIndex + 8) % 12,
-      bonusBranches: [menh.branchIndex],
-      daiHanRoadmap,
-    });
+    const careerYears = filterPhiTinhForwardYears(
+      scanForwardYears({
+        temporal,
+        gender: input.gender,
+        silo: pureSheet.silo,
+        startYear: intent.focusYear,
+        spanYears: 8,
+        targetPalaceName: 'Quan Lộc',
+        targetBranchIndex: focusPalace.branchIndex,
+        oppBranchIndex: oppPalace.branchIndex,
+        tri1BranchIndex: (focusPalace.branchIndex + 4) % 12,
+        tri2BranchIndex: (focusPalace.branchIndex + 8) % 12,
+        bonusBranches: [menh.branchIndex],
+        daiHanRoadmap,
+      }),
+      isPhiTinh,
+    );
 
     const roleGuide =
       nominalAge < 18
@@ -552,20 +585,23 @@ export function computeServerExpertAskWithContext(
     }. Mọi thỏa thuận quyền lợi, cổ phần hay KPI đều nên có văn bản rõ ràng ngay từ đầu.`;
   } else if (intent.topicId === 'tien-bac' || intent.topicId === 'nha-dat') {
     const isProperty = intent.topicId === 'nha-dat';
-    const moneyYears = scanForwardYears({
-      temporal,
-      gender: input.gender,
-      silo: pureSheet.silo,
-      startYear: intent.focusYear,
-      spanYears: 8,
-      targetPalaceName: focusPalace.palaceName,
-      targetBranchIndex: focusPalace.branchIndex,
-      oppBranchIndex: oppPalace.branchIndex,
-      tri1BranchIndex: (focusPalace.branchIndex + 4) % 12,
-      tri2BranchIndex: (focusPalace.branchIndex + 8) % 12,
-      bonusBranches: [findPalace(pureSheet, isProperty ? 'Tài Bạch' : 'Điền Trạch').branchIndex],
-      daiHanRoadmap,
-    });
+    const moneyYears = filterPhiTinhForwardYears(
+      scanForwardYears({
+        temporal,
+        gender: input.gender,
+        silo: pureSheet.silo,
+        startYear: intent.focusYear,
+        spanYears: 8,
+        targetPalaceName: focusPalace.palaceName,
+        targetBranchIndex: focusPalace.branchIndex,
+        oppBranchIndex: oppPalace.branchIndex,
+        tri1BranchIndex: (focusPalace.branchIndex + 4) % 12,
+        tri2BranchIndex: (focusPalace.branchIndex + 8) % 12,
+        bonusBranches: [findPalace(pureSheet, isProperty ? 'Tài Bạch' : 'Điền Trạch').branchIndex],
+        daiHanRoadmap,
+      }),
+      isPhiTinh,
+    );
 
     verdictVi = isProperty
       ? `Cung Điền Trạch (${focusPalace.branchVi}) đạt ${focusScore.score}/100 (${focusScore.tierVi}). ${
@@ -623,20 +659,23 @@ export function computeServerExpertAskWithContext(
       bodyVi: 'Tử Vi và Bát Tự không thay thế chẩn đoán hay phác đồ điều trị của bác sĩ chuyên khoa.',
     };
   } else if (intent.topicId === 'con-cai') {
-    const childYears = scanForwardYears({
-      temporal,
-      gender: input.gender,
-      silo: pureSheet.silo,
-      startYear: intent.focusYear,
-      spanYears: 8,
-      targetPalaceName: 'Tử Tức',
-      targetBranchIndex: focusPalace.branchIndex,
-      oppBranchIndex: oppPalace.branchIndex,
-      tri1BranchIndex: (focusPalace.branchIndex + 4) % 12,
-      tri2BranchIndex: (focusPalace.branchIndex + 8) % 12,
-      bonusBranches: [findPalace(pureSheet, 'Điền Trạch').branchIndex],
-      daiHanRoadmap,
-    });
+    const childYears = filterPhiTinhForwardYears(
+      scanForwardYears({
+        temporal,
+        gender: input.gender,
+        silo: pureSheet.silo,
+        startYear: intent.focusYear,
+        spanYears: 8,
+        targetPalaceName: 'Tử Tức',
+        targetBranchIndex: focusPalace.branchIndex,
+        oppBranchIndex: oppPalace.branchIndex,
+        tri1BranchIndex: (focusPalace.branchIndex + 4) % 12,
+        tri2BranchIndex: (focusPalace.branchIndex + 8) % 12,
+        bonusBranches: [findPalace(pureSheet, 'Điền Trạch').branchIndex],
+        daiHanRoadmap,
+      }),
+      isPhiTinh,
+    );
 
     verdictVi = `Cung Tử Tức (${focusPalace.branchVi}) đạt ${focusScore.score}/100 (${focusScore.tierVi}). ${
       focusScore.score >= 68
@@ -676,7 +715,9 @@ export function computeServerExpertAskWithContext(
           ? `${lnShift} điểm còn ${lnAnnScore}/100`
           : `${lnAnnScore}/100, giữ nhịp ổn định`;
 
-    verdictVi = `Năm ${intent.focusYear} (${ln?.yearCanChiVi ?? intent.focusYear}, tuổi âm ${nominalAge}) có Lưu Niên nhập cung ${focusPalace.palaceName} (${focusPalace.branchVi}, ${lnShiftLabel}) và Tiểu Hạn tại ${tieuHan.palaceName}. Trọng tâm năm nay xoay quanh ${formatPalaceLabelVi(focusPalace.palaceName)}${tieuHan.palaceName !== focusPalace.palaceName ? `, đồng thời gắn với ${formatPalaceLabelVi(tieuHan.palaceName)}` : ''}.`;
+    verdictVi = isPhiTinh
+      ? `Năm ${intent.focusYear} (${ln?.yearCanChiVi ?? intent.focusYear}, tuổi âm ${nominalAge}) có Lưu Niên nhập cung ${focusPalace.palaceName} (${focusPalace.branchVi}, ${lnShiftLabel}). Trọng tâm năm nay xoay quanh ${formatPalaceLabelVi(focusPalace.palaceName)} qua mạch Phi Tứ Hóa Đại Vận và Lưu Niên.`
+      : `Năm ${intent.focusYear} (${ln?.yearCanChiVi ?? intent.focusYear}, tuổi âm ${nominalAge}) có Lưu Niên nhập cung ${focusPalace.palaceName} (${focusPalace.branchVi}, ${lnShiftLabel}) và Tiểu Hạn tại ${tieuHan.palaceName}. Trọng tâm năm nay xoay quanh ${formatPalaceLabelVi(focusPalace.palaceName)}${tieuHan.palaceName !== focusPalace.palaceName ? `, đồng thời gắn với ${formatPalaceLabelVi(tieuHan.palaceName)}` : ''}.`;
 
     starAnalysisVi = `Tại cung Lưu Niên ${focusPalace.palaceName} (${focusPalace.branchVi}) có ${focusInfo.starPhraseVi}. ${
       isPhiTinh ? `${describeLaiNhanCungVi(multiSihua)} ` : ''
@@ -744,13 +785,25 @@ export function computeServerExpertAskWithContext(
     maxCount: 3,
   });
 
-  const classicalCitations = isPhiTinh
-    ? rawClassicalCitations.map((c) => ({
-        ...c,
-        sourceVi: sanitizeBacPhaiExpertTextVi(c.sourceVi),
-        quoteVi: sanitizeBacPhaiExpertTextVi(c.quoteVi),
-      }))
+  const filteredPhiTinhCitations = isPhiTinh
+    ? rawClassicalCitations
+        .filter(
+          (c) =>
+            !BAC_PHAI_FORBIDDEN_CITATION_RE.test(
+              `${c.sourceVi} ${c.quoteVi} ${c.hanziOriginal ?? ''}`,
+            ),
+        )
+        .map((c) => ({
+          ...c,
+          sourceVi: sanitizeBacPhaiExpertTextVi(c.sourceVi),
+          quoteVi: sanitizeBacPhaiExpertTextVi(c.quoteVi),
+        }))
     : rawClassicalCitations;
+
+  const classicalCitations =
+    isPhiTinh && filteredPhiTinhCitations.length === 0
+      ? fallbackAxioms
+      : filteredPhiTinhCitations;
 
   const combinatorialBrief = buildCombinatorialSynthesisBrief({
     chart,
@@ -817,10 +870,16 @@ export function computeServerExpertAskWithContext(
     questionEchoVi: req.questionText,
     focusYear: intent.focusYear,
     stepsTraceVi: isPhiTinh ? stepsTraceVi.map(sanitizeBacPhaiExpertTextVi) : stepsTraceVi,
-    verdictVi: isPhiTinh ? sanitizeBacPhaiExpertTextVi(verdictVi) : verdictVi,
-    starAnalysisVi: isPhiTinh ? sanitizeBacPhaiExpertTextVi(starAnalysisVi) : starAnalysisVi,
-    timingAnalysisVi: isPhiTinh ? sanitizeBacPhaiExpertTextVi(timingAnalysisVi) : timingAnalysisVi,
-    cautionAndAdviceVi: isPhiTinh ? sanitizeBacPhaiExpertTextVi(cautionAndAdviceVi) : cautionAndAdviceVi,
+    verdictVi: normalizeCleanPunctuationVi(isPhiTinh ? sanitizeBacPhaiExpertTextVi(verdictVi) : verdictVi),
+    starAnalysisVi: normalizeCleanPunctuationVi(
+      isPhiTinh ? sanitizeBacPhaiExpertTextVi(starAnalysisVi) : starAnalysisVi,
+    ),
+    timingAnalysisVi: normalizeCleanPunctuationVi(
+      isPhiTinh ? sanitizeBacPhaiExpertTextVi(timingAnalysisVi) : timingAnalysisVi,
+    ),
+    cautionAndAdviceVi: normalizeCleanPunctuationVi(
+      isPhiTinh ? sanitizeBacPhaiExpertTextVi(cautionAndAdviceVi) : cautionAndAdviceVi,
+    ),
     evidence: {
       focusPalaces: [
         buildFocusPalaceProof(focusPalace, `Chính cung (${focusPalace.palaceName})`),

@@ -1357,6 +1357,12 @@ function extractWestOptions(args: Record<string, unknown>): Record<string, unkno
     if (!isPlainRecord(args.options)) {
       throw new Error("Field 'options' must be a JSON object.");
     }
+    const allowedOptKeys = new Set<string>(WEST_OPTIONS_KEYS);
+    for (const k of Object.keys(args.options)) {
+      if (!allowedOptKeys.has(k)) {
+        throw new Error(`Unknown parameter 'options.${k}'.`);
+      }
+    }
     rawOpts = args.options;
   }
 
@@ -3564,6 +3570,15 @@ async function handleDirectTool(
       let personal: ElectionalPersonalProfile | undefined;
       let personalProfile: Record<string, unknown> | undefined;
       if (args.birth !== undefined) {
+        if (!isPlainRecord(args.birth)) {
+          return toolError("Field 'birth' must be a JSON object.");
+        }
+        const allowedBirthKeys = ALLOWED_MCP_TOOL_ARG_KEYS.cast_ziwei_bazi_chart;
+        for (const k of Object.keys(args.birth)) {
+          if (allowedBirthKeys && !allowedBirthKeys.has(k)) {
+            return toolError(`Unknown parameter 'birth.${k}'.`);
+          }
+        }
         await ensureKernelReady();
         const bNorm = normalizeBirthInputV2(args.birth, { defaultLocation: 'Hà Nội' });
         if (!bNorm.ok) return toolError(bNorm.message);
@@ -3989,7 +4004,7 @@ export async function executeMcpTool(
       ) &&
       !/\b[A-Z][A-Z0-9_]{3,}_(?:SECRET|TOKEN|KEY|PASSWORD|CREDENTIAL)\b/.test(rawMessage) &&
       (err.name === 'McpValidationError' ||
-        /^(?:Missing required |Field '|Invalid |Western\/Vedic chart requires |Provide |Birth input must be |Input must be |Date must be |Timestamp year must fall |Unable to resolve coordinates for location )/.test(
+        /^(?:Missing required |Field '|Invalid |Unknown parameter|Western\/Vedic chart requires |Provide |Birth input must be |Input must be |Date must be |Timestamp year must fall |Unable to resolve coordinates for location )/.test(
           rawMessage,
         ));
     if (isSafeValidationError) {
