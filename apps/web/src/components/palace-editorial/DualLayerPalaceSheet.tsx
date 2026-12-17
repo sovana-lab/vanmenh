@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { BookOpen, ChevronDown, ChevronUp, Compass, X } from 'lucide-react';
+import { BookOpen, ChevronDown, ChevronUp, Compass, Layers, X } from 'lucide-react';
 import type { PalaceReadingDetailV2 } from '../../../../../shared/contracts/index.js';
 import { useIsDesktop } from '../../hooks/useIsDesktop';
 import { buildPalaceEverydayCues } from '../../lib/everydaySymbolism';
@@ -11,6 +11,11 @@ import type {
   WebProvenanceChip,
   WebZiweiSheetViewModel,
 } from '../../types/viewModels';
+import {
+  resolveStarElement,
+  sihuaBadgeClass,
+  sihuaBadgeStyle,
+} from './palaceGeometry';
 import {
   PalaceDetailContent,
   buildMasterPalaceOverview,
@@ -44,6 +49,20 @@ export interface DualLayerPalaceSheetProps {
   onPrevPalace?: () => void;
   onNextPalace?: () => void;
   onClose: () => void;
+}
+
+const DUAL_FOCUS_RING =
+  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring-ink)]';
+
+function formatCanonicalBrightnessVi(brightness: string): string {
+  const trimmed = brightness.normalize('NFC').trim();
+  const norm = trimmed.toLowerCase();
+  if (norm === 'm' || norm === 'miếu' || norm.startsWith('miếu ')) return 'Miếu';
+  if (norm === 'v' || norm === 'vượng' || norm.startsWith('vượng ')) return 'Vượng';
+  if (norm === 'đ' || norm === 'đắc' || norm.startsWith('đắc ')) return 'Đắc';
+  if (norm === 'b' || norm === 'bình' || norm.startsWith('bình ')) return 'Bình';
+  if (norm === 'h' || norm === 'hãm' || norm.startsWith('hãm ')) return 'Hãm';
+  return trimmed;
 }
 
 const PALACE_PLAIN_TITLES: Readonly<Record<string, string>> = {
@@ -93,7 +112,25 @@ function DualLayerBody({
 
   const isPhiTinh = sheet.silo === 'bac-phai-phi-tinh';
   const isTatAch = palace.palaceName === 'Tật Ách';
-  const oppositePalace = sheet.palacesByBranch[(palace.branchIndex + 6) % 12];
+  const oppositeBranch = (palace.branchIndex + 6) % 12;
+  const tamHop1Branch = (palace.branchIndex + 4) % 12;
+  const tamHop2Branch = (palace.branchIndex + 8) % 12;
+  const oppositePalace = sheet.palacesByBranch[oppositeBranch];
+  const tamHop1Palace = sheet.palacesByBranch[tamHop1Branch];
+  const tamHop2Palace = sheet.palacesByBranch[tamHop2Branch];
+  const displayMajors =
+    palace.majorStars.length > 0 ? palace.majorStars : palace.borrowedMajorStars;
+  const isBorrowedMajors = palace.majorStars.length === 0 && palace.borrowedMajorStars.length > 0;
+  const majorStarBranch = isBorrowedMajors ? oppositeBranch : palace.branchIndex;
+  const minorSihuaStars = palace.minorStars.filter((s) => Boolean(s.sihuaTransform));
+  const tamPhuongLinks = [
+    { role: 'xung-chieu' as const, labelVi: 'Xung Chiếu', palace: oppositePalace },
+    { role: 'tam-hop' as const, labelVi: 'Tam Hợp', palace: tamHop1Palace },
+    { role: 'tam-hop' as const, labelVi: 'Tam Hợp', palace: tamHop2Palace },
+  ].filter(
+    (entry): entry is { role: 'xung-chieu' | 'tam-hop'; labelVi: string; palace: WebPalaceViewModel } =>
+      Boolean(entry.palace),
+  );
   const everydayCues = isTatAch ? null : buildPalaceEverydayCues(palace, { isPhiTinh });
   const masterOverview = buildMasterPalaceOverview(
     palace,
@@ -201,6 +238,157 @@ function DualLayerBody({
 
       {/* LAYER 1 (TOP): Ý NGHĨA ĐỜI THƯỜNG — THẦY BÓI ĐỌC VANH VÁCH */}
       <section aria-label="Ý nghĩa đời thường" data-testid="palace-plain-layer" className="space-y-3.5">
+        {/* Chính Tinh, Miếu/Vượng/Đắc/Bình/Hãm & Tứ Hóa Summary Strip */}
+        <div
+          data-testid="dual-sheet-stars-strip"
+          className="rounded-lg border border-[var(--border-fine)] bg-[var(--bg-canvas)]/80 px-3.5 py-2.5 space-y-2"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-1.5">
+            <span className="text-[11px] font-bold uppercase tracking-[0.08em] text-[var(--ink-secondary)]">
+              {isBorrowedMajors && oppositePalace
+                ? `Vô Chính Diệu · Mượn từ ${oppositePalace.palaceName}`
+                : 'Chính tinh & Tứ Hóa bản cung'}
+            </span>
+            {(palace.tuanTrung || palace.trietLo) && (
+              <span className="inline-flex items-center gap-1">
+                {palace.tuanTrung && <span className="tuan-triet-pill tuan">TUẦN</span>}
+                {palace.trietLo && <span className="tuan-triet-pill triet">TRIỆT</span>}
+              </span>
+            )}
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5">
+            {displayMajors.length > 0 ? (
+              displayMajors.map((star) => {
+                const elem = resolveStarElement(star.name, majorStarBranch, star.elementVi);
+                const br = star.brightness ? formatCanonicalBrightnessVi(star.brightness) : null;
+                return (
+                  <span
+                    key={`dual-major-${star.name}`}
+                    className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border-fine)] bg-[var(--bg-surface)] px-2.5 py-1 text-[13px] font-bold"
+                  >
+                    <span className={`elem-${elem}`}>
+                      {star.name}
+                      {br ? (
+                        <span
+                          className="mono ml-1 text-[12px] font-semibold"
+                          data-brightness={br}
+                          title={br}
+                        >
+                          ({br})
+                        </span>
+                      ) : null}
+                    </span>
+                    {star.sihuaTransform && (
+                      <span
+                        className={`mono laso-sihua-pill ${sihuaBadgeClass(star.sihuaTransform)}`}
+                        data-sihua={star.sihuaTransform}
+                        title={star.sihuaTransform}
+                        style={sihuaBadgeStyle(star.sihuaTransform)}
+                      >
+                        {star.sihuaTransform}
+                      </span>
+                    )}
+                  </span>
+                );
+              })
+            ) : (
+              <span className="mono text-[12.5px] italic text-[var(--ink-secondary)]">
+                Vô Chính Diệu
+              </span>
+            )}
+            {minorSihuaStars.map((star) => {
+              const elem = resolveStarElement(star.name, palace.branchIndex, star.elementVi);
+              const br = star.brightness ? formatCanonicalBrightnessVi(star.brightness) : null;
+              return (
+                <span
+                  key={`dual-minor-sh-${star.name}`}
+                  className="inline-flex items-center gap-1 rounded-md border border-[var(--border-fine)] bg-[var(--bg-recessed)] px-2 py-1 text-[12px] font-semibold"
+                >
+                  <span className={`elem-${elem}`}>
+                    {star.name}
+                    {br ? (
+                      <span className="mono ml-0.5 text-[11px]" data-brightness={br} title={br}>
+                        ({br})
+                      </span>
+                    ) : null}
+                  </span>
+                  {star.sihuaTransform && (
+                    <span
+                      className={`mono laso-sihua-pill ${sihuaBadgeClass(star.sihuaTransform)}`}
+                      data-sihua={star.sihuaTransform}
+                      title={star.sihuaTransform}
+                      style={sihuaBadgeStyle(star.sihuaTransform)}
+                    >
+                      {star.sihuaTransform}
+                    </span>
+                  )}
+                </span>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Tam Phương Tứ Chính Sightline Connections */}
+        {tamPhuongLinks.length > 0 && (
+          <div
+            data-testid="dual-sheet-tam-phuong"
+            className="rounded-lg border border-[var(--border-fine)] bg-[var(--bg-recessed)]/55 px-3.5 py-2.5 space-y-2"
+          >
+            <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.08em] text-[var(--ink-secondary)]">
+              <Layers size={13} aria-hidden="true" className="text-[var(--astral-gold-ink)]" />
+              <span>Tam Phương Tứ Chính chiếu hợp</span>
+            </div>
+            <div
+              role="group"
+              aria-label="Các cung Tam Phương Tứ Chính chiếu hợp"
+              className="flex flex-wrap gap-1.5"
+            >
+              {tamPhuongLinks.map(({ role, labelVi, palace: linkedPalace }) => {
+                const isXung = role === 'xung-chieu';
+                const toneClasses = isXung
+                  ? 'border-[var(--jade-border)] bg-[var(--jade-soft)] text-[var(--jade-ink)]'
+                  : 'border-[var(--astral-gold-border)] bg-[var(--astral-gold-soft)] text-[var(--astral-gold-ink)]';
+                const leadStar = linkedPalace.majorStars[0]?.name ?? 'VCD';
+                const content = (
+                  <>
+                    <span className="text-[11px] font-bold uppercase tracking-wide whitespace-nowrap">
+                      {labelVi}
+                    </span>
+                    <span className="text-[12.5px] font-semibold text-[var(--ink-deep)] whitespace-nowrap">
+                      {linkedPalace.palaceName} ({linkedPalace.branchVi})
+                    </span>
+                    <span className="mono text-[11px] text-[var(--ink-secondary)] whitespace-nowrap">
+                      · {leadStar}
+                    </span>
+                  </>
+                );
+                return onSelectBranch ? (
+                  <button
+                    key={`tp-${role}-${linkedPalace.branchIndex}`}
+                    type="button"
+                    data-testid={`dual-sheet-tp-${linkedPalace.branchIndex}`}
+                    data-sightline-role={role}
+                    aria-label={`Chuyển sang ${labelVi}: Cung ${linkedPalace.palaceName} (${linkedPalace.branchVi})`}
+                    onClick={() => onSelectBranch(linkedPalace.branchIndex)}
+                    className={`inline-flex min-h-[44px] min-w-[44px] items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-left transition-colors hover:brightness-95 cursor-pointer ${toneClasses} ${DUAL_FOCUS_RING}`}
+                  >
+                    {content}
+                  </button>
+                ) : (
+                  <span
+                    key={`tp-${role}-${linkedPalace.branchIndex}`}
+                    data-testid={`dual-sheet-tp-${linkedPalace.branchIndex}`}
+                    data-sightline-role={role}
+                    className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-md border px-2.5 py-1 ${toneClasses}`}
+                  >
+                    {content}
+                  </span>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
         <div
           data-testid="palace-master-overview"
           className="rounded-lg border border-[var(--border-fine)] bg-[var(--bg-recessed)]/55 p-3.5 space-y-2.5"
@@ -361,7 +549,7 @@ function DualLayerBody({
           data-testid="palace-scholarly-toggle"
           aria-expanded={showScholarly}
           onClick={() => setShowScholarly((v) => !v)}
-          className="inline-flex min-h-[44px] w-full items-center justify-between gap-2 rounded-xl border border-[var(--border-fine)] bg-[var(--bg-canvas)] px-4 py-2.5 text-sm font-semibold text-[var(--ink-deep)] transition-colors hover:border-[var(--border-strong)] cursor-pointer"
+          className={`inline-flex min-h-[44px] min-w-[44px] w-full items-center justify-between gap-2 rounded-xl border border-[var(--border-fine)] bg-[var(--bg-canvas)] px-4 py-2.5 text-sm font-semibold text-[var(--ink-deep)] transition-colors hover:border-[var(--border-strong)] cursor-pointer ${DUAL_FOCUS_RING}`}
         >
           <span className="inline-flex items-center gap-2">
             <BookOpen size={15} aria-hidden="true" className="shrink-0 text-[var(--astral-gold-ink)]" />
@@ -422,7 +610,7 @@ function DualLayerStepper({
       <button
         type="button"
         data-testid="palace-stepper-prev"
-        className="dual-layer-stepper-btn"
+        className={`dual-layer-stepper-btn min-h-[44px] min-w-[44px] ${DUAL_FOCUS_RING}`}
         style={{ minHeight: '44px' }}
         title={prevPalace ? `Cung trước: Cung ${prevPalace.palaceName} (${prevPalace.branchVi})` : 'Cung trước'}
         onClick={onPrev}
@@ -447,7 +635,7 @@ function DualLayerStepper({
       <button
         type="button"
         data-testid="palace-stepper-next"
-        className="dual-layer-stepper-btn"
+        className={`dual-layer-stepper-btn min-h-[44px] min-w-[44px] ${DUAL_FOCUS_RING}`}
         style={{ minHeight: '44px' }}
         title={nextPalace ? `Cung tiếp: Cung ${nextPalace.palaceName} (${nextPalace.branchVi})` : 'Cung tiếp'}
         onClick={onNext}
@@ -527,7 +715,7 @@ export function DualLayerPalaceSheet({
                 type="button"
                 onClick={onClose}
                 aria-label="Đóng ngăn giải nghĩa cung"
-                className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-lg border border-[var(--border-fine)] bg-[var(--bg-canvas)] text-[var(--ink-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--ink-deep)] cursor-pointer"
+                className={`inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-lg border border-[var(--border-fine)] bg-[var(--bg-canvas)] text-[var(--ink-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--ink-deep)] cursor-pointer ${DUAL_FOCUS_RING}`}
               >
                 <X size={18} aria-hidden="true" />
               </button>
@@ -582,7 +770,7 @@ export function DualLayerPalaceSheet({
               type="button"
               aria-label="Đóng ngăn giải nghĩa cung"
               onClick={onClose}
-              className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-lg border border-[var(--border-fine)] bg-[var(--bg-canvas)] text-[var(--ink-secondary)] cursor-pointer"
+              className={`inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-lg border border-[var(--border-fine)] bg-[var(--bg-canvas)] text-[var(--ink-secondary)] cursor-pointer ${DUAL_FOCUS_RING}`}
             >
               <X size={18} strokeWidth={1.5} aria-hidden="true" />
             </button>

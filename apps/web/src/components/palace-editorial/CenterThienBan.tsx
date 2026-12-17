@@ -94,7 +94,7 @@ export function CenterThienBan({
       lunarYearLabel !== baziYearLabel,
   );
   return (
-    <div className="laso-center">
+    <div className="laso-center" data-active-silo={effectiveSilo}>
       <div className="laso-center-content">
         {/* Concise Mobile Overview Thiên Bàn */}
         <div className="laso-center-mobile-summary laso-thienban-scrim min-w-0">
@@ -102,7 +102,12 @@ export function CenterThienBan({
             <span className="vm-badge vm-badge-vermilion text-[10px] leading-tight" style={{ fontSize: '10px', padding: '1px 5px' }}>
               THIÊN BÀN
             </span>
-            <span className="mono text-[10px] leading-tight" style={{ fontSize: '10px', fontWeight: 700, color: 'var(--astral-gold-ink)' }}>
+            <span
+              data-testid="thienban-mobile-silo-badge"
+              title={formattedSiloLabel}
+              className="mono text-[10px] leading-tight whitespace-nowrap"
+              style={{ fontSize: '10px', fontWeight: 700, color: 'var(--astral-gold-ink)' }}
+            >
               {getSchoolShortLabel(effectiveSilo)}
             </span>
           </div>

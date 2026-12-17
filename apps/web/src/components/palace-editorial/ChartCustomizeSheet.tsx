@@ -52,6 +52,15 @@ export interface ChartCustomizeSheetProps {
   onCopyAiPrompt?: () => void;
 }
 
+const SHEET_FOCUS_RING =
+  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring-ink)]';
+
+const SILO_DESCRIPTION_VI: Readonly<Record<ActiveSiloMode, string>> = {
+  'nam-phai': 'Nam Phái (VN): cân bằng chính–phụ tinh và ngũ hành phổ biến tại Việt Nam.',
+  'toan-thu': 'Đẩu Số Toàn Thư: giữ nguyên chuẩn cổ thư Đẩu Số Toàn Thư.',
+  'bac-phai-phi-tinh': 'Bắc Phái Phi Tinh: soi dòng chảy Tứ Hóa phi tinh và Lai Nhân Cung.',
+};
+
 export function ChartCustomizeSheet({
   effectiveSilo,
   effectiveTargetYear,
@@ -92,7 +101,7 @@ export function ChartCustomizeSheet({
   return (
     <>
       {/* Compact 1-Row Chart Bar */}
-      <div className="vm-chart-bar">
+      <div className="vm-chart-bar" data-active-silo={effectiveSilo}>
         <div className="vm-chart-bar-left">
           <span className="vm-badge vm-badge-gold mono vm-chart-school-pill">
             {`${getSchoolShortLabel(effectiveSilo)} · ${effectiveTargetYear}`}
@@ -115,7 +124,7 @@ export function ChartCustomizeSheet({
           {onEditProfile && (
             <button
               type="button"
-              className="vm-btn vm-btn-sm vm-chart-bar-btn"
+              className={`vm-btn vm-btn-sm vm-chart-bar-btn min-h-[44px] min-w-[44px] ${SHEET_FOCUS_RING}`}
               aria-label="Sửa thông tin lá số"
               onClick={onEditProfile}
             >
@@ -127,7 +136,7 @@ export function ChartCustomizeSheet({
             <button
               type="button"
               data-testid="chart-bar-copy-ai-btn"
-              className={`vm-btn vm-btn-sm vm-chart-bar-btn vm-chart-bar-desktop-only ${copiedAiPromptToast ? 'vm-btn-ink' : ''}`}
+              className={`vm-btn vm-btn-sm vm-chart-bar-btn vm-chart-bar-desktop-only min-h-[44px] min-w-[44px] ${SHEET_FOCUS_RING} ${copiedAiPromptToast ? 'vm-btn-ink' : ''}`}
               title="Sao chép hồ sơ Markdown (<4KB) để dán vào ChatGPT, Claude, Gemini, Cursor..."
               onClick={onCopyAiPrompt}
             >
@@ -142,7 +151,7 @@ export function ChartCustomizeSheet({
           <button
             type="button"
             data-testid="chart-customize-trigger"
-            className={`vm-btn vm-btn-sm vm-chart-bar-btn ${isCustomizeOpen ? 'vm-btn-ink' : ''}`}
+            className={`vm-btn vm-btn-sm vm-chart-bar-btn min-h-[44px] min-w-[44px] ${SHEET_FOCUS_RING} ${isCustomizeOpen ? 'vm-btn-ink' : ''}`}
             aria-expanded={isCustomizeOpen}
             aria-haspopup="dialog"
             onClick={onToggleCustomize}
@@ -182,7 +191,7 @@ export function ChartCustomizeSheet({
               </div>
               <button
                 type="button"
-                className="vm-btn vm-btn-sm"
+                className={`vm-btn vm-btn-sm ${SHEET_FOCUS_RING}`}
                 aria-label="Đóng bảng tùy chỉnh"
                 style={{ minWidth: '44px', minHeight: '44px', padding: '0.4rem' }}
                 onClick={onCloseCustomize}
@@ -195,39 +204,48 @@ export function ChartCustomizeSheet({
             <section className="vm-customize-section">
               <div className="vm-customize-section-label">Trường phái Tử Vi</div>
               {onToggleSilo && (
-                <div
-                  role="group"
-                  aria-label="Chọn trường phái Tử Vi"
-                  className="vm-customize-btn-row"
-                >
-                  <button
-                    type="button"
-                    aria-pressed={effectiveSilo === 'nam-phai'}
-                    className={`vm-btn vm-btn-sm ${effectiveSilo === 'nam-phai' ? 'vm-btn-ink' : ''}`}
-                    style={{ minHeight: '44px' }}
-                    onClick={() => onToggleSilo('nam-phai')}
+                <>
+                  <div
+                    role="group"
+                    aria-label="Chọn trường phái Tử Vi"
+                    className="vm-customize-btn-row"
                   >
-                    Nam Phái (VN)
-                  </button>
-                  <button
-                    type="button"
-                    aria-pressed={effectiveSilo === 'toan-thu'}
-                    className={`vm-btn vm-btn-sm ${effectiveSilo === 'toan-thu' ? 'vm-btn-ink' : ''}`}
-                    style={{ minHeight: '44px' }}
-                    onClick={() => onToggleSilo('toan-thu')}
+                    <button
+                      type="button"
+                      aria-pressed={effectiveSilo === 'nam-phai'}
+                      className={`vm-btn vm-btn-sm min-h-[44px] min-w-[44px] ${SHEET_FOCUS_RING} ${effectiveSilo === 'nam-phai' ? 'vm-btn-ink' : ''}`}
+                      style={{ minHeight: '44px', minWidth: '44px' }}
+                      onClick={() => onToggleSilo('nam-phai')}
+                    >
+                      Nam Phái (VN)
+                    </button>
+                    <button
+                      type="button"
+                      aria-pressed={effectiveSilo === 'toan-thu'}
+                      className={`vm-btn vm-btn-sm min-h-[44px] min-w-[44px] ${SHEET_FOCUS_RING} ${effectiveSilo === 'toan-thu' ? 'vm-btn-ink' : ''}`}
+                      style={{ minHeight: '44px', minWidth: '44px' }}
+                      onClick={() => onToggleSilo('toan-thu')}
+                    >
+                      Đẩu Số Toàn Thư
+                    </button>
+                    <button
+                      type="button"
+                      aria-pressed={effectiveSilo === 'bac-phai-phi-tinh'}
+                      className={`vm-btn vm-btn-sm min-h-[44px] min-w-[44px] ${SHEET_FOCUS_RING} ${effectiveSilo === 'bac-phai-phi-tinh' ? 'vm-btn-ink' : ''}`}
+                      style={{ minHeight: '44px', minWidth: '44px' }}
+                      onClick={() => onToggleSilo('bac-phai-phi-tinh')}
+                    >
+                      Bắc Phái Phi Tinh
+                    </button>
+                  </div>
+                  <p
+                    data-testid="customize-sheet-silo-hint"
+                    aria-live="polite"
+                    style={{ margin: 0, fontSize: '0.8125rem', color: 'var(--ink-secondary)', lineHeight: 1.45 }}
                   >
-                    Đẩu Số Toàn Thư
-                  </button>
-                  <button
-                    type="button"
-                    aria-pressed={effectiveSilo === 'bac-phai-phi-tinh'}
-                    className={`vm-btn vm-btn-sm ${effectiveSilo === 'bac-phai-phi-tinh' ? 'vm-btn-ink' : ''}`}
-                    style={{ minHeight: '44px' }}
-                    onClick={() => onToggleSilo('bac-phai-phi-tinh')}
-                  >
-                    Bắc Phái Phi Tinh
-                  </button>
-                </div>
+                    {SILO_DESCRIPTION_VI[effectiveSilo]}
+                  </p>
+                </>
               )}
 
               <div className="vm-customize-btn-row" style={{ alignItems: 'center' }}>
@@ -242,8 +260,8 @@ export function ChartCustomizeSheet({
                   <button
                     type="button"
                     aria-pressed={showDualDiff}
-                    className={`vm-btn vm-btn-sm ${showDualDiff ? 'vm-btn-primary' : ''}`}
-                    style={{ minHeight: '44px' }}
+                    className={`vm-btn vm-btn-sm min-h-[44px] min-w-[44px] ${SHEET_FOCUS_RING} ${showDualDiff ? 'vm-btn-primary' : ''}`}
+                    style={{ minHeight: '44px', minWidth: '44px' }}
                     onClick={onToggleDualDiff}
                   >
                     {showDualDiff ? (
@@ -297,8 +315,8 @@ export function ChartCustomizeSheet({
                 <button
                   type="button"
                   aria-pressed={showDaiVanScrubber}
-                  className={`vm-btn vm-btn-sm ${showDaiVanScrubber ? 'vm-btn-ink' : ''}`}
-                  style={{ minHeight: '44px' }}
+                  className={`vm-btn vm-btn-sm min-h-[44px] min-w-[44px] ${SHEET_FOCUS_RING} ${showDaiVanScrubber ? 'vm-btn-ink' : ''}`}
+                  style={{ minHeight: '44px', minWidth: '44px' }}
                   onClick={onToggleDaiVanScrubber}
                 >
                   Thanh 10 Đại Vận (100 năm)
@@ -306,8 +324,8 @@ export function ChartCustomizeSheet({
                 <button
                   type="button"
                   aria-pressed={showDvMenhOverlay}
-                  className={`vm-btn vm-btn-sm ${showDvMenhOverlay ? 'vm-btn-ink' : ''}`}
-                  style={{ minHeight: '44px' }}
+                  className={`vm-btn vm-btn-sm min-h-[44px] min-w-[44px] ${SHEET_FOCUS_RING} ${showDvMenhOverlay ? 'vm-btn-ink' : ''}`}
+                  style={{ minHeight: '44px', minWidth: '44px' }}
                   onClick={onToggleDvMenh}
                 >
                   Hiện ĐV.Mệnh
@@ -315,8 +333,8 @@ export function ChartCustomizeSheet({
                 <button
                   type="button"
                   aria-pressed={showDvSihuaOverlay}
-                  className={`vm-btn vm-btn-sm ${showDvSihuaOverlay ? 'vm-btn-ink' : ''}`}
-                  style={{ minHeight: '44px' }}
+                  className={`vm-btn vm-btn-sm min-h-[44px] min-w-[44px] ${SHEET_FOCUS_RING} ${showDvSihuaOverlay ? 'vm-btn-ink' : ''}`}
+                  style={{ minHeight: '44px', minWidth: '44px' }}
                   onClick={onToggleDvSihua}
                 >
                   Hiện ĐV.Tứ Hóa
@@ -324,8 +342,8 @@ export function ChartCustomizeSheet({
                 <button
                   type="button"
                   aria-pressed={showLnSihuaOverlay}
-                  className={`vm-btn vm-btn-sm ${showLnSihuaOverlay ? 'vm-btn-ink' : ''}`}
-                  style={{ minHeight: '44px' }}
+                  className={`vm-btn vm-btn-sm min-h-[44px] min-w-[44px] ${SHEET_FOCUS_RING} ${showLnSihuaOverlay ? 'vm-btn-ink' : ''}`}
+                  style={{ minHeight: '44px', minWidth: '44px' }}
                   onClick={onToggleLnSihua}
                 >
                   Hiện LN.Tứ Hóa
@@ -340,8 +358,8 @@ export function ChartCustomizeSheet({
                 <button
                   type="button"
                   aria-pressed={mobileBoardMode === 'overview'}
-                  className={`vm-btn vm-btn-sm ${mobileBoardMode === 'overview' ? 'vm-btn-ink' : ''}`}
-                  style={{ minHeight: '44px' }}
+                  className={`vm-btn vm-btn-sm min-h-[44px] min-w-[44px] ${SHEET_FOCUS_RING} ${mobileBoardMode === 'overview' ? 'vm-btn-ink' : ''}`}
+                  style={{ minHeight: '44px', minWidth: '44px' }}
                   onClick={() => onChangeMobileBoardMode('overview')}
                 >
                   Tổng quan 4×4 (Vừa màn hình)
@@ -349,8 +367,8 @@ export function ChartCustomizeSheet({
                 <button
                   type="button"
                   aria-pressed={mobileBoardMode === 'full-grid'}
-                  className={`vm-btn vm-btn-sm ${mobileBoardMode === 'full-grid' ? 'vm-btn-ink' : ''}`}
-                  style={{ minHeight: '44px' }}
+                  className={`vm-btn vm-btn-sm min-h-[44px] min-w-[44px] ${SHEET_FOCUS_RING} ${mobileBoardMode === 'full-grid' ? 'vm-btn-ink' : ''}`}
+                  style={{ minHeight: '44px', minWidth: '44px' }}
                   onClick={() => onChangeMobileBoardMode('full-grid')}
                 >
                   Bảng 4×4 đầy đủ (Thu phóng)
@@ -358,8 +376,8 @@ export function ChartCustomizeSheet({
                 <button
                   type="button"
                   aria-pressed={mobileBoardMode === 'cards'}
-                  className={`vm-btn vm-btn-sm ${mobileBoardMode === 'cards' ? 'vm-btn-ink' : ''}`}
-                  style={{ minHeight: '44px' }}
+                  className={`vm-btn vm-btn-sm min-h-[44px] min-w-[44px] ${SHEET_FOCUS_RING} ${mobileBoardMode === 'cards' ? 'vm-btn-ink' : ''}`}
+                  style={{ minHeight: '44px', minWidth: '44px' }}
                   onClick={() => onChangeMobileBoardMode('cards')}
                 >
                   Thẻ đọc dọc
@@ -377,7 +395,7 @@ export function ChartCustomizeSheet({
                     key={pct}
                     type="button"
                     aria-pressed={zoomPct === pct}
-                    className={`vm-btn vm-btn-sm ${zoomPct === pct ? 'vm-btn-ink' : ''}`}
+                    className={`vm-btn vm-btn-sm min-h-[44px] min-w-[44px] ${SHEET_FOCUS_RING} ${zoomPct === pct ? 'vm-btn-ink' : ''}`}
                     style={{ minHeight: '44px', minWidth: '44px', padding: '0.35rem 0.65rem' }}
                     onClick={() => onChangeZoomPct(pct)}
                   >
@@ -395,8 +413,8 @@ export function ChartCustomizeSheet({
                   {onOpenPoster && (
                     <button
                       type="button"
-                      className="vm-btn vm-btn-sm"
-                      style={{ minHeight: '44px' }}
+                      className={`vm-btn vm-btn-sm min-h-[44px] min-w-[44px] ${SHEET_FOCUS_RING}`}
+                      style={{ minHeight: '44px', minWidth: '44px' }}
                       onClick={() => {
                         onCloseCustomize();
                         onOpenPoster();
@@ -409,8 +427,8 @@ export function ChartCustomizeSheet({
                   {(onCopyShareUrl || onOpenShare) && (
                     <button
                       type="button"
-                      className="vm-btn vm-btn-primary vm-btn-sm"
-                      style={{ minHeight: '44px' }}
+                      className={`vm-btn vm-btn-primary vm-btn-sm min-h-[44px] min-w-[44px] ${SHEET_FOCUS_RING}`}
+                      style={{ minHeight: '44px', minWidth: '44px' }}
                       onClick={() => {
                         if (onCopyShareUrl) {
                           onCopyShareUrl();
@@ -427,8 +445,8 @@ export function ChartCustomizeSheet({
                     <button
                       type="button"
                       data-testid="chart-copy-ai-prompt-btn"
-                      className={`vm-btn vm-btn-sm ${copiedAiPromptToast ? 'vm-btn-ink' : ''}`}
-                      style={{ minHeight: '44px' }}
+                      className={`vm-btn vm-btn-sm min-h-[44px] min-w-[44px] ${SHEET_FOCUS_RING} ${copiedAiPromptToast ? 'vm-btn-ink' : ''}`}
+                      style={{ minHeight: '44px', minWidth: '44px' }}
                       onClick={onCopyAiPrompt}
                     >
                       {copiedAiPromptToast ? (
