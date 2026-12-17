@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent, type MouseEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent, type MouseEvent } from 'react';
 import {
   AlertTriangle,
   Calendar,
@@ -138,6 +138,19 @@ export function TrachNhatTab({ profile }: TrachNhatTabProps) {
   const [selectedDayIso, setSelectedDayIso] = useState<string | null>(null);
   const [focusNonce, setFocusNonce] = useState<number>(0);
   const [copiedDigest, setCopiedDigest] = useState<boolean>(false);
+  const copyTimerRef = useRef<number | null>(null);
+  const isMountedRef = useRef(true);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+        copyTimerRef.current = null;
+      }
+    };
+  }, []);
 
   const validateDates = useCallback((sDate: string, eDate: string): string | null => {
     const span = computeSpanDays(sDate, eDate);
@@ -235,10 +248,17 @@ export function TrachNhatTab({ profile }: TrachNhatTabProps) {
   const handleCopyDigest = async () => {
     if (!report) return;
     const ok = await copyTextWithFallback(report.sha256);
-    if (ok) {
-      setCopiedDigest(true);
-      window.setTimeout(() => setCopiedDigest(false), 2200);
+    if (!ok || !isMountedRef.current) return;
+    setCopiedDigest(true);
+    if (copyTimerRef.current !== null) {
+      window.clearTimeout(copyTimerRef.current);
     }
+    copyTimerRef.current = window.setTimeout(() => {
+      copyTimerRef.current = null;
+      if (isMountedRef.current) {
+        setCopiedDigest(false);
+      }
+    }, 2200);
   };
 
   useEffect(() => {

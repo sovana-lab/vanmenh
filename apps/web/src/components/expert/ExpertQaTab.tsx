@@ -1,4 +1,4 @@
-import { Component, useContext, useState, type ReactNode } from 'react';
+import { Component, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   ArrowUpRight,
   BookOpen,
@@ -366,6 +366,44 @@ export function ExpertQaTab({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [activeAnswer, setActiveAnswer] = useState<WebExpertQaAnswer | null>(null);
   const [history, setHistory] = useState<WebExpertQaAnswer[]>([]);
+  const askAbortRef = useRef<AbortController | null>(null);
+  const askSeqRef = useRef(0);
+  const isMountedRef = useRef(true);
+  const progressTimersRef = useRef<number[]>([]);
+  const chartSha256 = bundle?.chartSha256 ?? null;
+  const prevChartShaRef = useRef<string | null>(chartSha256);
+
+  const clearProgressTimers = () => {
+    for (const timerId of progressTimersRef.current) {
+      window.clearTimeout(timerId);
+    }
+    progressTimersRef.current = [];
+  };
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+      askSeqRef.current += 1;
+      askAbortRef.current?.abort();
+      askAbortRef.current = null;
+      clearProgressTimers();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (prevChartShaRef.current === chartSha256) return;
+    prevChartShaRef.current = chartSha256;
+    askSeqRef.current += 1;
+    askAbortRef.current?.abort();
+    askAbortRef.current = null;
+    clearProgressTimers();
+    setLoading(false);
+    setProgressStep(0);
+    setErrorMsg(null);
+    setActiveAnswer(null);
+    setHistory([]);
+  }, [chartSha256]);
 
   const activeTopicMeta = topics.find((t) => t.id === selectedTopic) ?? topics[0];
   const activeTopicId = activeTopicMeta?.id ?? selectedTopic;
@@ -392,21 +430,42 @@ export function ExpertQaTab({
       setErrorMsg('Vui lòng nhập câu hỏi hoặc chọn một câu hỏi gợi ý bên dưới.');
       return;
     }
+
+    askAbortRef.current?.abort();
+    clearProgressTimers();
+
+    const controller = new AbortController();
+    askAbortRef.current = controller;
+    const seq = ++askSeqRef.current;
+
     setErrorMsg(null);
     setLoading(true);
     setProgressStep(1);
 
-    const t1 = window.setTimeout(() => setProgressStep(2), 180);
-    const t2 = window.setTimeout(() => setProgressStep(3), 360);
+    const t1 = window.setTimeout(() => {
+      if (isMountedRef.current && askSeqRef.current === seq) {
+        setProgressStep(2);
+      }
+    }, 180);
+    const t2 = window.setTimeout(() => {
+      if (isMountedRef.current && askSeqRef.current === seq) {
+        setProgressStep(3);
+      }
+    }, 360);
+    progressTimersRef.current = [t1, t2];
 
     try {
-      const res = await askExpertQuestion({
-        birthInput: toBirthInputPayload(profile),
-        rectAnswers: [...rectAnswers],
-        rectStatus,
-        ...(explicitTopic ? { topicId: explicitTopic } : {}),
-        questionText: clean,
-      });
+      const res = await askExpertQuestion(
+        {
+          birthInput: toBirthInputPayload(profile),
+          rectAnswers: [...rectAnswers],
+          rectStatus,
+          ...(explicitTopic ? { topicId: explicitTopic } : {}),
+          questionText: clean,
+        },
+        controller.signal,
+      );
+      if (!isMountedRef.current || askSeqRef.current !== seq) return;
       setActiveAnswer(res.answer);
       setSelectedTopic(res.answer.topicId);
       setHistory((prev) => {
@@ -414,12 +473,28 @@ export function ExpertQaTab({
         return [res.answer, ...filtered].slice(0, 6);
       });
     } catch (err) {
+      if (!isMountedRef.current || askSeqRef.current !== seq) return;
+      if (
+        controller.signal.aborted ||
+        (err instanceof Error && err.name === 'AbortError') ||
+        (typeof DOMException !== 'undefined' &&
+          err instanceof DOMException &&
+          err.name === 'AbortError')
+      ) {
+        return;
+      }
       setErrorMsg(err instanceof Error ? err.message : 'Không thể gửi câu hỏi lúc này.');
     } finally {
-      window.clearTimeout(t1);
-      window.clearTimeout(t2);
-      setLoading(false);
-      setProgressStep(0);
+      if (askAbortRef.current === controller) {
+        askAbortRef.current = null;
+      }
+      if (askSeqRef.current === seq) {
+        clearProgressTimers();
+        if (isMountedRef.current) {
+          setLoading(false);
+          setProgressStep(0);
+        }
+      }
     }
   };
 

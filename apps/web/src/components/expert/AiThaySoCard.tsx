@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { Loader2, Pause, Play, Sparkles, Square, Volume2 } from 'lucide-react';
 import type { ReadingModeId } from '../../lib/readingPrefs';
+import { sacredAudio } from '../../lib/sacredAudio';
 import { getTurnstileToken } from '../../lib/turnstile';
 import {
   buildFullReportSpeechText,
@@ -67,10 +68,11 @@ function buildCompactChartSummary(
 ): string {
   const sheet = bundle.activeSheet;
   const lunar = bundle.temporal.lunarActive;
+  const yearCanChi = bundle.temporal.pillars?.lunarYearPillar?.labelVi?.trim() ?? '';
   const lines: string[] = [
     buildReadingModeDirective(readingMode),
     `Phái: ${sheet.siloLabelVi} | ${sheet.yinYangLabelVi ?? ''} | ${sheet.napAmVi} | ${sheet.cucNameVi}`,
-    `Âm lịch: ${lunar.lunarDay}/${lunar.lunarMonth}/${lunar.lunarYear} | Giờ ${bundle.temporal.trueSolarTime.shichenBranchVi}`,
+    yearCanChi ? `Năm Âm lịch: ${lunar.lunarYear} (${yearCanChi})` : `Năm Âm lịch: ${lunar.lunarYear}`,
   ];
   if (report.annualTransitSummary) {
     const ats = report.annualTransitSummary;
@@ -214,10 +216,38 @@ export function AiThaySoCard({
 
   const allowCloudVoiceRef = useRef(false);
   const isMountedRef = useRef(true);
+  const activeChartShaRef = useRef(bundle.chartSha256);
+  const activeVoiceRef = useRef(voice);
   const synthesizeAbortRef = useRef<AbortController | null>(null);
+  const ttsAbortRef = useRef<AbortController | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const audioUrlRef = useRef<string | null>(null);
   const speechPlayerRef = useRef<ChunkedSpeechPlayer | null>(null);
+
+  activeVoiceRef.current = voice;
+
+  const abortTts = () => {
+    if (ttsAbortRef.current) {
+      ttsAbortRef.current.abort();
+      ttsAbortRef.current = null;
+    }
+  };
+
+  const releaseCloudAudio = (revokeUrl: boolean) => {
+    if (audioRef.current) {
+      audioRef.current.onended = null;
+      audioRef.current.onerror = null;
+      audioRef.current.pause();
+      audioRef.current.currentTime = 0;
+      if (revokeUrl) {
+        audioRef.current.src = '';
+      }
+    }
+    if (revokeUrl && audioUrlRef.current) {
+      URL.revokeObjectURL(audioUrlRef.current);
+      audioUrlRef.current = null;
+    }
+  };
 
   const ensureSpeechPlayer = () => {
     if (!speechPlayerRef.current) {
@@ -261,11 +291,14 @@ export function AiThaySoCard({
   };
 
   const stopAudio = () => {
+    abortTts();
+    setTtsLoading(false);
     if (audioRef.current) {
       audioRef.current.pause();
       audioRef.current.currentTime = 0;
     }
     speechPlayerRef.current?.stop();
+    sacredAudio.setDucked(false, 'ai-thay-so');
     setTtsState('idle');
     setTtsMode(null);
     setTtsProgress({ current: 0, total: 0, percent: 0 });
@@ -301,12 +334,18 @@ export function AiThaySoCard({
     allowCloudVoiceRef.current = nextAllowed;
     setAllowCloudVoice(nextAllowed);
     setAiError(null);
-    if (
-      !nextAllowed &&
-      ttsState !== 'idle' &&
-      (ttsMode === 'cloud' || voiceStatus !== 'local-available')
-    ) {
-      stopAudio();
+    if (!nextAllowed) {
+      abortTts();
+      setTtsLoading(false);
+      if (
+        ttsState !== 'idle' &&
+        (ttsMode === 'cloud' || voiceStatus !== 'local-available')
+      ) {
+        stopAudio();
+        releaseCloudAudio(true);
+      } else if (audioUrlRef.current) {
+        releaseCloudAudio(true);
+      }
     }
   };
 
@@ -330,8 +369,16 @@ export function AiThaySoCard({
   };
 
   useEffect(() => {
+    sacredAudio.setDucked(ttsState === 'playing', 'ai-thay-so');
+  }, [ttsState]);
+
+  useEffect(() => {
+    activeChartShaRef.current = bundle.chartSha256;
     abortSynthesize();
+    abortTts();
+    setTtsLoading(false);
     stopAudio();
+    releaseCloudAudio(true);
     setAiLoading(false);
     setAiReading(null);
     setAiSpeechText(null);
@@ -344,15 +391,10 @@ export function AiThaySoCard({
     return () => {
       isMountedRef.current = false;
       abortSynthesize();
+      abortTts();
+      sacredAudio.setDucked(false, 'ai-thay-so');
       speechPlayerRef.current?.dispose();
-      if (audioRef.current) {
-        audioRef.current.pause();
-        audioRef.current.currentTime = 0;
-      }
-      if (audioUrlRef.current) {
-        URL.revokeObjectURL(audioUrlRef.current);
-        audioUrlRef.current = null;
-      }
+      releaseCloudAudio(true);
     };
   }, []);
 
@@ -430,6 +472,7 @@ export function AiThaySoCard({
     if (ttsState === 'playing') {
       if (ttsMode === 'cloud' && audioRef.current && !audioRef.current.paused) {
         audioRef.current.pause();
+        sacredAudio.setDucked(false, 'ai-thay-so');
         setTtsState('paused');
         return;
       }
@@ -443,8 +486,23 @@ export function AiThaySoCard({
 
     if (ttsState === 'paused') {
       if (ttsMode === 'cloud' && audioRef.current) {
-        await audioRef.current.play();
-        setTtsState('playing');
+        try {
+          await audioRef.current.play();
+          if (!isMountedRef.current || !allowCloudVoiceRef.current) {
+            audioRef.current.pause();
+            sacredAudio.setDucked(false, 'ai-thay-so');
+            return;
+          }
+          sacredAudio.setDucked(true, 'ai-thay-so');
+          setTtsState('playing');
+        } catch {
+          if (!isMountedRef.current) return;
+          sacredAudio.setDucked(false, 'ai-thay-so');
+          setTtsState('idle');
+          setTtsMode(null);
+          setTtsProgress({ current: 0, total: 0, percent: 0 });
+          setAiError('Không phát được âm thanh trên trình duyệt này.');
+        }
         return;
       }
       if (ttsMode === 'browser' && speechPlayerRef.current) {
@@ -474,17 +532,31 @@ export function AiThaySoCard({
       return;
     }
 
+    const requestChartSha = bundle.chartSha256;
+    const requestVoice = voice;
+    abortTts();
+    const controller = new AbortController();
+    ttsAbortRef.current = controller;
+    const { signal } = controller;
+
     setTtsLoading(true);
     try {
       const resp = await fetch(`${getWorkerBaseUrl()}/ai/tts`, {
         method: 'POST',
+        signal,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           text: textToSpeak,
-          voice,
+          voice: requestVoice,
         }),
       });
-      if (!isMountedRef.current || !allowCloudVoiceRef.current) {
+      if (
+        signal.aborted ||
+        !isMountedRef.current ||
+        !allowCloudVoiceRef.current ||
+        activeChartShaRef.current !== requestChartSha ||
+        activeVoiceRef.current !== requestVoice
+      ) {
         return;
       }
       if (!resp.ok || !(resp.headers.get('Content-Type') || '').includes('audio')) {
@@ -492,7 +564,13 @@ export function AiThaySoCard({
         throw new Error(errJson.error || 'Giọng đọc Thầy Số tạm thời chưa sẵn sàng.');
       }
       const blob = await resp.blob();
-      if (!isMountedRef.current || !allowCloudVoiceRef.current) {
+      if (
+        signal.aborted ||
+        !isMountedRef.current ||
+        !allowCloudVoiceRef.current ||
+        activeChartShaRef.current !== requestChartSha ||
+        activeVoiceRef.current !== requestVoice
+      ) {
         return;
       }
       if (audioUrlRef.current) URL.revokeObjectURL(audioUrlRef.current);
@@ -501,34 +579,69 @@ export function AiThaySoCard({
 
       const audio = audioRef.current ?? new Audio();
       audioRef.current = audio;
+      audio.onended = null;
+      audio.onerror = null;
       audio.src = url;
       audio.playbackRate = ttsRate;
       audio.onended = () => {
+        sacredAudio.setDucked(false, 'ai-thay-so');
+        if (!isMountedRef.current) return;
         setTtsState('idle');
         setTtsMode(null);
         setTtsProgress({ current: 0, total: 0, percent: 0 });
       };
       audio.onerror = () => {
+        sacredAudio.setDucked(false, 'ai-thay-so');
+        if (!isMountedRef.current) return;
         setTtsState('idle');
         setTtsMode(null);
-        if (isMountedRef.current && allowCloudVoiceRef.current && !speakWithBrowserFallback(textToSpeak, true)) {
+        setTtsProgress({ current: 0, total: 0, percent: 0 });
+        if (
+          allowCloudVoiceRef.current &&
+          activeChartShaRef.current === requestChartSha &&
+          activeVoiceRef.current === requestVoice &&
+          !speakWithBrowserFallback(textToSpeak, true)
+        ) {
           setAiError('Không phát được âm thanh trên trình duyệt này.');
         }
       };
       await audio.play();
-      if (!isMountedRef.current || !allowCloudVoiceRef.current) {
+      if (
+        signal.aborted ||
+        !isMountedRef.current ||
+        !allowCloudVoiceRef.current ||
+        activeChartShaRef.current !== requestChartSha ||
+        activeVoiceRef.current !== requestVoice
+      ) {
         audio.pause();
+        sacredAudio.setDucked(false, 'ai-thay-so');
         return;
       }
       setShowVoicePrivacyBanner(false);
       setTtsMode('cloud');
       setTtsState('playing');
+      sacredAudio.setDucked(true, 'ai-thay-so');
     } catch (err) {
-      if (isMountedRef.current && allowCloudVoiceRef.current && !speakWithBrowserFallback(textToSpeak, true)) {
+      if (
+        signal.aborted ||
+        !isMountedRef.current ||
+        (err instanceof Error && err.name === 'AbortError')
+      ) {
+        return;
+      }
+      if (
+        allowCloudVoiceRef.current &&
+        activeChartShaRef.current === requestChartSha &&
+        activeVoiceRef.current === requestVoice &&
+        !speakWithBrowserFallback(textToSpeak, true)
+      ) {
         setAiError(err instanceof Error ? err.message : 'Giọng đọc Thầy Số tạm thời chưa sẵn sàng.');
       }
     } finally {
-      if (isMountedRef.current) {
+      if (ttsAbortRef.current === controller) {
+        ttsAbortRef.current = null;
+      }
+      if (!signal.aborted && isMountedRef.current) {
         setTtsLoading(false);
       }
     }
@@ -556,7 +669,7 @@ export function AiThaySoCard({
             {isPlain ? 'Hỏi AI để nhận câu trả lời ngắn gọn' : 'Hỏi AI để đọc phân tích chuyên sâu'}
           </h3>
           <p className="mt-1 mb-0 text-sm text-[var(--ink-secondary)]">
-            Khi bạn bấm “Gửi cho AI”, dịch vụ AI sẽ nhận câu hỏi, chủ đề và tóm tắt lá số, gồm ngày sinh âm lịch và khung giờ sinh.
+            Khi bạn bấm “Gửi cho AI”, dịch vụ AI chỉ nhận câu hỏi, chủ đề và tóm tắt cấu trúc lá số kèm năm sinh âm lịch Can-Chi (không gửi ngày, tháng sinh).
           </p>
           <p className="mt-1 mb-0 text-sm text-[var(--ink-secondary)]">
             Mặc định phát giọng tiếng Việt ngoại tuyến trên thiết bị; chỉ dùng giọng đọc ngoài máy hoặc đám mây khi bạn chủ động bật tùy chọn bên dưới.
@@ -577,12 +690,13 @@ export function AiThaySoCard({
             aria-label="Giọng đọc Thầy Số"
             value={voice}
             onChange={(e) => {
+              const nextVoice = e.target.value === 'hoai-my' ? 'hoai-my' : 'nam-minh';
+              activeVoiceRef.current = nextVoice;
+              abortTts();
+              setTtsLoading(false);
               stopAudio();
-              if (audioUrlRef.current) {
-                URL.revokeObjectURL(audioUrlRef.current);
-                audioUrlRef.current = null;
-              }
-              setVoice(e.target.value === 'hoai-my' ? 'hoai-my' : 'nam-minh');
+              releaseCloudAudio(true);
+              setVoice(nextVoice);
             }}
             className="min-h-[44px] rounded-md border border-[var(--border-fine)] bg-[var(--bg-recessed)] px-2 text-xs font-medium text-[var(--ink-deep)]"
           >

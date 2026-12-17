@@ -1818,12 +1818,29 @@ export function buildExpertReport(params: BuildExpertReportParams): ExpertReport
     : nominalAge > 70
       ? undefined
       : daiHanRoadmap[0];
-  const dinhTapCitations: ExpertCitation[] = dinhTap.allHits.slice(0, 2).map((h) => ({
-    kind: 'dinh_tap',
-    sourceVi: `Định Tập · ${h.classicalNote}`,
-    quoteVi: capCitationText(`${h.nameVi} (tuổi ${h.startAge}–${h.endAge}, cung ${h.palaceName}): ${h.detailVi}`, 110),
-    ...(h.hanziOriginal ? { hanziOriginal: h.hanziOriginal } : {}),
-  }));
+  const dinhTapCitations: ExpertCitation[] = dinhTap.allHits
+    .filter((h) => {
+      const fields = [
+        h.nameVi,
+        h.classicalNote,
+        h.detailVi,
+        h.adviceVi,
+        h.palaceName,
+        h.hanziOriginal,
+      ];
+      return !fields.some(
+        (text) =>
+          typeof text === 'string' &&
+          (ORGAN_DISEASE_CLAIM_RE.test(text) || II11_CITATION_RE.test(text)),
+      );
+    })
+    .slice(0, 2)
+    .map((h) => ({
+      kind: 'dinh_tap' as const,
+      sourceVi: `Định Tập · ${h.classicalNote}`,
+      quoteVi: capCitationText(`${h.nameVi} (tuổi ${h.startAge}–${h.endAge}, cung ${h.palaceName}): ${h.detailVi}`, 110),
+      ...(h.hanziOriginal ? { hanziOriginal: h.hanziOriginal } : {}),
+    }));
 
   const peakMonths = monthlyWave.filter((m) => m.tag === 'DINH_LOC').map((m) => `T${m.lunarMonth}`);
   const troughMonths = monthlyWave.filter((m) => m.tag === 'DAY_HAN').map((m) => `T${m.lunarMonth}`);
