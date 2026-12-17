@@ -1,4 +1,4 @@
-import { type ComponentType, type ReactNode, Suspense, useEffect, useState } from 'react';
+import { type ComponentType, type ReactNode, Suspense, useEffect, useRef, useState } from 'react';
 import { Check } from 'lucide-react';
 import { ChunkErrorBoundary } from '../components/ChunkErrorBoundary';
 import {
@@ -216,6 +216,16 @@ export function EastModalsLayer({
     };
   }, [feedbackMounted, route]);
 
+  const printTimerRef = useRef<number | null>(null);
+  useEffect(() => {
+    return () => {
+      if (printTimerRef.current !== null) {
+        window.clearTimeout(printTimerRef.current);
+        printTimerRef.current = null;
+      }
+    };
+  }, []);
+
   const hasOpenMotionModal = Boolean(
     isHopBanOpen ||
       (isPosterOpen && bundle) ||
@@ -357,7 +367,20 @@ export function EastModalsLayer({
                   onCopyShareUrl={onCopyShareUrl}
                   onCopyTextDossier={onCopyTextDossier}
                   onCopyAiPrompt={onCopyAiPrompt}
-                  onPrint={onCopyAiPrompt ? () => { setShareOpen(false); window.setTimeout(() => window.print(), 150); } : undefined}
+                  onPrint={
+                    onCopyAiPrompt
+                      ? () => {
+                          setShareOpen(false);
+                          if (printTimerRef.current !== null) {
+                            window.clearTimeout(printTimerRef.current);
+                          }
+                          printTimerRef.current = window.setTimeout(() => {
+                            printTimerRef.current = null;
+                            window.print();
+                          }, 150);
+                        }
+                      : undefined
+                  }
                   onOpenPoster={onCopyAiPrompt ? () => { setShareOpen(false); setIsPosterOpen(true); } : undefined}
                 />
               )}

@@ -385,11 +385,21 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
     setInquiryNowMs(Date.now());
   }, []);
 
-  const handleReplayLiuyaoLines = useCallback((lines: readonly LiuyaoLineValue[]) => {
-    setCastMode('coin-cast');
-    setCustomCoinLines([...lines]);
-    setInquiryNowMs(Date.now());
-  }, []);
+  const handleReplayLiuyaoLines = useCallback(
+    (
+      lines: readonly LiuyaoLineValue[],
+      meta?: { createdAtMs?: number; focusRelative?: string },
+    ) => {
+      setCastMode('coin-cast');
+      setCustomCoinLines([...lines]);
+      const replayMs =
+        typeof meta?.createdAtMs === 'number' && Number.isFinite(meta.createdAtMs)
+          ? meta.createdAtMs
+          : Date.now();
+      setInquiryNowMs(replayMs);
+    },
+    [],
+  );
 
   const userAge = Math.max(0, new Date(Date.now() + 7 * 3600_000).getUTCFullYear() - profile.year);
   const isLunarDivergentVnCn = Boolean(

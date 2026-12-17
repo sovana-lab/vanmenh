@@ -41,6 +41,7 @@ export function DailyBriefingCard({
   const [voiceStatus, setVoiceStatus] = useState<VoiceAvailabilityStatus | null>(null);
   const [showVoicePrivacyBanner, setShowVoicePrivacyBanner] = useState(false);
   const [speechUnsupported, setSpeechUnsupported] = useState(false);
+  const [voiceError, setVoiceError] = useState<string | null>(null);
   const allowCloudVoiceRef = useRef(false);
   const activeChartShaRef = useRef(bundle.chartSha256);
   const isMountedRef = useRef(true);
@@ -200,10 +201,14 @@ export function DailyBriefingCard({
   };
 
   const handleToggleVoice = async () => {
+    setVoiceError(null);
     if (speechState === 'playing') {
-      if (speechMode === 'cloud' && audioRef.current && !audioRef.current.paused) {
+      if (speechMode === 'cloud' && audioRef.current) {
         playbackSeqRef.current += 1;
-        audioRef.current.pause();
+        if (!audioRef.current.paused) {
+          audioRef.current.pause();
+        }
+        sacredAudio.setDucked(false, 'daily-briefing');
         setSpeechState('paused');
         return;
       }
@@ -299,10 +304,30 @@ export function DailyBriefingCard({
         return;
       }
       if (!resp.ok || !(resp.headers.get('Content-Type') || '').includes('audio')) {
-        speakBrowser(true);
+        if (!speakBrowser(true)) {
+          setShowVoicePrivacyBanner(false);
+          setVoiceError('Giọng đọc đám mây tạm thời không phản hồi và trình duyệt chưa hỗ trợ giọng ngoại tuyến.');
+        }
         return;
       }
-      const blob = await resp.blob();
+      const blob = await new Promise<Blob>((resolve, reject) => {
+        if (signal.aborted) {
+          reject(new DOMException('Aborted', 'AbortError'));
+          return;
+        }
+        const onAbort = () => reject(new DOMException('Aborted', 'AbortError'));
+        signal.addEventListener('abort', onAbort, { once: true });
+        resp
+          .blob()
+          .then((b) => {
+            signal.removeEventListener('abort', onAbort);
+            resolve(b);
+          })
+          .catch((e) => {
+            signal.removeEventListener('abort', onAbort);
+            reject(e);
+          });
+      });
       if (
         signal.aborted ||
         playbackSeqRef.current !== playSeq ||
@@ -321,6 +346,7 @@ export function DailyBriefingCard({
       audio.onerror = null;
       audio.src = url;
       audio.onended = () => {
+        releaseCloudAudio(true);
         sacredAudio.setDucked(false, 'daily-briefing');
         if (!isMountedRef.current) return;
         setSpeechState('idle');
@@ -342,7 +368,10 @@ export function DailyBriefingCard({
         setSpeechMode(null);
         setSpeechProgress({ current: 0, total: 0, percent: 0 });
         if (allowCloudVoiceRef.current && activeChartShaRef.current === requestChartSha) {
-          speakBrowser(true);
+          if (!speakBrowser(true)) {
+            setShowVoicePrivacyBanner(false);
+            setVoiceError('Không phát được tệp giọng đọc đám mây và thiết bị chưa có giọng ngoại tuyến.');
+          }
         }
       };
       await audio.play();
@@ -368,8 +397,17 @@ export function DailyBriefingCard({
       ) {
         return;
       }
+      // Disarm cloud audio handlers & revoke ObjectURL before browser fallback so delayed onerror never clobbers speech.
+      releaseCloudAudio(true);
       if (allowCloudVoiceRef.current && activeChartShaRef.current === requestChartSha) {
-        speakBrowser(true);
+        if (!speakBrowser(true)) {
+          setShowVoicePrivacyBanner(false);
+          setVoiceError(
+            timedOut
+              ? 'Giọng đọc đám mây quá thời gian chờ (15 giây) và trình duyệt chưa hỗ trợ giọng ngoại tuyến.'
+              : 'Giọng đọc đám mây tạm thời không khả dụng và trình duyệt chưa hỗ trợ giọng ngoại tuyến.',
+          );
+        }
       }
     } finally {
       clearAbortTimer();
@@ -488,6 +526,16 @@ export function DailyBriefingCard({
             </span>
           </button>
         </div>
+
+        {voiceError && (
+          <div
+            role="alert"
+            data-testid="daily-briefing-voice-error"
+            className="mt-1 w-full rounded-lg border border-[var(--vermilion-border)] bg-[var(--vermilion-soft)] px-3 py-2 text-xs leading-relaxed text-[var(--vermilion-ink)]"
+          >
+            {voiceError}
+          </div>
+        )}
 
         {showVoicePrivacyBanner && (
           <div

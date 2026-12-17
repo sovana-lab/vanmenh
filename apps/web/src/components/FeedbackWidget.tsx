@@ -123,6 +123,7 @@ export function FeedbackWidget({ chartContext, showFloatingButton }: FeedbackWid
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submitAbortRef.current) return;
     setErrorText(null);
 
     if (rating === 0 && message.trim().length < 3) {
@@ -130,7 +131,6 @@ export function FeedbackWidget({ chartContext, showFloatingButton }: FeedbackWid
       return;
     }
 
-    submitAbortRef.current?.abort();
     const controller = new AbortController();
     submitAbortRef.current = controller;
     let timedOut = false;
@@ -166,6 +166,7 @@ export function FeedbackWidget({ chartContext, showFloatingButton }: FeedbackWid
         }),
       });
       if (!isMountedRef.current || controller.signal.aborted) return;
+      let parsedJson = false;
       const json = await new Promise<{
         ok?: boolean;
         referenceId?: string;
@@ -181,7 +182,12 @@ export function FeedbackWidget({ chartContext, showFloatingButton }: FeedbackWid
           .json()
           .then((data) => {
             controller.signal.removeEventListener('abort', onAbort);
-            resolve((data ?? {}) as { ok?: boolean; referenceId?: string; message?: string });
+            if (data && typeof data === 'object') {
+              parsedJson = true;
+              resolve(data as { ok?: boolean; referenceId?: string; message?: string });
+            } else {
+              resolve({});
+            }
           })
           .catch(() => {
             controller.signal.removeEventListener('abort', onAbort);
@@ -189,7 +195,7 @@ export function FeedbackWidget({ chartContext, showFloatingButton }: FeedbackWid
           });
       });
       if (!isMountedRef.current || controller.signal.aborted) return;
-      if (!res.ok || json.ok === false) {
+      if (!res.ok || !parsedJson || json.ok === false) {
         setErrorText(json.message || 'Không gửi được phản hồi lúc này, vui lòng thử lại.');
         return;
       }

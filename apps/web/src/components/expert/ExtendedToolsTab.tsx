@@ -67,7 +67,10 @@ export interface ExtendedToolsTabProps {
   castMode: 'mai-hoa' | 'coin-cast';
   onCastMaiHoa: () => void;
   onCastThreeCoins: () => void;
-  onReplayLiuyaoLines?: (lines: readonly LiuyaoLineValue[]) => void;
+  onReplayLiuyaoLines?: (
+    lines: readonly LiuyaoLineValue[],
+    meta?: { createdAtMs?: number; focusRelative?: string },
+  ) => void;
   onAnswerQuestion: (questionId: string, optionId: string) => void;
   onSkipQuestion?: (questionId: string) => void;
   rectLifeEvents?: RectificationLifeEventAnchor[];

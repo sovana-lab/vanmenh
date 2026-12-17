@@ -43,7 +43,7 @@ const PalaceEditorialSheet = lazyWithRetry(() =>
 const ExtendedToolsTab = lazyWithRetry(() =>
   import('../components/expert/ExtendedToolsTab').then((m) => ({ default: m.ExtendedToolsTab })),
 );
-const Step2Rectification = lazy(() =>
+const Step2Rectification = lazyWithRetry(() =>
   import('../components/Step2Rectification').then((m) => ({ default: m.Step2Rectification })),
 );
 
@@ -101,7 +101,10 @@ export interface EastStudioWorkspaceProps {
   onSelectToolSubTab: (next: ToolSubTabId) => void;
   onCastMaiHoa: () => void;
   onCastThreeCoins: () => void;
-  onReplayLiuyaoLines: (lines: readonly LiuyaoLineValue[]) => void;
+  onReplayLiuyaoLines: (
+    lines: readonly LiuyaoLineValue[],
+    meta?: { createdAtMs?: number; focusRelative?: string },
+  ) => void;
   onAnswerRectQuestion: (qid: string, oid: string) => void;
   onSkipRectQuestion: (qid: string) => void;
   onLifeEventsChange: (events: RectificationLifeEventAnchor[]) => void;
