@@ -6,9 +6,9 @@ import { evaluateChartRules } from '../../api/_lib/chartRules.js';
 import { getKbRules, getInvariantNonZiweiKbRules } from '../../api/_lib/data.js';
 
 it('preserves every node, source, filter and conflict across both catalogs', () => {
-  for (const year of [1980, 1993, 2006]) {
-    const temporal = normalizeBirthTemporal({ year, month: 8, day: 31, hour: year % 24,
-      minute: 45, location: 'Thái Bình', calendarMode: 'VN_HISTORICAL',
+  for (const year of [1980, 1993, 1994]) {
+    const temporal = normalizeBirthTemporal({ year, month: 4, day: 18, hour: year % 24,
+      minute: 30, location: 'Hải Phòng', calendarMode: 'VN_HISTORICAL',
       leapMonthPolicy: 'keep', lateZiPolicy: 'next-day' });
     const chart = compileChartIR({ temporal, gender: year % 2 ? 'female' : 'male', targetYear: 2026 });
     const filter = { careerCategory: year === 1993 ? 'finance_business' : 'general' };
@@ -23,7 +23,7 @@ it('uses Bình at Sửu and Đắc at Mùi for Thiên Phủ in real Nam Phái ch
   const found = new Set<number>();
   for (let day = 1; day <= 28 && found.size < 2; day++) {
     const temporal = normalizeBirthTemporal({ year: 1990, month: 8, day, hour: 10,
-      minute: 0, location: 'Thái Bình', calendarMode: 'VN_HISTORICAL',
+      minute: 0, location: 'Hải Phòng', calendarMode: 'VN_HISTORICAL',
       leapMonthPolicy: 'keep', lateZiPolicy: 'next-day' });
     const sheet = compileChartIR({ temporal, gender: 'female', targetYear: 2026 }).ziweiNamPhai;
     for (const p of sheet.palaces) {

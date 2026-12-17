@@ -49,7 +49,7 @@ describe('Task 1: TypeScript MCP Registry, BirthInputV2 Normalizer & Bounded HMA
   describe('birthInputNormalizer', () => {
     it('normalizes flat BirthInputV2 and all 3 legacy aliases to identical canonical birth fields', () => {
       const flat: BirthInputV2 = {
-        date: '2006-08-31',
+        date: '1994-04-18',
         time: '01:45',
         gender: 'male',
         location: 'Hà Nội',
@@ -58,7 +58,7 @@ describe('Task 1: TypeScript MCP Registry, BirthInputV2 Normalizer & Bounded HMA
         targetYear: 2026,
       };
       const legacyDateTime = {
-        date: '2006-08-31',
+        date: '1994-04-18',
         time: '01:45',
         gender: 'male',
         birthLocation: 'Hà Nội',
@@ -67,9 +67,9 @@ describe('Task 1: TypeScript MCP Registry, BirthInputV2 Normalizer & Bounded HMA
         targetYear: 2026,
       };
       const legacyYmd = {
-        year: 2006,
-        month: 8,
-        day: 31,
+        year: 1994,
+        month: 4,
+        day: 18,
         hour: 1,
         minute: 45,
         gender: 'male',
@@ -78,10 +78,10 @@ describe('Task 1: TypeScript MCP Registry, BirthInputV2 Normalizer & Bounded HMA
         silo: 'toan-thu',
         targetYear: 2026,
       };
-      // 2006-08-31 01:45 UTC+7 === 2006-08-30T18:45:00Z
+      // 1994-04-18 01:45 UTC+7 === 1994-04-17T18:45:00Z
       const legacyIso = {
         birth: {
-          utcIso: '2006-08-30T18:45:00Z',
+          utcIso: '1994-04-17T18:45:00Z',
           location: 'Hà Nội',
         },
         gender: 'male',
@@ -102,12 +102,12 @@ describe('Task 1: TypeScript MCP Registry, BirthInputV2 Normalizer & Bounded HMA
       if (!rFlat.ok || !rDt.ok || !rYmd.ok || !rIso.ok) return;
 
       for (const res of [rFlat.value, rDt.value, rYmd.value, rIso.value]) {
-        expect(res.date).toBe('2006-08-31');
+        expect(res.date).toBe('1994-04-18');
         expect(res.time).toBe('01:45');
         expect(res.hourKnown).toBe(true);
-        expect(res.birthInput.year).toBe(2006);
-        expect(res.birthInput.month).toBe(8);
-        expect(res.birthInput.day).toBe(31);
+        expect(res.birthInput.year).toBe(1994);
+        expect(res.birthInput.month).toBe(4);
+        expect(res.birthInput.day).toBe(18);
         expect(res.birthInput.hour).toBe(1);
         expect(res.birthInput.minute).toBe(45);
         expect(res.birthInput.gender).toBe('male');
@@ -219,8 +219,8 @@ describe('Task 1: TypeScript MCP Registry, BirthInputV2 Normalizer & Bounded HMA
 
       // Major #4 + Minor: explicit lat/lon without location produces { lat, lon } locationQuery; partial coord fails
       const coordOnly = normalizeBirthInputV2({
-        date: '2006-08-31',
-        time: '01:45',
+        date: '1994-04-18',
+        time: '09:30',
         latitude: 35.6762,
         longitude: 139.6503,
         timeMode: 'true-solar',
@@ -231,8 +231,8 @@ describe('Task 1: TypeScript MCP Registry, BirthInputV2 Normalizer & Bounded HMA
       }
       // Major #3: explicit (latitude, longitude) is authoritative over conflicting location string
       const conflictCoord = normalizeBirthInputV2({
-        date: '2006-08-31',
-        time: '01:45',
+        date: '1994-04-18',
+        time: '09:30',
         location: 'Hà Nội',
         latitude: 10.77,
         longitude: 106.7,
@@ -257,8 +257,8 @@ describe('Task 1: TypeScript MCP Registry, BirthInputV2 Normalizer & Bounded HMA
       }
 
       const partialCoord = normalizeBirthInputV2({
-        date: '2006-08-31',
-        time: '01:45',
+        date: '1994-04-18',
+        time: '09:30',
         latitude: 35.6762,
       });
       expect(partialCoord.ok).toBe(false);
@@ -498,7 +498,7 @@ describe('Task 1: TypeScript MCP Registry, BirthInputV2 Normalizer & Bounded HMA
       ]);
 
       for (const p of MCP_PROMPTS) {
-        const res = getPromptMessages(p.name, { date: '2006-08-31', time: '01:45', targetYear: '2026' });
+        const res = getPromptMessages(p.name, { date: '1994-04-18', time: '09:30', targetYear: '2026' });
         expect(res.ok).toBe(true);
         if (res.ok) {
           expect(res.messages.length).toBeGreaterThanOrEqual(1);
@@ -521,8 +521,8 @@ describe('Task 1: TypeScript MCP Registry, BirthInputV2 Normalizer & Bounded HMA
 
       // Minor: annual_timing_review never produces reversed range when startYear > 2030
       const futurePrompt = getPromptMessages('annual_timing_review', {
-        date: '2006-08-31',
-        time: '01:45',
+        date: '1994-04-18',
+        time: '09:30',
         startYear: '2035',
       });
       expect(futurePrompt.ok).toBe(true);

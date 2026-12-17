@@ -76,14 +76,14 @@ const REAL_CHARTS: readonly ChartInputOpts[] = [
     birthLocation: 'Hà Nội',
   },
   {
-    label: 'chart-2006-m-tb',
-    year: 2006,
-    month: 8,
-    day: 31,
-    hour: 1,
-    minute: 45,
+    label: 'chart-1994-m-hp',
+    year: 1994,
+    month: 4,
+    day: 18,
+    hour: 9,
+    minute: 30,
     gender: 'male',
-    birthLocation: 'Thái Bình',
+    birthLocation: 'Hải Phòng',
   },
   {
     label: 'chart-1990-f-hcm',
@@ -674,7 +674,7 @@ describe('Gen-6 Verification Gate: 100% Clean Tân Biên Toàn Bàn (230/111) + 
   // =========================================================================
   describe('Part 2C: Unknown-Hour (date_only) stays 0 chapters across ALL 3 silos', () => {
     it('enforces date_only mode with 0 chapters and strict school isolation across nam-phai, toan-thu, and bac-phai-phi-tinh', async () => {
-      const chart = REAL_CHARTS[2]!; // 2006-08-31
+      const chart = REAL_CHARTS[2]!; // 1994-04-18
 
       for (const silo of ['nam-phai', 'toan-thu', 'bac-phai-phi-tinh'] as const) {
         // 1. Direct computeServerChartBundle -> buildReadingDocumentForBundle

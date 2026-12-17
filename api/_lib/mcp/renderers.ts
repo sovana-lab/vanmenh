@@ -158,14 +158,41 @@ export function renderMcpToolMarkdown(toolName: string, p: Record<string, unknow
       if (p.phiTinh && typeof p.phiTinh === 'object') {
         const pt = p.phiTinh as {
           banMenhSihua?: Array<{ transform: string; starName: string; palaceName?: string }>;
-          laiNhanCung?: { palaceName?: string; branchVi?: string } | null;
+          luuNienSihua?: Array<{ transform: string; starName: string; palaceName?: string; branchVi?: string }>;
+          laiNhanCung?: {
+            palaceName?: string;
+            primaryPalaceName?: string;
+            branchVi?: string;
+            primaryBranchVi?: string;
+            theDung?: {
+              thePalaceName?: string;
+              thePalaceGroup?: string;
+              theRoleVi?: string;
+              noiCungFlightCount?: number;
+              ngoaiCungFlightCount?: number;
+              summaryVi?: string;
+            };
+          } | null;
         };
         const parts: string[] = [];
-        if (pt.laiNhanCung?.palaceName) {
-          parts.push(`**Lai Nhân Cung:** ${pt.laiNhanCung.palaceName} (${pt.laiNhanCung.branchVi ?? ''})`);
+        const lnPalace = pt.laiNhanCung?.palaceName ?? pt.laiNhanCung?.primaryPalaceName;
+        const lnBranch = pt.laiNhanCung?.branchVi ?? pt.laiNhanCung?.primaryBranchVi ?? '';
+        if (lnPalace) {
+          parts.push(`**Lai Nhân Cung:** ${lnPalace} (${lnBranch})`);
+        }
+        const td = pt.laiNhanCung?.theDung;
+        if (td) {
+          parts.push(
+            `**Thể–Dụng (${td.thePalaceName ?? lnPalace ?? ''}${td.thePalaceGroup ? ` · ${td.thePalaceGroup}` : ''}):** Nội ${td.noiCungFlightCount ?? 0} · Ngoại ${td.ngoaiCungFlightCount ?? 0}${td.theRoleVi ? ` — ${td.theRoleVi}` : ''}`,
+          );
         }
         if (Array.isArray(pt.banMenhSihua) && pt.banMenhSihua.length > 0) {
           parts.push(`**Bản Mệnh Tứ Hóa:** ${pt.banMenhSihua.map((x) => `${x.transform}: ${x.starName}`).join(' · ')}`);
+        }
+        if (Array.isArray(pt.luuNienSihua) && pt.luuNienSihua.length > 0) {
+          parts.push(
+            `**Lưu Niên Tứ Hóa:** ${pt.luuNienSihua.map((x) => `${x.transform}: ${x.starName}${x.palaceName ? ` (${x.palaceName})` : ''}`).join(' · ')}`,
+          );
         }
         lines.push('', '## Bắc Phái Phi Tinh', `- ${parts.join(' | ') || 'Full flying transforms in `structuredContent.phiTinh`'}`);
       }
@@ -207,6 +234,7 @@ export function renderMcpToolMarkdown(toolName: string, p: Record<string, unknow
           topicLabelVi?: string;
           verdict?: string;
           allowedSourceIds?: string[];
+          provenance?: { ruleCount?: number; ruleIds?: string[] };
           claims?: Array<{ system: string; summaryVi: string; explanationVi?: string; citedSourceIds?: string[] }>;
           crossCheck?: { verdictLabelVi?: string; baziSummaryVi?: string; comparisonSummaryVi?: string } | null;
           abstentionVi?: string;
@@ -219,15 +247,21 @@ export function renderMcpToolMarkdown(toolName: string, p: Record<string, unknow
         `# Vận Mệnh Grounded Classical Reading (${String(p.silo)})`,
         '',
         `- **Hour Known:** ${p.hourKnown ? 'Yes' : 'No (Abstention Enforced)'} · **Topics:** ${topicEntries.length} · Full un-truncated Vietnamese prose & excerpts in \`structuredContent.topics\``,
+      ];
+      if (typeof p.siloBoundaryNoteVi === 'string' && p.siloBoundaryNoteVi) {
+        lines.push(`- **Silo Scope:** ${p.siloBoundaryNoteVi}`);
+      }
+      lines.push(
         '',
         '| Topic | Verdict | Bát Tự Cross-Check | Claims | Sources |',
         '| --- | --- | --- | --- | --- |',
-      ];
+      );
 
       for (const [slug, data] of topicEntries) {
         const claims = Array.isArray(data.claims) ? data.claims : [];
         const crossLabel = data.crossCheck?.verdictLabelVi ?? '—';
         const sourceSet = new Set<string>(Array.isArray(data.allowedSourceIds) ? data.allowedSourceIds : []);
+        for (const rid of data.provenance?.ruleIds ?? []) sourceSet.add(rid);
         for (const c of claims) {
           for (const sid of c.citedSourceIds ?? []) sourceSet.add(sid);
         }

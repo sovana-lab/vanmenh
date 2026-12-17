@@ -103,8 +103,8 @@ describe('Task 2: Static Curated vanmenh:// Resources & Security Blocklist', () 
       'vanmenh://rules/../kb/vanmenh_rules.json',
       'vanmenh://rules/1990-06-15',
       'vanmenh://rules/2100-01-01',
-      'vanmenh://excerpts/2006-08-31',
-      'vanmenh://chart/2006-08-31',
+      'vanmenh://excerpts/1994-04-18',
+      'vanmenh://chart/1994-04-18',
       'https://vanmenh-tuvi.vercel.app/api/mcp',
       'vanmenh://rules/',
     ];

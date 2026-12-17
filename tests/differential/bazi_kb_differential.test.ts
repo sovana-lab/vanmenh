@@ -297,7 +297,7 @@ describe('Bát Tự & Knowledge Base Differential Suite', () => {
 
     const demoProfile: ValidatedBirthInput = {
       id: 'demo-diff',
-      fullName: 'Nguyễn Thanh Thế',
+      fullName: 'Lê Quang Minh',
       gender: 'male',
       year: 2006,
       month: 8,

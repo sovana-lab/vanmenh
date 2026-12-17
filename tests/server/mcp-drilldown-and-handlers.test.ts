@@ -9,11 +9,11 @@ import { renderMcpToolMarkdown } from '../../api/_lib/mcp/renderers.js';
 describe('Task 3: Lossless Batched Drill-Downs, Legacy Tool Fixes & Symmetric Renderers', () => {
   it('cast_ziwei_bazi_chart stays < 8 KB, honors timeMode true-solar, and returns 3-pillar date_only when time omitted', async () => {
     const knownCivil = await executeMcpTool('cast_ziwei_bazi_chart', {
-      name: 'Nguyen Thanh The',
-      date: '2006-08-31',
+      name: 'Le Quang Minh',
+      date: '1994-04-18',
       time: '01:45',
       gender: 'male',
-      location: 'Thái Bình',
+      location: 'Hải Phòng',
       timeMode: 'civil',
       targetYear: 2026,
     });
@@ -23,7 +23,7 @@ describe('Task 3: Lossless Batched Drill-Downs, Legacy Tool Fixes & Symmetric Re
     expect(rawBytes).toBeLessThan(8_000);
     expect(knownCivil.structuredContent.mode).toBe('full_chart');
     expect((knownCivil.structuredContent.subject as Record<string, unknown>).timeMode).toBe('civil');
-    expect(knownCivil.markdown).toContain('Nguyen Thanh The');
+    expect(knownCivil.markdown).toContain('Le Quang Minh');
 
     // Boundary check: 2024-02-15 01:05 in TP. Hồ Chí Minh (EoT ~ -14 min) shifts civil Sửu -> true-solar Tý
     const boundaryCivil = await executeMcpTool('cast_ziwei_bazi_chart', {
@@ -81,7 +81,7 @@ describe('Task 3: Lossless Batched Drill-Downs, Legacy Tool Fixes & Symmetric Re
     expect(loadersSrc).not.toContain('getKbRuleMap');
 
     const res = await executeMcpTool('inspect_ziwei_detail', {
-      date: '2006-08-31',
+      date: '1994-04-18',
       time: '01:45',
       gender: 'male',
       location: 'Hà Nội',
@@ -130,7 +130,7 @@ describe('Task 3: Lossless Batched Drill-Downs, Legacy Tool Fixes & Symmetric Re
 
     // Single-slice phi_tinh preserves incomingPhiTinhByBranch by default
     const singlePhiTinh = await executeMcpTool('inspect_ziwei_detail', {
-      date: '2006-08-31',
+      date: '1994-04-18',
       time: '01:45',
       gender: 'male',
       location: 'Hà Nội',
@@ -288,7 +288,7 @@ describe('Task 3: Lossless Batched Drill-Downs, Legacy Tool Fixes & Symmetric Re
 
   it('sweep_years succeeds for <= 12 years and rejects > 12 years with clear error', async () => {
     const okRes = await executeMcpTool('sweep_years', {
-      date: '2006-08-31',
+      date: '1994-04-18',
       time: '01:45',
       gender: 'male',
       location: 'Hà Nội',
@@ -303,7 +303,7 @@ describe('Task 3: Lossless Batched Drill-Downs, Legacy Tool Fixes & Symmetric Re
     expect(okRes.markdown).toContain('2029');
 
     const tooMany = await executeMcpTool('sweep_years', {
-      date: '2006-08-31',
+      date: '1994-04-18',
       time: '01:45',
       gender: 'male',
       location: 'Hà Nội',
@@ -383,7 +383,7 @@ describe('Task 3: Lossless Batched Drill-Downs, Legacy Tool Fixes & Symmetric Re
     const toolMap = new Map(REMOTE_MCP_TOOLS.map((t) => [t.name, t]));
     const sampleCalls: Array<[string, Record<string, unknown>]> = [
       ['resolve_vietnam_location', { query: 'Sài Gòn' }],
-      ['convert_vietnam_calendar', { date: '2006-08-31', time: '01:45', location: 'Thái Bình' }],
+      ['convert_vietnam_calendar', { date: '1994-04-18', time: '01:45', location: 'Hải Phòng' }],
       ['find_auspicious_dates', { startDate: '2026-09-01', endDate: '2026-09-05', activity: 'khai-truong' }],
       ['cast_qimen_chart', { date: '2024-12-22', time: '10:00', location: 'Hà Nội', calendarMode: 'VN_UTC7', timeMode: 'true-solar' }],
       [
@@ -408,7 +408,7 @@ describe('Task 3: Lossless Batched Drill-Downs, Legacy Tool Fixes & Symmetric Re
   it('QA regressions: coord-only Eastern calls, date-only find_auspicious_dates, action-hijack guard, empty activeSilo fallback, and Western lat/lon aliases', async () => {
     // Major #4: explicit latitude/longitude without location does NOT silently fall back to Hà Nội
     const tokyoChart = await executeMcpTool('cast_ziwei_bazi_chart', {
-      date: '2006-08-31',
+      date: '1994-04-18',
       time: '01:45',
       gender: 'male',
       latitude: 35.6762,
@@ -510,7 +510,7 @@ describe('Task 3: Lossless Batched Drill-Downs, Legacy Tool Fixes & Symmetric Re
 
     // Pass 3 Major #4: convert_vietnam_calendar accepts nested birth + utcIso
     const calNested = await executeMcpTool('convert_vietnam_calendar', {
-      birth: { utcIso: '2006-08-30T18:45:00Z' },
+      birth: { utcIso: '1994-04-17T18:45:00Z' },
     });
     expect(calNested.ok).toBe(true);
     if (calNested.ok) {

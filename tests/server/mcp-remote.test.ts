@@ -136,12 +136,12 @@ describe('Remote Streamable HTTP MCP Endpoint (/api/mcp)', () => {
     expect((loc.resolved as { post2025Id?: string }).post2025Id).toBe('tp-ho-chi-minh');
 
     const cal = await callTool(11, 'convert_vietnam_calendar', {
-      year: 2006,
-      month: 8,
-      day: 31,
-      hour: 1,
-      minute: 45,
-      location: 'Thái Bình',
+      year: 1994,
+      month: 4,
+      day: 18,
+      hour: 9,
+      minute: 30,
+      location: 'Hải Phòng',
     });
     expect(cal.mode).toBe('solar_to_lunar');
     expect(typeof cal.sha256).toBe('string');
@@ -224,9 +224,9 @@ describe('Remote Streamable HTTP MCP Endpoint (/api/mcp)', () => {
         params: {
           name: 'cast_ziwei_bazi_chart',
           arguments: {
-            name: 'Nguyen Thanh The',
-            date: '2006-08-31',
-            time: '01:45',
+            name: 'Le Quang Minh',
+            date: '1994-04-18',
+            time: '09:30',
             gender: 'male',
             location: 'Hà Nội',
             targetYear: 2026,
@@ -239,7 +239,7 @@ describe('Remote Streamable HTTP MCP Endpoint (/api/mcp)', () => {
       result: { isError?: boolean; content: Array<{ text: string }>; structuredContent?: Record<string, unknown> };
     };
     expect(callJson.result.isError).toBeUndefined();
-    expect(callJson.result.content[0]?.text).toContain('Nguyen Thanh The');
+    expect(callJson.result.content[0]?.text).toContain('Le Quang Minh');
     expect(callJson.result.structuredContent).toBeTruthy();
   });
 

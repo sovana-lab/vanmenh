@@ -441,7 +441,7 @@ describe('Gen-4 MCP v2 Platform Mastery Verification Suite', () => {
   describe('P1 #5: inspect_ziwei_detail Wire Payload Discipline', () => {
     it('keeps full 6-slice HTTP JSON-RPC wire payload <= 45 KB and content[0].text < 4 KB while retaining lossless slices', async () => {
       const httpRes = await callMcpHttp('inspect_ziwei_detail', {
-        date: '2006-08-31',
+        date: '1994-04-18',
         time: '01:45',
         gender: 'male',
         location: 'Hà Nội',
@@ -520,8 +520,8 @@ describe('Gen-4 MCP v2 Platform Mastery Verification Suite', () => {
     it('emits a deterministic 64-hex sha256 on lunar_to_solar and renders it in Markdown', async () => {
       const args = {
         mode: 'lunar_to_solar',
-        year: 2006,
-        month: 8,
+        year: 1994,
+        month: 3,
         day: 8,
         location: 'Hà Nội',
       };
