@@ -1961,6 +1961,14 @@ export function computeServerChartBundle(
       ? extractServerSiloMatchedRules(input.activeSilo, solverReport, kbRuleMap, wireActiveSheet)
       : [];
 
+  const wireBaziOut =
+    includeXray || isInvariantIntersection
+      ? wireBazi
+      : {
+          ...wireBazi,
+          luuNguyet: [],
+        };
+
   const bundlePayload: Record<string, unknown> = {
     temporal: wireTemporal,
     effectiveShichenBranch: isInvariantIntersection ? null : effectiveBranch,
@@ -1979,7 +1987,7 @@ export function computeServerChartBundle(
     forkedStars: chart.empiricalForks.forkedStars.map(
       (f) => `${f.starName} (NP: ${f.namPhaiSihua ?? '—'} / TT: ${f.toanThuSihua ?? '—'})`,
     ),
-    bazi: wireBazi,
+    bazi: wireBaziOut,
     liuyao: wireLiuyao,
     domainSections: sections,
     allProvenanceChips: allChips,

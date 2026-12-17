@@ -989,5 +989,66 @@ describe('Gen-15 Remote MCP v2 5.0 Closure Verification Suite (P1-A..C & P2-A..E
       expect(badRange.parsed.error?.code).toBe(-32602);
       expect(badRange.parsed.error?.message).toMatch(/endDate/i);
     });
+
+    it('Judge #8 Closure (48.3 -> 50.0): Tokyo true-solar uses Asia/Tokyo JST (not UTC+0), Eastern validates timezoneId/elevationMeters, and rectify_birth_hour rejects bogus keys inside answers[*]', async () => {
+      // P1-1: Tokyo 1992-04-12 09:30 true-solar -> JST 09:47 (Giờ Tỵ), NOT UTC+0 18:47 (Giờ Dậu)
+      const tokyoChart = await executeMcpTool('cast_ziwei_bazi_chart', {
+        date: '1992-04-12',
+        time: '09:30',
+        gender: 'male',
+        location: 'Tokyo',
+        timeMode: 'true-solar',
+        activeSilo: 'nam-phai',
+      });
+      expect(tokyoChart.ok).toBe(true);
+      if (tokyoChart.ok) {
+        const sc = tokyoChart.structuredContent as { subject: { shichen: string } };
+        expect(sc.subject.shichen).toContain('Tỵ');
+        expect(sc.subject.shichen).not.toContain('Dậu');
+      }
+
+      // Tokyo Qimen 2026-06-19 11:30 true-solar -> Giờ Ngọ (~11:48 JST), NOT Giờ Tuất (~20:47)
+      const tokyoQimen = await executeMcpTool('cast_qimen_chart', {
+        date: '2026-06-19',
+        time: '11:30',
+        location: 'Tokyo',
+        timeMode: 'true-solar',
+      });
+      expect(tokyoQimen.ok).toBe(true);
+      if (tokyoQimen.ok) {
+        const pillars = tokyoQimen.structuredContent.pillars as { hour: { labelVi: string } };
+        expect(pillars.hour.labelVi).toContain('Ngọ');
+        expect(pillars.hour.labelVi).not.toContain('Tuất');
+      }
+
+      // P2-2: Eastern tools reject invalid timezoneId and bogus elevationMeters
+      const badEastTz = await executeMcpTool('cast_ziwei_bazi_chart', {
+        date: '1992-04-12',
+        time: '09:30',
+        gender: 'male',
+        location: 'Hà Nội',
+        timezoneId: 'Invalid/Zone',
+      });
+      expect(badEastTz.ok).toBe(false);
+      if (!badEastTz.ok) expect(badEastTz.message).toMatch(/timezoneId/i);
+
+      const badEastElev = await executeMcpTool('cast_ziwei_bazi_chart', {
+        date: '1992-04-12',
+        time: '09:30',
+        gender: 'male',
+        location: 'Hà Nội',
+        elevationMeters: 'bogus',
+      });
+      expect(badEastElev.ok).toBe(false);
+      if (!badEastElev.ok) expect(badEastElev.message).toMatch(/elevationMeters/i);
+
+      // P2-1: rectify_birth_hour rejects bogus keys inside answers[*]
+      const badAnswers = await executeMcpTool('rectify_birth_hour', {
+        birth: { date: '1995-06-15', gender: 'female', location: 'TP.HCM' },
+        answers: [{ questionId: 'RB-2540-20', optionId: 'M25_Q20_A', bogusAnswerKey: 1 }],
+      });
+      expect(badAnswers.ok).toBe(false);
+      if (!badAnswers.ok) expect(badAnswers.message).toMatch(/answers\[0\]\.bogusAnswerKey/i);
+    });
   });
 });

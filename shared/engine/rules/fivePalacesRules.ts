@@ -1039,7 +1039,7 @@ export const FIVE_PALACES_RULE_CATALOG: readonly FivePalaceRuleSpec[] = [
     kind: 'solo', stars: ['Thất Sát'], branches: ['Tý', 'Ngọ', 'Dần', 'Thân'], term: 'Thất Sát đơn thủ (Tý, Ngọ, Dần, Thân)',
     meaningVi: 'Nguồn mô tả bạn bè và cộng sự có năng lực thực chiến mạnh, dứt khoát và dám nhận việc khó; tuy vậy tính tự chủ cao nên dễ lệch nhịp nếu phân quyền mờ.',
     practicalCueVi: 'Giao mục tiêu rõ ràng, trao quyền có giới hạn và giữ sự tôn trọng thẳng thắn khi phối hợp.',
-    flipVi: 'chỉ áp dụng khi Thất Sát đơn thủ sáng tại Tý/Ngọ/Dần/Thân và không gặp Tuần/Triệt (có Tuần/Triệt xét mục II.9.2.11)',
+    flipVi: 'chỉ áp dụng khi Thất Sát đơn thủ sáng tại Tý/Ngọ/Dần/Thân và không gặp Tuần/Triệt (khi gặp Tuần/Triệt xét nhánh Tuần–Triệt)',
     ttKey: 'nb_chung',
   },
   {
@@ -1079,7 +1079,7 @@ export const FIVE_PALACES_RULE_CATALOG: readonly FivePalaceRuleSpec[] = [
     id: 'TB-II.9.2.11-that-sat-tuan-triet', palace: 'Nô Bộc', section: 'II.9.2.11', sourceLines: 'L10804-10812',
     kind: 'solo', stars: ['Thất Sát'], branches: ['Tý', 'Ngọ', 'Dần', 'Thân'], clean: 'tt_only',
     term: 'Thất Sát gặp Tuần Trung / Triệt Lộ tại Nô Bộc (Tý, Ngọ, Dần, Thân)',
-    meaningVi: 'Theo Nam Phái Tân Biên (II.9.1 & II.9.2.11), Thất Sát tọa thủ Nô Bộc gặp Tuần Trung hoặc Triệt Lộ án ngữ làm tiết chế bớt sức xung đột gay gắt nhưng khiến việc tìm và giữ cộng sự đắc lực thường trải qua nhịp trước khó sau dễ, khó gắn bó trọn vẹn nếu thiếu phân quyền minh bạch.',
+    meaningVi: 'Theo Nam Phái Tân Biên, Thất Sát tọa thủ Nô Bộc gặp Tuần Trung hoặc Triệt Lộ án ngữ làm tiết chế bớt sức xung đột gay gắt nhưng khiến việc tìm và giữ cộng sự đắc lực thường trải qua nhịp trước khó sau dễ, khó gắn bó trọn vẹn nếu thiếu phân quyền minh bạch.',
     practicalCueVi: 'Chấp nhận giai đoạn chọn lọc nhân sự ban đầu, phân định rõ trách nhiệm và duy trì cơ chế hợp tác linh hoạt.',
     flipVi: 'chỉ áp dụng khi Thất Sát đơn thủ tại Tý/Ngọ/Dần/Thân và có Tuần Trung hoặc Triệt Lộ án ngữ trực tiếp tại Nô Bộc',
     ttKey: 'nb_chung',
@@ -1087,7 +1087,7 @@ export const FIVE_PALACES_RULE_CATALOG: readonly FivePalaceRuleSpec[] = [
   {
     id: 'TB-II.9.2.11-tuan-triet', palace: 'Nô Bộc', section: 'II.9.2.11', sourceLines: 'L10804-10812',
     kind: 'tuan_triet', stars: [], clean: 'tt_only', term: 'Tuần Trung / Triệt Lộ án ngữ tại Nô Bộc',
-    meaningVi: 'Theo Nam Phái Tân Biên (II.9.2.11), khi Tuần Trung hoặc Triệt Lộ án ngữ Nô Bộc, việc tìm người hỗ trợ thường trước khó sau dễ nhưng cũng khó duy trì lâu bền; đồng thời làm giảm độ sáng của cát tinh hoặc tiết chế bớt thế gắt của sao mờ ám.',
+    meaningVi: 'Theo Nam Phái Tân Biên, khi Tuần Trung hoặc Triệt Lộ án ngữ Nô Bộc, việc tìm người hỗ trợ thường trước khó sau dễ nhưng cũng khó duy trì lâu bền; đồng thời làm giảm độ sáng của cát tinh hoặc tiết chế bớt thế gắt của sao mờ ám.',
     practicalCueVi: 'Kiên nhẫn chọn lọc cộng sự qua từng chặng và tách bạch chuyện hợp tác ăn ý ban đầu với cam kết dài hạn.',
     flipVi: 'chỉ áp dụng khi Tuần Trung hoặc Triệt Lộ án ngữ trực tiếp tại Nô Bộc',
     ttKey: 'nb_chung',
@@ -1167,7 +1167,7 @@ export const FIVE_PALACES_RULE_CATALOG: readonly FivePalaceRuleSpec[] = [
     term: 'Phục Binh tại Nô Bộc',
     meaningVi: 'Nguồn phân tách hai sắc thái: bản cung sáng sủa thì cộng sự phối hợp kín kẽ và đắc lực; bản cung mờ ám dễ nảy sinh cạnh tranh ngầm hoặc thiếu trung thực.',
     practicalCueVi: 'Kiểm chứng thông tin, giữ chứng từ công việc rõ ràng và tránh giao phó toàn quyền khi chưa đủ tin cậy.',
-    flipVi: 'áp dụng khi Phục Binh cư trực tiếp tại Nô Bộc (không gặp Tuần/Triệt; đủ Tả–Hữu–Tướng–Binh xét mục II.9.2.13)',
+    flipVi: 'áp dụng khi Phục Binh cư trực tiếp tại Nô Bộc (không gặp Tuần/Triệt; khi đủ bộ Tả–Hữu–Tướng–Binh xét nhánh tổ hợp đầy đủ)',
   },
   {
     id: 'TB-II.9.2.12-ta-huu-khong-kiep', palace: 'Nô Bộc', section: 'II.9.2.12', sourceLines: 'L10814-10818',
@@ -1192,7 +1192,7 @@ export const FIVE_PALACES_RULE_CATALOG: readonly FivePalaceRuleSpec[] = [
     term: 'Địa Không / Địa Kiếp tại Nô Bộc',
     meaningVi: 'Nguồn lưu ý vòng bạn bè và cộng sự dễ đến đi đột ngột, khó giữ ổn định dài hạn hoặc dễ phát sinh rủi ro bất ngờ khi hùn hạp.',
     practicalCueVi: 'Tránh góp vốn thiếu kiểm soát hoặc đặt toàn bộ niềm tin vào một đối tác duy nhất.',
-    flipVi: 'áp dụng khi Địa Không hoặc Địa Kiếp cư trực tiếp tại Nô Bộc (không gặp Tuần/Triệt; đủ Tả–Hữu–Không–Kiếp xét mục II.9.2.12)',
+    flipVi: 'áp dụng khi Địa Không hoặc Địa Kiếp cư trực tiếp tại Nô Bộc (không gặp Tuần/Triệt; khi đủ bộ Tả–Hữu–Không–Kiếp xét nhánh tổ hợp đầy đủ)',
   },
   {
     id: 'TB-II.9.1-kinh-da', palace: 'Nô Bộc', section: 'II.9.1', sourceLines: 'L10521-10528',

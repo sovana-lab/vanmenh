@@ -948,9 +948,10 @@ function resolveFastTemporal(
   hourKnown: boolean,
   locationQuery?: LocationQuery,
   second = 0,
+  ianaTimeZone?: string,
 ): { effectiveTemporal: NormalizedBirthTemporal; effectiveBranch: number } {
   const effectiveLoc: LocationQuery = locationQuery ?? effectiveInput.birthLocation;
-  if (typeof effectiveLoc === 'object' || (hourKnown && second > 0)) {
+  if (typeof effectiveLoc === 'object' || ianaTimeZone || (hourKnown && second > 0)) {
     const baseTemporal = normalizeBirthTemporal({
       year: effectiveInput.year,
       month: effectiveInput.month,
@@ -959,6 +960,7 @@ function resolveFastTemporal(
       minute: hourKnown ? effectiveInput.minute : 0,
       second: hourKnown ? second : 0,
       location: effectiveLoc,
+      ...(ianaTimeZone ? { ianaTimeZone } : {}),
       calendarMode: effectiveInput.calendarMode,
       leapMonthPolicy: effectiveInput.leapMonthPolicy,
       lateZiPolicy: effectiveInput.lateZiPolicy,
@@ -988,6 +990,7 @@ function compileFastChart(
   includeBacPhai = false,
   locationQuery?: LocationQuery,
   second = 0,
+  ianaTimeZone?: string,
 ) {
   const hourKnown = birthInput.hourCertaintyMode === 'EXACT_TIME';
   const effectiveInput = hourKnown ? birthInput : canonicalizeBirthInputForInvariant(birthInput, true);
@@ -996,6 +999,7 @@ function compileFastChart(
     hourKnown,
     locationQuery,
     second,
+    ianaTimeZone,
   );
   const chart = compileChartIR({
     temporal: effectiveTemporal,
@@ -1182,6 +1186,18 @@ function validateMcpToolParams(toolName: string, args: Record<string, unknown>):
       for (const k of Object.keys(args.answer)) {
         if (args.answer[k] !== undefined && !ALLOWED_RECT_ANSWER_KEYS.has(k)) {
           return `Unknown parameter 'answer.${k}' for MCP tool 'rectify_birth_hour'.`;
+        }
+      }
+    }
+    if (Array.isArray(args.answers)) {
+      for (let i = 0; i < args.answers.length; i++) {
+        const item = args.answers[i];
+        if (isPlainRecord(item)) {
+          for (const k of Object.keys(item)) {
+            if (item[k] !== undefined && !ALLOWED_RECT_ANSWER_KEYS.has(k)) {
+              return `Unknown parameter 'answers[${i}].${k}' for MCP tool 'rectify_birth_hour'.`;
+            }
+          }
         }
       }
     }
@@ -1563,12 +1579,13 @@ async function handleCastZiweiBaziChart(args: Record<string, unknown>): Promise<
   if (!norm.ok) return toolError(norm.message);
 
   await ensureKernelReady();
-  const { birthInput, hourKnown, date, time, locationQuery, second } = norm.value;
+  const { birthInput, hourKnown, date, time, locationQuery, second, ianaTimeZone } = norm.value;
   const { chart, effectiveTemporal, effectiveBranch } = compileFastChart(
     birthInput,
     false,
     locationQuery,
     second,
+    ianaTimeZone,
   );
   const sheet = selectZiweiSheet(chart, birthInput.activeSilo);
   const effectiveBazi = hourKnown ? chart.bazi : projectInvariantThreePillarBazi(chart.bazi);
@@ -1843,7 +1860,7 @@ async function handleInspectZiweiDetail(args: Record<string, unknown>): Promise<
   }
 
   await ensureKernelReady();
-  const { birthInput, locationQuery, second } = norm.value;
+  const { birthInput, locationQuery, second, ianaTimeZone } = norm.value;
   const wantsPhiTinh = includeRaw.includes('phi_tinh');
   const wantsCompare = includeRaw.includes('compare_schools');
   const { chart, effectiveTemporal } = compileFastChart(
@@ -1851,6 +1868,7 @@ async function handleInspectZiweiDetail(args: Record<string, unknown>): Promise<
     wantsPhiTinh || wantsCompare,
     locationQuery,
     second,
+    ianaTimeZone,
   );
   const sheet = selectZiweiSheet(chart, birthInput.activeSilo);
 
@@ -2410,12 +2428,13 @@ async function handleGetGroundedReading(args: Record<string, unknown>): Promise<
   const compact = typeof args.compact === 'boolean' ? args.compact : isMultiTopic;
 
   await ensureKernelReady();
-  const { birthInput, hourKnown, locationQuery, second } = norm.value;
+  const { birthInput, hourKnown, locationQuery, second, ianaTimeZone } = norm.value;
   const { chart, effectiveTemporal, effectiveBranch } = compileFastChart(
     birthInput,
     false,
     locationQuery,
     second,
+    ianaTimeZone,
   );
   const sheet = selectZiweiSheet(chart, birthInput.activeSilo);
   const effectiveBazi = hourKnown ? chart.bazi : projectInvariantThreePillarBazi(chart.bazi);
@@ -3402,8 +3421,8 @@ async function handleSweepYears(args: Record<string, unknown>): Promise<McpToolC
   }
 
   await ensureKernelReady();
-  const { birthInput, locationQuery, second } = norm.value;
-  const { effectiveTemporal } = resolveFastTemporal(birthInput, true, locationQuery, second);
+  const { birthInput, locationQuery, second, ianaTimeZone } = norm.value;
+  const { effectiveTemporal } = resolveFastTemporal(birthInput, true, locationQuery, second, ianaTimeZone);
 
   const isBacPhai = birthInput.activeSilo === 'bac-phai-phi-tinh';
 
@@ -3631,6 +3650,7 @@ async function handleDirectTool(
         minute: bi.minute,
         second: norm.value.second,
         location: norm.value.locationQuery,
+        ...(norm.value.ianaTimeZone ? { ianaTimeZone: norm.value.ianaTimeZone } : {}),
         calendarMode: bi.calendarMode,
         leapMonthPolicy: bi.leapMonthPolicy,
         lateZiPolicy: bi.lateZiPolicy,
@@ -3835,6 +3855,7 @@ async function handleDirectTool(
         minute: bi.minute,
         second: norm.value.second,
         location: norm.value.locationQuery,
+        ...(norm.value.ianaTimeZone ? { ianaTimeZone: norm.value.ianaTimeZone } : {}),
         calendarMode: bi.calendarMode,
         leapMonthPolicy: bi.leapMonthPolicy,
         lateZiPolicy: bi.lateZiPolicy,

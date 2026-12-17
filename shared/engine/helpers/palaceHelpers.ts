@@ -1835,6 +1835,7 @@ const RESIDENT_EXTRA_PROFILE_VI: Readonly<Record<string, string>> = {
   'Hóa Kỵ': 'suy nghĩ sâu sắc và kỹ tính, cần tránh tự tạo áp lực hay hiểu lầm nhỏ',
   'Thái Tuế': 'thẳng thắn, coi trọng lẽ phải, công danh và chữ tín rõ ràng',
   'Thiên Quan': 'trách nhiệm cao và làm việc có quy củ',
+  'Tràng Sinh': 'nền sức bền ổn định và khả năng phát triển lâu bền',
   'Trường Sinh': 'nền sức bền ổn định và khả năng phát triển lâu bền',
   'Đế Vượng': 'khí thế vững vàng, tự tin và giàu động lực vươn lên',
 };

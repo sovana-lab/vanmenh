@@ -497,7 +497,7 @@ export function collectTechnicalSynthesisNotes(params: {
     }
     const rawNote = node.claimVi || rule.claimVi;
     if (ORGAN_DISEASE_CLAIM_RE.test(rawNote)) continue;
-    const noteVi = capCitationText(rawNote, 140);
+    const noteVi = capCitationText(rawNote, 90);
     if (!noteVi || seen.has(noteVi)) continue;
     seen.add(noteVi);
     out.push({
@@ -538,7 +538,7 @@ export function collectClassicalCitations(params: {
     for (const pat of params.patterns) {
       if (out.length >= maxCount || patternCount >= maxPatterns) break;
       if (pat.palaces.some((p) => palaceSet.has(p))) {
-        const desc = capCitationText(pat.descriptionVi, 56);
+        const desc = capCitationText(pat.descriptionVi, 46);
         const q = `${pat.nameVi}: ${desc}`;
         if (!seenQuotes.has(q)) {
           seenQuotes.add(q);
@@ -612,7 +612,7 @@ export function collectClassicalCitations(params: {
 
   for (const ax of params.fallbackAxioms) {
     if (out.length >= maxCount) break;
-    const quoteVi = capCitationText(ax.quoteVi, 96);
+    const quoteVi = capCitationText(ax.quoteVi, 74);
     if (!seenQuotes.has(quoteVi)) {
       seenQuotes.add(quoteVi);
       out.push({
@@ -858,7 +858,8 @@ export function describeCrossPalaceCausality(
   const anchor = opposite && !opposite.majorStars.length
     ? 'Cần lưu ý đối cung ' + opposite.palaceName + ' (' + opposite.branchVi + ') Vô Chính Diệu.'
     : '';
-  return [anchor, explanation].filter(Boolean).join(' ') || 'Cần xét riêng các sao tại cung, tam hợp và đối cung.';
+  const combined = [anchor, explanation].filter(Boolean).join(' ') || 'Cần xét riêng các sao tại cung, tam hợp và đối cung.';
+  return palace.palaceName === 'Nô Bộc' ? capCitationText(combined, 200) : combined;
 }
 
 export function describeLaiNhanCungVi(multiSihua: ZiweiMultiLayerSihuaIR): string {
@@ -1488,7 +1489,7 @@ export function buildExpertReport(params: BuildExpertReportParams): ExpertReport
         {
           kind: 'classical_axiom',
           sourceVi: tuHuyetAlert.sourceVi,
-          quoteVi: capCitationText(tuHuyetAlert.plainReasonVi, 105),
+          quoteVi: capCitationText(tuHuyetAlert.plainReasonVi, 92),
         },
       ],
     },

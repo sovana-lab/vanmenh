@@ -44,25 +44,27 @@ const VIETNAM_LOCATION_ALIAS_MAP: Readonly<Record<string, string>> = {
   hn: 'Hà Nội',
 };
 
-const GLOBAL_CITY_COORDS: Readonly<Record<string, { readonly lat: number; readonly lon: number; readonly label: string }>> = {
-  tokyo: { lat: 35.6762, lon: 139.6503, label: 'Tokyo' },
-  osaka: { lat: 34.6937, lon: 135.5023, label: 'Osaka' },
-  london: { lat: 51.5074, lon: -0.1278, label: 'London' },
-  'new york': { lat: 40.7128, lon: -74.006, label: 'New York' },
-  'los angeles': { lat: 34.0522, lon: -118.2437, label: 'Los Angeles' },
-  'san francisco': { lat: 37.7749, lon: -122.4194, label: 'San Francisco' },
-  paris: { lat: 48.8566, lon: 2.3522, label: 'Paris' },
-  berlin: { lat: 52.52, lon: 13.405, label: 'Berlin' },
-  sydney: { lat: -33.8688, lon: 151.2093, label: 'Sydney' },
-  melbourne: { lat: -37.8136, lon: 144.9631, label: 'Melbourne' },
-  singapore: { lat: 1.3521, lon: 103.8198, label: 'Singapore' },
-  seoul: { lat: 37.5665, lon: 126.978, label: 'Seoul' },
-  bangkok: { lat: 13.7563, lon: 100.5018, label: 'Bangkok' },
-  taipei: { lat: 25.033, lon: 121.5654, label: 'Taipei' },
-  'hong kong': { lat: 22.3193, lon: 114.1694, label: 'Hong Kong' },
-  beijing: { lat: 39.9042, lon: 116.4074, label: 'Beijing' },
-  shanghai: { lat: 31.2304, lon: 121.4737, label: 'Shanghai' },
-  toronto: { lat: 43.6532, lon: -79.3832, label: 'Toronto' },
+const GLOBAL_CITY_COORDS: Readonly<
+  Record<string, { readonly lat: number; readonly lon: number; readonly label: string; readonly ianaTimeZone: string }>
+> = {
+  tokyo: { lat: 35.6762, lon: 139.6503, label: 'Tokyo', ianaTimeZone: 'Asia/Tokyo' },
+  osaka: { lat: 34.6937, lon: 135.5023, label: 'Osaka', ianaTimeZone: 'Asia/Tokyo' },
+  london: { lat: 51.5074, lon: -0.1278, label: 'London', ianaTimeZone: 'Europe/London' },
+  'new york': { lat: 40.7128, lon: -74.006, label: 'New York', ianaTimeZone: 'America/New_York' },
+  'los angeles': { lat: 34.0522, lon: -118.2437, label: 'Los Angeles', ianaTimeZone: 'America/Los_Angeles' },
+  'san francisco': { lat: 37.7749, lon: -122.4194, label: 'San Francisco', ianaTimeZone: 'America/Los_Angeles' },
+  paris: { lat: 48.8566, lon: 2.3522, label: 'Paris', ianaTimeZone: 'Europe/Paris' },
+  berlin: { lat: 52.52, lon: 13.405, label: 'Berlin', ianaTimeZone: 'Europe/Berlin' },
+  sydney: { lat: -33.8688, lon: 151.2093, label: 'Sydney', ianaTimeZone: 'Australia/Sydney' },
+  melbourne: { lat: -37.8136, lon: 144.9631, label: 'Melbourne', ianaTimeZone: 'Australia/Melbourne' },
+  singapore: { lat: 1.3521, lon: 103.8198, label: 'Singapore', ianaTimeZone: 'Asia/Singapore' },
+  seoul: { lat: 37.5665, lon: 126.978, label: 'Seoul', ianaTimeZone: 'Asia/Seoul' },
+  bangkok: { lat: 13.7563, lon: 100.5018, label: 'Bangkok', ianaTimeZone: 'Asia/Bangkok' },
+  taipei: { lat: 25.033, lon: 121.5654, label: 'Taipei', ianaTimeZone: 'Asia/Taipei' },
+  'hong kong': { lat: 22.3193, lon: 114.1694, label: 'Hong Kong', ianaTimeZone: 'Asia/Hong_Kong' },
+  beijing: { lat: 39.9042, lon: 116.4074, label: 'Beijing', ianaTimeZone: 'Asia/Shanghai' },
+  shanghai: { lat: 31.2304, lon: 121.4737, label: 'Shanghai', ianaTimeZone: 'Asia/Shanghai' },
+  toronto: { lat: 43.6532, lon: -79.3832, label: 'Toronto', ianaTimeZone: 'America/Toronto' },
 };
 
 export function normalizeVietnamLocationAlias(raw: string): string {
@@ -73,7 +75,7 @@ export function normalizeVietnamLocationAlias(raw: string): string {
 
 export function lookupGlobalCityCoords(
   raw: string,
-): { readonly lat: number; readonly lon: number; readonly label: string } | null {
+): { readonly lat: number; readonly lon: number; readonly label: string; readonly ianaTimeZone: string } | null {
   return GLOBAL_CITY_COORDS[raw.trim().toLowerCase()] ?? null;
 }
 
@@ -108,6 +110,7 @@ export interface NormalizedBirthV2 {
   readonly latitudeDeg?: number;
   readonly longitudeDeg?: number;
   readonly timezoneOffsetMinutes?: number;
+  readonly ianaTimeZone?: string;
   readonly utcIso?: string;
 }
 
@@ -706,10 +709,43 @@ export function normalizeBirthInputV2(
     gengSihuaVariant = merged.gengSihuaVariant.trim() as GengSihuaVariant;
   }
 
+  let explicitIanaTimeZone: string | undefined;
+  if (merged.timezoneId !== undefined && merged.timezoneId !== null && merged.timezoneId !== '') {
+    if (
+      typeof merged.timezoneId !== 'string' ||
+      CONTROL_CHAR_RE.test(merged.timezoneId) ||
+      merged.timezoneId.trim().length > 64
+    ) {
+      return { ok: false, message: "Field 'timezoneId' must be a clean string (<= 64 chars)." };
+    }
+    const tzCandidate = merged.timezoneId.trim();
+    try {
+      Intl.DateTimeFormat(undefined, { timeZone: tzCandidate });
+    } catch {
+      return {
+        ok: false,
+        message: `Invalid 'timezoneId': '${tzCandidate}'. Must be a valid IANA time zone (e.g. 'Asia/Ho_Chi_Minh', 'Asia/Tokyo', 'UTC').`,
+      };
+    }
+    explicitIanaTimeZone = tzCandidate;
+  }
+
+  if (merged.elevationMeters !== undefined && merged.elevationMeters !== null) {
+    if (
+      typeof merged.elevationMeters !== 'number' ||
+      !Number.isFinite(merged.elevationMeters) ||
+      merged.elevationMeters < -500 ||
+      merged.elevationMeters > 9000
+    ) {
+      return { ok: false, message: "Field 'elevationMeters' must be a finite number in [-500, 9000]." };
+    }
+  }
+
   const hourKnown = effectiveCertainty === 'EXACT_TIME' && hasExplicitTime;
   const hasExplicitCoordinates = latRes.value !== undefined && lonRes.value !== undefined;
   const rawLocation = locRes.value ? normalizeVietnamLocationAlias(locRes.value) : '';
   const globalCity = !hasExplicitCoordinates && rawLocation ? lookupGlobalCityCoords(rawLocation) : null;
+  const ianaTimeZone = explicitIanaTimeZone ?? globalCity?.ianaTimeZone;
   // Explicit (latitude, longitude) is authoritative across ALL tools (Eastern, Rectification, Western/Vedic)
   const location = hasExplicitCoordinates
     ? `${latRes.value!},${lonRes.value!}`
@@ -764,6 +800,7 @@ export function normalizeBirthInputV2(
       ...(latRes.value !== undefined ? { latitudeDeg: latRes.value } : {}),
       ...(lonRes.value !== undefined ? { longitudeDeg: lonRes.value } : {}),
       ...(tzRes.value !== undefined ? { timezoneOffsetMinutes: tzRes.value } : {}),
+      ...(ianaTimeZone ? { ianaTimeZone } : {}),
       ...(utcIso ? { utcIso } : {}),
     },
   };
