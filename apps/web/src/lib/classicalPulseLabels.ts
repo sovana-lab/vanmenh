@@ -27,7 +27,7 @@ const DAC_RE = /\(Đắc\)/i;
 const HAM_RE = /\(Hãm\)/i;
 
 /**
- * Canonical 5-tier classical label matching sovana-solver `scoreTierFromNumber`
+ * Canonical 5-tier classical label matching the backend `scoreTierFromNumber`
  * thresholds without surfacing raw `/100` numbers to the user.
  */
 export function tierFromScore(score: number): WebExpertScoreTierVi {
