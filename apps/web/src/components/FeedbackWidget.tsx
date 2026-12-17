@@ -30,6 +30,8 @@ const CATEGORIES: readonly { id: FeedbackCategory; label: string }[] = [
   { id: 'praise', label: 'Khen ngợi / Khác' },
 ];
 
+const FEEDBACK_TIMEOUT_MS = 15_000;
+
 export interface FeedbackWidgetProps {
   chartContext?: FeedbackChartContext | null;
   /** Override automatic floating trigger suppression when an in-page footer trigger exists. */
@@ -158,6 +160,14 @@ export function FeedbackWidget({ chartContext, showFloatingButton }: FeedbackWid
     submitAbortRef.current?.abort();
     const controller = new AbortController();
     submitAbortRef.current = controller;
+    let timedOut = false;
+    const timeoutId = globalThis.setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, FEEDBACK_TIMEOUT_MS);
+    const clearSubmitTimer = () => globalThis.clearTimeout(timeoutId);
+    controller.signal.addEventListener('abort', clearSubmitTimer, { once: true });
+
     setSubmitting(true);
     try {
       const res = await fetch('/api/feedback', {
@@ -197,15 +207,24 @@ export function FeedbackWidget({ chartContext, showFloatingButton }: FeedbackWid
       setContact('');
       setIncludeChartContext(false);
     } catch (err) {
+      if (timedOut) {
+        if (isMountedRef.current && submitAbortRef.current === controller) {
+          setErrorText('Kết nối gửi góp ý quá thời gian chờ (15 giây). Vui lòng thử lại.');
+        }
+        return;
+      }
       if (!isMountedRef.current || controller.signal.aborted || (err instanceof DOMException && err.name === 'AbortError')) {
         return;
       }
       setErrorText('Mất kết nối mạng, vui lòng thử lại sau giây lát.');
     } finally {
-      if (submitAbortRef.current === controller) {
+      clearSubmitTimer();
+      controller.signal.removeEventListener('abort', clearSubmitTimer);
+      const isLatest = submitAbortRef.current === controller;
+      if (isLatest) {
         submitAbortRef.current = null;
       }
-      if (isMountedRef.current && !controller.signal.aborted) {
+      if (isMountedRef.current && (isLatest || !controller.signal.aborted)) {
         setSubmitting(false);
       }
     }
@@ -260,7 +279,7 @@ export function FeedbackWidget({ chartContext, showFloatingButton }: FeedbackWid
               <button
                 type="button"
                 aria-label="Đóng hộp thoại góp ý"
-                onClick={() => setOpen(false)}
+                onClick={handleClose}
                 className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)] text-[var(--ink-deep)] cursor-pointer"
               >
                 <X size={16} aria-hidden="true" />
@@ -280,7 +299,7 @@ export function FeedbackWidget({ chartContext, showFloatingButton }: FeedbackWid
                 </p>
                 <button
                   type="button"
-                  onClick={() => setOpen(false)}
+                  onClick={handleClose}
                   className="mt-2 inline-flex min-h-[44px] items-center justify-center rounded-lg bg-[var(--vermilion-anchor)] px-5 text-[13px] font-semibold text-[var(--vermilion-cta-text)] cursor-pointer"
                 >
                   Đóng

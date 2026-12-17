@@ -48,6 +48,7 @@ export function DailyBriefingCard({
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const audioUrlRef = useRef<string | null>(null);
   const speechPlayerRef = useRef<ChunkedSpeechPlayer | null>(null);
+  const playbackSeqRef = useRef(0);
 
   const abortTts = () => {
     if (ttsAbortRef.current) {
@@ -112,6 +113,7 @@ export function DailyBriefingCard({
   };
 
   const stopSpeech = () => {
+    playbackSeqRef.current += 1;
     abortTts();
     setLoadingAudio(false);
     if (audioRef.current) {
@@ -143,6 +145,7 @@ export function DailyBriefingCard({
     isMountedRef.current = true;
     return () => {
       isMountedRef.current = false;
+      playbackSeqRef.current += 1;
       abortTts();
       sacredAudio.setDucked(false, 'daily-briefing');
       speechPlayerRef.current?.dispose();
@@ -194,6 +197,7 @@ export function DailyBriefingCard({
   const handleToggleVoice = async () => {
     if (speechState === 'playing') {
       if (speechMode === 'cloud' && audioRef.current && !audioRef.current.paused) {
+        playbackSeqRef.current += 1;
         audioRef.current.pause();
         setSpeechState('paused');
         return;
@@ -209,10 +213,12 @@ export function DailyBriefingCard({
     if (speechState === 'paused') {
       if (speechMode === 'cloud' && audioRef.current) {
         const resumeChartSha = activeChartShaRef.current;
+        const resumeSeq = ++playbackSeqRef.current;
         const audio = audioRef.current;
         try {
           await audio.play();
           if (
+            playbackSeqRef.current !== resumeSeq ||
             !isMountedRef.current ||
             !allowCloudVoiceRef.current ||
             activeChartShaRef.current !== resumeChartSha
@@ -223,7 +229,13 @@ export function DailyBriefingCard({
           }
           setSpeechState('playing');
         } catch {
-          if (!isMountedRef.current || activeChartShaRef.current !== resumeChartSha) return;
+          if (
+            playbackSeqRef.current !== resumeSeq ||
+            !isMountedRef.current ||
+            activeChartShaRef.current !== resumeChartSha
+          ) {
+            return;
+          }
           sacredAudio.setDucked(false, 'daily-briefing');
           setSpeechState('idle');
           setSpeechMode(null);
@@ -245,6 +257,7 @@ export function DailyBriefingCard({
     }
 
     const requestChartSha = bundle.chartSha256;
+    const playSeq = ++playbackSeqRef.current;
     abortTts();
     const controller = new AbortController();
     ttsAbortRef.current = controller;
@@ -267,6 +280,7 @@ export function DailyBriefingCard({
       });
       if (
         signal.aborted ||
+        playbackSeqRef.current !== playSeq ||
         !isMountedRef.current ||
         !allowCloudVoiceRef.current ||
         activeChartShaRef.current !== requestChartSha
@@ -280,6 +294,7 @@ export function DailyBriefingCard({
       const blob = await resp.blob();
       if (
         signal.aborted ||
+        playbackSeqRef.current !== playSeq ||
         !isMountedRef.current ||
         !allowCloudVoiceRef.current ||
         activeChartShaRef.current !== requestChartSha
@@ -322,6 +337,7 @@ export function DailyBriefingCard({
       await audio.play();
       if (
         signal.aborted ||
+        playbackSeqRef.current !== playSeq ||
         !isMountedRef.current ||
         !allowCloudVoiceRef.current ||
         activeChartShaRef.current !== requestChartSha
@@ -336,6 +352,7 @@ export function DailyBriefingCard({
     } catch (err) {
       if (
         !isMountedRef.current ||
+        playbackSeqRef.current !== playSeq ||
         (!timedOut && (signal.aborted || (err instanceof Error && err.name === 'AbortError')))
       ) {
         return;

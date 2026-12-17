@@ -9,9 +9,9 @@ import type {
 } from '../types/viewModels';
 
 const CLINICAL_MEDICAL_CLAIM_RE =
-  /tim mạch|thị lực|sức khỏe mắt|huyết áp|đường huyết|dạ dày|phẫu thuật|tiểu phẫu|khám mắt|khám sức khỏe định kỳ|sức khỏe di truyền|di truyền|đột quỵ|tai biến|ung thư|tiểu đường|viêm loét|xương khớp|hô hấp|tiêu hóa|thần kinh|trầm cảm|mất ngủ mãn tính|suy nhược cơ thể|thận thủy|gan thận|gan mật|phòng bệnh sớm|chẩn đoán|điều trị/i;
+  /tim mạch|thị lực|sức khỏe mắt|huyết áp|đường huyết|dạ dày|phẫu thuật|tiểu phẫu|khám mắt|khám sức khỏe định kỳ|sức khỏe di truyền|di truyền|đột quỵ|tai biến|ung thư|tiểu đường|viêm loét|xương khớp|hô hấp|tiêu hóa|thần kinh|trầm cảm|mất ngủ mãn tính|suy nhược cơ thể|thận thủy|gan thận|gan mật|phòng bệnh sớm|chẩn đoán|điều trị|phổi/i;
 
-const RESTRICTED_MEDICAL_SECTION_RE = /(?:^|[^0-9A-Za-z.])(?:II\.11(?![0-9])|11\.[12]\.)/i;
+const RESTRICTED_MEDICAL_SECTION_RE = /(?:^|[^0-9A-Za-z.])(?:II\.11(?![0-9])|11\.[12](?:\.\d+)?\b)/i;
 
 export function isRestrictedMedicalText(text?: string | null): boolean {
   if (!text) return false;

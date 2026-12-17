@@ -714,36 +714,39 @@ export function computeServerExpertAskWithContext(
     maxCitations: 6,
   });
 
-  const everydayCueParts: string[] = [];
-  const focusAllStars = [
-    ...(focusPalace.majorStars.length > 0 ? focusPalace.majorStars : focusPalace.borrowedMajorStars),
-    ...focusPalace.minorStars,
-  ];
-  const qaSymbolMap: Readonly<Record<string, string>> = {
-    'Mộc Dục': 'Mộc Dục (chăm chút hình thức, dễ nấn ná tiểu tiết)',
-    'Đà La': 'Đà La (trì hoãn, làm kỹ nhưng dễ kéo dài thời gian)',
-    'Kình Dương': 'Kình Dương (hành động nóng vội, dễ va chạm trực diện)',
-    'Cự Môn': 'Cự Môn (nhạy lời ăn tiếng nói, hay phản biện)',
-    'Tang Môn': 'Tang Môn (dễ lo âu, tâm trạng trầm)',
-    'Bạch Hổ': 'Bạch Hổ (áp lực trực diện, không khí căng)',
-    'Thiên Mã': 'Thiên Mã (di chuyển nhiều, đi lại mới mở việc)',
-    'Lộc Tồn': 'Lộc Tồn (giữ tiền chặt, tích lũy chắc tay)',
-    'Hỏa Tinh': 'Hỏa Tinh (bộc phát nhanh, dễ sốt ruột)',
-    'Linh Tinh': 'Linh Tinh (âm ỉ trong lòng, bền bỉ kín đáo)',
-    'Địa Không': 'Địa Không (ý tưởng khác số đông, dễ đổi kế hoạch)',
-    'Địa Kiếp': 'Địa Kiếp (biến động bất ngờ, cần dự phòng)',
-  };
-  for (const st of focusAllStars) {
-    const label = qaSymbolMap[st.name];
-    if (label && !everydayCueParts.includes(label)) {
-      everydayCueParts.push(
-        st.sihuaTransform ? `${label} kèm ${st.sihuaTransform}` : label,
-      );
-      if (everydayCueParts.length >= 2) break;
+  const suppressEverydayCue = isHealthTopic || focusPalace.palaceName === 'Tật Ách';
+  if (!suppressEverydayCue) {
+    const everydayCueParts: string[] = [];
+    const focusAllStars = [
+      ...(focusPalace.majorStars.length > 0 ? focusPalace.majorStars : focusPalace.borrowedMajorStars),
+      ...focusPalace.minorStars,
+    ];
+    const qaSymbolMap: Readonly<Record<string, string>> = {
+      'Mộc Dục': 'Mộc Dục (chăm chút hình thức, dễ nấn ná tiểu tiết)',
+      'Đà La': 'Đà La (trì hoãn, làm kỹ nhưng dễ kéo dài thời gian)',
+      'Kình Dương': 'Kình Dương (hành động nóng vội, dễ va chạm trực diện)',
+      'Cự Môn': 'Cự Môn (nhạy lời ăn tiếng nói, hay phản biện)',
+      'Tang Môn': 'Tang Môn (dễ lo âu, tâm trạng trầm)',
+      'Bạch Hổ': 'Bạch Hổ (áp lực trực diện, không khí căng)',
+      'Thiên Mã': 'Thiên Mã (di chuyển nhiều, đi lại mới mở việc)',
+      'Lộc Tồn': 'Lộc Tồn (giữ tiền chặt, tích lũy chắc tay)',
+      'Hỏa Tinh': 'Hỏa Tinh (bộc phát nhanh, dễ sốt ruột)',
+      'Linh Tinh': 'Linh Tinh (âm ỉ trong lòng, bền bỉ kín đáo)',
+      'Địa Không': 'Địa Không (ý tưởng khác số đông, dễ đổi kế hoạch)',
+      'Địa Kiếp': 'Địa Kiếp (biến động bất ngờ, cần dự phòng)',
+    };
+    for (const st of focusAllStars) {
+      const label = qaSymbolMap[st.name];
+      if (label && !everydayCueParts.includes(label)) {
+        everydayCueParts.push(
+          st.sihuaTransform ? `${label} kèm ${st.sihuaTransform}` : label,
+        );
+        if (everydayCueParts.length >= 2) break;
+      }
     }
-  }
-  if (everydayCueParts.length > 0) {
-    starAnalysisVi = `${starAnalysisVi} Ứng tượng đời thường dễ nhận ra tại cung ${focusPalace.palaceName}: ${everydayCueParts.join(' và ')}.`;
+    if (everydayCueParts.length > 0) {
+      starAnalysisVi = `${starAnalysisVi} Ứng tượng đời thường dễ nhận ra tại cung ${focusPalace.palaceName}: ${everydayCueParts.join(' và ')}.`;
+    }
   }
 
   const answer: ExpertQaAnswer = {

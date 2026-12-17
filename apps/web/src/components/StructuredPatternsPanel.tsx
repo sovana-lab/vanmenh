@@ -48,7 +48,9 @@ function isRestrictedMedicalDinhTapHit(hit: WebDinhTapHitViewModel): boolean {
     isRestrictedMedicalText(hit.nameVi) ||
     isRestrictedMedicalText(hit.classicalNote) ||
     isRestrictedMedicalText(hit.detailVi) ||
-    isRestrictedMedicalText(hit.adviceVi)
+    isRestrictedMedicalText(hit.adviceVi) ||
+    isRestrictedMedicalText(hit.palaceName) ||
+    isRestrictedMedicalText(hit.hanziOriginal)
   );
 }
 
