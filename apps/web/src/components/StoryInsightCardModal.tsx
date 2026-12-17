@@ -142,10 +142,10 @@ export function buildStoryCaptionVi({
   const avoidLine = briefing.avoidListVi[0] ?? 'Tránh vội vàng quyết định khi chưa rõ dữ kiện.';
 
   return [
-    `✨ Vận Mệnh 10 giây (${briefing.solarDateVi} · Năm ${targetYear}): ${identityPrefix}${briefing.energyToneVi} · Lưu Nhật ${briefing.luuNhatPalaceName} (${briefing.luuNhatBranchVi})`,
-    `✅ Nên làm: ${doLine}`,
-    `⚠️ Cần tránh: ${avoidLine} · Giờ đẹp: ${bestHour}`,
-    `🔮 Lập lá số miễn phí tại ${SHARE_URL}`,
+    `Vận Mệnh · Tóm tắt 10 giây (${briefing.solarDateVi} · Năm ${targetYear}): ${identityPrefix}${briefing.energyToneVi} · Lưu Nhật ${briefing.luuNhatPalaceName} (${briefing.luuNhatBranchVi})`,
+    `Nên làm: ${doLine}`,
+    `Cần tránh: ${avoidLine} · Giờ đẹp: ${bestHour}`,
+    `Lập lá số miễn phí tại ${SHARE_URL}`,
   ].join('\n');
 }
 
@@ -220,8 +220,8 @@ export function buildStoryInsightSvgMarkup({
   <!-- Date & Energy Strip -->
   <text x="96" y="218" fill="${ARCHIVAL_COLORS.inkSecondary}" font-family="'Be Vietnam Pro', 'Inter', system-ui, sans-serif" font-size="28" font-weight="600">Hôm nay · ${escapeXml(briefing.weekdayVi)}, ${escapeXml(briefing.solarDateVi)}</text>
 
-  <rect x="96" y="246" width="380" height="54" rx="27" fill="${toneColors.bg}" stroke="${toneColors.stroke}" stroke-width="1.8"/>
-  <text x="286" y="281" text-anchor="middle" fill="${toneColors.text}" font-family="'Be Vietnam Pro', 'Inter', system-ui, sans-serif" font-size="25" font-weight="700">${escapeXml(briefing.energyToneVi)} · ${escapeXml(briefing.dayCanChiVi)}</text>
+  <rect x="96" y="246" width="440" height="54" rx="27" fill="${toneColors.bg}" stroke="${toneColors.stroke}" stroke-width="1.8"/>
+  <text x="316" y="281" text-anchor="middle" fill="${toneColors.text}" font-family="'Be Vietnam Pro', 'Inter', system-ui, sans-serif" font-size="25" font-weight="700">${escapeXml(briefing.energyToneVi)} · ${escapeXml(briefing.dayCanChiVi)}</text>
 
   <!-- Identity Card -->
   <rect x="96" y="336" width="888" height="264" rx="24" fill="${ARCHIVAL_COLORS.bgRecessed}" stroke="${ARCHIVAL_COLORS.borderFine}" stroke-width="2"/>
@@ -276,7 +276,7 @@ export function buildStoryInsightSvgMarkup({
     44,
     `fill="${ARCHIVAL_COLORS.inkDeep}" font-family="'Be Vietnam Pro', 'Inter', system-ui, sans-serif" font-size="30" font-weight="700"`,
   )}
-  <text x="132" y="1668" fill="${ARCHIVAL_COLORS.inkSecondary}" font-family="'Be Vietnam Pro', 'Inter', system-ui, sans-serif" font-size="24" font-weight="500">${escapeXml(energySubLine)}</text>
+  <text x="132" y="1668" fill="${ARCHIVAL_COLORS.inkSecondary}" font-family="'Be Vietnam Pro', 'Inter', system-ui, sans-serif" font-size="24" font-weight="500">${escapeXml(energySubLine.length > 64 ? `${energySubLine.slice(0, 63)}…` : energySubLine)}</text>
 
   <!-- Clean Footer -->
   <line x1="96" y1="1748" x2="984" y2="1748" stroke="${ARCHIVAL_COLORS.borderStrong}" stroke-width="1.5"/>
@@ -554,6 +554,7 @@ export function StoryInsightCardModal({
           maxHeight: '92vh',
           overflowY: 'auto',
           background: 'var(--bg-surface, #FCFBF8)',
+          color: 'var(--ink-deep)',
           border: '1px solid var(--border-strong, #BFB5A2)',
           borderRadius: '14px',
           padding: '1rem',
@@ -598,13 +599,13 @@ export function StoryInsightCardModal({
 
         {/* Privacy Toggle */}
         <div className="mb-3 flex items-center justify-between gap-2">
-          <label className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-[var(--border-fine)] bg-[var(--bg-recessed)] px-3 py-1.5 text-xs font-semibold text-[var(--ink-deep)] cursor-pointer">
+          <label className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-[var(--border-fine)] bg-[var(--bg-recessed)] px-3 py-1.5 text-sm font-semibold text-[var(--ink-deep)] cursor-pointer">
             <input
               type="checkbox"
               data-testid="story-card-mask-checkbox"
               checked={maskIdentity}
               onChange={(e) => setMaskIdentity(e.target.checked)}
-              style={{ width: '16px', height: '16px', accentColor: CINNABAR }}
+              style={{ width: '16px', height: '16px', accentColor: 'var(--vermilion-anchor, #B5352A)' }}
             />
             <span>Ẩn tên cá nhân</span>
           </label>
@@ -633,8 +634,8 @@ export function StoryInsightCardModal({
             data-testid="story-card-download-png-btn"
             disabled={isRenderingPng}
             onClick={() => void handleDownloadPng()}
-            style={{ minHeight: '44px', backgroundColor: CINNABAR }}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-lg px-3.5 text-xs font-semibold text-white hover:opacity-95 cursor-pointer disabled:opacity-60"
+            style={{ minHeight: '44px' }}
+            className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-[var(--vermilion-anchor)] bg-[var(--vermilion-anchor)] px-3.5 text-sm font-semibold text-[var(--vermilion-cta-text)] transition-colors hover:bg-[var(--vermilion-hover)] cursor-pointer disabled:opacity-60"
           >
             <Download size={15} aria-hidden="true" />
             <span>
@@ -650,10 +651,10 @@ export function StoryInsightCardModal({
               data-testid="story-card-copy-caption-btn"
               onClick={() => void handleCopyCaption()}
               style={{ minHeight: '44px' }}
-              className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-recessed)] px-3 text-xs font-semibold text-[var(--ink-deep)] hover:bg-[var(--bg-elevated)] cursor-pointer"
+              className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-recessed)] px-3 text-sm font-semibold text-[var(--ink-deep)] hover:bg-[var(--bg-elevated)] cursor-pointer"
             >
               {copiedCaption ? (
-                <Check size={14} aria-hidden="true" />
+                <Check size={14} aria-hidden="true" className="text-[var(--jade-ink)]" />
               ) : (
                 <Copy size={14} aria-hidden="true" />
               )}
@@ -669,7 +670,7 @@ export function StoryInsightCardModal({
                 disabled={isRenderingPng}
                 onClick={() => void handleQuickShare()}
                 style={{ minHeight: '44px' }}
-                className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-recessed)] px-3 text-xs font-semibold text-[var(--ink-deep)] hover:bg-[var(--bg-elevated)] cursor-pointer disabled:opacity-60"
+                className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-recessed)] px-3 text-sm font-semibold text-[var(--ink-deep)] hover:bg-[var(--bg-elevated)] cursor-pointer disabled:opacity-60"
               >
                 <Share2 size={14} aria-hidden="true" />
                 <span>Chia sẻ nhanh</span>

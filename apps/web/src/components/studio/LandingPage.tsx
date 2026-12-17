@@ -8,6 +8,8 @@ import {
   Compass,
   Copy,
   FolderHeart,
+  Globe,
+  LayoutGrid,
   MessageSquare,
   Terminal,
   Users,
@@ -38,6 +40,8 @@ export interface LandingPageProps {
   onStartNewChart?: () => void;
   onOpenGieoQue?: () => void;
   onOpenTrachNhat?: () => void;
+  onOpenQimen?: () => void;
+  onOpenWest?: () => void;
   onOpenHopBan?: () => void;
   onOpenAskExpert?: () => void;
   onOpenSavedProfiles?: () => void;
@@ -82,6 +86,8 @@ export function LandingPage({
   onStartNewChart,
   onOpenGieoQue,
   onOpenTrachNhat,
+  onOpenQimen,
+  onOpenWest,
   onOpenHopBan,
   onOpenAskExpert,
   onOpenSavedProfiles,
@@ -174,8 +180,155 @@ export function LandingPage({
   };
 
   if (hasCast) {
+    const activeProfileName = profile.fullName.trim() || 'Hồ sơ hiện tại';
+    const castDateSummary =
+      profile.hasBirthDate !== false
+        ? `${profile.gender === 'male' ? 'Nam' : 'Nữ'} · DL ${profile.day}/${profile.month}/${profile.year}${profile.birthLocation.trim() ? ` · ${profile.birthLocation.trim()}` : ''}`
+        : null;
+    const castShortcuts = [
+      onOpenAskExpert
+        ? {
+            id: 'landing-cast-tool-expert',
+            label: 'Hỏi Chuyên Gia',
+            icon: MessageSquare,
+            onClick: () => {
+              sacredAudio.playWoodblockTap();
+              onOpenAskExpert();
+            },
+          }
+        : null,
+      onOpenGieoQue
+        ? {
+            id: 'landing-cast-tool-gieo-que',
+            label: 'Gieo Quẻ Lục Hào',
+            icon: Coins,
+            onClick: () => {
+              sacredAudio.playWoodblockTap();
+              onOpenGieoQue();
+            },
+          }
+        : null,
+      onOpenTrachNhat
+        ? {
+            id: 'landing-cast-tool-trach-nhat',
+            label: 'Trạch Nhật',
+            icon: Calendar,
+            onClick: () => {
+              sacredAudio.playWoodblockTap();
+              onOpenTrachNhat();
+            },
+          }
+        : null,
+      onOpenHopBan
+        ? {
+            id: 'landing-cast-tool-hop-ban',
+            label: 'Hợp Bàn 2 Lá Số',
+            icon: Users,
+            onClick: () => {
+              sacredAudio.playWoodblockTap();
+              onOpenHopBan();
+            },
+          }
+        : null,
+      onOpenQimen
+        ? {
+            id: 'landing-cast-tool-qimen',
+            label: 'Kỳ Môn Độn Giáp',
+            icon: LayoutGrid,
+            onClick: () => {
+              sacredAudio.playWoodblockTap();
+              onOpenQimen();
+            },
+          }
+        : null,
+      onOpenWest
+        ? {
+            id: 'landing-cast-tool-west',
+            label: 'Tây Phương & Vedic',
+            icon: Globe,
+            onClick: () => {
+              sacredAudio.playWoodblockTap();
+              onOpenWest();
+            },
+          }
+        : null,
+      (savedProfilesCount ?? 0) > 0 && onOpenSavedProfiles
+        ? {
+            id: 'landing-cast-tool-saved',
+            label: `Hồ sơ đã lưu (${savedProfilesCount})`,
+            icon: FolderHeart,
+            onClick: () => {
+              sacredAudio.playWoodblockTap();
+              onOpenSavedProfiles();
+            },
+          }
+        : null,
+    ].filter((item): item is NonNullable<typeof item> => item !== null);
+
     return (
       <div className="vm-sanctuary-page">
+        <section
+          data-testid="landing-resume-chart-bar"
+          aria-label="Lá số đang mở và công cụ nhanh"
+          className="mb-4 flex flex-col gap-3 rounded-lg border border-[var(--astral-gold-border)] bg-[var(--bg-surface)] p-4 sm:p-5"
+        >
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="min-w-0">
+              <p className="m-0 text-xs font-semibold uppercase tracking-[0.12em] text-[var(--astral-gold-ink)]">
+                Lá số đang mở
+              </p>
+              <p className="m-0 mt-1 text-base font-bold text-[var(--ink-deep)] truncate">
+                {activeProfileName}
+              </p>
+              {castDateSummary && (
+                <p className="mono m-0 mt-0.5 text-xs text-[var(--ink-muted)]">
+                  {castDateSummary}
+                </p>
+              )}
+            </div>
+            <button
+              type="button"
+              data-testid="landing-continue-chart-btn"
+              className="vm-sanctuary-cta-primary shrink-0"
+              onClick={() => {
+                sacredAudio.playWoodblockTap();
+                if (onCloseTray) {
+                  onCloseTray();
+                } else {
+                  onOpenStudio(false);
+                }
+              }}
+            >
+              <span>Tiếp tục xem lá số hiện tại</span>
+              <ArrowRight size={17} aria-hidden="true" />
+            </button>
+          </div>
+
+          {castShortcuts.length > 0 && (
+            <nav
+              data-testid="landing-cast-quick-tools"
+              aria-label="Mở nhanh công cụ"
+              className="flex flex-wrap gap-2 border-t border-[var(--border-fine)] pt-3"
+            >
+              {castShortcuts.map((shortcut) => {
+                const Icon = shortcut.icon;
+                return (
+                  <button
+                    key={shortcut.id}
+                    type="button"
+                    data-testid={shortcut.id}
+                    onClick={shortcut.onClick}
+                    className="inline-flex min-h-[44px] items-center gap-1.5 rounded-md border border-[var(--border-fine)] bg-[var(--bg-recessed)] px-3 text-sm font-medium text-[var(--ink-deep)] transition-colors hover:border-[var(--astral-gold-border)] hover:bg-[var(--bg-elevated)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--astral-gold)] cursor-pointer"
+                  >
+                    <Icon size={15} aria-hidden="true" className="shrink-0 text-[var(--astral-gold-ink)]" />
+                    <span>{shortcut.label}</span>
+                  </button>
+                );
+              })}
+            </nav>
+          )}
+        </section>
+
         <section
           ref={entryRef}
           id="landing-profile"
@@ -579,6 +732,67 @@ export function LandingPage({
             );
           })}
         </nav>
+
+        {(onOpenQimen || onOpenWest) && (
+          <div
+            data-testid="landing-companion-tools"
+            className={`mt-3.5 grid grid-cols-1 gap-3.5 ${onOpenQimen && onOpenWest ? 'sm:grid-cols-2' : ''}`}
+          >
+            {onOpenQimen && (
+              <button
+                type="button"
+                data-testid="landing-tool-qimen"
+                className="vm-sanctuary-tool-card"
+                onClick={() => {
+                  sacredAudio.playWoodblockTap();
+                  onOpenQimen();
+                }}
+              >
+                <span className="vm-sanctuary-tool-head">
+                  <span className="vm-sanctuary-tool-icon" aria-hidden="true">
+                    <LayoutGrid size={18} />
+                  </span>
+                  <span className="vm-sanctuary-tool-arrow" aria-hidden="true">
+                    <ArrowRight size={16} />
+                  </span>
+                </span>
+                <span className="vm-sanctuary-tool-title">Kỳ Môn Độn Giáp</span>
+                <span className="vm-sanctuary-tool-desc">
+                  Lập bàn Dương/Âm Độn Thời Gia Kỳ Môn theo Tiết Khí, đối chiếu Cửu Tinh, Bát Môn và Bát Thần.
+                </span>
+              </button>
+            )}
+
+            {onOpenWest && (
+              <a
+                href="/en/west"
+                data-testid="landing-tool-west"
+                className="vm-sanctuary-tool-card"
+                onClick={(e) => {
+                  if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
+                    return;
+                  }
+                  e.preventDefault();
+                  sacredAudio.playWoodblockTap();
+                  onOpenWest();
+                }}
+              >
+                <span className="vm-sanctuary-tool-head">
+                  <span className="vm-sanctuary-tool-icon" aria-hidden="true">
+                    <Globe size={18} />
+                  </span>
+                  <span className="vm-sanctuary-tool-arrow" aria-hidden="true">
+                    <ArrowRight size={16} />
+                  </span>
+                </span>
+                <span className="vm-sanctuary-tool-title">Tây Phương &amp; Vedic</span>
+                <span className="vm-sanctuary-tool-desc">
+                  Bản đồ sao Chiêm tinh Tây phương chuẩn NASA JPL DE440s, Transits, Synastry và Jyotish Vedic.
+                </span>
+              </a>
+            )}
+          </div>
+        )}
       </section>
 
       {/* Developer & Privacy Footer Strip */}
