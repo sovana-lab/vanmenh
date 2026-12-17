@@ -455,7 +455,7 @@ export const PalaceCell = memo(function PalaceCell({
                           className="laso-star-brightness"
                           title={compactBrightness ? s.brightness : undefined}
                         >
-                          {'\u00A0'}({formatCellBrightness(s.brightness, compactBrightness)})
+                          {compactBrightness ? '\u00A0' : ' '}({formatCellBrightness(s.brightness, compactBrightness)})
                         </span>
                       ) : null}
                       {s.sihuaTransform ? (
@@ -490,7 +490,7 @@ export const PalaceCell = memo(function PalaceCell({
                             className="laso-star-brightness"
                             title={compactBrightness ? s.brightness : undefined}
                           >
-                            {'\u00A0'}({formatCellBrightness(s.brightness, compactBrightness)})
+                            {compactBrightness ? '\u00A0' : ' '}({formatCellBrightness(s.brightness, compactBrightness)})
                           </span>
                         ) : null}
                         {s.sihuaTransform ? (

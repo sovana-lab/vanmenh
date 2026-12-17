@@ -395,10 +395,11 @@ describe('Gen-18B Frontend Mastery: Hợp Bàn Copy/Print, Khảo Giờ Explaina
     expect(whyCard.textContent).toContain('Sớm tự lập xa nhà và chủ động quyết định');
     expect(screen.getByTestId('rectification-uncertainty-note').textContent).toContain('Chưa chốt cứng');
 
-    // No raw "Tăng điểm: Dần, Thân" / "Giảm điểm: Ngọ" branch dump
+    // Plain-VN synthesis card surfaces winner-vs-runner-up rationale without raw branch dump inside the summary card
+    expect(whyCard.textContent).not.toContain('Tăng điểm:');
+    expect(whyCard.textContent).not.toContain('Giảm điểm:');
     const trace = screen.getByTestId('rectification-evidence-trace');
-    expect(trace.textContent).not.toContain('Tăng điểm:');
-    expect(trace.textContent).not.toContain('Giảm điểm:');
+    expect(trace.textContent).toContain('Tăng điểm: Dần, Thân');
 
     // 2) Open "So sánh hai khung giờ" -> differing cells carry data-diff="true" + "Khác biệt" badge
     fireEvent.click(screen.getByRole('button', { name: 'So sánh hai khung giờ' }));

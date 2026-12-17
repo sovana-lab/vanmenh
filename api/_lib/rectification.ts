@@ -434,7 +434,7 @@ export function makeBaseNormalizeInput(input: ValidatedBirthInput): NormalizeBir
     calendarMode: input.calendarMode,
     leapMonthPolicy: input.leapMonthPolicy,
     lateZiPolicy: input.lateZiPolicy,
-    timeMode: input.timeMode,
+    ...(parsedLoc.isGlobalOrCoord ? { timeMode: input.timeMode } : {}),
     ...(parsedDest ? { migrationDestination: parsedDest.location } : {}),
   };
 }

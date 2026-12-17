@@ -810,100 +810,6 @@ export function TrachNhatTab({ profile }: TrachNhatTabProps) {
               </div>
             </div>
 
-            {/* Inline Event Location Row: Pick ceremony/opening venue without modifying birth chart */}
-            <div
-              className="flex flex-wrap items-center gap-2 pt-2 border-t border-hairline min-w-0"
-              data-testid="trach-nhat-location-row"
-            >
-              <label
-                htmlFor="vm-trach-nhat-location"
-                className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-ink-secondary whitespace-nowrap shrink-0"
-              >
-                <MapPin size={14} aria-hidden="true" className="shrink-0 text-ink-muted" />
-                <span>Địa điểm diễn ra sự kiện</span>
-              </label>
-              <input
-                id="vm-trach-nhat-location"
-                data-testid="trach-nhat-location-input"
-                type="text"
-                maxLength={120}
-                value={eventLocation}
-                placeholder="VD: Hà Nội, TP. Hồ Chí Minh, Đà Nẵng..."
-                onChange={(e) => {
-                  setLocationTouched(true);
-                  setEventLocation(e.target.value);
-                }}
-                onBlur={() => {
-                  const nextLocation = normalizeEventLocationQuery(
-                    eventLocation,
-                    defaultProfileLocation,
-                  );
-                  if (nextLocation !== appliedLocation) {
-                    setAppliedLocation(nextLocation);
-                  }
-                }}
-                className="min-h-[44px] flex-1 min-w-[160px] max-w-full sm:max-w-[260px] rounded-lg border border-hairline bg-canvas px-3 py-1.5 text-[13.5px] text-ink focus:border-hairline-strong focus:outline-none focus:ring-2 focus:ring-gold-border"
-              />
-              <div
-                className="flex flex-wrap items-center gap-1"
-                role="group"
-                aria-label="Chọn nhanh địa điểm sự kiện"
-                data-testid="trach-nhat-location-presets"
-              >
-                {TRACH_NHAT_LOCATION_PRESETS.map((preset) => {
-                  const normCurrent = normalizeEventLocationQuery(
-                    eventLocation,
-                    defaultProfileLocation,
-                  ).toLowerCase();
-                  const isActive = normCurrent === preset.value.toLowerCase();
-                  return (
-                    <button
-                      key={preset.id}
-                      type="button"
-                      data-testid={`trach-nhat-loc-preset-${preset.id}`}
-                      aria-pressed={isActive}
-                      onClick={() => {
-                        setLocationTouched(true);
-                        setEventLocation(preset.value);
-                        setAppliedLocation(preset.value);
-                      }}
-                      className={`min-h-[44px] min-w-[44px] shrink-0 whitespace-nowrap rounded-md px-2.5 py-1 text-[13px] font-semibold border transition-colors cursor-pointer ${
-                        isActive
-                          ? 'bg-gold-soft text-gold-ink border-gold-border'
-                          : 'bg-canvas text-ink-secondary border-hairline hover:bg-recessed hover:text-ink'
-                      }`}
-                    >
-                      {preset.label}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Optional Ceremony / Objective Note Row (included in copied Ngày Đẹp card) */}
-            <div
-              className="flex flex-wrap items-center gap-2 pt-2 border-t border-hairline min-w-0"
-              data-testid="trach-nhat-ceremony-note-row"
-            >
-              <label
-                htmlFor="vm-trach-nhat-ceremony-note"
-                className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-ink-secondary whitespace-nowrap shrink-0"
-              >
-                <FileText size={14} aria-hidden="true" className="shrink-0 text-ink-muted" />
-                <span>Ghi chú mục tiêu cụ thể</span>
-              </label>
-              <input
-                id="vm-trach-nhat-ceremony-note"
-                data-testid="trach-nhat-ceremony-note-input"
-                type="text"
-                maxLength={160}
-                value={ceremonyNote}
-                placeholder="VD: Ký hợp đồng thuê mặt bằng, Ra mắt sản phẩm..."
-                onChange={(e) => setCeremonyNote(e.target.value)}
-                className="min-h-[44px] flex-1 min-w-[180px] max-w-full rounded-lg border border-hairline bg-canvas px-3 py-1.5 text-[13.5px] text-ink focus:border-hairline-strong focus:outline-none focus:ring-2 focus:ring-gold-border"
-              />
-            </div>
-
             {/* Row 2: Vietnamese dd/mm/yyyy Date Range Controls + Inline Personal Toggle + Submit */}
             <div
               className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-hairline min-w-0"
@@ -1116,6 +1022,101 @@ export function TrachNhatTab({ profile }: TrachNhatTabProps) {
                   </span>
                 </button>
               </div>
+            </div>
+          </div>
+
+          {/* Event Venue & Ceremony Note Sub-Bar (outside strict 2-row toolbar) */}
+          <div className="flex flex-col gap-2 pt-2 border-t border-hairline min-w-0">
+            <div
+              className="flex flex-wrap items-center gap-2 min-w-0"
+              data-testid="trach-nhat-location-row"
+            >
+              <label
+                htmlFor="vm-trach-nhat-location"
+                className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-ink-secondary whitespace-nowrap shrink-0"
+              >
+                <MapPin size={14} aria-hidden="true" className="shrink-0 text-ink-muted" />
+                <span>Địa điểm diễn ra sự kiện</span>
+              </label>
+              <input
+                id="vm-trach-nhat-location"
+                data-testid="trach-nhat-location-input"
+                type="text"
+                maxLength={120}
+                value={eventLocation}
+                placeholder="VD: Hà Nội, TP. Hồ Chí Minh, Đà Nẵng..."
+                onChange={(e) => {
+                  setLocationTouched(true);
+                  setEventLocation(e.target.value);
+                }}
+                onBlur={() => {
+                  const nextLocation = normalizeEventLocationQuery(
+                    eventLocation,
+                    defaultProfileLocation,
+                  );
+                  if (nextLocation !== appliedLocation) {
+                    setAppliedLocation(nextLocation);
+                  }
+                }}
+                className="min-h-[44px] flex-1 min-w-[160px] max-w-full sm:max-w-[260px] rounded-lg border border-hairline bg-canvas px-3 py-1.5 text-[13.5px] text-ink focus:border-hairline-strong focus:outline-none focus:ring-2 focus:ring-gold-border"
+              />
+              <div
+                className="flex flex-wrap items-center gap-1"
+                role="group"
+                aria-label="Chọn nhanh địa điểm sự kiện"
+                data-testid="trach-nhat-location-presets"
+              >
+                {TRACH_NHAT_LOCATION_PRESETS.map((preset) => {
+                  const normCurrent = normalizeEventLocationQuery(
+                    eventLocation,
+                    defaultProfileLocation,
+                  ).toLowerCase();
+                  const isActive = normCurrent === preset.value.toLowerCase();
+                  return (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      data-testid={`trach-nhat-loc-preset-${preset.id}`}
+                      aria-pressed={isActive}
+                      onClick={() => {
+                        setLocationTouched(true);
+                        setEventLocation(preset.value);
+                        setAppliedLocation(preset.value);
+                      }}
+                      className={`min-h-[44px] min-w-[44px] shrink-0 whitespace-nowrap rounded-md px-2.5 py-1 text-[13px] font-semibold border transition-colors cursor-pointer ${
+                        isActive
+                          ? 'bg-gold-soft text-gold-ink border-gold-border'
+                          : 'bg-canvas text-ink-secondary border-hairline hover:bg-recessed hover:text-ink'
+                      }`}
+                    >
+                      {preset.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div
+              className="flex flex-wrap items-center gap-2 pt-2 border-t border-hairline min-w-0"
+              data-testid="trach-nhat-ceremony-note-row"
+            >
+              <label
+                htmlFor="vm-trach-nhat-ceremony-note"
+                className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-ink-secondary whitespace-nowrap shrink-0"
+              >
+                <FileText size={14} aria-hidden="true" className="shrink-0 text-ink-muted" />
+                <span>Ghi chú mục tiêu cụ thể</span>
+              </label>
+              <input
+                id="vm-trach-nhat-ceremony-note"
+                data-testid="trach-nhat-ceremony-note-input"
+                type="text"
+                maxLength={160}
+                value={ceremonyNote}
+                placeholder="VD: Ký hợp đồng thuê mặt bằng, Ra mắt sản phẩm..."
+                onChange={(e) => setCeremonyNote(e.target.value)}
+                className="min-h-[44px] flex-1 min-w-[180px] max-w-full rounded-lg border border-hairline bg-canvas px-3 py-1.5 text-[13.5px] text-ink focus:border-hairline-strong focus:outline-none focus:ring-2 focus:ring-gold-border"
+              />
             </div>
           </div>
         </form>

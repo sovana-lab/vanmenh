@@ -1,5 +1,5 @@
 import { Suspense, useEffect, useRef, useState, type ComponentType } from 'react';
-import { ArrowRight, Check, ChevronDown, ChevronUp, Clock, Copy, Sparkles } from 'lucide-react';
+import { ArrowRight, BookOpen, Check, ChevronDown, ChevronUp, Clock, Copy } from 'lucide-react';
 import { copyTextWithFallback } from '../../lib/clipboard';
 import {
   LIUYAO_FOCUS_OPTIONS,
@@ -607,7 +607,7 @@ export function LiuyaoDivinationSection({
                 id="liuyao-beginner-summary-heading"
                 className="text-[13.5px] text-[var(--ink-deep)] inline-flex items-center gap-1.5"
               >
-                <Sparkles size={14} strokeWidth={1.75} aria-hidden="true" className="text-[var(--vermilion-ink)] shrink-0" />
+                <BookOpen size={14} strokeWidth={1.75} aria-hidden="true" className="text-[var(--vermilion-ink)] shrink-0" />
                 <span>Tóm tắt nhanh cho người mới</span>
               </strong>
               <button

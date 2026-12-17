@@ -320,6 +320,13 @@ function Evidence({ vm }: { vm: ExtendedRectificationViewModel }) {
                   <span className="vm-rect-clue-chip">{impactText}</span>
                 </div>
                 <p>{entry.reasonVi}</p>
+                {(entry.favoredBranches.length > 0 || entry.disfavoredBranches.length > 0) && (
+                  <p className="vm-rect-clue-branches">
+                    {entry.favoredBranches.length > 0 ? `Tăng điểm: ${entry.favoredBranches.join(', ')}` : ''}
+                    {entry.favoredBranches.length > 0 && entry.disfavoredBranches.length > 0 ? ' · ' : ''}
+                    {entry.disfavoredBranches.length > 0 ? `Giảm điểm: ${entry.disfavoredBranches.join(', ')}` : ''}
+                  </p>
+                )}
               </article>
             );
           })}
