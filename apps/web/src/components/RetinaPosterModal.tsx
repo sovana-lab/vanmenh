@@ -969,13 +969,14 @@ export function RetinaPosterModal({
               style={{ maxWidth: '480px', width: '100%' }}
               onClick={(e) => e.stopPropagation()}
             >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
-                <h2 id="poster-modal-title" className="vm-expert-h3" style={{ margin: 0 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', flexWrap: 'nowrap' }}>
+                <h2 id="poster-modal-title" className="vm-expert-h3" style={{ margin: 0, flex: '1 1 0', minWidth: 0 }}>
                   Chưa thể xuất ảnh lá số 12 cung
                 </h2>
                 <button
                   type="button"
                   className="vm-btn vm-btn-sm"
+                  style={{ minWidth: '44px', minHeight: '44px', flexShrink: 0 }}
                   aria-label="Đóng hộp thoại"
                   onClick={onClose}
                 >
@@ -985,7 +986,12 @@ export function RetinaPosterModal({
               <p className="vm-reading-prose" style={{ marginTop: '0.7rem' }}>
                 Hồ sơ đang ở chế độ Bảo toàn (chưa khóa giờ sinh). Vui lòng hoàn tất Khảo Giờ Sinh để xác nhận 12 cung Tử Vi trước khi lưu ảnh lá số.
               </p>
-              <button type="button" className="vm-btn vm-btn-primary" onClick={onClose}>
+              <button
+                type="button"
+                className="vm-btn vm-btn-primary"
+                style={{ minHeight: '44px' }}
+                onClick={onClose}
+              >
                 Đã hiểu
               </button>
             </div>
@@ -1029,8 +1035,8 @@ export function RetinaPosterModal({
             transition={{ duration: shouldReduceMotion ? 0 : 0.22, ease: [0.22, 1, 0.36, 1] }}
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="vm-card-header" style={{ marginBottom: '0.85rem' }}>
-              <div>
+            <div className="vm-card-header" style={{ marginBottom: '0.85rem', flexWrap: 'nowrap' }}>
+              <div style={{ flex: '1 1 0', minWidth: 0 }}>
                 <h3 id="poster-modal-title" className="vm-section-title">
                   Lưu Ảnh Lá Số Rõ Nét (3200×2400 px)
                 </h3>
@@ -1041,7 +1047,7 @@ export function RetinaPosterModal({
               <button
                 type="button"
                 className="vm-btn vm-btn-sm"
-                style={{ minWidth: '44px', minHeight: '44px' }}
+                style={{ minWidth: '44px', minHeight: '44px', flexShrink: 0 }}
                 aria-label="Đóng cửa sổ lưu ảnh"
                 onClick={onClose}
               >
@@ -1068,6 +1074,7 @@ export function RetinaPosterModal({
                   type="button"
                   aria-pressed={layoutMode === 'traditional'}
                   className={`vm-btn vm-btn-sm ${layoutMode === 'traditional' ? 'vm-btn-ink' : ''}`}
+                  style={{ minHeight: '44px' }}
                   onClick={() => setLayoutMode('traditional')}
                 >
                   <span>Lá Số 12 Cung Truyền Thống</span>
@@ -1076,6 +1083,7 @@ export function RetinaPosterModal({
                   type="button"
                   aria-pressed={layoutMode === 'topographic'}
                   className={`vm-btn vm-btn-sm ${layoutMode === 'topographic' ? 'vm-btn-ink' : ''}`}
+                  style={{ minHeight: '44px' }}
                   onClick={() => setLayoutMode('topographic')}
                 >
                   <span>Bản Đồ Địa Hình &amp; Tứ Trụ</span>
@@ -1100,6 +1108,7 @@ export function RetinaPosterModal({
               >
                 <input
                   type="checkbox"
+                  data-testid="poster-mask-identity-checkbox"
                   checked={maskIdentity}
                   onChange={(e) => setMaskIdentity(e.target.checked)}
                   style={{ width: '18px', height: '18px', accentColor: 'var(--vermilion-anchor)' }}
@@ -1141,7 +1150,12 @@ export function RetinaPosterModal({
                 Ảnh rõ nét · 3200×2400 px · Sẵn sàng lưu điện thoại hoặc in ấn
               </span>
               <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
-                <button type="button" className="vm-btn" onClick={handleDownloadSvg}>
+                <button
+                  type="button"
+                  className="vm-btn"
+                  style={{ minHeight: '44px' }}
+                  onClick={handleDownloadSvg}
+                >
                   <Download size={16} strokeWidth={1.5} aria-hidden="true" />
                   <span>Tải file in khổ lớn (.SVG)</span>
                 </button>
@@ -1149,6 +1163,7 @@ export function RetinaPosterModal({
                   <button
                     type="button"
                     className="vm-btn"
+                    style={{ minHeight: '44px' }}
                     disabled={isRenderingPng}
                     onClick={() => void handleNativeSharePng()}
                   >
@@ -1159,6 +1174,7 @@ export function RetinaPosterModal({
                 <button
                   type="button"
                   className="vm-btn vm-btn-primary"
+                  style={{ minHeight: '44px' }}
                   disabled={isRenderingPng}
                   onClick={() => void handleDownloadRetinaPng()}
                 >

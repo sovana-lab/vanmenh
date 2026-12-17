@@ -3,6 +3,7 @@ import {
   BookOpenCheck,
   Bot,
   FolderHeart,
+  Globe,
   Moon,
   Sun,
 } from 'lucide-react';
@@ -49,6 +50,7 @@ export interface EastLandingShellProps {
   onOpenMethodology: () => void;
   onOpenGieoQue: () => void;
   onOpenTrachNhat?: () => void;
+  onOpenQimen?: () => void;
   onOpenAskExpert?: () => void;
   onStartNewChart?: () => void;
   onUpdateProfile: (patch: Partial<BirthProfileState>) => void;
@@ -74,6 +76,7 @@ export function EastLandingShell({
   onToggleTheme,
   onToggleAudio,
   onNavigateHome,
+  onOpenWest,
   onOpenAgents,
   onOpenStudio,
   onOpenSavedProfiles,
@@ -81,6 +84,7 @@ export function EastLandingShell({
   onOpenMethodology,
   onOpenGieoQue,
   onOpenTrachNhat,
+  onOpenQimen,
   onOpenAskExpert,
   onStartNewChart,
   onUpdateProfile,
@@ -202,6 +206,25 @@ export function EastLandingShell({
             </button>
 
             <a
+              href="/en/west"
+              data-testid="header-west-link"
+              className="vm-btn vm-btn-sm vm-header-action-btn vm-header-desktop-only"
+              style={{ minWidth: '44px', minHeight: '44px', whiteSpace: 'nowrap', flexShrink: 0, textDecoration: 'none' }}
+              aria-label="Mở không gian Tây Phương và Vedic"
+              onClick={(e) => {
+                if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
+                  return;
+                }
+                e.preventDefault();
+                sacredAudio.playWoodblockTap();
+                onOpenWest();
+              }}
+            >
+              <Globe size={16} aria-hidden="true" />
+              <span className="vm-header-desktop-only">Tây Phương</span>
+            </a>
+
+            <a
               href="/agents"
               data-testid="header-agents-link"
               className={`vm-btn vm-btn-sm vm-header-action-btn vm-header-desktop-only${isAgentsRoute ? ' vm-btn-ink' : ''}`}
@@ -287,6 +310,8 @@ export function EastLandingShell({
             onStartNewChart={onStartNewChart}
             onOpenGieoQue={onOpenGieoQue}
             onOpenTrachNhat={onOpenTrachNhat}
+            onOpenQimen={onOpenQimen}
+            onOpenWest={onOpenWest}
             onOpenHopBan={onOpenHopBan}
             onOpenAskExpert={onOpenAskExpert}
             onOpenSavedProfiles={onOpenSavedProfiles}
@@ -333,6 +358,23 @@ export function EastLandingShell({
             <BookOpenCheck size={14} aria-hidden="true" />
             <span>Phương pháp luận &amp; Kiểm chứng</span>
           </button>
+          <a
+            href="/en/west"
+            data-testid="footer-west-link"
+            className="vm-btn vm-btn-sm"
+            style={{ minHeight: '44px', textDecoration: 'none' }}
+            onClick={(e) => {
+              if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
+                return;
+              }
+              e.preventDefault();
+              sacredAudio.playWoodblockTap();
+              onOpenWest();
+            }}
+          >
+            <Globe size={14} aria-hidden="true" />
+            <span>Tây Phương &amp; Vedic</span>
+          </a>
           <a
             href="https://github.com/sovana-lab/sovana"
             target="_blank"
