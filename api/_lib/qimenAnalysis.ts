@@ -6,7 +6,78 @@ export type QimenIntent =
   | 'cong-danh'
   | 'dam-phan'
   | 'ky-ket'
-  | 'thi-cu';
+  | 'thi-cu'
+  | 'tinh-cam'
+  | 'tim-do'
+  | 'suc-khoe';
+
+export type QimenFiveElementVi = 'Kim' | 'Mộc' | 'Thủy' | 'Hỏa' | 'Thổ';
+
+export type QimenChuKhachRelationCode =
+  | 'thoi-sinh-nhat'
+  | 'ty-hoa'
+  | 'nhat-sinh-thoi'
+  | 'nhat-khac-thoi'
+  | 'thoi-khac-nhat';
+
+export interface QimenChuKhachVerdict {
+  dayStemVi: string;
+  dayStemEffectiveVi: string;
+  dayStemPalace: number;
+  dayStemDirectionVi: string;
+  dayStemTrigramVi: string;
+  dayStemElementVi: string;
+  hourStemVi: string;
+  hourStemEffectiveVi: string;
+  hourStemPalace: number;
+  hourStemDirectionVi: string;
+  hourStemTrigramVi: string;
+  hourStemElementVi: string;
+  relationCode: QimenChuKhachRelationCode;
+  relationLabelVi: string;
+  postureVi: string;
+  summaryVi: string;
+}
+
+export interface QimenNatalContext {
+  natalYearStemIndex?: number | undefined;
+  natalDayStemIndex?: number | undefined;
+  baziDungThanElement?: QimenFiveElementVi | undefined;
+}
+
+export interface QimenNatalLinkage {
+  yearStemVi: string;
+  yearStemEffectiveVi: string;
+  yearStemPalace: number;
+  yearStemDirectionVi: string;
+  yearStemTrigramVi: string;
+  yearStemElementVi: string;
+  yearStemTierVi: string;
+  yearStemScore: number;
+  dayStemVi: string | null;
+  dayStemPalace: number | null;
+  relationToEventCode: QimenChuKhachRelationCode | null;
+  relationToEventVi: string;
+  relationToTopDirectionVi: string;
+  baziDungThanElement: QimenFiveElementVi | null;
+  dungThanAlignmentVi: string;
+  summaryVi: string;
+}
+
+export interface QimenDayScheduleSlot {
+  branchIndex: number;
+  branchVi: string;
+  timeRangeVi: string;
+  sampleTime: string;
+  juLabelVi: string;
+  topDirectionVi: string;
+  topPalace: number;
+  topGateVi: string;
+  topScore: number;
+  tierVi: string;
+  hasNguBatNgoThoi: boolean;
+  isSelectedHour: boolean;
+}
 
 export type QimenPolarity = 'cat' | 'trung' | 'hung';
 export type QimenGateRelationCode = 'hoa' | 'nghia' | 'tiet' | 'mon-buc' | 'che';
@@ -297,6 +368,8 @@ export interface QimenClassicalAnalysis {
   cuuDonHighlights: QimenCuuDonItem[];
   nhapMoHighlights: QimenNhapMoItem[];
   structuralPatterns: QimenStructuralPatterns;
+  chuKhachVerdict: QimenChuKhachVerdict | null;
+  natalLinkage: QimenNatalLinkage | null;
   directionalAdviceVi: string;
 }
 
@@ -319,6 +392,27 @@ export const QIMEN_ACTIVE_STEMS = [
   'Quý',
 ] as const;
 
+export const QIMEN_HEAVENLY_STEMS_VI = [
+  'Giáp',
+  'Ất',
+  'Bính',
+  'Đinh',
+  'Mậu',
+  'Kỷ',
+  'Canh',
+  'Tân',
+  'Nhâm',
+  'Quý',
+] as const;
+
+export const VALID_QIMEN_ELEMENTS: ReadonlySet<QimenFiveElementVi> = new Set([
+  'Kim',
+  'Mộc',
+  'Thủy',
+  'Hỏa',
+  'Thổ',
+]);
+
 export const VALID_QIMEN_INTENTS: ReadonlySet<QimenIntent> = new Set([
   'tong-quat',
   'tong-quan',
@@ -328,6 +422,9 @@ export const VALID_QIMEN_INTENTS: ReadonlySet<QimenIntent> = new Set([
   'dam-phan',
   'ky-ket',
   'thi-cu',
+  'tinh-cam',
+  'tim-do',
+  'suc-khoe',
 ]);
 
 export const QIMEN_INTENT_LABELS_VI: Readonly<Record<QimenIntent, string>> = {
@@ -339,6 +436,9 @@ export const QIMEN_INTENT_LABELS_VI: Readonly<Record<QimenIntent, string>> = {
   'dam-phan': 'Đàm phán · Thương lượng',
   'ky-ket': 'Ký kết · Hợp đồng',
   'thi-cu': 'Thi cử · Học hành · Công danh',
+  'tinh-cam': 'Tình cảm · Giao tế',
+  'tim-do': 'Tìm đồ · Mất mát',
+  'suc-khoe': 'Nhịp sinh hoạt · Chăm sóc',
 };
 
 const TAM_KY_STEMS = new Set(['Ất', 'Bính', 'Đinh']);
@@ -1126,6 +1226,34 @@ const INTENT_GATE_BONUS: Readonly<Record<QimenIntent, Readonly<Record<string, nu
     'kinh-mon': -5,
     'tu-mon': -5,
   },
+  'tinh-cam': {
+    'huu-mon': 12,
+    'sinh-mon': 7,
+    'khai-mon': 5,
+    'canh-mon': 3,
+    'do-mon': -5,
+    'thuong-mon': -9,
+    'kinh-mon': -8,
+    'tu-mon': -10,
+  },
+  'tim-do': {
+    'khai-mon': 10,
+    'canh-mon': 8,
+    'sinh-mon': 7,
+    'huu-mon': 5,
+    'do-mon': -8,
+    'tu-mon': -7,
+    'kinh-mon': -4,
+  },
+  'suc-khoe': {
+    'sinh-mon': 12,
+    'huu-mon': 11,
+    'khai-mon': 5,
+    'do-mon': -4,
+    'thuong-mon': -8,
+    'kinh-mon': -7,
+    'tu-mon': -10,
+  },
 };
 
 const DEITY_BASE_SCORES: Readonly<Record<string, number>> = {
@@ -1170,6 +1298,14 @@ export function parseQimenIntent(raw: unknown): QimenIntent | null {
   if (typeof raw !== 'string') return null;
   const trimmed = raw.trim();
   return VALID_QIMEN_INTENTS.has(trimmed as QimenIntent) ? (trimmed as QimenIntent) : null;
+}
+
+export function parseQimenFiveElement(raw: unknown): QimenFiveElementVi | null {
+  if (typeof raw !== 'string') return null;
+  const trimmed = raw.trim();
+  return VALID_QIMEN_ELEMENTS.has(trimmed as QimenFiveElementVi)
+    ? (trimmed as QimenFiveElementVi)
+    : null;
 }
 
 export function detectNguBatNgoThoi(
@@ -1903,6 +2039,24 @@ function scoreOuterPalace(
     else if (deityId === 'thai-am') deityDelta += 6;
     else if (deityId === 'dang-xa' || deityId === 'huyen-vu') deityDelta -= 5;
   }
+  if (intent === 'tinh-cam') {
+    if (deityId === 'luc-hop') deityDelta += 10;
+    else if (deityId === 'thai-am') deityDelta += 5;
+    else if (deityId === 'truc-phu') deityDelta += 3;
+    else if (deityId === 'bach-ho') deityDelta -= 6;
+    else if (deityId === 'huyen-vu') deityDelta -= 5;
+  }
+  if (intent === 'tim-do') {
+    if (deityId === 'truc-phu') deityDelta += 5;
+    else if (deityId === 'cuu-dia') deityDelta += 4;
+    else if (deityId === 'huyen-vu') deityDelta -= 7;
+  }
+  if (intent === 'suc-khoe') {
+    if (deityId === 'truc-phu') deityDelta += 6;
+    else if (deityId === 'thai-am') deityDelta += 5;
+    else if (deityId === 'cuu-dia') deityDelta += 4;
+    else if (deityId === 'bach-ho') deityDelta -= 6;
+  }
   score += deityDelta;
   if (palace.deityVi) {
     if (deityDelta >= 6) reasonsVi.push(`Có cát thần ${palace.deityVi}`);
@@ -1918,6 +2072,21 @@ function scoreOuterPalace(
   if (intent === 'cau-tai' && starId === 'thien-nham') starDelta += 4;
   if ((intent === 'cong-danh' || intent === 'thi-cu') && (starId === 'thien-phu' || starId === 'thien-tam')) {
     starDelta += 5;
+  }
+  if (intent === 'tinh-cam') {
+    if (starId === 'thien-phu') starDelta += 4;
+    else if (starId === 'thien-tam') starDelta += 3;
+    else if (starId === 'thien-xung') starDelta -= 2;
+  }
+  if (intent === 'tim-do') {
+    if (starId === 'thien-tam') starDelta += 5;
+    else if (starId === 'thien-phu') starDelta += 4;
+    else if (starId === 'thien-bong') starDelta -= 4;
+  }
+  if (intent === 'suc-khoe') {
+    if (starId === 'thien-tam') starDelta += 8;
+    else if (starId === 'thien-phu') starDelta += 4;
+    else if (starId === 'thien-nhue') starDelta -= 6;
   }
   if (palace.carriedStarId && palace.carriedStarId in STAR_BASE_SCORES) {
     starDelta += Math.round((STAR_BASE_SCORES[palace.carriedStarId] ?? 0) / 2);
@@ -1936,6 +2105,31 @@ function scoreOuterPalace(
     (palace.heavenStemVi === 'Đinh' || palace.carriedHeavenStemVi === 'Đinh')
   ) {
     score += 4;
+  }
+  if (
+    intent === 'tinh-cam' &&
+    (palace.heavenStemVi === 'Ất' ||
+      palace.carriedHeavenStemVi === 'Ất' ||
+      palace.heavenStemVi === 'Đinh' ||
+      palace.carriedHeavenStemVi === 'Đinh')
+  ) {
+    score += 3;
+    reasonsVi.push('Tam Kỳ tương hợp, thuận giao tế và gắn kết');
+  }
+  if (
+    intent === 'tim-do' &&
+    effectiveHourStem &&
+    (palace.heavenStemVi === effectiveHourStem || palace.carriedHeavenStemVi === effectiveHourStem)
+  ) {
+    score += 4;
+    reasonsVi.push('Thời Can lâm cung — phương vị có manh mối vật thất lạc');
+  }
+  if (
+    intent === 'suc-khoe' &&
+    (palace.heavenStemVi === 'Ất' || palace.carriedHeavenStemVi === 'Ất')
+  ) {
+    score += 4;
+    reasonsVi.push('Ất Kỳ nhu hòa, thuận dưỡng sức và cân bằng nhịp sinh hoạt');
   }
   if (intent === 'xuat-hanh' && palace.isMaTinh && !palace.isTuanKhong) {
     const isAuspiciousGate = AUSPICIOUS_GATE_IDS.has(gateId);
@@ -2139,9 +2333,264 @@ function formatDirectionList(
     .join('; ');
 }
 
+function resolveEffectiveStemOnHeavenPlate(
+  rawStemVi: string | null | undefined,
+  chart: Partial<QimenWasmChart>,
+): string | null {
+  const stem = typeof rawStemVi === 'string' ? rawStemVi.trim() : '';
+  if (!stem) return null;
+  if (stem === 'Giáp') {
+    return chart.xunHead?.hiddenStemVi?.trim() || 'Mậu';
+  }
+  return stem;
+}
+
+function findHeavenStemPalace(
+  palaces: readonly QimenPalaceAnalysis[],
+  effectiveStemVi: string | null,
+): QimenPalaceAnalysis | null {
+  if (!effectiveStemVi) return null;
+  return (
+    palaces.find((p) => p.heavenStemVi === effectiveStemVi) ??
+    palaces.find((p) => p.carriedHeavenStemVi === effectiveStemVi) ??
+    null
+  );
+}
+
+function evaluatePalaceElementRelation(
+  subjectElem: string,
+  objectElem: string,
+): QimenChuKhachRelationCode {
+  if (ELEMENT_GENERATES[objectElem] === subjectElem) return 'thoi-sinh-nhat';
+  if (subjectElem === objectElem) return 'ty-hoa';
+  if (ELEMENT_GENERATES[subjectElem] === objectElem) return 'nhat-sinh-thoi';
+  if (ELEMENT_CONTROLS[subjectElem] === objectElem) return 'nhat-khac-thoi';
+  return 'thoi-khac-nhat';
+}
+
+function computeChuKhachVerdict(
+  chart: Partial<QimenWasmChart>,
+  palaces: readonly QimenPalaceAnalysis[],
+  isNguBatNgoThoi: boolean,
+): QimenChuKhachVerdict | null {
+  const dayStemVi = chart.pillars?.day?.stemVi?.trim();
+  const hourStemVi = chart.pillars?.hour?.stemVi?.trim();
+  if (!dayStemVi || !hourStemVi) return null;
+
+  const dayStemEffectiveVi = resolveEffectiveStemOnHeavenPlate(dayStemVi, chart);
+  const hourStemEffectiveVi = resolveEffectiveStemOnHeavenPlate(hourStemVi, chart);
+  const dayPalace = findHeavenStemPalace(palaces, dayStemEffectiveVi);
+  const hourPalace = findHeavenStemPalace(palaces, hourStemEffectiveVi);
+  if (!dayPalace || !hourPalace || !dayStemEffectiveVi || !hourStemEffectiveVi) return null;
+
+  const relationCode = evaluatePalaceElementRelation(dayPalace.elementVi, hourPalace.elementVi);
+  const samePalace = dayPalace.palace === hourPalace.palace;
+
+  const dayLabel =
+    dayStemVi === 'Giáp' ? `Giáp (ẩn Tuần Thủ ${dayStemEffectiveVi})` : dayStemVi;
+  const hourLabel =
+    hourStemVi === 'Giáp' ? `Giáp (ẩn Tuần Thủ ${hourStemEffectiveVi})` : hourStemVi;
+
+  let relationLabelVi: string;
+  let postureVi: string;
+  let baseSummaryVi: string;
+
+  if (relationCode === 'thoi-sinh-nhat') {
+    relationLabelVi = 'Thời sinh Nhật';
+    postureVi = isNguBatNgoThoi
+      ? 'Việc có lực nâng nhưng giờ phạm Ngũ Bất Ngộ — chuẩn bị kỹ, không chốt vội'
+      : 'Thuận thế · Việc tự đến thuận lợi, dễ mở khóa';
+    baseSummaryVi = `Thời Can ${hourLabel} tại cung ${hourPalace.trigramVi} ${hourPalace.palace} (hành ${hourPalace.elementVi}) tương sinh Nhật Can ${dayLabel} tại cung ${dayPalace.trigramVi} ${dayPalace.palace} (hành ${dayPalace.elementVi}) — sự việc có xu hướng tự tiến tới thuận lợi, ít phải gồng sức.`;
+  } else if (relationCode === 'ty-hoa') {
+    relationLabelVi = 'Tỷ Hòa';
+    postureVi = isNguBatNgoThoi
+      ? 'Thế đồng khí nhưng giờ phạm Ngũ Bất Ngộ — giữ nhịp ổn định, tránh ký gấp'
+      : 'Đồng thuận · Hai phía dễ tìm tiếng nói chung';
+    baseSummaryVi = samePalace
+      ? `Nhật Can ${dayLabel} và Thời Can ${hourLabel} đồng cung ${dayPalace.trigramVi} ${dayPalace.palace} (hành ${dayPalace.elementVi}) — sự việc gắn sát bản thân, đôi bên đồng thuận và rõ ràng.`
+      : `Nhật Can ${dayLabel} (${dayPalace.trigramVi} ${dayPalace.palace}) và Thời Can ${hourLabel} (${hourPalace.trigramVi} ${hourPalace.palace}) cùng hành ${dayPalace.elementVi} (Tỷ Hòa) — thế cân bằng, thuận phối hợp và giữ tiến độ ổn định.`;
+  } else if (relationCode === 'nhat-sinh-thoi') {
+    relationLabelVi = 'Nhật sinh Thời';
+    postureVi = 'Chủ động bỏ công · Mở lời trước và bám sát tiến độ';
+    baseSummaryVi = `Nhật Can ${dayLabel} tại cung ${dayPalace.trigramVi} ${dayPalace.palace} (hành ${dayPalace.elementVi}) sinh Thời Can ${hourLabel} tại cung ${hourPalace.trigramVi} ${hourPalace.palace} (hành ${hourPalace.elementVi}) — bạn cần chủ động bỏ tâm sức, đề xuất trước để thúc đẩy việc thành.`;
+  } else if (relationCode === 'nhat-khac-thoi') {
+    relationLabelVi = 'Nhật khắc Thời';
+    postureVi = 'Nắm thế chủ động · Quyết đoán nhưng tránh ép gấp';
+    baseSummaryVi = `Nhật Can ${dayLabel} tại cung ${dayPalace.trigramVi} ${dayPalace.palace} (hành ${dayPalace.elementVi}) khắc Thời Can ${hourLabel} tại cung ${hourPalace.trigramVi} ${hourPalace.palace} (hành ${hourPalace.elementVi}) — người hỏi nắm thế chủ động và kiểm soát được hướng đi, song cần kiên nhẫn gỡ ma sát nhỏ.`;
+  } else {
+    relationLabelVi = 'Thời khắc Nhật';
+    postureVi = 'Thủ thế · Chỉnh nhịp và rà kỹ rủi ro trước khi hành động';
+    baseSummaryVi = `Thời Can ${hourLabel} tại cung ${hourPalace.trigramVi} ${hourPalace.palace} (hành ${hourPalace.elementVi}) khắc Nhật Can ${dayLabel} tại cung ${dayPalace.trigramVi} ${dayPalace.palace} (hành ${dayPalace.elementVi}) — sự việc hoặc bối cảnh khách quan tạo áp lực ngược, nhiều trở ngại; nên thủ thế và điều chỉnh nhịp triển khai.`;
+  }
+
+  const extras: string[] = [];
+  if (dayPalace.isTuanKhong && !dayPalace.isMaXungKhong) {
+    extras.push(`Cung Nhật Can (${dayPalace.trigramVi} ${dayPalace.palace}) gặp Tuần Không, nên kiểm chứng kỹ năng lực hiện tại trước khi cam kết.`);
+  }
+  if (hourPalace.isTuanKhong && !hourPalace.isMaXungKhong) {
+    extras.push(`Cung Thời Can (${hourPalace.trigramVi} ${hourPalace.palace}) gặp Tuần Không, tiến độ sự việc dễ chậm hoặc đổi hẹn.`);
+  }
+  if (isNguBatNgoThoi) {
+    extras.push('Giờ đang phạm Ngũ Bất Ngộ Thời nên vẫn cần ưu tiên phòng thủ hơn là mạo hiểm chốt đại sự.');
+  }
+
+  return {
+    dayStemVi,
+    dayStemEffectiveVi,
+    dayStemPalace: dayPalace.palace,
+    dayStemDirectionVi: dayPalace.directionVi,
+    dayStemTrigramVi: dayPalace.trigramVi,
+    dayStemElementVi: dayPalace.elementVi,
+    hourStemVi,
+    hourStemEffectiveVi,
+    hourStemPalace: hourPalace.palace,
+    hourStemDirectionVi: hourPalace.directionVi,
+    hourStemTrigramVi: hourPalace.trigramVi,
+    hourStemElementVi: hourPalace.elementVi,
+    relationCode,
+    relationLabelVi,
+    postureVi,
+    summaryVi: extras.length > 0 ? `${baseSummaryVi} ${extras.join(' ')}` : baseSummaryVi,
+  };
+}
+
+function computeNatalLinkage(
+  chart: Partial<QimenWasmChart>,
+  palaces: readonly QimenPalaceAnalysis[],
+  bestDirections: readonly QimenDirectionRecommendation[],
+  chuKhachVerdict: QimenChuKhachVerdict | null,
+  natalContext?: QimenNatalContext,
+): QimenNatalLinkage | null {
+  if (!natalContext || natalContext.natalYearStemIndex === undefined) return null;
+  const idx = natalContext.natalYearStemIndex;
+  if (!Number.isInteger(idx) || idx < 0 || idx > 9) return null;
+
+  const yearStemVi = QIMEN_HEAVENLY_STEMS_VI[idx]!;
+  const yearStemEffectiveVi = resolveEffectiveStemOnHeavenPlate(yearStemVi, chart);
+  const yearPalace = findHeavenStemPalace(palaces, yearStemEffectiveVi);
+  if (!yearPalace || !yearStemEffectiveVi) return null;
+
+  let natalDayStemVi: string | null = null;
+  let natalDayStemPalace: number | null = null;
+  if (
+    natalContext.natalDayStemIndex !== undefined &&
+    Number.isInteger(natalContext.natalDayStemIndex) &&
+    natalContext.natalDayStemIndex >= 0 &&
+    natalContext.natalDayStemIndex <= 9
+  ) {
+    natalDayStemVi = QIMEN_HEAVENLY_STEMS_VI[natalContext.natalDayStemIndex]!;
+    const effNatalDay = resolveEffectiveStemOnHeavenPlate(natalDayStemVi, chart);
+    natalDayStemPalace = findHeavenStemPalace(palaces, effNatalDay)?.palace ?? null;
+  }
+
+  const hourPalace = chuKhachVerdict
+    ? palaces.find((p) => p.palace === chuKhachVerdict.hourStemPalace) ?? null
+    : null;
+
+  let relationToEventCode: QimenChuKhachRelationCode | null = null;
+  let relationToEventVi = 'Chưa đủ trụ giờ để đối chiếu Niên Mệnh – Thời Can.';
+  if (hourPalace) {
+    relationToEventCode = evaluatePalaceElementRelation(yearPalace.elementVi, hourPalace.elementVi);
+    if (relationToEventCode === 'thoi-sinh-nhat') {
+      relationToEventVi = `Thời Can (${hourPalace.trigramVi} · ${hourPalace.elementVi}) tương sinh Niên Mệnh (${yearPalace.trigramVi} · ${yearPalace.elementVi}) — sự việc nâng đỡ bản mệnh, dễ gặp quý nhân.`;
+    } else if (relationToEventCode === 'ty-hoa') {
+      relationToEventVi = `Niên Mệnh và Thời Can tỷ hòa hành ${yearPalace.elementVi} — nhịp việc hợp bản mệnh, tiến triển êm thuận.`;
+    } else if (relationToEventCode === 'nhat-sinh-thoi') {
+      relationToEventVi = `Niên Mệnh (${yearPalace.elementVi}) sinh Thời Can (${hourPalace.elementVi}) — bạn cần chủ động dốc sức trước để kéo việc vào quỹ đạo.`;
+    } else if (relationToEventCode === 'nhat-khac-thoi') {
+      relationToEventVi = `Niên Mệnh (${yearPalace.elementVi}) khắc Thời Can (${hourPalace.elementVi}) — bản mệnh làm chủ được cuộc chơi nhưng nên đi từng bước chắc chắn.`;
+    } else {
+      relationToEventVi = `Thời Can (${hourPalace.elementVi}) khắc Niên Mệnh (${yearPalace.elementVi}) — việc dễ gây áp lực lên bản mệnh, nên thủ thế và chọn hướng hỗ trợ.`;
+    }
+  }
+
+  const topDir = bestDirections[0];
+  const topPalace = topDir ? palaces.find((p) => p.palace === topDir.palace) ?? null : null;
+  let relationToTopDirectionVi = 'Chưa xác định phương cát ưu tiên để đối chiếu Niên Mệnh.';
+  if (topPalace && topDir) {
+    if (topPalace.palace === yearPalace.palace) {
+      relationToTopDirectionVi = `Niên Mệnh trùng ngay phương ưu tiên #1 (hướng ${topDir.directionVi} · Cung ${topDir.trigramVi} ${topDir.palace}) — thiên thời và bản mệnh hội tụ.`;
+    } else {
+      const topRel = evaluatePalaceElementRelation(yearPalace.elementVi, topPalace.elementVi);
+      if (topRel === 'thoi-sinh-nhat') {
+        relationToTopDirectionVi = `Phương ưu tiên #1 (${topDir.directionVi}, hành ${topPalace.elementVi}) tương sinh Niên Mệnh (${yearPalace.elementVi}) — rất lợi xuất hành hoặc tọa hướng này.`;
+      } else if (topRel === 'ty-hoa') {
+        relationToTopDirectionVi = `Phương ưu tiên #1 (${topDir.directionVi}, hành ${topPalace.elementVi}) tỷ hòa Niên Mệnh — dễ tiếp nhận cát khí.`;
+      } else if (topRel === 'nhat-sinh-thoi') {
+        relationToTopDirectionVi = `Niên Mệnh (${yearPalace.elementVi}) sinh phương ưu tiên #1 (${topDir.directionVi}, hành ${topPalace.elementVi}) — dùng tốt nếu giữ nhịp vừa sức.`;
+      } else if (topRel === 'nhat-khac-thoi') {
+        relationToTopDirectionVi = `Niên Mệnh (${yearPalace.elementVi}) khắc phương ưu tiên #1 (${topDir.directionVi}, hành ${topPalace.elementVi}) — chủ động xoay chuyển được nhưng cần quyết đoán.`;
+      } else {
+        const altDir = bestDirections.slice(1).find((d) => {
+          const p = palaces.find((x) => x.palace === d.palace);
+          if (!p) return false;
+          const r = evaluatePalaceElementRelation(yearPalace.elementVi, p.elementVi);
+          return r === 'thoi-sinh-nhat' || r === 'ty-hoa';
+        });
+        relationToTopDirectionVi = altDir
+          ? `Phương #1 (${topDir.directionVi}, hành ${topPalace.elementVi}) khắc Niên Mệnh (${yearPalace.elementVi}); có thể ưu tiên hướng ${altDir.directionVi} (${altDir.trigramVi} · ${altDir.score}đ) hợp mệnh hơn.`
+          : `Phương #1 (${topDir.directionVi}, hành ${topPalace.elementVi}) khắc Niên Mệnh (${yearPalace.elementVi}) — nên kết hợp giờ thuận hơn hoặc tiến hành nhẹ nhàng.`;
+      }
+    }
+  }
+
+  const dungThan = natalContext.baziDungThanElement ?? null;
+  let dungThanAlignmentVi: string;
+  if (dungThan) {
+    const supportingBest = bestDirections.find((d) => {
+      const p = palaces.find((x) => x.palace === d.palace);
+      return p && (p.elementVi === dungThan || ELEMENT_GENERATES[p.elementVi] === dungThan);
+    });
+    if (topPalace && topDir && topPalace.elementVi === dungThan) {
+      dungThanAlignmentVi = `Hợp Dụng Thần Bát Tự (${dungThan}): phương ưu tiên #1 ${topDir.directionVi} (${topDir.trigramVi}, hành ${topPalace.elementVi}) đồng hành trực tiếp với Dụng Thần.`;
+    } else if (topPalace && topDir && ELEMENT_GENERATES[topPalace.elementVi] === dungThan) {
+      dungThanAlignmentVi = `Sinh vượng Dụng Thần Bát Tự (${dungThan}): phương ưu tiên #1 ${topDir.directionVi} (hành ${topPalace.elementVi}) tương sinh trợ lực cho Dụng Thần.`;
+    } else if (supportingBest) {
+      const sp = palaces.find((x) => x.palace === supportingBest.palace);
+      dungThanAlignmentVi = `Dụng Thần Bát Tự là ${dungThan}: trong nhóm hướng cát, ưu tiên hướng ${supportingBest.directionVi} (${supportingBest.trigramVi}, hành ${sp?.elementVi ?? dungThan} · ${supportingBest.score}đ) để cộng hưởng bản mệnh.`;
+    } else if (yearPalace.elementVi === dungThan || ELEMENT_GENERATES[yearPalace.elementVi] === dungThan) {
+      dungThanAlignmentVi = `Dụng Thần Bát Tự (${dungThan}) được cung Niên Mệnh (${yearPalace.trigramVi} ${yearPalace.palace}, hành ${yearPalace.elementVi}) trợ khí trực tiếp.`;
+    } else {
+      const bestMatchingAny = [...palaces]
+        .filter((p) => p.elementVi === dungThan || ELEMENT_GENERATES[p.elementVi] === dungThan)
+        .sort((a, b) => b.score - a.score)[0];
+      dungThanAlignmentVi = bestMatchingAny
+        ? `Dụng Thần Bát Tự là ${dungThan}: hướng bổ trợ ngũ hành gần nhất trên bàn là ${bestMatchingAny.directionVi} (${bestMatchingAny.trigramVi} ${bestMatchingAny.palace}, ${bestMatchingAny.score}đ).`
+        : `Dụng Thần Bát Tự là ${dungThan} — nên ưu tiên giữ nhịp hài hòa theo các phương cát trên bàn.`;
+    }
+  } else {
+    dungThanAlignmentVi =
+      'Chưa gắn Dụng Thần Bát Tự (nhập đầy đủ giờ sinh ở hồ sơ để đối chiếu cộng hưởng ngũ hành Dụng Thần).';
+  }
+
+  const stemLabel =
+    yearStemVi === 'Giáp' ? `Giáp (ẩn Tuần Thủ ${yearStemEffectiveVi})` : yearStemVi;
+  const summaryVi = `Niên Mệnh Can ${stemLabel} lạc cung ${yearPalace.trigramVi} ${yearPalace.palace} (hướng ${yearPalace.directionVi}, ${yearPalace.gateVi ?? 'chưa rõ môn'}, ${yearPalace.tierVi} · ${yearPalace.score}đ). ${relationToEventVi}`;
+
+  return {
+    yearStemVi,
+    yearStemEffectiveVi,
+    yearStemPalace: yearPalace.palace,
+    yearStemDirectionVi: yearPalace.directionVi,
+    yearStemTrigramVi: yearPalace.trigramVi,
+    yearStemElementVi: yearPalace.elementVi,
+    yearStemTierVi: yearPalace.tierVi,
+    yearStemScore: yearPalace.score,
+    dayStemVi: natalDayStemVi,
+    dayStemPalace: natalDayStemPalace,
+    relationToEventCode,
+    relationToEventVi,
+    relationToTopDirectionVi,
+    baziDungThanElement: dungThan,
+    dungThanAlignmentVi,
+    summaryVi,
+  };
+}
+
 export function buildQimenClassicalAnalysis(
   qimen: QimenWasmChart | Record<string, unknown>,
   intent: QimenIntent = 'tong-quat',
+  natalContext?: QimenNatalContext,
 ): QimenClassicalAnalysis {
   const resolvedIntent: QimenIntent = VALID_QIMEN_INTENTS.has(intent) ? intent : 'tong-quat';
   const chart = qimen as Partial<QimenWasmChart>;
@@ -2258,6 +2707,19 @@ export function buildQimenClassicalAnalysis(
     adviceSegments.push(`Cách cục nổi bật: ${topKhacUng}.`);
   }
 
+  const chuKhachVerdict = computeChuKhachVerdict(
+    chart,
+    palaces,
+    structuralPatterns.isNguBatNgoThoi,
+  );
+  const natalLinkage = computeNatalLinkage(
+    chart,
+    palaces,
+    bestDirections,
+    chuKhachVerdict,
+    natalContext,
+  );
+
   return {
     intent: resolvedIntent,
     intentLabelVi: QIMEN_INTENT_LABELS_VI[resolvedIntent],
@@ -2271,6 +2733,8 @@ export function buildQimenClassicalAnalysis(
     cuuDonHighlights,
     nhapMoHighlights,
     structuralPatterns,
+    chuKhachVerdict,
+    natalLinkage,
     directionalAdviceVi: adviceSegments.join(' '),
   };
 }

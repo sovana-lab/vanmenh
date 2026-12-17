@@ -22,16 +22,78 @@ import {
 import { copyTextWithFallback } from '../lib/clipboard';
 import { formatCalendarModeVi, type BirthProfileState } from '../lib/urlState';
 import { TermHelpPopover } from './ui/term-help-popover';
+import type { WebQimenIntent } from '../types/qimen';
 import type {
   CalendarMode,
   WebTrachNhatActivity,
   WebTrachNhatDayResult,
+  WebTrachNhatHourSlot,
   WebTrachNhatReport,
   WebTrachNhatTierVi,
 } from '../types/viewModels';
 
+export interface TrachNhatQimenHandoffPreset {
+  date: string;
+  time: string;
+  location: string;
+  intent?: WebQimenIntent;
+  note?: string;
+}
+
 export interface TrachNhatTabProps {
   profile: BirthProfileState;
+  onOpenQimenAt?: (preset: TrachNhatQimenHandoffPreset) => void;
+}
+
+const SAMPLE_TIME_BY_BRANCH: readonly string[] = [
+  '00:30', // Tý
+  '02:00', // Sửu
+  '04:00', // Dần
+  '06:00', // Mão
+  '08:00', // Thìn
+  '10:00', // Tỵ
+  '12:00', // Ngọ
+  '14:00', // Mùi
+  '16:00', // Thân
+  '18:00', // Dậu
+  '20:00', // Tuất
+  '22:00', // Hợi
+];
+
+export function resolveSampleTimeForBranch(branchIndex: number): string {
+  const normalized = ((Math.trunc(branchIndex) % 12) + 12) % 12;
+  return SAMPLE_TIME_BY_BRANCH[normalized] ?? '12:00';
+}
+
+export function mapTrachNhatActivityToQimenIntent(activity: WebTrachNhatActivity): WebQimenIntent {
+  switch (activity) {
+    case 'khai-truong':
+    case 'giao-dich':
+      return 'cau-tai';
+    case 'ky-hop-dong':
+      return 'ky-ket';
+    case 'cuoi-hoi':
+      return 'tinh-cam';
+    case 'xuat-hanh':
+      return 'xuat-hanh';
+    case 'dong-tho':
+    case 'nhap-trach':
+    case 'tong-quat':
+    default:
+      return 'tong-quan';
+  }
+}
+
+function buildQimenHandoffNote(
+  activityLabel: string,
+  slot: WebTrachNhatHourSlot,
+  ceremonyNote: string,
+): string {
+  const trimmedNote = ceremonyNote.trim();
+  if (trimmedNote) {
+    return `${trimmedNote} · Giờ ${slot.branchVi} (${slot.timeRange})`;
+  }
+  return `${activityLabel} · Giờ ${slot.branchVi} (${slot.timeRange})`;
 }
 
 interface TrachNhatScoreBreakdownItem {
@@ -446,7 +508,7 @@ function tierToneClass(tier: WebTrachNhatTierVi): string {
 export type TrachNhatQueryMode = 'range' | 'single';
 export type TrachNhatTierFilter = 'all' | 'auspicious' | 'neutral_plus';
 
-export function TrachNhatTab({ profile }: TrachNhatTabProps) {
+export function TrachNhatTab({ profile, onOpenQimenAt }: TrachNhatTabProps) {
   const [initialRange] = useState(() => getDefaultVietnamDateRange());
   const hasValidBirthDate =
     profile.hasBirthDate !== false &&
@@ -660,9 +722,9 @@ export function TrachNhatTab({ profile }: TrachNhatTabProps) {
             <p className="vm-kicker-label" style={{ marginBottom: '0.15rem' }}>
               TRẠCH NHẬT · HIỆP KỶ BIỆN PHƯƠNG THƯ
             </p>
-            <h2 id="trach-nhat-heading" className="vm-expert-h2" style={{ margin: 0 }}>
+            <h1 id="trach-nhat-heading" className="vm-expert-h2" style={{ margin: 0 }}>
               Chọn Ngày Tốt Theo Bản Mệnh
-            </h2>
+            </h1>
           </div>
 
           {report?.personalProfile && (() => {
@@ -1366,6 +1428,7 @@ export function TrachNhatTab({ profile }: TrachNhatTabProps) {
                   activityLabel={activeActivityLabel}
                   location={report.location}
                   ceremonyNote={ceremonyNote}
+                  onOpenQimenAt={onOpenQimenAt}
                 />
               ))}
             </div>
@@ -1408,6 +1471,7 @@ function TrachNhatDayCard({
   activityLabel,
   location,
   ceremonyNote,
+  onOpenQimenAt,
 }: {
   day: ExtendedTrachNhatDayResult;
   highlighted: boolean;
@@ -1415,6 +1479,7 @@ function TrachNhatDayCard({
   activityLabel: string;
   location: string;
   ceremonyNote: string;
+  onOpenQimenAt?: (preset: TrachNhatQimenHandoffPreset) => void;
 }) {
   const [breakdownOpen, setBreakdownOpen] = useState(false);
   const [copiedDay, setCopiedDay] = useState(false);
@@ -1595,6 +1660,26 @@ function TrachNhatDayCard({
                 </span>
                 {slot.isPersonalClash && <span className="vm-tn-clash-tag">Xung bản mệnh</span>}
               </div>
+              {onOpenQimenAt && (
+                <button
+                  type="button"
+                  data-testid={`trach-nhat-open-qimen-${day.date}-${slot.branchIndex}`}
+                  aria-label={`Mở Kỳ Môn giờ ${slot.branchVi} (${slot.timeRange}) ngày ${formatViDisplayDate(day.date)}`}
+                  onClick={() =>
+                    onOpenQimenAt({
+                      date: day.date,
+                      time: resolveSampleTimeForBranch(slot.branchIndex),
+                      location,
+                      intent: mapTrachNhatActivityToQimenIntent(activity),
+                      note: buildQimenHandoffNote(activityLabel, slot, ceremonyNote),
+                    })
+                  }
+                  className="mt-1.5 inline-flex w-full items-center justify-center gap-1.5 min-h-[44px] rounded-lg border border-gold-border bg-gold-soft/50 px-2.5 py-1.5 text-[12px] font-semibold text-gold-ink hover:bg-gold-soft transition-colors cursor-pointer"
+                >
+                  <Compass size={13} aria-hidden="true" className="shrink-0" />
+                  <span>Mở Kỳ Môn giờ này</span>
+                </button>
+              )}
             </div>
           ))}
         </div>
