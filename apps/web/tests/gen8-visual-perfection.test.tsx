@@ -753,7 +753,7 @@ describe('Gen-8 Visual & Mobile Ergonomics Perfection Verification Suite', () =>
       expect(darkSightlines.style.getPropertyValue('--sightline-nhihop-opacity')).toBe('0.68');
     });
 
-    it('defaults mobile 12b to Thẻ Cung and wraps Lưới 4×4 in overflow-x-auto max-w-full with unscaled min-w-[680px] grid', () => {
+    it('defaults mobile 12b to Thẻ Cung, scales Lưới 4×4 overview cleanly to viewport width, and preserves Bảng 4×4 phóng to horizontal scroll mode', () => {
       mockViewportWidth(390);
       const bundle = createMockBundle('saigon-1968');
 
@@ -788,14 +788,32 @@ describe('Gen-8 Visual & Mobile Ergonomics Perfection Verification Suite', () =>
       expect(container.querySelector('.vm-mobile-deck-visible')).not.toBeNull();
       expect(screen.getByTestId('laso-grid-scroll-container').className).toContain('vm-hide-grid');
 
-      // Switch to Lưới 4×4 -> horizontal scroll wrapper with unscaled >= 680px inner grid
+      // Switch to Lưới 4×4 -> Gen-13 fit-to-screen 760px overview scaled cleanly to viewport
       fireEvent.click(gridBtn);
       const scrollWrap = screen.getByTestId('laso-grid-scroll-container');
+      const stage = screen.getByTestId('laso-mobile-autofit-stage');
       const grid = screen.getByTestId('astrolabe-grid');
+
+      expect(scrollWrap.className).toContain('overflow-x-hidden');
+      expect(scrollWrap.className).toContain('max-w-full');
+      expect(scrollWrap.className).not.toContain('vm-hide-grid');
+      expect(scrollWrap.className).not.toContain('vm-force-grid-mobile');
+      expect(stage.getAttribute('data-mobile-fit-scale')).toMatch(/^0\.\d{3}$/);
+      expect(grid.className).toContain('is-mobile-overview');
+      expect(grid.className).toContain('is-mobile-autofit');
+      expect(grid.style.width).toBe('760px');
+      expect(grid.style.minWidth).toBe('760px');
+      expect(grid.style.transformOrigin).toBe('top left');
+      expect(grid.style.transform).toMatch(/^scale\(0\.\d+\)$/);
+
+      // Switch to Bảng 4×4 phóng to -> Gen-8 horizontal scroll wrapper with unscaled >= 680px inner grid
+      fireEvent.click(screen.getByTestId('mobile-strip-customize-btn'));
+      const popover = screen.getByTestId('mobile-customize-popover');
+      fireEvent.click(within(popover).getByRole('button', { name: 'Bảng 4×4 phóng to' }));
 
       expect(scrollWrap.className).toContain('overflow-x-auto');
       expect(scrollWrap.className).toContain('max-w-full');
-      expect(scrollWrap.className).not.toContain('vm-hide-grid');
+      expect(scrollWrap.className).toContain('vm-force-grid-mobile');
       expect(grid.className).toContain('min-w-[680px]');
       expect(grid.style.minWidth).toBe('680px');
       expect(grid.style.transform).toBe('');
