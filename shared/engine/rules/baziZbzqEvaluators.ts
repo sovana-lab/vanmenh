@@ -1147,8 +1147,10 @@ export function evaluateBaziTuanKhongImpact(bazi: ZbzqBaziInput): BaziTuanKhongI
   const patternKey: MonthPatternKey =
     hasValidFour && mo ? detectAnnualPatternKey(bazi, dyStem, mo, analyzeMonthBranchHits(pillars)) : 'UNKNOWN';
 
-  const isKyHit = (hit: TuanKhongPillarHit): boolean => {
-    if (hit.branchElementVi && kySet.has(hit.branchElementVi)) return true;
+  const isElementKyHit = (hit: TuanKhongPillarHit): boolean =>
+    Boolean(hit.branchElementVi && kySet.has(hit.branchElementVi));
+
+  const isPressureGodHit = (hit: TuanKhongPillarHit): boolean => {
     if (hit.mainTenGodVi && classifyTenGodRoleForAnnual(patternKey, hit.mainTenGodVi, strengthClass, hasGod) === 'ky') {
       return true;
     }
@@ -1160,6 +1162,11 @@ export function evaluateBaziTuanKhongImpact(bazi: ZbzqBaziInput): BaziTuanKhongI
     }
     return false;
   };
+
+  // Strict Kỵ Thần parity: when Phù Ức explicitly declares `kyThanElementsVi`,
+  // NEVER label a branch whose Five-Element is NOT in `kySet` as `thuộc Kỵ Thần`!
+  const isKyHit = (hit: TuanKhongPillarHit): boolean =>
+    kySet.size > 0 ? isElementKyHit(hit) : isPressureGodHit(hit);
 
   const isTaiQuanHit = (hit: TuanKhongPillarHit): boolean =>
     TAI_QUAN_GODS.has(hit.mainTenGodVi) || TAI_QUAN_GODS.has(hit.stemTenGodVi);
@@ -1180,8 +1187,9 @@ export function evaluateBaziTuanKhongImpact(bazi: ZbzqBaziInput): BaziTuanKhongI
   const formatHitClause = (hit: TuanKhongPillarHit): string => {
     const originVi = hit.source === 'day_pillar' ? 'nhật trụ' : 'niên trụ';
     const isKy = isKyHit(hit);
+    const isPressureGod = !isKy && isPressureGodHit(hit);
     const isTaiQuan = isTaiQuanHit(hit);
-    const godVi = isKy
+    const godVi = isKy || isPressureGod
       ? hit.mainTenGodVi || hit.stemTenGodVi || hit.branchElementVi || ''
       : isTaiQuan
         ? TAI_QUAN_GODS.has(hit.mainTenGodVi)
@@ -1194,6 +1202,9 @@ export function evaluateBaziTuanKhongImpact(bazi: ZbzqBaziInput): BaziTuanKhongI
     }
     if (isKy) {
       return `${base} — Kỵ Thần rơi Không Vong giúp giảm bớt hung lực`;
+    }
+    if (isPressureGod) {
+      return `${base} — khí áp chế rơi Không Vong giúp giảm bớt sức ép`;
     }
     if (isTaiQuan) {
       return `${base} — Tài/Quan rơi Không Vong làm giảm độ thực tụ`;

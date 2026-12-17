@@ -1889,6 +1889,57 @@ function stablePickIndex(seed: string, modulo: number): number {
   return Math.abs(h) % Math.max(1, modulo);
 }
 
+const CAUTIONARY_TUVI_ANCHOR_RE =
+  /Đẩu Quân|Cô Thần|Quả Tú|Hóa Kỵ|Địa Không|Địa Kiếp|Kình Dương|Đà La|Hỏa Tinh|Linh Tinh|Đại Hao|Tiểu Hao|Kiếp Sát|Tang Môn|Bạch Hổ|Thiên Hình|Thiên Khốc|Thiên Hư|Phá Toái|Phục Binh/i;
+
+function hasCautionaryPalaceStars(palace: TopicPalaceInput | undefined): boolean {
+  if (!palace) return false;
+  const all = [...palace.majorStars, ...palace.minorStars];
+  return all.some(
+    (s) =>
+      s.sihuaTransform === 'Hóa Kỵ' ||
+      s.name === 'Hóa Kỵ' ||
+      CAUTIONARY_TUVI_ANCHOR_RE.test(s.name),
+  );
+}
+
+function refineTuViAnchorWithMajorStars(
+  topic: GroundedReadingTopic,
+  rawAnchor: string,
+  palaces: readonly TopicPalaceInput[],
+): string {
+  const targetNames: readonly string[] =
+    topic === 'tai-dien'
+      ? ['Tài Bạch', 'Điền Trạch']
+      : topic === 'ban-than'
+        ? ['Mệnh']
+        : [];
+  if (targetNames.length === 0 || !rawAnchor) return rawAnchor;
+  let out = rawAnchor;
+  for (const pName of targetNames) {
+    const pal = palaces.find((p) => p.palaceName === pName);
+    if (!pal || pal.voChinhDieu || pal.majorStars.length === 0) continue;
+    const majorLabel = pal.majorStars
+      .map((s) => (s.sihuaTransform ? `${s.name} ${s.sihuaTransform}` : s.name))
+      .join(' – ');
+    const escapedPalace = pName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const escapedBranch = pal.branchVi.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const segRe = new RegExp(
+      `(cung\\s+${escapedPalace}\\s+ở\\s+${escapedBranch})\\s*\\(([^)]*)\\)`,
+      'i',
+    );
+    const match = out.match(segRe);
+    if (match) {
+      const inner = match[2] ?? '';
+      const hasAllMajors = pal.majorStars.every((s) => inner.includes(s.name));
+      if (!hasAllMajors) {
+        out = out.replace(segRe, `$1 (${majorLabel})`);
+      }
+    }
+  }
+  return out;
+}
+
 function buildDistinctOpenShiftVi(
   topic: GroundedReadingTopic,
   tuviState: SystemEvidenceState,
@@ -1896,6 +1947,7 @@ function buildDistinctOpenShiftVi(
   baziEval: BaziTopicEval,
   tuviAnchor: string,
   silo: 'nam-phai' | 'toan-thu' | 'bac-phai-phi-tinh' = 'nam-phai',
+  tuviHasCautionaryDominance = false,
 ): { comparisonSummaryVi: string; practicalShiftVi: string } {
   const baseCopy = TOPIC_CROSSCHECK_COPY[topic];
   const copy =
@@ -1903,6 +1955,8 @@ function buildDistinctOpenShiftVi(
       ? { ...baseCopy, tuviScopeVi: 'trục Đại Vận – Lưu Niên' }
       : baseCopy;
   const baziAnchor = formatBaziAnchorCompact(baziEval.anchorVi);
+  const anchorCautionary =
+    tuviHasCautionaryDominance || CAUTIONARY_TUVI_ANCHOR_RE.test(tuviAnchor);
 
   // Case 0: Bát Tự evidence is unavailable (`pendingSourceAudit` or missing source/pillars).
   // NEVER turn unavailable Bát Tự into fake neutrality/balance — keep the determined Tử Vi finding intact!
@@ -1912,12 +1966,14 @@ function buildDistinctOpenShiftVi(
       : 'phần Bát Tự hiện chưa đủ dữ kiện để xác lập chiều đối chiếu độc lập';
 
     if (tuviState === 'steady' || tuviState === 'friction') {
-      const isTuViSteady = tuviState === 'steady';
+      const isTuViSteady = tuviState === 'steady' && !(topic === 'tai-dien' && anchorCautionary);
       const comparisonSummaryVi = isTuViSteady
         ? `Phần Tử Vi tại ${copy.tuviScopeVi} nghiêng về ${copy.steadySharedVi}; ${baziUnavailableReasonVi}, nên giữ nguyên nhận định độc lập từ Tử Vi làm trục tham chiếu chính.`
         : `Phần Tử Vi tại ${copy.tuviScopeVi} lưu ý ${copy.frictionSharedVi}; ${baziUnavailableReasonVi}, nên giữ nguyên lưu ý độc lập từ Tử Vi mà không tự động giảm nhẹ.`;
       const practicalShiftVi = isTuViSteady
-        ? `Giữ nguyên trục thuận từ ${tuviAnchor} làm căn cứ tham chiếu hiện tại vì phía Bát Tự chưa có đối chiếu độc lập để cộng thêm hay đảo chiều.`
+        ? anchorCautionary
+          ? `Giữ kỷ luật chặt chẽ từ bố cục ${tuviAnchor} làm căn cứ tham chiếu hiện tại vì phía Bát Tự chưa có đối chiếu độc lập để cộng thêm hay đảo chiều.`
+          : `Giữ nguyên trục thuận từ ${tuviAnchor} làm căn cứ tham chiếu hiện tại vì phía Bát Tự chưa có đối chiếu độc lập để cộng thêm hay đảo chiều.`
         : `Giữ nguyên lưu ý thận trọng từ ${tuviAnchor} làm mốc quản trị rủi ro chính vì phía Bát Tự chưa mở đối chiếu độc lập để xác nhận hay hóa giải.`;
       return { comparisonSummaryVi, practicalShiftVi };
     }
@@ -2014,32 +2070,39 @@ function buildDistinctOpenShiftVi(
   }
 
   // Case B: Tử Vi has a clear direction ('steady' | 'friction') while Bát Tự is conflicting or neutral.
-  // Keep Tử Vi's determined finding intact — do NOT portray Bát Tự as canceling out friction!
+  // Keep Tử Vi's determined finding intact — do NOT portray Bát Tự as canceling out friction,
+  // and NEVER praise Sát/Cô/Kỵ hosts in Tài Bạch as "nền tích lũy thuận"!
   if ((tuviState === 'steady' || tuviState === 'friction') && (baziState === 'conflicting' || baziState === 'neutral')) {
     const isTuViSteady = tuviState === 'steady';
+    const isGuardedTaiDien = topic === 'tai-dien' && anchorCautionary;
     const baziNote =
       baziState === 'conflicting'
         ? `còn Bát Tự (${baziAnchor}) ghi nhận tương tác hai chiều đan xen, chưa nghiêng hẳn về một phía`
         : `còn Bát Tự (${baziAnchor}) chưa xác lập chiều nghiêng riêng trên trục này`;
-    const comparisonSummaryVi = isTuViSteady
-      ? `Phần Tử Vi tại ${copy.tuviScopeVi} nghiêng về ${copy.steadySharedVi}, ${baziNote}.`
-      : `Phần Tử Vi tại ${copy.tuviScopeVi} lưu ý ${copy.frictionSharedVi}, ${baziNote}.`;
+    const comparisonSummaryVi =
+      isTuViSteady && !isGuardedTaiDien
+        ? `Phần Tử Vi tại ${copy.tuviScopeVi} nghiêng về ${copy.steadySharedVi}, ${baziNote}.`
+        : `Phần Tử Vi tại ${copy.tuviScopeVi} lưu ý ${copy.frictionSharedVi}, ${baziNote}.`;
     const shiftByTopic: Record<GroundedReadingTopic, string> = {
       'ban-than': isTuViSteady
-        ? `Giữ nền thuận từ ${tuviAnchor} làm điểm tựa chính để nuôi dưỡng bản lĩnh, đồng thời theo dõi thêm chuyển động đại vận bên hệ Bát Tự.`
+        ? anchorCautionary
+          ? `Giữ kỷ luật tự chủ từ ${tuviAnchor} để tiết chế các điểm sao nhạy cảm, đồng thời theo dõi thêm chuyển động Đại Vận bên hệ Bát Tự.`
+          : `Giữ nền thuận từ ${tuviAnchor} làm điểm tựa chính để nuôi dưỡng bản lĩnh, đồng thời theo dõi thêm chuyển động Đại Vận bên hệ Bát Tự.`
         : `Ưu tiên hóa giải trực tiếp các điểm cọ xát nội tâm tại ${tuviAnchor} vì phía Bát Tự chưa tạo chiều ngược lại để triệt tiêu áp lực này.`,
       'nghe-nghiep': isTuViSteady
         ? `Tận dụng lợi thế cấu trúc tại ${tuviAnchor} để xây chuyên môn sâu, giữ nhịp rà soát thực tế theo từng chặng vận Bát Tự.`
         : `Chủ động phòng ngừa điểm nghẽn công việc ở ${tuviAnchor} và giữ mốc kiểm chứng rõ thay vì kỳ vọng yếu tố bên ngoài tự hóa giải.`,
-      'tai-dien': isTuViSteady
+      'tai-dien': isTuViSteady && !isGuardedTaiDien
         ? `Phát huy nền tích lũy thuận từ ${tuviAnchor} với kỷ luật quản trị rõ ràng trong khi tiếp tục theo dõi nhịp dẫn khí của Bát Tự.`
-        : `Ưu tiên giữ quỹ dự phòng trước các dao động thu – chi nơi ${tuviAnchor}, tránh mở rộng quá tay khi Bát Tự chưa tạo lực đỡ ngược chiều.`,
+        : isGuardedTaiDien
+          ? `Giữ chặt kỷ luật giữ của và phòng rò rỉ tài sản nơi ${tuviAnchor} (có sao sát/cô/kỵ chi phối), tránh mở rộng mạo hiểm trong khi theo dõi nhịp dẫn khí của Bát Tự.`
+          : `Ưu tiên giữ khoản dự phòng trước các dao động thu – chi nơi ${tuviAnchor}, tránh mở rộng quá tay khi Bát Tự chưa tạo lực đỡ ngược chiều.`,
       'phu-the': isTuViSteady
         ? `Nuôi dưỡng điểm đồng điệu sẵn có từ ${tuviAnchor}, kết hợp quan sát thực tế tương tác đôi bên theo chuyển vận Bát Tự.`
         : `Chủ động đặt quy ước trao đổi thẳng thắn để hóa giải ma sát tại ${tuviAnchor}, giữ nguyên sự thận trọng đã nêu từ bố cục cung này.`,
       'theo-nam': isTuViSteady
-        ? `Tận dụng nhịp thuận của ${tuviAnchor} cho những mục tiêu trọng tâm và bám sát nhịp chuyển thời điểm của lưu niên Bát Tự.`
-        : `Co gọn hạng mục rủi ro trong phạm vi ${tuviAnchor} và rà kỹ thời điểm triển khai theo lưu niên Bát Tự.`,
+        ? `Tận dụng nhịp thuận của ${tuviAnchor} cho những mục tiêu trọng tâm và bám sát nhịp chuyển thời điểm của Lưu Niên Bát Tự.`
+        : `Co gọn hạng mục rủi ro trong phạm vi ${tuviAnchor} và rà kỹ thời điểm triển khai theo Lưu Niên Bát Tự.`,
     };
     return { comparisonSummaryVi, practicalShiftVi: shiftByTopic[topic] };
   }
@@ -2094,6 +2157,7 @@ function synthesizeTopicCrossCheck(
   tuviRules: readonly EvidenceMatchedRule[] = [],
   silo: 'nam-phai' | 'toan-thu' | 'bac-phai-phi-tinh' = 'nam-phai',
   taiBachVcdMarkVi?: string,
+  tuviHasCautionaryDominance = false,
 ): EvidenceCrossCheck {
   const baseCopy = TOPIC_CROSSCHECK_COPY[topic];
   const copy =
@@ -2107,6 +2171,9 @@ function synthesizeTopicCrossCheck(
   const baziAnchor = formatBaziAnchorCompact(baziEval.anchorVi);
   const tuviState = classifyTuViEvidenceState(hasTuViRules, tuviDirection, tuviRules);
   const baziState = classifyBaziEvidenceState(baziEval);
+  const isCautionaryTaiDien =
+    topic === 'tai-dien' &&
+    (tuviHasCautionaryDominance || CAUTIONARY_TUVI_ANCHOR_RE.test(tuviAnchor));
 
   if (!hasTuViRules) {
     const { comparisonSummaryVi, practicalShiftVi } = buildDistinctOpenShiftVi(
@@ -2116,6 +2183,7 @@ function synthesizeTopicCrossCheck(
       baziEval,
       tuviAnchor,
       silo,
+      tuviHasCautionaryDominance,
     );
     return {
       verdict: 'thieu_can_cu',
@@ -2139,6 +2207,7 @@ function synthesizeTopicCrossCheck(
       baziEval,
       tuviAnchor,
       silo,
+      tuviHasCautionaryDominance,
     );
     return {
       verdict: 'thieu_can_cu',
@@ -2169,8 +2238,10 @@ function synthesizeTopicCrossCheck(
             ? `Điểm đồng thuận từ ${tuviAnchor} và ${baziAnchor} thuận cho việc duy trì nhịp trao đổi minh bạch và nuôi dưỡng điểm chung bền vững.`
             : `Khi ${tuviAnchor} và ${baziAnchor} cùng báo hiệu nguy cơ va chạm, ưu tiên làm chậm nhịp cam kết lớn và thống nhất nguyên tắc xử lý bất đồng từ sớm.`
           : tuviDirection === 'steady'
-            ? `Sự nhất quán giữa ${tuviAnchor} và ${baziAnchor} ${scopePrepVi} hỗ trợ giữ nhịp tích lũy đều đặn theo đúng điều kiện đã nêu.`
-            : `Khi ${tuviAnchor} và ${baziAnchor} cùng cảnh báo áp lực hoặc biến động ${scopePrepVi}, ưu tiên giữ quỹ dự phòng và rà kỹ giới hạn an toàn trước quyết định khó đảo ngược.`;
+            ? isCautionaryTaiDien
+              ? `Sự tương ứng giữa ${tuviAnchor} và ${baziAnchor} ${scopePrepVi} nhắc giữ kỷ luật bảo toàn vốn và phòng rò rỉ tài sản trước biến động.`
+              : `Sự nhất quán giữa ${tuviAnchor} và ${baziAnchor} ${scopePrepVi} hỗ trợ giữ nhịp tích lũy đều đặn theo đúng điều kiện đã nêu.`
+            : `Khi ${tuviAnchor} và ${baziAnchor} cùng cảnh báo áp lực hoặc biến động ${scopePrepVi}, ưu tiên giữ khoản dự phòng và rà kỹ giới hạn an toàn trước quyết định khó đảo ngược.`;
     return {
       verdict: 'cung_huong',
       verdictLabelVi: 'Cùng hướng giữa Tử Vi và Bát Tự',
@@ -2205,7 +2276,9 @@ function synthesizeTopicCrossCheck(
           ? `Tác động tới gợi ý thực hành: Tử Vi (${tuviAnchor}) nghiêng về khả năng tìm tiếng nói chung nhưng Bát Tự (${baziAnchor}) ghi nhận hình/xung hoặc lệch nhịp tại cung phối ngẫu, nên phần gợi ý không mặc định mọi khâu sinh hoạt đều êm xuôi mà trì hoãn cam kết khó đảo ngược cho tới khi hai bên kiểm chứng cách giải quyết mâu thuẫn thực tế.`
           : `Tác động tới gợi ý thực hành: Tử Vi (${tuviAnchor}) lưu ý dễ bất đồng nhưng Bát Tự (${baziAnchor}) lại cho thấy cung phối ngẫu yên ổn và trợ dụng thần, nên phần gợi ý tránh kết luận bi quan một chiều mà tách rõ điểm dễ cọ xát để đối thoại có ranh giới thay vì đóng lại khả năng đồng hành.`
         : tuviDirection === 'steady'
-          ? `Tác động tới gợi ý thực hành: Tử Vi (${tuviAnchor}) nghiêng về nền ổn định nhưng Bát Tự (${baziAnchor}) lại nêu điểm cần dè chừng ${scopePrepVi}, nên kiểm chứng điều kiện thực tế trước khi cam kết lớn thay vì chỉ dựa vào một hệ.`
+          ? isCautionaryTaiDien
+            ? `Tác động tới gợi ý thực hành: Tử Vi (${tuviAnchor}) đòi hỏi kỷ luật giữ của và Bát Tự (${baziAnchor}) cũng nêu điểm cần dè chừng ${scopePrepVi}, nên rà kỹ điều kiện thực tế trước khi xuất vốn lớn.`
+            : `Tác động tới gợi ý thực hành: Tử Vi (${tuviAnchor}) nghiêng về nền ổn định nhưng Bát Tự (${baziAnchor}) lại nêu điểm cần dè chừng ${scopePrepVi}, nên kiểm chứng điều kiện thực tế trước khi cam kết lớn thay vì chỉ dựa vào một hệ.`
           : taiBachVcdCustomDiff
             ? `Tác động tới gợi ý thực hành: Tử Vi (${tuviAnchor}) ghi nhận thế Vô Chính Diệu có ${taiBachVcdMarkVi} giữ nhịp chậm chắc nhưng vẫn nhắc kỷ luật dòng tiền, còn Bát Tự (${baziAnchor}) lại có điểm tựa ${scopePrepVi}, nên ưu tiên tích lũy từng bước có kiểm soát thanh khoản.`
             : `Tác động tới gợi ý thực hành: Tử Vi (${tuviAnchor}) lưu ý áp lực hoặc biến động nhưng Bát Tự (${baziAnchor}) lại có điểm tựa ${scopePrepVi}, không cần kết luận bi quan một chiều mà giữ ranh giới kiểm soát theo từng bước ngắn.`;
@@ -2418,6 +2491,10 @@ function sanitizeConsumerRuleText(raw: string): string {
     .replace(/\bnguồn ghi nhận\s+/g, 'thế sao mở ra ')
     .replace(/\bnguồn đánh giá\s+/g, 'bố cục cho thấy ')
     .replace(/\bnguồn mô tả\s+/g, 'thế sao khắc họa ')
+    .replace(
+      /khả năng nắm bắt cơ hội tạo thu nhập nhanh nhưng đi kèm (?:biên độ|độ rộng) biến động lớn, dễ tăng giảm mạnh giữa các giai đoạn/giu,
+      'biến động bất ngờ và lối đột phá phi truyền thống, đi kèm rủi ro hao hụt cao nếu thiếu kỷ luật giữ vốn gốc',
+    )
     .replace(/\(\s*Bất\s*\)/g, '(Bất đắc địa)')
     .replace(/\(\s*Lợi\s*\)/g, '(Lợi địa)')
     .replace(
@@ -2616,14 +2693,14 @@ export function buildTopicEvidencePacketCore(
       ];
       tuviAbstentionReasonVi = abstentionReasonVi;
       if (extracted.tuviAnchorVi) {
-        tuviAnchor = extracted.tuviAnchorVi;
+        tuviAnchor = refineTuViAnchorWithMajorStars(topic, extracted.tuviAnchorVi, effectivePalaces);
       }
     } else {
       tuviRules = extracted.rules;
       preBlockers = extracted.blockers;
       extraAllowedSourceIds = extracted.extraAllowedSourceIds;
       tuviAbstentionReasonVi = extracted.abstentionReasonVi;
-      tuviAnchor = extracted.tuviAnchorVi;
+      tuviAnchor = refineTuViAnchorWithMajorStars(topic, extracted.tuviAnchorVi, effectivePalaces);
     }
   }
 
@@ -2882,6 +2959,9 @@ export function buildTopicEvidencePacketCore(
           ? 'Tuần Trung'
           : 'Triệt Lộ';
     })();
+    const taiBachCautionaryDominance =
+      topic === 'tai-dien' &&
+      hasCautionaryPalaceStars(effectivePalaces.find((p) => p.palaceName === 'Tài Bạch'));
     crossCheck = synthesizeTopicCrossCheck(
       topic,
       tuviDirection,
@@ -2892,6 +2972,7 @@ export function buildTopicEvidencePacketCore(
       tuviRules,
       chart.silo,
       taiBachVcdMarkVi,
+      taiBachCautionaryDominance,
     );
 
     if (topic === 'ban-than' || topic === 'theo-nam') {

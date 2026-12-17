@@ -549,7 +549,7 @@ export function describeHealthCulturalFacts(
     : [];
   const coreAuxLabels = coreAux.map((s) => formatHealthStarForSilo(s, silo));
   const coreAuxSuffix =
-    coreAuxLabels.length > 0 ? `; phụ tinh thuộc hệ 18 sao cốt lõi: ${coreAuxLabels.join(', ')}` : '';
+    coreAuxLabels.length > 0 ? `; phụ tinh đồng cung: ${coreAuxLabels.join(', ')}` : '';
 
   if (palace.majorStars.length > 0) {
     const majors = palace.majorStars.map((s) => formatHealthStarForSilo(s, silo)).join(', ');
@@ -1504,20 +1504,20 @@ export const STAR_REAL_LIFE_PROFILE_VI: Readonly<Record<string, StarRealLifeProf
   },
   'Địa Không': {
     kind: 'sat-bien-dong',
-    generalVi: 'tư duy phá cách, không ưa lối mòn, dễ trải qua biến động bất ngờ rồi tự đổi hướng',
-    workVi: 'giàu ý tưởng đột phá và thích ứng sáng tạo, nhưng cần kế hoạch dự phòng cho các bước ngoặt',
-    wealthVi: 'dòng tiền lên xuống thất thường, ít hợp đầu cơ mạo hiểm mà hợp tích lũy từng phần rõ ràng',
+    generalVi: 'tư duy phá cách khác lối mòn, song dễ gặp biến động bất ngờ và hụt nhịp nếu thiếu dự phòng',
+    workVi: 'giàu ý tưởng phi truyền thống, nhưng kế hoạch dễ đổi chiều đột ngột nếu thiếu nền thực thi chắc',
+    wealthVi: 'biến động bất ngờ và tiềm ẩn rủi ro hao hụt cao nếu ham mạo hiểm mà thiếu kỷ luật giữ vốn gốc',
     loveVi: 'quan điểm tình cảm khác biệt số đông, cần sự bao dung với nhịp thay đổi của hoàn cảnh',
-    familyVi: 'nếp sống phóng khoáng, ít câu nệ hình thức cũ nhưng dễ có lúc xáo trộn kế hoạch',
+    familyVi: 'nếp sống phóng khoáng ít câu nệ khuôn cũ, nhưng chuyện chỗ ở và kế hoạch gia đình dễ xáo trộn',
     socialVi: 'khó đoán theo khuôn mẫu thông thường, kết nối sâu với người có tư duy rộng mở',
   },
   'Địa Kiếp': {
     kind: 'sat-bien-dong',
-    generalVi: 'cá tính mạnh, trải nghiệm thực tế nhiều thử thách giúp tôi luyện bản lĩnh tự lực',
-    workVi: 'có khả năng xoay chuyển trong môi trường biến động lớn, song tránh dồn hết vốn vào một cửa',
-    wealthVi: 'dễ gặp khoản chi phát sinh bất ngờ nếu chủ quan, hợp giữ quỹ dự phòng chặt chẽ',
+    generalVi: 'cá tính mạnh, hay gặp biến động cắt ngang buộc phải giữ kỷ luật bền chí tự đứng dậy',
+    workVi: 'có sức xoay chuyển trong hoàn cảnh biến động lớn, song dễ đứt mạch nếu dồn hết lực vào một cửa',
+    wealthVi: 'dễ phát sinh hao hụt bất ngờ hoặc hụt vốn gốc nếu chủ quan, đòi hỏi giữ kỷ luật bảo toàn tài sản chặt',
     loveVi: 'tình cảm nhiều thử thách rèn sự thấu hiểu, cần tránh thái độ cực đoan khi bất đồng',
-    familyVi: 'cuộc sống chung đòi hỏi sự đồng lòng chia sẻ gánh nặng mỗi khi hoàn cảnh thay đổi',
+    familyVi: 'cuộc sống chung đòi hỏi đồng lòng chia sẻ và dự phòng khi nơi ở hay hoàn cảnh thay đổi đột ngột',
     socialVi: 'cẩn trọng khi tin người quá sớm, ưu tiên hợp tác minh bạch từng giai đoạn',
   },
   'Thiên Hình': {
@@ -1683,11 +1683,67 @@ export const STAR_REAL_LIFE_PROFILE_VI: Readonly<Record<string, StarRealLifeProf
   'Thiên Diêu': THIEN_RIEU_PROFILE,
 };
 
+// Dedicated authentic Điền Trạch (home/property/family-estate/asset-keeping) auxiliary glosses
+// so Điền Trạch NEVER borrows Tài Bạch cashflow/service blurbs.
+const DIEN_TRACH_AUX_GLOSS_VI: Readonly<Record<string, string>> = {
+  'Hồng Loan': 'chăm chút nhà cửa đẹp đẽ, không gian ở ấm cúng và giữ hòa khí gia trạch',
+  'Đào Hoa': 'ưa không gian sống thoáng sáng, có gu thẩm mỹ và bầu không khí trong nhà tươi vui',
+  'Thiên Hỷ': 'mang lại không khí sum vầy, nhiều tin vui tụ họp trong mái ấm gia trạch',
+  'Thiên Hỉ': 'mang lại không khí sum vầy, nhiều tin vui tụ họp trong mái ấm gia trạch',
+  'Nguyệt Đức': 'giữ hòa khí gia trạch êm ấm, thuận chọn chốn an cư yên ổn và láng giềng thiện chí',
+  'Thiên Đức': 'nuôi dưỡng nếp nhà hiền hòa, giúp chuyện an cư và giữ gìn cơ ngơi ít vướng rắc rối',
+  'Văn Khúc': 'tạo nếp nhà tinh tế, khéo bày trí nơi ở và chăm lo đời sống tinh thần ấm áp',
+  'Văn Xương': 'giữ giấy tờ nhà đất minh bạch, nếp nhà coi trọng sách vở, học hành và trật tự',
+  'Lộc Tồn': 'giữ chặt nền tài sản cố định, thuận tích góp nhà cửa đất đai bền gốc từng bước',
+  'Thiên Mã': 'chỗ ở hay dịch chuyển theo công việc hoặc thuận chọn nhà gần trục giao thông thuận tiện',
+  'Tả Phụ': 'việc dựng nhà, sửa sang hay trông coi cơ ngơi dễ có người thân và thợ giỏi phụ giúp',
+  'Hữu Bật': 'dễ gặp người đồng hành hoặc người nhà chung tay thu xếp chuyện nhà cửa ổn thỏa',
+  'Thiên Khôi': 'thuận chọn vị trí ở khang trang, dễ gặp người chỉ điểm tốt khi mua bán nhà đất',
+  'Thiên Việt': 'có duyên nhận sự nâng đỡ thực tế từ gia đình hoặc quý nhân trong việc an cư',
+  'Long Trì': 'chăm chút không gian sống thanh nhã, chọn nơi ở sạch đẹp và có nền nếp văn hóa',
+  'Phượng Các': 'ưa nhà cửa khang trang, chú trọng kiến trúc tinh tế và môi trường sống yên tĩnh',
+  'Hoa Cái': 'giữ nơi ở gọn đẹp có gu riêng, coi trọng sự kín đáo và chất lượng không gian sống',
+  'Ân Quang': 'gia trạch ấm áp tình nghĩa, dễ nhận phúc ấm hoặc sự nhường nhịn từ người thân',
+  'Thiên Quý': 'nếp nhà trọng lễ nghĩa, giữ gìn cơ ngơi bền nhờ chữ tín và sự tử tế với quanh mình',
+  'Quốc Ấn': 'coi trọng sổ đỏ, pháp lý nhà đất rành mạch và quyền sở hữu chính danh lâu dài',
+  'Đường Phù': 'thuận việc quy hoạch nơi ăn chốn ở, giữ hồ sơ tài sản cố định ngăn nắp bài bản',
+  'Thanh Long': 'mang sinh khí hanh thông cho chốn an cư, thuận dịp chỉnh trang hoặc mở rộng nhà cửa',
+  'Tam Thai': 'dựng cơ ngơi từng bước vững chãi, giữ nếp sinh hoạt gia đình nề nếp và tôn ti',
+  'Bát Tọa': 'chuộng chốn ở rộng rãi yên ổn, tích lũy tài sản cố định chậm mà chắc tay',
+  'Thiên Quan': 'giữ nề nếp gia trạch quy củ, phân rõ trách nhiệm trông coi việc nhà cửa',
+  'Thiên Phúc': 'nhà cửa giữ được độ an tâm, khi cần thu xếp chỗ ở thường xoay xở êm thấm',
+  'Thai Phụ': 'trân trọng gia phong học thức và giữ gìn thành quả nhà cửa qua nhiều thế hệ',
+  'Phong Cáo': 'đề cao giấy tờ sở hữu rõ ràng và niềm tự hào về nề nếp mái ấm gia đình',
+  'Giải Thần': 'giúp tháo gỡ êm các vướng mắc nhỏ về sửa sang, thủ tục chỗ ở và giữ hòa khí nhà cửa',
+  'Thiên Giải': 'làm dịu bất đồng trong sinh hoạt chung và hóa giải trắc trở nhỏ quanh nơi ở',
+  'Địa Giải': 'thuận thu xếp chuyện nhà đất thực tế, chọn vị trí ở yên ổn và gỡ vướng thủ tục điền sản',
+  'Kình Dương': 'dễ phát sinh sửa sang gấp gáp, va chạm khi chọn chỗ ở hoặc tranh chấp ranh giới đất cát',
+  'Đà La': 'chuyện mua bán, sang tên hoặc sửa chữa nhà cửa dễ chậm tiến độ, dây dưa thủ tục',
+  'Hỏa Tinh': 'dễ quyết định đổi chỗ ở hay sửa nhà vội vàng, nhắc chú ý an toàn điện lửa và hòa khí',
+  'Linh Tinh': 'hay bận tâm âm thầm về nơi ở và tài sản cố định, dễ sốt ruột muốn thay đổi đột ngột',
+  'Địa Không': 'dễ thay đổi chỗ ở bất ngờ hoặc khó giữ tài sản cố định nếu thiếu kế hoạch an cư dài hơi',
+  'Địa Kiếp': 'dễ phát sinh hao tổn đột xuất về nhà cửa hay đất cát, cần rà kỹ pháp lý trước khi xuống tiền',
+  'Thiên Hình': 'cần giữ giấy tờ sở hữu, hợp đồng mua bán và ranh giới đất đai thật chuẩn xác để tránh kiện tụng',
+  'Đẩu Quân': 'kỹ tính trong việc chọn nhà và giữ tài sản cố định, đôi lúc khắt khe với nếp sinh hoạt chung',
+  'Cô Thần': 'ưa không gian sống yên tĩnh, có góc riêng tư tách biệt và tự chủ chuyện nhà cửa',
+  'Quả Tú': 'chuộng chốn ở kín đáo bình lặng, giữ chặt điền sản theo lối phòng thủ an toàn',
+  'Tang Môn': 'hay lo toan chuyện sửa sang nhà cửa hoặc bận lòng về nếp sinh hoạt của người thân trong nhà',
+  'Bạch Hổ': 'nhắc giữ giấy tờ nhà đất chặt chẽ, tránh tranh cãi căng thẳng quanh tài sản chung',
+  'Đại Hao': 'dễ chi khoản lớn cho xây sửa, nâng cấp nhà cửa hoặc chuyển đổi tài sản cố định',
+  'Tiểu Hao': 'nhà cửa hay phát sinh khoản sửa vặt và mua sắm đồ đạc lặt vặt đều đặn',
+  'Phá Toái': 'dễ phải sửa lại đồ đạc nhỏ hoặc thay đổi kế hoạch bài trí nơi ở giữa chừng',
+  'Kiếp Sát': 'tránh vội chốt giao dịch nhà đất gấp gáp khi chưa kiểm tra kỹ hiện trạng và pháp lý',
+  'Phục Binh': 'cần xem kỹ từng điều khoản hợp đồng thuê mua nhà đất để phòng rủi ro ẩn',
+  'Thiên Khốc': 'dễ bận tâm về bầu không khí trong nhà, hợp giữ không gian thoáng sáng và trò chuyện ôn hòa',
+  'Thiên Hư': 'tránh tin lời hứa hẹn bề ngoài khi xem nhà đất, cần kiểm tra thực tế hiện trạng công trình',
+  'Thiên Riêu': 'chuộng trang trí nơi ở giàu cảm xúc, song cần tránh bày biện rườm rà tốn kém',
+};
+
 const PALACE_PROFILE_DOMAIN_MAP: Readonly<Record<string, keyof Pick<StarRealLifeProfileVi, 'workVi' | 'wealthVi' | 'loveVi' | 'familyVi' | 'socialVi'>>> = {
   'Quan Lộc': 'workVi',
-  'Nô Bộc': 'workVi',
+  'Nô Bộc': 'socialVi',
   'Tài Bạch': 'wealthVi',
-  'Điền Trạch': 'wealthVi',
+  'Điền Trạch': 'familyVi',
   'Phu Thê': 'loveVi',
   'Tử Tức': 'familyVi',
   'Phụ Mẫu': 'familyVi',
@@ -1696,6 +1752,13 @@ const PALACE_PROFILE_DOMAIN_MAP: Readonly<Record<string, keyof Pick<StarRealLife
   'Thiên Di': 'socialVi',
   'Mệnh': 'socialVi',
   'Thân': 'socialVi',
+};
+
+const SECONDARY_PALACE_PREFIX_VI: Readonly<Record<string, string>> = {
+  'Phụ Mẫu': 'trong quan hệ với cha mẹ, bề trên và nề nếp rèn giũa',
+  'Huynh Đệ': 'trong gắn kết anh em, bạn đồng lứa và sự san sẻ ngang hàng',
+  'Tử Tức': 'trong việc chăm lo lớp sau, con cái hoặc dự án ươm mầm mới',
+  'Nô Bộc': 'trong mạng lưới cộng sự, đối tác và bạn bè đồng hành',
 };
 
 function normalizeAuxStarKeyVi(starName: string): string {
@@ -1720,12 +1783,25 @@ export function describeAuxStarRealLife(
 ): string | null {
   if (palaceName === 'Tật Ách') return null;
   const trimmed = starName.trim();
-  const profile = STAR_REAL_LIFE_PROFILE_VI[trimmed] ?? STAR_REAL_LIFE_PROFILE_VI[normalizeAuxStarKeyVi(trimmed)];
+  const normKey = normalizeAuxStarKeyVi(trimmed);
+  if (palaceName === 'Điền Trạch') {
+    const dienGloss = DIEN_TRACH_AUX_GLOSS_VI[trimmed] ?? DIEN_TRACH_AUX_GLOSS_VI[normKey];
+    if (dienGloss) return sanitizeNominalAgeProseVi(dienGloss, nominalAge);
+  }
+  const profile = STAR_REAL_LIFE_PROFILE_VI[trimmed] ?? STAR_REAL_LIFE_PROFILE_VI[normKey];
   if (!profile) return null;
   const exactByPalace = profile.byPalace?.[palaceName];
   if (exactByPalace) return sanitizeNominalAgeProseVi(exactByPalace, nominalAge);
   const domainKey = PALACE_PROFILE_DOMAIN_MAP[palaceName];
   const resolved = domainKey ? profile[domainKey] : profile.generalVi;
+  const secondaryCtx = SECONDARY_PALACE_PREFIX_VI[palaceName];
+  if (
+    secondaryCtx &&
+    (palaceName === 'Phụ Mẫu' || palaceName === 'Huynh Đệ' || palaceName === 'Tử Tức' || palaceName === 'Nô Bộc') &&
+    !/cha mẹ|bề trên|anh em|đồng lứa|con cái|thế hệ sau|cộng sự|đối tác|bạn bè/i.test(resolved)
+  ) {
+    return sanitizeNominalAgeProseVi(`${resolved} (${secondaryCtx})`, nominalAge);
+  }
   return sanitizeNominalAgeProseVi(resolved, nominalAge);
 }
 
