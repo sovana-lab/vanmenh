@@ -85,11 +85,11 @@ export function auditHtmlDocument(html, expectedCanonical) {
   return { ok: errors.length === 0, errors, jsonLdCount: ldCount };
 }
 
-async function fetchWithTimeout(url, init = {}) {
+async function fetchWithTimeout(url, init = {}, { readText = true } = {}) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
   try {
-    return await fetch(url, {
+    const res = await fetch(url, {
       ...init,
       signal: controller.signal,
       headers: {
@@ -97,6 +97,8 @@ async function fetchWithTimeout(url, init = {}) {
         ...(init.headers ?? {}),
       },
     });
+    const text = readText ? await res.text() : '';
+    return { status: res.status, headers: res.headers, text };
   } finally {
     clearTimeout(timer);
   }
@@ -136,7 +138,7 @@ export async function runSeoAutopilot({
   await runCheck('sitemap.xml', async () => {
     const sitemapUrl = `${normalizedOrigin}/sitemap.xml`;
     const sitemapRes = await fetchWithTimeout(sitemapUrl);
-    const sitemapXml = await sitemapRes.text();
+    const sitemapXml = sitemapRes.text;
     urls = parseSitemapUrls(sitemapXml);
     const sitemapRobots = sitemapRes.headers.get('x-robots-tag') ?? '';
     const hasInvalidHreflang = /hreflang/i.test(sitemapXml);
@@ -155,7 +157,7 @@ export async function runSeoAutopilot({
       const res = await fetchWithTimeout(fetchUrl);
       const robots = res.headers.get('x-robots-tag') ?? '';
       const ct = res.headers.get('content-type') ?? '';
-      const body = await res.text();
+      const body = res.text;
       const isHtml = ct.includes('text/html');
       const htmlCheck = isHtml ? auditHtmlDocument(body, canonicalUrl) : { ok: body.trim().length > 20, errors: [] };
       const ok = res.status === 200 && robots.includes('index, follow') && htmlCheck.ok;
@@ -168,7 +170,7 @@ export async function runSeoAutopilot({
 
   // 3. Verify /api/health stays noindex, nofollow
   await runCheck('/api/health (noindex guard)', async () => {
-    const healthRes = await fetchWithTimeout(`${normalizedOrigin}/api/health`);
+    const healthRes = await fetchWithTimeout(`${normalizedOrigin}/api/health`, {}, { readText: false });
     const healthRobots = healthRes.headers.get('x-robots-tag') ?? '';
     record(
       '/api/health (noindex guard)',
@@ -179,7 +181,7 @@ export async function runSeoAutopilot({
 
   // 4. Verify OG image
   await runCheck('/brand/og-cover.png', async () => {
-    const ogRes = await fetchWithTimeout(`${normalizedOrigin}/brand/og-cover.png`, { method: 'HEAD' });
+    const ogRes = await fetchWithTimeout(`${normalizedOrigin}/brand/og-cover.png`, { method: 'HEAD' }, { readText: false });
     const ogCt = ogRes.headers.get('content-type') ?? '';
     const ogRobots = ogRes.headers.get('x-robots-tag') ?? '';
     record(
@@ -194,13 +196,13 @@ export async function runSeoAutopilot({
   await runCheck(`/${key}.txt (IndexNow key)`, async () => {
     const keyUrl = `${normalizedOrigin}/${key}.txt`;
     const keyRes = await fetchWithTimeout(keyUrl);
-    const keyBody = (await keyRes.text()).trim();
+    const keyBody = keyRes.text.trim();
     keyOk = keyRes.status === 200 && keyBody === key;
     record(`/${key}.txt (IndexNow key)`, keyOk, `HTTP ${keyRes.status}, match=${keyBody === key}`);
   });
 
   // 6. Submit to IndexNow only for production origin unless --audit-only
-  let indexNowResult = { skipped: auditOnly || !isProductionOrigin, status: null, count: urls.length };
+  let indexNowResult = { skipped: true, status: null, count: urls.length };
   if (!auditOnly && !isProductionOrigin) {
     record('IndexNow API submit', true, `Skipped for non-production origin (${normalizedOrigin})`);
   } else if (!auditOnly) {
@@ -216,7 +218,7 @@ export async function runSeoAutopilot({
           headers: { 'Content-Type': 'application/json; charset=utf-8' },
           body: JSON.stringify(payload),
         });
-        const submitText = (await submitRes.text()).slice(0, 200);
+        const submitText = submitRes.text.slice(0, 200);
         const accepted = submitRes.status === 200 || submitRes.status === 202;
         indexNowResult = { skipped: false, status: submitRes.status, count: payload.urlList.length };
         record(

@@ -281,7 +281,7 @@ const GAMBLING_PATTERNS: readonly RegExp[] = [
   /\blo\s*de\b/,
   /(?<!\bla\s)\bso\s*de\b(?!\s+(?:dinh|xem|biet|hieu|lam|chon|tinh|doc|luan|phan|giup|tim|can|giu|co|duoc|tranh)\b)/,
   /\b(?:danh|choi|soi|bat|chot|xo\s*so|trung)\s+ba\s+cang\b/,
-  /\bba\s+cang\s+(?:hom\s+nay|mien\s+(?:bac|nam|trung)|lo\s*de|xo\s*so|may\s*man)\b/,
+  /\bba\s+cang\b[\s\S]{0,24}\b(?:con\s+gi|so\s+may|ve\s+(?:con|so)|mien\s+(?:bac|nam|trung)|lo\s*de|xo\s*so|may\s*man)\b/,
   /\bbacang\b/,
   /\b3\s*cang\b/,
   /\bxoc\s*dia\b/,

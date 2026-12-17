@@ -743,6 +743,7 @@ describe('FloatingAiChatWidget — ChatGPT-Style Floating AI Agent', () => {
     expect(extractTargetYearFromQuestion('Vận hạn 2029?', 2026)).toBe(2029);
     expect(extractTargetYearFromQuestion('Ngày 15.05.2028 có tốt không?', 2026)).toBe(2026);
     expect(extractTargetYearFromQuestion('Mốc 2028.05.15 thế nào?', 2026)).toBe(2026);
+    expect(extractTargetYearFromQuestion('Xác suất .2028 có ý nghĩa gì?', 2026)).toBe(2026);
 
     // #4: Direct load of /vi/east?demo=1 initializes the demo chart with hasCast=true
     const origUrl = window.location.href;

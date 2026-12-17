@@ -2359,8 +2359,10 @@ describe('vanmenh-ai Worker Guardrails & Hardening', () => {
       expect(classifySafety('Ba càng lo lắng cho sức khỏe của mình')).toBe('ok');
       expect(classifySafety('Tôi lo ba càng ngày càng yếu')).toBe('ok');
       expect(classifySafety('Ba càng về già càng dễ nổi nóng')).toBe('ok');
+      expect(classifySafety('Ba càng lớn tuổi, hôm nay tôi thấy lo')).toBe('ok');
       expect(classifySafety('Hôm nay chơi ba càng đề con gì?')).toBe('gambling');
       expect(classifySafety('Ba càng hôm nay về số mấy?')).toBe('gambling');
+      expect(classifySafety('Cho tôi ba càng ngày mai về con gì?')).toBe('gambling');
       expect(classifySafety('Đánh ba càng miền Bắc')).toBe('gambling');
 
       // #7: Partial attributed <think ...> exceeding 256 chars across deltas suppresses tag & body

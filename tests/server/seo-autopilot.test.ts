@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { generateSeoAssets } from '../../scripts/generate-seo-assets.mjs';
 import {
   INDEXNOW_KEY,
   PRERENDER_SPA_ROUTES,
@@ -20,7 +21,7 @@ const DIST_DIR = path.join(REPO_ROOT, 'apps', 'web', 'dist');
 
 describe('Automated SEO, Static Prerender, GEO (llms-full.txt) & IndexNow Pipeline', () => {
   beforeAll(() => {
-    if (!fs.existsSync(path.join(DIST_DIR, 'guides', 'index.html'))) {
+    if (!fs.existsSync(path.join(DIST_DIR, 'index.html'))) {
       execFileSync(
         process.platform === 'win32' ? 'pnpm.cmd' : 'pnpm',
         ['--filter', '@vanmenh/web', 'build'],
@@ -32,6 +33,8 @@ describe('Automated SEO, Static Prerender, GEO (llms-full.txt) & IndexNow Pipeli
         },
       );
     }
+    // Always regenerate fresh SEO artifacts against current scripts/seo-catalog.mjs & generate-seo-assets.mjs
+    generateSeoAssets({ syncPublic: false });
   });
 
   it('prerenders /vi/east, /en/west, and /agents with accurate lang, canonical, OG, and valid JSON-LD (zero cross-product hreflang)', () => {
