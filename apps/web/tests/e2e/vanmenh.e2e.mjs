@@ -213,6 +213,12 @@ async function openStudioBoard(page, { mobile = false } = {}) {
     ? page.getByTestId('studio-mobile-nav').getByRole('tab', { name: '12 Cung', exact: true })
     : page.getByTestId('studio-tier-board-btn');
   await button.click();
+  if (mobile) {
+    // Mobile 12 Cung opens in Thẻ Cung card view by default; switch to Lưới 4×4 to inspect the 12-palace grid.
+    const gridToggle = page.getByRole('button', { name: /Lưới 4×4/i }).first();
+    await gridToggle.waitFor({ state: 'visible', timeout: 12_000 });
+    await gridToggle.click();
+  }
   const grid = page.getByTestId('astrolabe-grid');
   await grid.waitFor({ state: 'visible', timeout: 12_000 });
   return grid;

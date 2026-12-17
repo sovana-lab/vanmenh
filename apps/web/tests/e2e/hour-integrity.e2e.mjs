@@ -30,6 +30,11 @@ try {
           ? page.getByTestId('studio-mobile-nav').getByRole('tab', { name: '12 Cung', exact: true })
           : page.getByTestId('studio-tier-board-btn');
         await board.click();
+        if (viewport.width < 400) {
+          const gridBtn = page.getByRole('button', { name: /Lưới 4×4/i }).first();
+          await gridBtn.waitFor({ state: 'visible', timeout: 10000 });
+          await gridBtn.click();
+        }
         const center = page.getByTestId('studio-board-workspace').locator('.laso-center:visible');
         await center.waitFor();
         const raw = await center.textContent();
@@ -73,6 +78,11 @@ try {
           assert.equal(saved.get('min'), '17');
           assert.equal(saved.get('hs'), 'entered');
           await board.click();
+          if (viewport.width < 400) {
+            const gridBtn = page.getByRole('button', { name: /Lưới 4×4/i }).first();
+            await gridBtn.waitFor({ state: 'visible', timeout: 10000 });
+            await gridBtn.click();
+          }
           await center.waitFor();
           assert.match(await center.textContent(), /08:17:00/);
         }

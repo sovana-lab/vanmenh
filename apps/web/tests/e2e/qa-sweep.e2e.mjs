@@ -396,8 +396,13 @@ async function runViewportSweep(browser, baseUrl, vpName, viewport, hasTouch, tm
     );
     await inspectHorizontalOverflow(page, `${vpName}:studio-plain-reading`);
 
-    // Switch to 12 Cung board for VCD & 3-school checks
+    // Switch to 12 Cung board for VCD & 3-school checks (mobile defaults to Thẻ Cung; toggle Lưới 4×4)
     await navigateWorkspaceView(page, isDesktop, 'la-so', baseUrl);
+    if (!isDesktop) {
+      const gridToggle = page.getByRole('button', { name: /Lưới 4×4/i }).first();
+      await gridToggle.waitFor({ state: 'visible', timeout: 15_000 });
+      await gridToggle.click();
+    }
     const grid = page.locator('[data-testid="astrolabe-grid"]').first();
     await grid.waitFor({ state: 'visible', timeout: 15_000 });
     assert.equal(await grid.locator('.laso-palace[role="button"]').count(), 12, 'Expected 12 palaces');
