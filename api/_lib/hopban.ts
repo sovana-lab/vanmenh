@@ -1276,11 +1276,17 @@ function evaluateBaziPillar4(
     const pb = pB.pillar;
     const rel = analyzeBranchPair(pa.branchIndex, pb.branchIndex);
     const stemPair = isStemKhacOrXung(pa.stemIndex, pb.stemIndex);
+    const stemNguHop = getNguHopInfo(pa.stemIndex, pb.stemIndex);
 
     if (rel.isLucXung && stemPair.isKhac) {
       delta -= 2.5 * weight;
       cautions.push(
         `${pillarTitle} ${pa.labelVi} – ${pb.labelVi} phạm Thiên Khắc Địa Xung, dễ nảy sinh biến động hoặc va chạm gốc rễ.`,
+      );
+    } else if (stemNguHop && rel.isLucHop) {
+      delta += 2.5 * weight;
+      highlights.push(
+        `${pillarTitle} ${pa.labelVi} – ${pb.labelVi} đắc cách Thiên Hợp Địa Hợp (Song Hợp Trụ: ${stemNguHop.classicalNameVi}, chi ${pa.branchVi} – ${pb.branchVi} Lục Hợp), nhân duyên gắn kết sâu và đồng nhịp cao.`,
       );
     } else {
       if (rel.isLucHop) {
@@ -1314,6 +1320,56 @@ function evaluateBaziPillar4(
 
   evalPillarInteraction(baziA.dayPillar, baziB.dayPillar, 'Trụ Ngày', 1.0);
   evalPillarInteraction(baziA.yearPillar, baziB.yearPillar, 'Trụ Năm', 0.75);
+
+  // Cross-chart 3-branch Tam Hình triad completion (strictly 3-pillar safe when unconfirmed)
+  const collectChartBranches = (ctx: CompiledPersonContext): Set<number> => {
+    const pillars = ctx.confirmed
+      ? [ctx.bazi.yearPillar, ctx.bazi.monthPillar, ctx.bazi.dayPillar, ctx.bazi.hourPillar]
+      : [ctx.bazi.yearPillar, ctx.bazi.monthPillar, ctx.bazi.dayPillar];
+    return new Set(pillars.map((p) => floorMod(p.pillar.branchIndex, 12)));
+  };
+  const branchesA = collectChartBranches(ctxA);
+  const branchesB = collectChartBranches(ctxB);
+  const combinedBranches = new Set<number>([...branchesA, ...branchesB]);
+
+  const TAM_HINH_TRIADS: ReadonlyArray<{
+    branches: readonly [number, number, number];
+    triadLabelVi: string;
+    nameVi: string;
+    guidanceVi: string;
+  }> = [
+    {
+      branches: [2, 5, 8], // Dần – Tỵ – Thân
+      triadLabelVi: 'Dần–Tỵ–Thân',
+      nameVi: 'Vô Ân Chi Hình',
+      guidanceVi:
+        'dễ nảy sinh hiểu lầm ơn nghĩa hoặc nóng nảy khi áp lực; nên rõ ràng ranh giới và giữ lời nhẹ nhàng.',
+    },
+    {
+      branches: [1, 10, 7], // Sửu – Tuất – Mùi
+      triadLabelVi: 'Sửu–Tuất–Mùi',
+      nameVi: 'Trì Thế Chi Hình',
+      guidanceVi:
+        'dễ cứng nhắc bảo thủ quan điểm khi tranh luận; nên chủ động lắng nghe và nhường bước đúng lúc.',
+    },
+  ];
+
+  for (const triad of TAM_HINH_TRIADS) {
+    const combinedFull = triad.branches.every((b) => combinedBranches.has(b));
+    if (!combinedFull) continue;
+    const aHasAll = triad.branches.every((b) => branchesA.has(b));
+    const bHasAll = triad.branches.every((b) => branchesB.has(b));
+    const aContrib = triad.branches.filter((b) => branchesA.has(b));
+    const bContrib = triad.branches.filter((b) => branchesB.has(b));
+    if (aContrib.length > 0 && bContrib.length > 0 && (!aHasAll || !bHasAll)) {
+      delta -= 1.8;
+      const aNames = aContrib.map((b) => BRANCHES_VI[b] ?? '').join(', ');
+      const bNames = bContrib.map((b) => BRANCHES_VI[b] ?? '').join(', ');
+      cautions.push(
+        `Hợp trụ hai lá số ghép đủ Tam Hình ${triad.triadLabelVi} (${triad.nameVi}: ${ctxA.label} góp ${aNames}, ${ctxB.label} góp ${bNames}), ${triad.guidanceVi}`,
+      );
+    }
+  }
 
   // Nạp Âm Bản Mệnh
   const napAmRel = fiveElementRelation(
@@ -1844,6 +1900,7 @@ function evaluateFullModePillar2(
   ctxB: CompiledPersonContext,
   mode: ExtendedHopBanMode,
   superposition: HopBanPalaceSuperposition,
+  flightsForMode: readonly ExtendedHopBanCrossPhiHoaFlight[] = [],
 ): ExtendedHopBanPillarScore {
   const ziA = ctxA.ziwei!;
   const ziB = ctxB.ziwei!;
@@ -1926,6 +1983,96 @@ function evaluateFullModePillar2(
     if (countPalaceAux(ptA).hasRomance && countPalaceAux(ptB).hasRomance) {
       score += 1;
       highlights.push(`Song phương đều có Đào – Hồng tinh tại Phu Thê, tăng sức hút tình cảm.`);
+    }
+
+    // Non-medical, culturally grounded Tử Tức family-continuity & shared-home harmony check
+    const ttA = findZiweiPalace(ziA, 'Tử Tức');
+    const ttB = findZiweiPalace(ziB, 'Tử Tức');
+    const ttNamesA = getEffectiveMajors(ttA, ctxA.palaceByBranch).map((s) => s.name);
+    const ttNamesB = getEffectiveMajors(ttB, ctxB.palaceByBranch).map((s) => s.name);
+    let emittedTuTucNote = false;
+
+    if (superposition.aMenhInBPalace === 'Tử Tức' || superposition.aThanInBPalace === 'Tử Tức') {
+      const isMenh = superposition.aMenhInBPalace === 'Tử Tức';
+      score += isMenh ? 1.5 : 1;
+      emittedTuTucNote = true;
+      highlights.push(
+        `${isMenh ? 'Mệnh' : 'Thân'} ${ctxA.label} giao hội cung Tử Tức của ${ctxB.label}, tăng nhịp đồng lòng trong việc vun đắp tổ ấm, nuôi dạy thế hệ sau và gầy dựng dự án chung dài hạn.`,
+      );
+    }
+    if (superposition.bMenhInAPalace === 'Tử Tức' || superposition.bThanInAPalace === 'Tử Tức') {
+      const isMenh = superposition.bMenhInAPalace === 'Tử Tức';
+      score += isMenh ? 1.5 : 1;
+      emittedTuTucNote = true;
+      highlights.push(
+        `${isMenh ? 'Mệnh' : 'Thân'} ${ctxB.label} giao hội cung Tử Tức của ${ctxA.label}, thuận đồng thuận nếp gia phong và cùng nuôi dưỡng các mục tiêu chung của gia đình.`,
+      );
+    }
+
+    const tuTucPhiHoa = flightsForMode.filter((f) => f.targetPalaceName === 'Tử Tức');
+    const tuTucCatFlights = tuTucPhiHoa.filter((f) => f.impact === 'CAT');
+    const tuTucKyFlights = tuTucPhiHoa.filter((f) => f.impact === 'CANH_BAO');
+    if (tuTucCatFlights.length > 0) {
+      score += 1;
+      emittedTuTucNote = true;
+      const summary = tuTucCatFlights
+        .slice(0, 2)
+        .map((f) => `${f.transform} (${f.starName})`)
+        .join(', ');
+      highlights.push(
+        `Phi Hóa cát tinh ${summary} chiếu trợ cung Tử Tức, bồi đắp không khí gia đình ấm áp và sự đồng sức khi cùng xây dựng kế hoạch chung.`,
+      );
+    }
+    if (tuTucKyFlights.length > 0) {
+      score -= 1;
+      emittedTuTucNote = true;
+      const firstKy = tuTucKyFlights[0]!;
+      cautions.push(
+        `Phi Hóa Kỵ (${firstKy.starName}) từ ${firstKy.fromPersonLabel} chiếu cung Tử Tức của ${firstKy.toPersonLabel}: hai bên nên chia sẻ đều trách nhiệm chăm lo tổ ấm, thống nhất cách nuôi dạy con cái và mục tiêu chung thay vì để áp lực dồn một phía.`,
+      );
+    }
+
+    const ttAuxA = countPalaceAux(ttA);
+    const ttAuxB = countPalaceAux(ttB);
+    const ttWarmMatch =
+      ttNamesA.some((n) => menhNamesB.has(n) || ttNamesB.includes(n)) ||
+      ttNamesB.some((n) => menhNamesA.has(n)) ||
+      (ttNamesA.some((n) => WARM_PARENT_CHILD_STARS.has(n)) &&
+        ttNamesB.some((n) => WARM_PARENT_CHILD_STARS.has(n)));
+    if (ttWarmMatch || (ttAuxA.catCount >= 2 && ttAuxB.catCount >= 2)) {
+      score += 1;
+      emittedTuTucNote = true;
+      highlights.push(
+        `Cung Tử Tức hai lá số (${[...ttNamesA, ...ttNamesB].slice(0, 3).join(', ') || 'cát tinh hội chiếu'}) có nét hòa khí ấm áp, thuận tiếp nối gia phong và chăm chút tổ ấm chung.`,
+      );
+    }
+    if (ttAuxA.satCount >= 2 || ttAuxA.hasKy || ttAuxB.satCount >= 2 || ttAuxB.hasKy) {
+      score -= 0.8;
+      emittedTuTucNote = true;
+      cautions.push(
+        `Trục Tử Tức – Điền Trạch có sát tinh hoặc Hóa Kỵ: hai bên nên chủ động trao đổi cởi mở về nếp sinh hoạt gia đình, cách giáo dục thế hệ sau và phân bổ thời gian cho tổ ấm.`,
+      );
+    }
+
+    if (!emittedTuTucNote && ttA && ttB) {
+      const ttBranchRel = analyzeBranchPair(ttA.branchIndex, ttB.branchIndex);
+      const brA = BRANCHES_VI[floorMod(ttA.branchIndex, 12)] ?? '';
+      const brB = BRANCHES_VI[floorMod(ttB.branchIndex, 12)] ?? '';
+      if (ttBranchRel.isLucHop || ttBranchRel.isTamHop || ttBranchRel.isSame) {
+        score += 0.8;
+        highlights.push(
+          `Cung Tử Tức hai lá số (${brA} – ${brB}) ở thế tương hợp, thuận đồng điệu nếp sống gia đình và định hướng các dự án chung dài hạn.`,
+        );
+      } else if (ttBranchRel.isLucXung || ttBranchRel.isLucHai || ttBranchRel.tuongHinhSubtype) {
+        score -= 0.6;
+        cautions.push(
+          `Cung Tử Tức hai lá số (${brA} – ${brB}) có nét khác nhịp, nên sớm thống nhất quan điểm chăm lo tổ ấm và kế hoạch gia đình chung.`,
+        );
+      } else {
+        highlights.push(
+          `Trục Tử Tức – Điền Trạch hai lá số giữ thế bình hòa, thuận cùng vun đắp tổ ấm và các kế hoạch chung theo từng giai đoạn.`,
+        );
+      }
     }
 
     const clamped = clampInt(score, 5, 25);
@@ -2450,7 +2597,7 @@ function evaluateMode(params: {
   }
 
   const p1 = evaluateFullModePillar1(ctxA, ctxB, mode, superposition!);
-  const p2 = evaluateFullModePillar2(ctxA, ctxB, mode, superposition!);
+  const p2 = evaluateFullModePillar2(ctxA, ctxB, mode, superposition!, flightsForMode);
   const { pillar: p3, bondType, bondTypeLabelVi } = evaluateFullModePillar3(flightsForMode, mode);
   const p5: ExtendedHopBanPillarScore = {
     id: 'dong_pha_dai_han_luu_nien',

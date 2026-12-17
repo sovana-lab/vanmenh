@@ -10,6 +10,7 @@ import {
   Clock,
   Compass,
   Copy,
+  FileText,
   MapPin,
   RefreshCw,
   ShieldCheck,
@@ -92,6 +93,268 @@ export const TRACH_NHAT_ACTIVITIES: readonly ActivityOption[] = [
   { slug: 'xuat-hanh', label: 'Xuất hành' },
   { slug: 'giao-dich', label: 'Giao dịch' },
 ] as const;
+
+export interface TrachNhatRationaleResult {
+  tone: 'fit' | 'neutral' | 'caution';
+  textVi: string;
+}
+
+const ACTIVITY_LABEL_BY_SLUG: Readonly<Record<WebTrachNhatActivity, string>> = {
+  'tong-quat': 'việc tổng quát',
+  'khai-truong': 'khai trương',
+  'ky-hop-dong': 'ký hợp đồng',
+  'cuoi-hoi': 'cưới hỏi',
+  'dong-tho': 'động thổ',
+  'nhap-trach': 'nhập trạch',
+  'xuat-hanh': 'xuất hành',
+  'giao-dich': 'giao dịch',
+};
+
+interface TrucActivityProfile {
+  coreVi: string;
+  fit: readonly WebTrachNhatActivity[];
+  caution: readonly WebTrachNhatActivity[];
+  fitDetailVi: string;
+  cautionDetailVi: string;
+}
+
+const TRUC12_ACTIVITY_PROFILES: Readonly<Record<string, TrucActivityProfile>> = {
+  kien: {
+    coreVi: 'Trực Kiến chủ khởi đầu và lập nền',
+    fit: ['tong-quat', 'khai-truong', 'ky-hop-dong', 'xuat-hanh', 'giao-dich'],
+    caution: ['dong-tho', 'cuoi-hoi'],
+    fitDetailVi: 'khí khởi sinh mạnh, thuận mở bước đầu và chốt phương hướng rõ ràng.',
+    cautionDetailVi: 'khí khởi công gắt, tránh đào xới lớn hay hỷ sự (nên ưu tiên Trực Thành, Khai hoặc Định).',
+  },
+  tru: {
+    coreVi: 'Trực Trừ chủ gỡ bỏ cũ kỹ, thanh lọc trở ngại',
+    fit: ['tong-quat', 'nhap-trach', 'dong-tho', 'giao-dich'],
+    caution: ['cuoi-hoi', 'khai-truong'],
+    fitDetailVi: 'thuận dọn sạch nền cũ, giải tỏa vướng mắc để đón nhịp mới.',
+    cautionDetailVi: 'thiên về xả bỏ hơn là đón hỷ khí hay mở mới, nên ưu tiên Trực Thành, Mãn hoặc Khai.',
+  },
+  man: {
+    coreVi: 'Trực Mãn chủ viên mãn, đầy đủ và thu nạp',
+    fit: ['tong-quat', 'khai-truong', 'ky-hop-dong', 'cuoi-hoi', 'nhap-trach', 'giao-dich'],
+    caution: ['dong-tho'],
+    fitDetailVi: 'vượng khí tụ tài và hỷ sự, hợp mở hàng, ký ước và đón khách.',
+    cautionDetailVi: 'khí đã đầy, ít hợp việc đào xới mở nền đất mới.',
+  },
+  binh: {
+    coreVi: 'Trực Bình chủ cân bằng, hòa nhã và ổn định',
+    fit: ['tong-quat', 'ky-hop-dong', 'giao-dich', 'xuat-hanh'],
+    caution: [],
+    fitDetailVi: 'nhịp khí êm đều, thuận thương lượng nhẹ nhàng và giữ thế an ổn.',
+    cautionDetailVi: 'mức bình hòa, hợp các bước êm ả hơn là khởi sự cần bứt phá mạnh.',
+  },
+  dinh: {
+    coreVi: 'Trực Định chủ an định, bền chặt và lập ước',
+    fit: ['tong-quat', 'ky-hop-dong', 'cuoi-hoi', 'nhap-trach', 'giao-dich', 'khai-truong'],
+    caution: ['xuat-hanh', 'dong-tho'],
+    fitDetailVi: 'rất hợp chốt cam kết lâu dài, cưới hỏi, ký kết và an cư.',
+    cautionDetailVi: 'khí thiên về giữ yên tại chỗ hơn là di chuyển xa hoặc xới động nền đất.',
+  },
+  chap: {
+    coreVi: 'Trực Chấp chủ nắm giữ, kiên định và dựng nền',
+    fit: ['tong-quat', 'dong-tho', 'ky-hop-dong', 'cuoi-hoi'],
+    caution: ['xuat-hanh', 'khai-truong', 'giao-dich'],
+    fitDetailVi: 'giúp giữ vững giao ước, dựng nền móng chắc chắn.',
+    cautionDetailVi: 'thiên về cố thủ hơn xoay vòng linh hoạt hay đi xa; nên cân nhắc Trực Khai/Thành nếu cần mở rộng nhanh.',
+  },
+  pha: {
+    coreVi: 'Trực Phá (Nguyệt Phá) chủ xung phá, tháo dỡ',
+    fit: [],
+    caution: ['tong-quat', 'khai-truong', 'ky-hop-dong', 'cuoi-hoi', 'dong-tho', 'nhap-trach', 'xuat-hanh', 'giao-dich'],
+    fitDetailVi: 'chỉ phù hợp tháo dỡ đồ cũ hoặc kết thúc việc tồn đọng.',
+    cautionDetailVi: 'mang khí xung phá mạnh, đại kỵ khởi sự tốt lành — nên dời sang ngày Trực Thành, Khai hoặc Định.',
+  },
+  nguy: {
+    coreVi: 'Trực Nguy chủ chênh vênh, dễ phát sinh biến số',
+    fit: [],
+    caution: ['tong-quat', 'khai-truong', 'ky-hop-dong', 'cuoi-hoi', 'dong-tho', 'nhap-trach', 'xuat-hanh', 'giao-dich'],
+    fitDetailVi: 'chỉ hợp việc nhẹ đã chuẩn bị sẵn phương án dự phòng.',
+    cautionDetailVi: 'khí thiếu vững, dễ gặp trắc trở ngoài dự tính; nên tránh việc đại sự hoặc dời sang ngày cát hơn.',
+  },
+  thanh: {
+    coreVi: 'Trực Thành chủ thành tựu, kết quả viên mãn',
+    fit: ['tong-quat', 'khai-truong', 'ky-hop-dong', 'cuoi-hoi', 'dong-tho', 'nhap-trach', 'xuat-hanh', 'giao-dich'],
+    caution: [],
+    fitDetailVi: 'là một trong các trực đại cát nhất, thuận trọn vẹn cho khởi sự, ký kết và hỷ sự.',
+    cautionDetailVi: 'thuận lợi cho phần lớn đại sự.',
+  },
+  thu: {
+    coreVi: 'Trực Thu chủ thu hoạch, thu nạp và chốt sổ',
+    fit: ['tong-quat', 'giao-dich', 'ky-hop-dong', 'nhap-trach', 'cuoi-hoi'],
+    caution: ['xuat-hanh', 'dong-tho', 'khai-truong'],
+    fitDetailVi: 'thuận thu hồi dòng tiền, chốt thỏa thuận và nhập kho an ổn.',
+    cautionDetailVi: 'khí thiên thu về hơn là mở rộng hoặc đi xa; khai trương/động thổ nên ưu tiên Trực Khai hoặc Thành.',
+  },
+  khai: {
+    coreVi: 'Trực Khai chủ khai mở, hanh thông mọi lối',
+    fit: ['tong-quat', 'khai-truong', 'ky-hop-dong', 'cuoi-hoi', 'nhap-trach', 'xuat-hanh', 'giao-dich'],
+    caution: ['dong-tho'],
+    fitDetailVi: 'cát khí thông thoáng, đặc biệt hợp khai trương, ký kết, xuất hành và mở việc mới.',
+    cautionDetailVi: 'hợp mở khởi công nhẹ nhưng tránh đào xới quá sâu hoặc đụng chạm phần âm.',
+  },
+  be: {
+    coreVi: 'Trực Bế chủ thu liễm, đóng kín và bảo toàn',
+    fit: [],
+    caution: ['tong-quat', 'khai-truong', 'ky-hop-dong', 'cuoi-hoi', 'nhap-trach', 'xuat-hanh', 'giao-dich'],
+    fitDetailVi: 'chỉ hợp tu sửa nhỏ, đắp nền hoặc tổng kết nội bộ.',
+    cautionDetailVi: 'khí khép kín nên kém thuận cho khai mở, giao dịch hay xuất hành; nên chọn Trực Khai, Thành hoặc Mãn.',
+  },
+};
+
+function normalizeTrucKey(truc12: WebTrachNhatDayResult['truc12']): string {
+  const byId = truc12.id
+    .trim()
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd');
+  if (TRUC12_ACTIVITY_PROFILES[byId]) return byId;
+  const byName = truc12.nameVi
+    .trim()
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd');
+  return byName;
+}
+
+export function buildTrucActivityRationale(
+  truc12: WebTrachNhatDayResult['truc12'],
+  activity: WebTrachNhatActivity,
+): TrachNhatRationaleResult {
+  const actText = ACTIVITY_LABEL_BY_SLUG[activity];
+  const key = normalizeTrucKey(truc12);
+  const profile = TRUC12_ACTIVITY_PROFILES[key];
+
+  if (truc12.isNguyetPha || key === 'pha') {
+    return {
+      tone: 'caution',
+      textVi: `Lưu ý cho ${actText}: Trực Phá (Nguyệt Phá) mang khí xung phá, chỉ hợp tháo dỡ đồ cũ; nên tránh ${actText} và chọn ngày Trực Thành, Khai hoặc Định.`,
+    };
+  }
+  if (!profile) {
+    return {
+      tone: truc12.rating === 'CAT' ? 'fit' : truc12.rating === 'HUNG' ? 'caution' : 'neutral',
+      textVi: `Với ${actText}: Trực ${truc12.nameVi} ở mức ${truc12.rating === 'CAT' ? 'thuận lợi' : truc12.rating === 'HUNG' ? 'nên thận trọng' : 'bình hòa'}.`,
+    };
+  }
+  if (profile.fit.includes(activity)) {
+    return {
+      tone: 'fit',
+      textVi: `Hợp cho ${actText}: ${profile.coreVi} — ${profile.fitDetailVi}`,
+    };
+  }
+  if (profile.caution.includes(activity)) {
+    return {
+      tone: 'caution',
+      textVi: `Cân nhắc khi ${actText}: ${profile.coreVi} — ${profile.cautionDetailVi}`,
+    };
+  }
+  return {
+    tone: 'neutral',
+    textVi: `Mức bình hòa cho ${actText}: ${profile.coreVi} — có thể tiến hành nếu phối hợp thêm giờ Hoàng Đạo cát lợi.`,
+  };
+}
+
+const TU28_ACTIVITY_FIT_HINTS: Readonly<Record<WebTrachNhatActivity, { cat: string; hung: string }>> = {
+  'tong-quat': {
+    cat: 'cát khí nâng đỡ, thuận xử lý các đầu việc quan trọng trong ngày.',
+    hung: 'nên giữ nhịp chắc chắn, tránh quyết định vội vàng hoặc mở việc quá lớn.',
+  },
+  'khai-truong': {
+    cat: 'thuận đón khách, mở hàng và tạo đà lưu thông tài lộc tốt.',
+    hung: 'dễ chậm nhịp mở hàng hoặc hao hụt chi phí ban đầu; nên ưu tiên ngày có sao cát.',
+  },
+  'ky-hop-dong': {
+    cat: 'thuận sự minh bạch, dễ đạt đồng thuận và giữ chữ tín lâu dài.',
+    hung: 'cần rà kỹ điều khoản, tránh ký vội khi còn điểm chưa rõ ràng.',
+  },
+  'cuoi-hoi': {
+    cat: 'vượng hỷ khí và sự hòa thuận, đẹp cho nghi lễ trăm năm.',
+    hung: 'dễ thiếu trọn vẹn hỷ khí; nên ưu tiên chọn ngày có nhị thập bát tú cát tinh.',
+  },
+  'dong-tho': {
+    cat: 'giúp nền khí an ổn, thuận khởi công dựng nền.',
+    hung: 'khí sao kém ổn định cho việc động chạm thổ địa; nên cân nhắc đổi ngày đẹp hơn.',
+  },
+  'nhap-trach': {
+    cat: 'tăng sinh khí an cư, thuận dọn vào nhà mới êm ấm.',
+    hung: 'dễ tạo cảm giác xáo trộn nếp sinh hoạt ban đầu; nên chọn ngày sao cát hoặc giờ Hoàng Đạo tốt.',
+  },
+  'xuat-hanh': {
+    cat: 'hanh thông lộ trình, thuận gặp quý nhân và bình an trên đường.',
+    hung: 'dễ phát sinh trễ lịch hoặc trở ngại nhỏ khi đi xa; nên khởi hành đúng giờ Hoàng Đạo.',
+  },
+  'giao-dich': {
+    cat: 'thuận thương thảo, xoay vòng vốn và chốt giá rõ ràng.',
+    hung: 'dễ phát sinh tranh cãi lợi ích hoặc chậm thu hồi vốn; nên cân nhắc kỹ trước khi xuống tiền.',
+  },
+};
+
+export function buildTu28ActivityRationale(
+  tu28: WebTrachNhatDayResult['tu28'],
+  activity: WebTrachNhatActivity,
+): TrachNhatRationaleResult {
+  const actText = ACTIVITY_LABEL_BY_SLUG[activity];
+  const hints = TU28_ACTIVITY_FIT_HINTS[activity];
+  if (tu28.rating === 'CAT') {
+    return {
+      tone: 'fit',
+      textVi: `Hợp cho ${actText}: Sao ${tu28.nameVi} thuộc phương ${tu28.quadrantVi} (sao cát) — ${hints.cat}`,
+    };
+  }
+  if (tu28.rating === 'HUNG') {
+    return {
+      tone: 'caution',
+      textVi: `Lưu ý khi ${actText}: Sao ${tu28.nameVi} thuộc phương ${tu28.quadrantVi} (sao cần kiêng dè) — ${hints.hung}`,
+    };
+  }
+  return {
+    tone: 'neutral',
+    textVi: `Mức trung bình cho ${actText}: Sao ${tu28.nameVi} (${tu28.quadrantVi}) ở thế bình hòa — làm được khi kết hợp Trực tốt và giờ Hoàng Đạo.`,
+  };
+}
+
+export function buildTrachNhatDayCopyText(params: {
+  day: ExtendedTrachNhatDayResult;
+  activity: WebTrachNhatActivity;
+  activityLabel: string;
+  location: string;
+  ceremonyNote?: string;
+}): string {
+  const { day, activity, activityLabel, location, ceremonyNote } = params;
+  const noteTrimmed = ceremonyNote?.trim() ?? '';
+  const trucRat = buildTrucActivityRationale(day.truc12, activity);
+  const tuRat = buildTu28ActivityRationale(day.tu28, activity);
+
+  const lines: string[] = [
+    `NGÀY ĐẸP TRẠCH NHẬT · ${activityLabel}`,
+    ...(noteTrimmed ? [`Mục tiêu cụ thể: ${noteTrimmed}`] : []),
+    `Địa điểm: ${location}`,
+    `Dương lịch: ${formatViDisplayDate(day.date)} | Âm lịch: ${day.lunarDate.labelVi}`,
+    `Can Chi: Ngày ${day.canChiDay} · Tháng ${day.canChiMonth} · Năm ${day.canChiYear} (Tiết ${day.solarTermVi})`,
+    `Đánh giá: ${day.score}/100 · ${day.tierVi} · ${day.hoangDaoDay ? 'Ngày Hoàng Đạo' : 'Ngày Hắc Đạo'} (${day.hoangDaoGodNoteVi ?? day.hoangDaoGodVi})`,
+    `12 Trực: Trực ${day.truc12.nameVi} (${day.truc12.hanZi}) — ${trucRat.textVi}`,
+    `28 Tú: Sao ${day.tu28.fullNameVi} (${day.tu28.hanZi}) — ${tuRat.textVi}`,
+    '',
+    'Giờ Hoàng Đạo trong ngày:',
+  ];
+
+  for (const slot of day.hoangDaoHours) {
+    const clashSuffix = slot.isPersonalClash ? ' (Lưu ý: Xung bản mệnh, ưu tiên khung giờ khác)' : '';
+    lines.push(`- Giờ ${slot.branchVi} (${slot.timeRange}) · ${slot.canChiVi} · ${slot.godVi}${clashSuffix}`);
+  }
+
+  if (day.taboos.length > 0) {
+    lines.push('', `Lưu ý kiêng kỵ: ${day.taboos.join(', ')}`);
+  }
+
+  return lines.join('\n');
+}
 
 export const TRACH_NHAT_RANGE_PRESETS = [7, 14, 30, 90] as const;
 
@@ -201,6 +464,7 @@ export function TrachNhatTab({ profile }: TrachNhatTabProps) {
   const [eventLocation, setEventLocation] = useState<string>(defaultProfileLocation);
   const [appliedLocation, setAppliedLocation] = useState<string>(defaultProfileLocation);
   const [locationTouched, setLocationTouched] = useState<boolean>(false);
+  const [ceremonyNote, setCeremonyNote] = useState<string>('');
   const [startDate, setStartDate] = useState<string>(() => initialRange.startDate);
   const [endDate, setEndDate] = useState<string>(() => initialRange.endDate);
   const [queryNonce, setQueryNonce] = useState<number>(0);
@@ -614,6 +878,30 @@ export function TrachNhatTab({ profile }: TrachNhatTabProps) {
                   );
                 })}
               </div>
+            </div>
+
+            {/* Optional Ceremony / Objective Note Row (included in copied Ngày Đẹp card) */}
+            <div
+              className="flex flex-wrap items-center gap-2 pt-2 border-t border-hairline min-w-0"
+              data-testid="trach-nhat-ceremony-note-row"
+            >
+              <label
+                htmlFor="vm-trach-nhat-ceremony-note"
+                className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-ink-secondary whitespace-nowrap shrink-0"
+              >
+                <FileText size={14} aria-hidden="true" className="shrink-0 text-ink-muted" />
+                <span>Ghi chú mục tiêu cụ thể</span>
+              </label>
+              <input
+                id="vm-trach-nhat-ceremony-note"
+                data-testid="trach-nhat-ceremony-note-input"
+                type="text"
+                maxLength={160}
+                value={ceremonyNote}
+                placeholder="VD: Ký hợp đồng thuê mặt bằng, Ra mắt sản phẩm..."
+                onChange={(e) => setCeremonyNote(e.target.value)}
+                className="min-h-[44px] flex-1 min-w-[180px] max-w-full rounded-lg border border-hairline bg-canvas px-3 py-1.5 text-[13.5px] text-ink focus:border-hairline-strong focus:outline-none focus:ring-2 focus:ring-gold-border"
+              />
             </div>
 
             {/* Row 2: Vietnamese dd/mm/yyyy Date Range Controls + Inline Personal Toggle + Submit */}
@@ -1073,6 +1361,10 @@ export function TrachNhatTab({ profile }: TrachNhatTabProps) {
                   key={day.date}
                   day={day}
                   highlighted={selectedDayIso === day.date}
+                  activity={activity}
+                  activityLabel={activeActivityLabel}
+                  location={report.location}
+                  ceremonyNote={ceremonyNote}
                 />
               ))}
             </div>
@@ -1111,13 +1403,60 @@ export function TrachNhatTab({ profile }: TrachNhatTabProps) {
 function TrachNhatDayCard({
   day,
   highlighted,
+  activity,
+  activityLabel,
+  location,
+  ceremonyNote,
 }: {
   day: ExtendedTrachNhatDayResult;
   highlighted: boolean;
+  activity: WebTrachNhatActivity;
+  activityLabel: string;
+  location: string;
+  ceremonyNote: string;
 }) {
   const [breakdownOpen, setBreakdownOpen] = useState(false);
+  const [copiedDay, setCopiedDay] = useState(false);
+  const dayCopyTimerRef = useRef<number | null>(null);
+  const dayMountedRef = useRef(true);
   const breakdownItems = day.scoreBreakdown ?? [];
   const breakdownListId = `vm-tn-breakdown-${day.date}`;
+
+  useEffect(() => {
+    dayMountedRef.current = true;
+    return () => {
+      dayMountedRef.current = false;
+      if (dayCopyTimerRef.current !== null) {
+        window.clearTimeout(dayCopyTimerRef.current);
+        dayCopyTimerRef.current = null;
+      }
+    };
+  }, []);
+
+  const trucRationale = buildTrucActivityRationale(day.truc12, activity);
+  const tuRationale = buildTu28ActivityRationale(day.tu28, activity);
+
+  const handleCopyDay = async () => {
+    const payload = buildTrachNhatDayCopyText({
+      day,
+      activity,
+      activityLabel,
+      location,
+      ceremonyNote,
+    });
+    const ok = await copyTextWithFallback(payload);
+    if (!ok || !dayMountedRef.current) return;
+    setCopiedDay(true);
+    if (dayCopyTimerRef.current !== null) {
+      window.clearTimeout(dayCopyTimerRef.current);
+    }
+    dayCopyTimerRef.current = window.setTimeout(() => {
+      dayCopyTimerRef.current = null;
+      if (dayMountedRef.current) {
+        setCopiedDay(false);
+      }
+    }, 2200);
+  };
 
   return (
     <article
@@ -1186,6 +1525,18 @@ function TrachNhatDayCard({
             {day.truc12.isNguyetPha ? ' · Nguyệt Phá' : ''}
           </strong>
           <p className="vm-tn-pillar-desc">{day.truc12.summaryVi}</p>
+          <p
+            className={`m-0 mt-1.5 text-[12.5px] leading-relaxed ${
+              trucRationale.tone === 'fit'
+                ? 'text-jade'
+                : trucRationale.tone === 'caution'
+                  ? 'text-vermilion-ink'
+                  : 'text-ink-secondary'
+            }`}
+            data-testid={`trach-nhat-truc-rationale-${day.date}`}
+          >
+            {trucRationale.textVi}
+          </p>
         </div>
 
         <div className="vm-tn-pillar-box">
@@ -1202,6 +1553,18 @@ function TrachNhatDayCard({
           </strong>
           <p className="vm-tn-pillar-desc">
             {day.tu28.quadrantVi} · {day.tu28.summaryVi}
+          </p>
+          <p
+            className={`m-0 mt-1.5 text-[12.5px] leading-relaxed ${
+              tuRationale.tone === 'fit'
+                ? 'text-jade'
+                : tuRationale.tone === 'caution'
+                  ? 'text-vermilion-ink'
+                  : 'text-ink-secondary'
+            }`}
+            data-testid={`trach-nhat-tu-rationale-${day.date}`}
+          >
+            {tuRationale.textVi}
           </p>
         </div>
       </div>
@@ -1277,55 +1640,71 @@ function TrachNhatDayCard({
         </div>
       )}
 
-      {breakdownItems.length > 0 && (
-        <div className="flex flex-col gap-2 pt-2 border-t border-hairline">
+      <div className="flex flex-col gap-2 pt-2 border-t border-hairline">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <button
             type="button"
-            aria-expanded={breakdownOpen}
-            aria-controls={breakdownListId}
-            onClick={() => setBreakdownOpen((open) => !open)}
-            className="inline-flex items-center justify-between gap-2 self-start min-h-[44px] rounded-lg border border-hairline bg-surface px-3 py-1.5 text-[13px] font-semibold text-ink-secondary hover:bg-recessed hover:text-ink transition-colors cursor-pointer"
-            data-testid={`trach-nhat-breakdown-toggle-${day.date}`}
+            onClick={() => void handleCopyDay()}
+            className="inline-flex items-center gap-1.5 min-h-[44px] rounded-lg border border-hairline bg-surface px-3 py-1.5 text-[13px] font-semibold text-ink hover:bg-recessed transition-colors cursor-pointer"
+            data-testid={`trach-nhat-copy-day-${day.date}`}
           >
-            <span>Chi tiết chấm điểm (±)</span>
-            {breakdownOpen ? (
-              <ChevronUp size={15} aria-hidden="true" />
+            {copiedDay ? (
+              <Check size={14} aria-hidden="true" className="text-jade shrink-0" />
             ) : (
-              <ChevronDown size={15} aria-hidden="true" />
+              <Copy size={14} aria-hidden="true" className="shrink-0" />
             )}
+            <span>{copiedDay ? 'Đã sao chép Ngày Đẹp' : 'Sao chép Ngày Đẹp & Giờ Hoàng Đạo'}</span>
           </button>
 
-          {breakdownOpen && (
-            <div
-              id={breakdownListId}
-              className="flex flex-wrap gap-1.5"
-              data-testid={`trach-nhat-breakdown-list-${day.date}`}
+          {breakdownItems.length > 0 && (
+            <button
+              type="button"
+              aria-expanded={breakdownOpen}
+              aria-controls={breakdownListId}
+              onClick={() => setBreakdownOpen((open) => !open)}
+              className="inline-flex items-center justify-between gap-2 min-h-[44px] rounded-lg border border-hairline bg-surface px-3 py-1.5 text-[13px] font-semibold text-ink-secondary hover:bg-recessed hover:text-ink transition-colors cursor-pointer"
+              data-testid={`trach-nhat-breakdown-toggle-${day.date}`}
             >
-              {breakdownItems.map((item, idx) => {
-                const signPrefix = item.delta > 0 ? '+' : '';
-                const toneClass =
-                  item.delta > 0
-                    ? 'bg-jade-soft text-jade border-jade-border'
-                    : item.delta < 0
-                      ? 'bg-vermilion-soft text-vermilion-ink border-vermilion-border'
-                      : 'bg-surface text-ink-secondary border-hairline';
-                return (
-                  <span
-                    key={`${day.date}-bd-${item.key}-${idx}`}
-                    className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[12px] font-medium ${toneClass}`}
-                  >
-                    <span>{item.labelVi}</span>
-                    <strong className="font-mono tabular-nums">
-                      {signPrefix}
-                      {item.delta}
-                    </strong>
-                  </span>
-                );
-              })}
-            </div>
+              <span>Chi tiết chấm điểm (±)</span>
+              {breakdownOpen ? (
+                <ChevronUp size={15} aria-hidden="true" />
+              ) : (
+                <ChevronDown size={15} aria-hidden="true" />
+              )}
+            </button>
           )}
         </div>
-      )}
+
+        {breakdownItems.length > 0 && breakdownOpen && (
+          <div
+            id={breakdownListId}
+            className="flex flex-wrap gap-1.5"
+            data-testid={`trach-nhat-breakdown-list-${day.date}`}
+          >
+            {breakdownItems.map((item, idx) => {
+              const signPrefix = item.delta > 0 ? '+' : '';
+              const toneClass =
+                item.delta > 0
+                  ? 'bg-jade-soft text-jade border-jade-border'
+                  : item.delta < 0
+                    ? 'bg-vermilion-soft text-vermilion-ink border-vermilion-border'
+                    : 'bg-surface text-ink-secondary border-hairline';
+              return (
+                <span
+                  key={`${day.date}-bd-${item.key}-${idx}`}
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[12px] font-medium ${toneClass}`}
+                >
+                  <span>{item.labelVi}</span>
+                  <strong className="font-mono tabular-nums">
+                    {signPrefix}
+                    {item.delta}
+                  </strong>
+                </span>
+              );
+            })}
+          </div>
+        )}
+      </div>
     </article>
   );
 }
