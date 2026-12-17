@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RootRouter } from '../src/App';
 import { resolveRoute } from '../src/lib/router';
@@ -58,7 +58,10 @@ describe('V5-02 RootRouter (/, /vi/east, /en/west, /agents), /app* -> /vi/east* 
     vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
   });
 
-  afterEach(() => {
+  afterEach(async () => {
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 25));
+    });
     cleanup();
     window.localStorage.clear();
     window.history.replaceState(null, '', '/');
@@ -93,7 +96,7 @@ describe('V5-02 RootRouter (/, /vi/east, /en/west, /agents), /app* -> /vi/east* 
     });
   });
 
-  it('defaults /vi/east (and redirected /app) to Sơn Mài Đêm (son-mai) and persists 1-click toggle to Hoàng Giấy (hoang-giay)', () => {
+  it('defaults /vi/east (and redirected /app) to Sơn Mài Đêm (son-mai) and persists 1-click toggle to Hoàng Giấy (hoang-giay)', async () => {
     stubFetch();
     window.history.replaceState(null, '', '/app');
 
@@ -110,6 +113,11 @@ describe('V5-02 RootRouter (/, /vi/east, /en/west, /agents), /app* -> /vi/east* 
     fireEvent.click(toggle);
     expect(document.documentElement.dataset.theme).toBe('son-mai');
     expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe('son-mai');
+
+    // Allow lazy BirthProfileForm & MotionProvider Suspense imports to settle inside act before teardown
+    await waitFor(() => {
+      expect(screen.getByTestId('birth-profile-onboarding-card')).toBeTruthy();
+    });
   });
 
   it('auto-routes legacy /#name=... into /vi/east preserving profile state and renders /app?demo=1 redirected cleanly', async () => {
