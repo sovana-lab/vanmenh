@@ -1017,10 +1017,10 @@ export function ExpertQaTab({
               {activeTurn?.aiStatus === 'loading' ? (
                 <>
                   <Loader2 size={13} className="animate-spin motion-reduce:animate-none" aria-hidden="true" />
-                  <span>Đang tổng hợp AI bám lá số...</span>
+                  <span>Đối chiếu lá số tất định · Đang tổng hợp AI...</span>
                 </>
               ) : activeTurn?.aiStatus === 'ready' ? (
-                <span>AI Thầy Số · Đã đối chiếu lá số</span>
+                <span>AI Thầy Số · Đối chiếu lá số tất định</span>
               ) : (
                 <span>Đối chiếu lá số tất định · Đã luận xong</span>
               )}

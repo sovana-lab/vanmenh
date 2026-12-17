@@ -573,6 +573,14 @@ describe('Gen-9 Runtime Audio Isolation, Abort Safety, Dialog A11y & Security P2
       const pendingThird = createDeferred<Response>();
 
       const fetchSpy = vi.fn((_url: string, init?: RequestInit) => {
+        if (String(_url).includes('/ai/chat')) {
+          return Promise.resolve(
+            new Response(JSON.stringify({ ok: false }), {
+              status: 503,
+              headers: { 'Content-Type': 'application/json' },
+            }),
+          );
+        }
         callCount += 1;
         if (init?.signal) capturedSignals.push(init.signal);
         if (callCount === 1) {

@@ -450,88 +450,92 @@ describe('ExpertQaTab — Deterministic Localhost Q&A, Palace Jump, History & Of
     const onInspectPalace = vi.fn();
     const rectAnswers = [{ questionId: 'q1', optionId: 'opt-a' }];
 
-    const fetchSpy = vi
-      .spyOn(globalThis, 'fetch')
-      .mockResolvedValueOnce(
-        new Response(
-          JSON.stringify({
-            ok: true,
-            answer: {
-              code: 'VM-QA-01',
-              mode: 'FULL',
-              topicId: 'cong-danh',
-              topicLabelVi: 'Công danh',
-              hanSeal: '官',
-              questionEchoVi: 'Năm 2026 có nên chuyển việc không?',
-              focusYear: 2026,
-              stepsTraceVi: ['Xét cung Quan Lộc (Hợi)'],
-              verdictVi: 'Nên giữ nền tảng trước quý 3 rồi mới dịch chuyển.',
-              starAnalysisVi: 'Cung Quan Lộc có Thiên Lương đắc địa.',
-              timingAnalysisVi: 'Lưu niên 2026 chiếu sáng tam hợp công việc.',
-              cautionAndAdviceVi: 'Tránh ký cam kết vội trong tháng 4 âm.',
-              evidence: {
-                focusPalaces: [
-                  {
-                    palaceName: 'Quan Lộc',
-                    branchVi: 'Hợi',
-                    branchIndex: 11,
-                    relationVi: 'Chính cung',
-                    keyStars: ['Thiên Lương'],
-                    tuanTriet: [],
-                    sihuaTags: ['Hóa Khoa'],
-                  },
-                ],
-                classicalCitations: [
-                  {
-                    kind: 'classical_axiom',
-                    sourceVi: 'Tử Vi Đẩu Số Toàn Thư · Quan Lộc',
-                    quoteVi: 'Thiên Lương nhập Quan Lộc chủ vững chuyên môn.',
-                  },
-                ],
-              },
-              disclaimerVi: 'Nội dung tham khảo theo lá số.',
+    let askCalls = 0;
+    const qa1Payload = {
+      ok: true,
+      answer: {
+        code: 'VM-QA-01',
+        mode: 'FULL',
+        topicId: 'cong-danh',
+        topicLabelVi: 'Công danh',
+        hanSeal: '官',
+        questionEchoVi: 'Năm 2026 có nên chuyển việc không?',
+        focusYear: 2026,
+        stepsTraceVi: ['Xét cung Quan Lộc (Hợi)'],
+        verdictVi: 'Nên giữ nền tảng trước quý 3 rồi mới dịch chuyển.',
+        starAnalysisVi: 'Cung Quan Lộc có Thiên Lương đắc địa.',
+        timingAnalysisVi: 'Lưu niên 2026 chiếu sáng tam hợp công việc.',
+        cautionAndAdviceVi: 'Tránh ký cam kết vội trong tháng 4 âm.',
+        evidence: {
+          focusPalaces: [
+            {
+              palaceName: 'Quan Lộc',
+              branchVi: 'Hợi',
+              branchIndex: 11,
+              relationVi: 'Chính cung',
+              keyStars: ['Thiên Lương'],
+              tuanTriet: [],
+              sihuaTags: ['Hóa Khoa'],
             },
-          }),
-          { status: 200, headers: { 'Content-Type': 'application/json' } },
-        ),
-      )
-      .mockResolvedValueOnce(
-        new Response(
-          JSON.stringify({
-            ok: true,
-            answer: {
-              code: 'VM-QA-02',
-              mode: 'FULL',
-              topicId: 'tien-bac',
-              topicLabelVi: 'Tài lộc',
-              hanSeal: '財',
-              questionEchoVi: 'Dòng tiền cuối năm thế nào?',
-              focusYear: 2026,
-              stepsTraceVi: ['Xét cung Tài Bạch (Mùi)'],
-              verdictVi: 'Dòng tiền cuối năm ổn định và có khoản tích lũy.',
-              starAnalysisVi: 'Tài Bạch có Thái Âm sáng.',
-              timingAnalysisVi: 'Tháng 10 âm lịch thuận lợi thu hồi công nợ.',
-              cautionAndAdviceVi: 'Hạn chế đầu tư ngắn hạn rủi ro cao.',
-              evidence: {
-                focusPalaces: [
-                  {
-                    palaceName: 'Tài Bạch',
-                    branchVi: 'Mùi',
-                    branchIndex: 7,
-                    relationVi: 'Chính cung',
-                    keyStars: ['Thái Âm'],
-                    tuanTriet: [],
-                    sihuaTags: [],
-                  },
-                ],
-                classicalCitations: [],
-              },
-              disclaimerVi: 'Nội dung tham khảo theo lá số.',
+          ],
+          classicalCitations: [
+            {
+              kind: 'classical_axiom',
+              sourceVi: 'Tử Vi Đẩu Số Toàn Thư · Quan Lộc',
+              quoteVi: 'Thiên Lương nhập Quan Lộc chủ vững chuyên môn.',
             },
-          }),
-          { status: 200, headers: { 'Content-Type': 'application/json' } },
-        ),
-      );
+          ],
+        },
+        disclaimerVi: 'Nội dung tham khảo theo lá số.',
+      },
+    };
+    const qa2Payload = {
+      ok: true,
+      answer: {
+        code: 'VM-QA-02',
+        mode: 'FULL',
+        topicId: 'tien-bac',
+        topicLabelVi: 'Tài lộc',
+        hanSeal: '財',
+        questionEchoVi: 'Dòng tiền cuối năm thế nào?',
+        focusYear: 2026,
+        stepsTraceVi: ['Xét cung Tài Bạch (Mùi)'],
+        verdictVi: 'Dòng tiền cuối năm ổn định và có khoản tích lũy.',
+        starAnalysisVi: 'Tài Bạch có Thái Âm sáng.',
+        timingAnalysisVi: 'Tháng 10 âm lịch thuận lợi thu hồi công nợ.',
+        cautionAndAdviceVi: 'Hạn chế đầu tư ngắn hạn rủi ro cao.',
+        evidence: {
+          focusPalaces: [
+            {
+              palaceName: 'Tài Bạch',
+              branchVi: 'Mùi',
+              branchIndex: 7,
+              relationVi: 'Chính cung',
+              keyStars: ['Thái Âm'],
+              tuanTriet: [],
+              sihuaTags: [],
+            },
+          ],
+          classicalCitations: [],
+        },
+        disclaimerVi: 'Nội dung tham khảo theo lá số.',
+      },
+    };
+
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+      if (url.includes('/ai/chat')) {
+        return new Response(JSON.stringify({ ok: false }), {
+          status: 503,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      askCalls += 1;
+      return new Response(JSON.stringify(askCalls === 1 ? qa1Payload : qa2Payload), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    });
 
     render(
       <ExpertQaTab
