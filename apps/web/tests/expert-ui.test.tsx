@@ -670,28 +670,31 @@ describe('Mobile-First Expert Reading UI Suite', () => {
     expect(screen.getByText(/Lưu Niên Bính Ngọ nhập cung Quan Lộc/)).toBeTruthy();
   });
 
-  it('offers AI only after disclosure in Q&A and only sends after explicit confirmation', async () => {
+  it('offers 1-click floating AI chat launcher in Q&A without duplicate form box or auto-fetching', () => {
     const bundle = createMockBundle();
     const report = createMockExpertReport();
-    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
-      new Response(JSON.stringify({ ok: true, readingMarkdown: 'Đã nhận' }), { status: 200 }),
-    );
-    render(<ExpertQaTab profile={DEMO_PRESETS[0]!.profile} report={report} bundle={bundle} onInspectPalace={vi.fn()} />);
-    expect(screen.queryByTestId('ai-thay-so-card')).toBeNull();
-    fireEvent.click(screen.getByText('Mở rộng cùng AI Thầy Số'));
-    const topic = await screen.findByRole('button', { name: 'Hạn năm & Hạn tháng' });
-    fireEvent.click(topic);
-    expect(topic.getAttribute('aria-pressed')).toBe('true');
-    fireEvent.change(screen.getByTestId('ai-custom-question-input'), { target: { value: 'Năm tới ra sao?' } });
-    expect(fetchSpy).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole('button', { name: 'Gửi cho AI' }));
-    await waitFor(() => expect(fetchSpy).toHaveBeenCalledOnce());
-    const [url, init] = fetchSpy.mock.calls[0]!;
-    expect(String(url)).toContain('/ai/synthesize');
-    expect(JSON.parse(String(init?.body)).question).toBe('Năm tới ra sao?');
+    const fetchSpy = vi.spyOn(globalThis, 'fetch');
+    const dispatched: Array<{ prefillQuestion?: string; topicId?: string }> = [];
+    const listener = (ev: Event) => {
+      dispatched.push((ev as CustomEvent<{ prefillQuestion?: string; topicId?: string }>).detail);
+    };
+    window.addEventListener('vm:open-floating-ai-chat', listener);
+
+    try {
+      render(<ExpertQaTab profile={DEMO_PRESETS[0]!.profile} report={report} bundle={bundle} onInspectPalace={vi.fn()} />);
+      expect(screen.queryByTestId('ai-thay-so-card')).toBeNull();
+      expect(screen.queryByTestId('expert-qa-ai-details')).toBeNull();
+      fireEvent.change(screen.getByLabelText('Câu hỏi của bạn'), { target: { value: 'Năm tới ra sao?' } });
+      fireEvent.click(screen.getByTestId('expert-qa-open-floating-chat'));
+      expect(fetchSpy).not.toHaveBeenCalled();
+      expect(dispatched).toHaveLength(1);
+      expect(dispatched[0]?.prefillQuestion).toBe('Năm tới ra sao?');
+    } finally {
+      window.removeEventListener('vm:open-floating-ai-chat', listener);
+    }
   });
 
-  it('lets a palace question open as a draft without sending it', () => {
+  it('lets a palace question open as a draft in Q&A without sending it', () => {
     const fetchSpy = vi.spyOn(globalThis, 'fetch');
     const text = 'Công việc có gì đáng chú ý?';
     render(
@@ -699,8 +702,7 @@ describe('Mobile-First Expert Reading UI Suite', () => {
         <ExpertQaTab profile={DEMO_PRESETS[0]!.profile} report={createMockExpertReport()} bundle={createMockBundle()} onInspectPalace={vi.fn()} />
       </AiExternalQuestionContext.Provider>,
     );
-    const input = screen.getByTestId('ai-custom-question-input') as HTMLInputElement;
-    expect(input.closest('details')?.open).toBe(true);
+    const input = screen.getByLabelText('Câu hỏi của bạn') as HTMLTextAreaElement;
     expect(input.value).toBe(text);
     expect(fetchSpy).not.toHaveBeenCalled();
   });

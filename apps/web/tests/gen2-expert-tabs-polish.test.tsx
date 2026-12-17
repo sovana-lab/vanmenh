@@ -317,11 +317,11 @@ describe('Gen-2 Expert Tabs Editorial Polish', () => {
     expect(suggestedBtn.textContent).not.toContain('|');
     expect(suggestedBtn.className).toContain('min-h-[44px]');
 
-    // AI expansion summary has >=44px touch target and no Sparkles icon
-    const aiSummary = screen.getByText('Mở rộng cùng AI Thầy Số').closest('summary');
-    expect(aiSummary).toBeTruthy();
-    expect(aiSummary!.className).toContain('min-h-[44px]');
-    expect(aiSummary!.querySelector('.lucide-sparkles')).toBeNull();
+    // Floating AI chat launcher button has >=44px touch target and no Sparkles icon
+    const floatingChatBtn = screen.getByTestId('expert-qa-open-floating-chat');
+    expect(floatingChatBtn).toBeTruthy();
+    expect(floatingChatBtn.className).toContain('min-h-[44px]');
+    expect(floatingChatBtn.querySelector('.lucide-sparkles')).toBeNull();
 
     // Submitting suggested question renders capitalized palace jump button
     fireEvent.click(suggestedBtn);

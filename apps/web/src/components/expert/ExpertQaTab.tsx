@@ -1,4 +1,4 @@
-import { Component, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   ArrowUpRight,
   BookOpen,
@@ -37,8 +37,9 @@ import type {
   WebFullBundle,
 } from '../../types/viewModels';
 import { GlossaryText } from '../ui/GlossaryText';
-import { AiExternalQuestionContext, AiThaySoCard } from './AiThaySoCard';
+import { AiExternalQuestionContext } from './AiThaySoCard';
 import { CitationAccordion } from './CitationAccordion';
+import { openFloatingAiChat } from './floatingChatBus';
 
 export interface ExpertQaTabProps {
   profile: BirthProfileState;
@@ -49,9 +50,6 @@ export interface ExpertQaTabProps {
   rectStatus?: 'IN_PROGRESS' | 'LOCKED' | 'INVARIANT_INTERSECTION' | 'HOSPITAL_VERIFIED' | null;
   onInspectPalace: (branchIndex: number) => void;
 }
-
-const AI_OFFLINE_FRIENDLY_NOTE =
-  'AI mở rộng cần kết nối máy chủ AI; phần trả lời theo lá số phía trên luôn hoạt động ngay lập tức qua bộ máy đối chiếu lá số cục bộ, không phụ thuộc kết nối AI đám mây.';
 
 function formatDeterministicAnswerForCopy(
   answer: WebExpertQaAnswer,
@@ -414,35 +412,6 @@ export function getScopedSuggestedQuestions(
   return scoped.slice(0, 3);
 }
 
-class AiCardErrorBoundary extends Component<
-  { children: ReactNode },
-  { hasError: boolean }
-> {
-  constructor(props: { children: ReactNode }) {
-    super(props);
-    this.state = { hasError: false };
-  }
-
-  static getDerivedStateFromError(): { hasError: boolean } {
-    return { hasError: true };
-  }
-
-  override render() {
-    if (this.state.hasError) {
-      return (
-        <p
-          role="status"
-          data-testid="expert-qa-ai-fallback"
-          className="m-0 border-l-2 border-[var(--border-strong)] pl-3.5 py-1 text-sm leading-relaxed text-[var(--ink-secondary)]"
-        >
-          {AI_OFFLINE_FRIENDLY_NOTE}
-        </p>
-      );
-    }
-    return this.props.children;
-  }
-}
-
 export function ExpertQaTab({
   profile,
   bundle,
@@ -453,13 +422,13 @@ export function ExpertQaTab({
   onInspectPalace,
 }: ExpertQaTabProps) {
   const draft = useContext(AiExternalQuestionContext);
-  const [showAi, setShowAi] = useState(Boolean(draft?.text.trim()));
+  const lastDraftNonceRef = useRef<number | null>(draft?.text.trim() ? draft.nonce : null);
   const isPlain = readingMode === 'plain';
   const { topics, suggestedQuestions } = report.qaPresets;
   const [selectedTopic, setSelectedTopic] = useState<WebExpertQaTopicId>(() =>
     topics.some((t) => t.id === 'cong-danh') ? 'cong-danh' : (topics[0]?.id ?? 'cong-danh'),
   );
-  const [questionText, setQuestionText] = useState<string>('');
+  const [questionText, setQuestionText] = useState<string>(() => draft?.text.trim() || '');
   const [loading, setLoading] = useState(false);
   const [progressStep, setProgressStep] = useState(0);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -506,6 +475,13 @@ export function ExpertQaTab({
       clearCopyTimer();
     };
   }, []);
+
+  useEffect(() => {
+    if (draft && draft.text.trim() && draft.nonce !== lastDraftNonceRef.current) {
+      lastDraftNonceRef.current = draft.nonce;
+      setQuestionText(draft.text.trim());
+    }
+  }, [draft]);
 
   useEffect(() => {
     if (prevChartShaRef.current === chartSha256) return;
@@ -880,36 +856,33 @@ export function ExpertQaTab({
       </section>
 
       {hasAiExpansion && bundle && (
-        <details
-          data-testid="expert-qa-ai-details"
-          open={showAi}
-          onToggle={(event) => setShowAi(event.currentTarget.open)}
-          className="vm-print-hide border-y border-[var(--border-fine)] bg-[var(--bg-recessed)]/40 px-3 py-1"
+        <div
+          data-testid="expert-qa-floating-chat-cta"
+          className="vm-print-hide flex flex-wrap items-center justify-between gap-3 border-y border-[var(--border-fine)] py-3.5"
         >
-          <summary className="flex min-h-[44px] cursor-pointer items-center justify-between gap-2 py-2.5 text-sm font-semibold text-[var(--ink-deep)]">
-            <span className="inline-flex items-center gap-2">
-              <MessageSquare size={15} className="shrink-0 text-[var(--ink-muted)]" aria-hidden="true" />
-              <span>Mở rộng cùng AI Thầy Số</span>
-            </span>
-            <span className="text-[12.5px] font-medium text-[var(--ink-secondary)]">
-              Tùy chọn · Mở rộng AI
-            </span>
-          </summary>
-          {showAi && (
-            <div className="space-y-3 pb-4 pt-1">
-              <p
-                role="note"
-                data-testid="expert-qa-ai-status-note"
-                className="m-0 max-w-[62ch] border-l-2 border-[var(--border-strong)] pl-3.5 py-1 text-[13px] leading-relaxed text-[var(--ink-secondary)]"
-              >
-                {AI_OFFLINE_FRIENDLY_NOTE}
-              </p>
-              <AiCardErrorBoundary key={bundle.chartSha256}>
-                <AiThaySoCard key={bundle.chartSha256} bundle={bundle} report={report} readingMode={readingMode} />
-              </AiCardErrorBoundary>
-            </div>
-          )}
-        </details>
+          <div className="min-w-0 flex-1">
+            <p className="m-0 text-sm font-semibold text-[var(--ink-deep)]">
+              Trò chuyện nhiều lượt cùng Trợ lý AI Vận Mệnh
+            </p>
+            <p className="m-0 mt-0.5 max-w-[62ch] text-[13px] leading-relaxed text-[var(--ink-secondary)]">
+              Hỏi đáp liên tục bám sát 12 cung &amp; lưu niên ngay trong khung chat nổi — phần đối chiếu phía trên luôn hoạt động tức thì qua bộ máy lá số cục bộ.
+            </p>
+          </div>
+          <button
+            type="button"
+            data-testid="expert-qa-open-floating-chat"
+            onClick={() =>
+              openFloatingAiChat({
+                prefillQuestion: questionText.trim() || undefined,
+                topicId: activeTopicId,
+              })
+            }
+            className="inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-4 py-2 text-sm font-semibold text-[var(--ink-deep)] transition-colors hover:border-[var(--vermilion-anchor)] hover:text-[var(--vermilion-ink)] cursor-pointer"
+          >
+            <MessageSquare size={15} aria-hidden="true" />
+            <span>Mở Trợ lý AI nổi</span>
+          </button>
+        </div>
       )}
       {/* Brief Real-Time Reading Progress */}
       {loading && (
