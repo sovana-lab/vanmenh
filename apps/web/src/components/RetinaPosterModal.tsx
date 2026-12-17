@@ -780,14 +780,18 @@ export function RetinaPosterModal({
 
   useEffect(() => {
     if (!isOpen) return;
-    void import('../lib/loadClassicalCjkFont').then((m) => m.ensureClassicalCjkFont());
+    void import('../lib/loadClassicalCjkFont')
+      .then((m) => m.ensureClassicalCjkFont())
+      .catch(() => {});
     if (embeddedFontCss) return;
     let cancelled = false;
-    void import('../lib/posterFontCss').then((mod) => {
-      if (!cancelled) {
-        setEmbeddedFontCss(mod.getEmbeddedPosterFontCss());
-      }
-    });
+    void import('../lib/posterFontCss')
+      .then((mod) => {
+        if (!cancelled) {
+          setEmbeddedFontCss(mod.getEmbeddedPosterFontCss());
+        }
+      })
+      .catch(() => {});
     return () => {
       cancelled = true;
     };

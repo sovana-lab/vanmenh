@@ -125,14 +125,7 @@ export function DailyBriefingCard({
     isResumingRef.current = false;
     abortTts();
     setLoadingAudio(false);
-    if (audioRef.current) {
-      audioRef.current.onended = null;
-      audioRef.current.onerror = null;
-      audioRef.current.onpause = null;
-      audioRef.current.onplay = null;
-      audioRef.current.pause();
-      audioRef.current.currentTime = 0;
-    }
+    releaseCloudAudio(true);
     speechPlayerRef.current?.stop();
     sacredAudio.setDucked(false, 'daily-briefing');
     setSpeechState('idle');
@@ -193,10 +186,10 @@ export function DailyBriefingCard({
     const nextAllowed = !allowCloudVoiceRef.current;
     allowCloudVoiceRef.current = nextAllowed;
     setAllowCloudVoice(nextAllowed);
+    setVoiceError(null);
     if (!nextAllowed) {
       abortTts();
       setLoadingAudio(false);
-      setVoiceError(null);
       if (
         speechState !== 'idle' &&
         (speechMode === 'cloud' || voiceStatus !== 'local-available')

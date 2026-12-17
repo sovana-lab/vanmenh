@@ -187,7 +187,24 @@ async function requestJson<T>(url: string, init: RequestInit): Promise<T> {
         ...(init.headers ?? {}),
       },
     });
-    text = await response.text();
+    text = await new Promise<string>((resolve, reject) => {
+      if (timeoutCtrl.signal.aborted) {
+        reject(new DOMException('Aborted', 'AbortError'));
+        return;
+      }
+      const onAbort = () => reject(new DOMException('Aborted', 'AbortError'));
+      timeoutCtrl.signal.addEventListener('abort', onAbort, { once: true });
+      response.text().then(
+        (value) => {
+          timeoutCtrl.signal.removeEventListener('abort', onAbort);
+          resolve(value);
+        },
+        (readErr) => {
+          timeoutCtrl.signal.removeEventListener('abort', onAbort);
+          reject(readErr);
+        },
+      );
+    });
   } catch (err: unknown) {
     if (timedOut && !callerSignal?.aborted) {
       throw new ApiClientError(
@@ -228,6 +245,14 @@ async function requestJson<T>(url: string, init: RequestInit): Promise<T> {
       errObj?.code ?? `HTTP_${response.status}`,
       message,
       retryAfterSec,
+    );
+  }
+
+  if (parsed === null || typeof parsed !== 'object') {
+    throw new ApiClientError(
+      502,
+      'INVALID_JSON',
+      'Phản hồi máy chủ không hợp lệ hoặc bị gián đoạn. Vui lòng thử lại.',
     );
   }
 

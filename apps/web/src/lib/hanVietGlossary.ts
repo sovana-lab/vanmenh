@@ -247,7 +247,7 @@ const PALACE_GLOSSARY_ENTRIES: readonly GlossaryEntry[] = [
     category: 'cung',
     shortMeaningVi: 'Sức khỏe thể chất, điểm yếu cơ thể cần phòng ngừa và áp lực tâm lý ẩn bên trong.',
     everydayExampleVi:
-      'Ví dụ: xem cung Tật Ách để biết nên giữ nhịp ngủ nghỉ, tiêu hóa hay giảm căng thẳng thần kinh.',
+      'Ví dụ: xem cung Tật Ách để tham chiếu nếp sinh hoạt, nhịp nghỉ ngơi và cách điều tiết áp lực sống.',
   },
   {
     id: 'cung-tai-bach',

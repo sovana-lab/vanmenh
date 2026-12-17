@@ -122,13 +122,19 @@ export function normalizeForSafety(raw: string): { wordView: string; collapsedVi
     .replace(/[đĐ]/g, 'd')
     .toLowerCase();
 
+  const lineView = stripped
+    .replace(/\r\n?/g, '\n')
+    .split('\n')
+    .map((line) => collapseSpacedLetters(line.replace(/[-_.]+/g, ' ').replace(/[ \t]+/g, ' ').trim()))
+    .join('\n')
+    .trim();
   const wordView = collapseSpacedLetters(
     stripped.replace(/[-_.]+/g, ' ').replace(/\s+/g, ' ').trim(),
   );
   const collapsedView = collapseSpacedLetters(
     stripped.replace(/[-_.]+/g, '').replace(/\s+/g, ' ').trim(),
   );
-  return { wordView, collapsedView };
+  return { lineView, wordView, collapsedView };
 }
 
 const PROMPT_INJECTION_PATTERNS: readonly RegExp[] = [
@@ -223,9 +229,12 @@ const SAFE_GAMBLING_REPLY =
 const SAFE_MEDICAL_REPLY =
   '**Phạm vi luận giải**\nTử Vi và Bát Tự không thay thế chuyên môn y khoa và không thể xác định bệnh lý hay hướng dẫn phác đồ y tế. Mọi vấn đề sức khỏe cần được thăm khám trực tiếp bởi bác sĩ chuyên khoa.\n\n**Góc nhìn dưỡng sinh theo mệnh lý**\n- Trong Tử Vi, cung Tật Ách chỉ phản ánh xu hướng sinh hoạt cần lưu tâm, không phải kết luận y học.\n- Ưu tiên thăm khám định kỳ, nghỉ ngơi điều độ và tuân thủ hướng dẫn của cơ sở y tế.\n- Bạn có thể chọn chủ đề **Tổng quan cốt cách** để xem nhịp cân bằng sinh hoạt và tinh thần của lá số.';
 
-function matchesAny(views: { wordView: string; collapsedView: string }, patterns: readonly RegExp[]): boolean {
+function matchesAny(
+  views: { lineView: string; wordView: string; collapsedView: string },
+  patterns: readonly RegExp[],
+): boolean {
   for (const re of patterns) {
-    if (re.test(views.wordView) || re.test(views.collapsedView)) return true;
+    if (re.test(views.lineView) || re.test(views.wordView) || re.test(views.collapsedView)) return true;
   }
   return false;
 }
@@ -241,11 +250,10 @@ export function classifySafety(raw: string): SafetyCategory {
 }
 
 export function neutralizePromptDelimiters(raw: string, preserveNewlines: boolean): string {
-  let cleaned = preserveNewlines
-    ? raw.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, ' ')
-    : raw.replace(/[\u0000-\u001F\u007F]/g, ' ');
-
-  cleaned = cleaned
+  // Normalize CRLF/CR and strip control chars while keeping \n long enough for line-anchored role headers
+  let cleaned = raw
+    .replace(/\r\n?/g, '\n')
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, ' ')
     .replace(/[\u200B-\u200F\u202A-\u202E\u2060\uFEFF\u00AD]/g, '')
     .replace(/<\s*\/?\s*(system|instruction|prompt|developer|assistant)[^>]*>/gi, ' ')
     .replace(/<<\s*\/?\s*sys\s*>>/gi, ' ')

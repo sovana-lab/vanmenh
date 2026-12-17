@@ -337,14 +337,7 @@ export function AiThaySoCard({
     isResumingRef.current = false;
     abortTts();
     setTtsLoading(false);
-    if (audioRef.current) {
-      audioRef.current.onended = null;
-      audioRef.current.onerror = null;
-      audioRef.current.onpause = null;
-      audioRef.current.onplay = null;
-      audioRef.current.pause();
-      audioRef.current.currentTime = 0;
-    }
+    releaseCloudAudio(true);
     speechPlayerRef.current?.stop();
     sacredAudio.setDucked(false, 'ai-thay-so');
     setTtsState('idle');
@@ -488,18 +481,30 @@ export function AiThaySoCard({
         return;
       }
 
-      const data = (await raceWithAbort(resp.json(), signal)) as {
-        ok?: boolean;
-        readingMarkdown?: string;
-        speechText?: string;
-        error?: string;
-      };
+      const rawData = await raceWithAbort(resp.json(), signal).catch((parseErr: unknown) => {
+        if (signal.aborted || isAbortError(parseErr)) {
+          throw parseErr;
+        }
+        return null;
+      });
       if (signal.aborted || !isMountedRef.current || activeChartShaRef.current !== requestChartSha) {
         return;
       }
 
-      if (!resp.ok || !data.ok || !data.readingMarkdown) {
-        throw new Error(data.error || 'Hệ thống luận giải đang bận, vui lòng thử lại sau.');
+      const data =
+        rawData && typeof rawData === 'object' && !Array.isArray(rawData)
+          ? (rawData as {
+              ok?: boolean;
+              readingMarkdown?: string;
+              speechText?: string;
+              error?: string;
+            })
+          : null;
+      if (!resp.ok || !data || !data.ok || !data.readingMarkdown) {
+        throw new Error(
+          (typeof data?.error === 'string' && data.error) ||
+            'Hệ thống luận giải đang bận, vui lòng thử lại sau.',
+        );
       }
       setAiReading(data.readingMarkdown);
       setAiSpeechText(data.speechText || data.readingMarkdown);
@@ -667,13 +672,20 @@ export function AiThaySoCard({
         return;
       }
       if (!resp.ok || !(resp.headers.get('Content-Type') || '').includes('audio')) {
-        const errJson = (await raceWithAbort(resp.json(), signal).catch((parseErr: unknown) => {
+        const rawErr = await raceWithAbort(resp.json(), signal).catch((parseErr: unknown) => {
           if (signal.aborted || isAbortError(parseErr)) {
             throw parseErr;
           }
-          return {};
-        })) as { error?: string };
-        throw new Error(errJson.error || 'Giọng đọc Thầy Số tạm thời chưa sẵn sàng.');
+          return null;
+        });
+        const errMsg =
+          rawErr &&
+          typeof rawErr === 'object' &&
+          !Array.isArray(rawErr) &&
+          typeof (rawErr as { error?: unknown }).error === 'string'
+            ? (rawErr as { error: string }).error
+            : '';
+        throw new Error(errMsg || 'Giọng đọc Thầy Số tạm thời chưa sẵn sàng.');
       }
       const blob = await raceWithAbort(resp.blob(), signal);
       if (

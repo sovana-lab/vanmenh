@@ -795,4 +795,188 @@ describe('Gen-15 West & Runtime Hardening Suite', () => {
       expect(retryMock).toHaveBeenCalledTimes(2);
     });
   });
+
+  // =========================================================================
+  // 5. Runtime Judge #8 & #9 Closure Regressions (50/50)
+  // =========================================================================
+  describe('5. Runtime Judge #8/#9 Closure: Audio onpause/onplay & Stop Revoke, apiClient & AiThaySoCard Non-Object JSON, FeedbackWidget [] & GlossaryText Retry', () => {
+    it('AiThaySoCard syncs external OS audio.onpause/onplay, handles onended after pause/resume, revokes URL on Stop, and shows role=alert on HTTP 200 null JSON', async () => {
+      const bundle = createMockBundle('saigon-1968');
+      const report = createShortExpertReport('Nội dung ngắn gọn.');
+      const revokedUrls: string[] = [];
+      let nextBlobId = 1;
+      const origCreateObjUrl = URL.createObjectURL;
+      const origRevokeObjUrl = URL.revokeObjectURL;
+      URL.createObjectURL = vi.fn(() => `blob:test-audio-${nextBlobId++}`);
+      URL.revokeObjectURL = vi.fn((u: string) => {
+        revokedUrls.push(u);
+      });
+
+      const createdAudios: Array<{
+        src: string;
+        paused: boolean;
+        ended: boolean;
+        currentTime: number;
+        playbackRate: number;
+        onended: (() => void) | null;
+        onerror: (() => void) | null;
+        onpause: (() => void) | null;
+        onplay: (() => void) | null;
+        play: ReturnType<typeof vi.fn>;
+        pause: ReturnType<typeof vi.fn>;
+      }> = [];
+      const OrigAudio = globalThis.Audio;
+      class TrackedMockAudio {
+        src = '';
+        paused = true;
+        ended = false;
+        currentTime = 0;
+        playbackRate = 1;
+        onended: (() => void) | null = null;
+        onerror: (() => void) | null = null;
+        onpause: (() => void) | null = null;
+        onplay: (() => void) | null = null;
+        play = vi.fn(async () => {
+          this.paused = false;
+          this.ended = false;
+        });
+        pause = vi.fn(() => {
+          this.paused = true;
+        });
+        constructor() {
+          createdAudios.push(this);
+        }
+      }
+      globalThis.Audio = TrackedMockAudio as unknown as typeof Audio;
+
+      let synthMode: 'ok' | 'null200' = 'ok';
+      vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+        const url = String(input);
+        if (url.includes('/ai/synthesize')) {
+          if (synthMode === 'null200') {
+            return new Response('null', { status: 200, headers: { 'Content-Type': 'application/json' } });
+          }
+          return new Response(
+            JSON.stringify({ ok: true, readingMarkdown: '## Luận giải\nNội dung ngắn gọn.', speechText: 'Nội dung ngắn.' }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } },
+          );
+        }
+        return new Response(new Blob(['mp3'], { type: 'audio/mpeg' }), {
+          status: 200,
+          headers: { 'Content-Type': 'audio/mpeg' },
+        });
+      });
+
+      try {
+        render(<AiThaySoCard bundle={bundle} report={report} readingMode="expert" />);
+        fireEvent.click(screen.getByRole('button', { name: 'Gửi cho AI' }));
+        await screen.findByText(/Nội dung ngắn gọn/i);
+
+        fireEvent.click(screen.getByTestId('ai-tts-cloud-voice-toggle'));
+        fireEvent.click(screen.getByTestId('ai-tts-play-btn'));
+        await vi.waitFor(() => {
+          expect(createdAudios.length).toBe(1);
+          expect(createdAudios[0]!.onpause).toBeTypeOf('function');
+          expect(createdAudios[0]!.onplay).toBeTypeOf('function');
+        });
+
+        const audio = createdAudios[0]!;
+        // External OS/headset pause syncs state to paused without killing URL
+        act(() => {
+          audio.paused = true;
+          audio.onpause?.();
+        });
+        expect(screen.getByTestId('ai-tts-play-btn').textContent).toMatch(/Tiếp tục/i);
+
+        // External OS/headset play syncs state back to playing
+        act(() => {
+          audio.paused = false;
+          audio.onplay?.();
+        });
+        expect(screen.getByTestId('ai-tts-play-btn').textContent).toMatch(/Tạm dừng/i);
+
+        // Natural end after pause/resume cycle cleans up & revokes ObjectURL
+        act(() => {
+          audio.ended = true;
+          audio.onended?.();
+        });
+        expect(revokedUrls).toContain('blob:test-audio-1');
+
+        // Start second playback then click Stop -> revokes ObjectURL immediately
+        fireEvent.click(screen.getByTestId('ai-tts-play-btn'));
+        await vi.waitFor(() => {
+          expect(audio.src).toBe('blob:test-audio-2');
+        });
+        fireEvent.click(screen.getByTestId('ai-tts-stop-btn'));
+        expect(revokedUrls).toContain('blob:test-audio-2');
+
+        // HTTP 200 JSON null renders safe fallback message inside role="alert" (no raw TypeError)
+        synthMode = 'null200';
+        fireEvent.click(screen.getByRole('button', { name: 'Gửi cho AI' }));
+        const alertEl = await screen.findByRole('alert');
+        expect(alertEl.textContent).not.toMatch(/TypeError|reading 'ok'/i);
+      } finally {
+        globalThis.Audio = OrigAudio;
+        URL.createObjectURL = origCreateObjUrl;
+        URL.revokeObjectURL = origRevokeObjUrl;
+      }
+    });
+
+    it('requestJson (apiClient) rejects empty/null HTTP 200 JSON with ApiClientError INVALID_JSON & FeedbackWidget rejects HTTP 200 JSON array []', async () => {
+      const { fetchHealth, ApiClientError } = await import('../src/lib/apiClient');
+      const { FeedbackWidget } = await import('../src/components/FeedbackWidget');
+
+      vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+        const url = String(input);
+        if (url.includes('/api/health')) {
+          return new Response('', { status: 200, headers: { 'Content-Type': 'text/html' } });
+        }
+        return new Response('[]', { status: 200, headers: { 'Content-Type': 'application/json' } });
+      });
+
+      await expect(fetchHealth()).rejects.toBeInstanceOf(ApiClientError);
+
+      render(<FeedbackWidget />);
+      fireEvent.click(screen.getByRole('button', { name: /Góp ý/i }));
+      const textarea = await screen.findByRole('textbox', { name: /Nội dung|Góp ý|Mô tả/i });
+      fireEvent.change(textarea, { target: { value: 'Kiểm tra phản hồi mảng JSON rỗng từ máy chủ.' } });
+      fireEvent.click(screen.getByTestId('feedback-submit-btn'));
+      await screen.findByText(/Không gửi được phản hồi lúc này/i);
+    });
+
+    it('GlossaryText resets poisoned dynamic import promise on transient failure and retries cleanly', async () => {
+      vi.resetModules();
+      (globalThis as { __VM_DISABLE_TEST_GLOSSARY_PRELOAD__?: boolean }).__VM_DISABLE_TEST_GLOSSARY_PRELOAD__ = true;
+      let attempts = 0;
+      const realGlossary = await vi.importActual<typeof import('../src/lib/hanVietGlossary')>('../src/lib/hanVietGlossary');
+      vi.doMock('../src/lib/hanVietGlossary', () => {
+        attempts += 1;
+        if (attempts === 1) {
+          return Promise.reject(new Error('Simulated transient glossary chunk error'));
+        }
+        return Promise.resolve(realGlossary);
+      });
+
+      try {
+        const { GlossaryText } = await import('../src/components/ui/GlossaryText');
+        const first = render(<GlossaryText text="Cung Mệnh gặp Hóa Lộc." enabled />);
+        await act(async () => {
+          await Promise.resolve();
+          await Promise.resolve();
+        });
+        expect(first.container.textContent).toContain('Cung Mệnh gặp Hóa Lộc.');
+        first.unmount();
+
+        // Second mount retries import and succeeds cleanly
+        const second = render(<GlossaryText text="Cung Mệnh gặp Hóa Lộc." enabled />);
+        await vi.waitFor(() => {
+          expect(attempts).toBeGreaterThanOrEqual(2);
+        });
+        second.unmount();
+      } finally {
+        delete (globalThis as { __VM_DISABLE_TEST_GLOSSARY_PRELOAD__?: boolean }).__VM_DISABLE_TEST_GLOSSARY_PRELOAD__;
+        vi.doUnmock('../src/lib/hanVietGlossary');
+      }
+    });
+  });
 });
