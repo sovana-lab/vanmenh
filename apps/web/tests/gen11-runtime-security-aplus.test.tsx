@@ -3,15 +3,23 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AgentsGuidePage } from '../src/components/AgentsGuidePage';
 import { FeedbackWidget } from '../src/components/FeedbackWidget';
+import { StructuredPatternsPanel } from '../src/components/StructuredPatternsPanel';
 import { TrachNhatTab } from '../src/components/TrachNhatTab';
 import { AiThaySoCard } from '../src/components/expert/AiThaySoCard';
 import { DailyBriefingCard } from '../src/components/expert/DailyBriefingCard';
 import { ReadingAudioPlayer } from '../src/components/plain-reading/ReadingAudioPlayer';
 import { sacredAudio } from '../src/lib/sacredAudio';
 import { DEFAULT_SACRED_AUDIO_PREFS, SACRED_AUDIO_PREFS_KEY } from '../src/lib/sacredAudioPrefs';
+import { isRestrictedMedicalText } from '../src/lib/textDossier';
 import { createBlankBirthProfile, type BirthProfileState } from '../src/lib/urlState';
 import { ChunkedSpeechPlayer } from '../src/lib/voiceTts';
-import type { WebExpertReportViewModel, WebTrachNhatReport } from '../src/types/viewModels';
+import type {
+  WebDinhTapHitViewModel,
+  WebDinhTapReportViewModel,
+  WebExpertReportViewModel,
+  WebTrachNhatReport,
+} from '../src/types/viewModels';
+import { fetchWestNatal } from '../src/west/westApi';
 import { createMockBundle } from './fixtures/mockBundle';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -486,6 +494,126 @@ describe('Gen-11 Runtime Hardening & Security A+ Suite', () => {
       });
 
       expect(consoleErrorSpy).not.toHaveBeenCalled();
+    });
+
+    it('aborts in-flight submission on modal header X button click, clears timeout timer, ignores stale responses, and unlocks submit button on reopen', async () => {
+      vi.useFakeTimers();
+      const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const capturedSignals: AbortSignal[] = [];
+      const deferred = createDeferred<Response>();
+      vi.stubGlobal(
+        'fetch',
+        vi.fn((_url: string, init?: RequestInit) => {
+          if (init?.signal) capturedSignals.push(init.signal);
+          return deferred.promise;
+        }),
+      );
+
+      render(<FeedbackWidget showFloatingButton={true} />);
+
+      fireEvent.click(screen.getByTestId('floating-feedback-btn'));
+      fireEvent.change(screen.getByTestId('feedback-message-input'), {
+        target: { value: 'Kiểm thử nút X hủy gửi và xóa bộ đếm.' },
+      });
+      fireEvent.click(screen.getByTestId('feedback-submit-btn'));
+
+      expect(capturedSignals[0]?.aborted).toBe(false);
+      expect((screen.getByTestId('feedback-submit-btn') as HTMLButtonElement).disabled).toBe(true);
+
+      const clearTimeoutSpy = vi.spyOn(globalThis, 'clearTimeout');
+      fireEvent.click(screen.getByRole('button', { name: 'Đóng hộp thoại góp ý' }));
+
+      expect(capturedSignals[0]?.aborted).toBe(true);
+      expect(clearTimeoutSpy).toHaveBeenCalled();
+      expect(screen.queryByTestId('feedback-modal')).toBeNull();
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(20_000);
+        deferred.resolve(
+          new Response(JSON.stringify({ ok: true, referenceId: 'FB-STALE-X' }), {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' },
+          }),
+        );
+        await Promise.resolve();
+        await Promise.resolve();
+      });
+
+      fireEvent.click(screen.getByTestId('floating-feedback-btn'));
+      const reopenedSubmit = screen.getByTestId('feedback-submit-btn') as HTMLButtonElement;
+      expect(reopenedSubmit.disabled).toBe(false);
+      expect(screen.queryByTestId('feedback-success')).toBeNull();
+      expect(screen.queryByRole('alert')).toBeNull();
+      expect(consoleErrorSpy).not.toHaveBeenCalled();
+    });
+
+    it('enforces 15_000ms abort timeout on /api/feedback and clears timer on fast completion', async () => {
+      vi.useFakeTimers();
+      const capturedSignals: AbortSignal[] = [];
+      let fetchMode: 'hang' | 'fast' = 'hang';
+      const abortFetch = createAbortRejectingFetch(capturedSignals);
+      vi.stubGlobal(
+        'fetch',
+        vi.fn((url: string, init?: RequestInit) => {
+          if (fetchMode === 'hang') return abortFetch(url, init);
+          if (init?.signal) capturedSignals.push(init.signal);
+          return Promise.resolve(
+            new Response(JSON.stringify({ ok: true, referenceId: 'FB-FAST-OK' }), {
+              status: 200,
+              headers: { 'Content-Type': 'application/json' },
+            }),
+          );
+        }),
+      );
+
+      render(<FeedbackWidget showFloatingButton={true} />);
+      fireEvent.click(screen.getByTestId('floating-feedback-btn'));
+      fireEvent.change(screen.getByTestId('feedback-message-input'), {
+        target: { value: 'Kiểm thử ngưỡng 15 giây khi gửi góp ý.' },
+      });
+
+      const submitBtn = screen.getByTestId('feedback-submit-btn') as HTMLButtonElement;
+      fireEvent.click(submitBtn);
+      expect(capturedSignals[0]?.aborted).toBe(false);
+      expect(submitBtn.disabled).toBe(true);
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(14_999);
+      });
+      expect(capturedSignals[0]?.aborted).toBe(false);
+      expect(submitBtn.disabled).toBe(true);
+      expect(screen.queryByRole('alert')).toBeNull();
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(1);
+        await Promise.resolve();
+      });
+      expect(capturedSignals[0]?.aborted).toBe(true);
+      expect(submitBtn.disabled).toBe(false);
+      expect(screen.getByRole('alert').textContent).toBe(
+        'Kết nối gửi góp ý quá thời gian chờ (15 giây). Vui lòng thử lại.',
+      );
+
+      // Fast completion cleans up abort timer and never emits timeout alert after 15s
+      fetchMode = 'fast';
+      const clearTimeoutSpy = vi.spyOn(globalThis, 'clearTimeout');
+      await act(async () => {
+        fireEvent.click(submitBtn);
+        await Promise.resolve();
+        await Promise.resolve();
+        await Promise.resolve();
+      });
+      expect(clearTimeoutSpy).toHaveBeenCalled();
+      expect(screen.getByTestId('feedback-success')).toBeTruthy();
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(20_000);
+      });
+      expect(capturedSignals[1]?.aborted).toBe(false);
+      expect(screen.queryByRole('alert')).toBeNull();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Đóng' }));
+      expect(screen.queryByTestId('feedback-modal')).toBeNull();
     });
   });
 
@@ -987,6 +1115,178 @@ describe('Gen-11 Runtime Hardening & Security A+ Suite', () => {
       expect(sacredAudio.isDucked()).toBe(false);
       expect(screen.queryByText('Không phát được âm thanh trên trình duyệt này.')).toBeNull();
     });
+
+    it('DailyBriefingCard Stop button aborts pending paused cloud audio.play() resume (deferred resolve and reject)', async () => {
+      const bundle = createMockBundle('saigon-1968');
+      const audioMock = mockBrowserAudio();
+      makeMockSynth([{ name: 'Microsoft NamMinh Online', lang: 'vi-VN', localService: false }]);
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(() =>
+          Promise.resolve(
+            new Response(new Blob(['daily-mp3'], { type: 'audio/mpeg' }), {
+              status: 200,
+              headers: { 'Content-Type': 'audio/mpeg' },
+            }),
+          ),
+        ),
+      );
+
+      render(<DailyBriefingCard bundle={bundle} onInspectPalace={vi.fn()} />);
+      fireEvent.click(screen.getByTestId('daily-briefing-cloud-voice-toggle'));
+      const voiceBtn = screen.getByTestId('daily-briefing-voice-btn');
+
+      // Case 1: Stop clicked while paused cloud resume audio.play() pends -> deferred resolves
+      await act(async () => {
+        fireEvent.click(voiceBtn);
+        await Promise.resolve();
+        await Promise.resolve();
+        await Promise.resolve();
+      });
+      expect(voiceBtn.textContent).toContain('Tạm dừng');
+      fireEvent.click(voiceBtn);
+      expect(voiceBtn.textContent).toContain('Tiếp tục');
+
+      const resumeResolveDeferred = createDeferred<void>();
+      audioMock.setPlayImpl(() => resumeResolveDeferred.promise);
+      audioMock.pauseSpy.mockClear();
+      fireEvent.click(voiceBtn);
+      fireEvent.click(screen.getByTestId('daily-briefing-stop-btn'));
+
+      expect(audioMock.pauseSpy).toHaveBeenCalledTimes(1);
+      expect(audioMock.instances[0]!.paused).toBe(true);
+      expect(sacredAudio.isDucked()).toBe(false);
+      expect(voiceBtn.textContent).toContain('Nghe bản tin');
+
+      await act(async () => {
+        resumeResolveDeferred.resolve(undefined);
+        await Promise.resolve();
+        await Promise.resolve();
+      });
+      expect(audioMock.pauseSpy).toHaveBeenCalledTimes(2);
+      expect(audioMock.instances[0]!.paused).toBe(true);
+      expect(sacredAudio.isDucked()).toBe(false);
+      expect(voiceBtn.textContent).toContain('Nghe bản tin');
+      expect(voiceBtn.textContent).not.toContain('Tạm dừng');
+
+      // Case 2: Stop clicked while paused cloud resume audio.play() pends -> deferred rejects
+      audioMock.setPlayImpl(() => Promise.resolve());
+      await act(async () => {
+        fireEvent.click(voiceBtn);
+        await Promise.resolve();
+        await Promise.resolve();
+        await Promise.resolve();
+      });
+      expect(voiceBtn.textContent).toContain('Tạm dừng');
+      fireEvent.click(voiceBtn);
+      expect(voiceBtn.textContent).toContain('Tiếp tục');
+
+      const resumeRejectDeferred = createDeferred<void>();
+      audioMock.setPlayImpl(() => resumeRejectDeferred.promise);
+      audioMock.pauseSpy.mockClear();
+      fireEvent.click(voiceBtn);
+      fireEvent.click(screen.getByTestId('daily-briefing-stop-btn'));
+
+      expect(audioMock.pauseSpy).toHaveBeenCalledTimes(1);
+      expect(audioMock.instances.at(-1)!.paused).toBe(true);
+      expect(sacredAudio.isDucked()).toBe(false);
+
+      await act(async () => {
+        resumeRejectDeferred.reject(new Error('Autoplay interrupted after stop'));
+        await Promise.resolve();
+        await Promise.resolve();
+      });
+      expect(sacredAudio.isDucked()).toBe(false);
+      expect(voiceBtn.textContent).toContain('Nghe bản tin');
+      expect(voiceBtn.textContent).not.toContain('Tạm dừng');
+    });
+
+    it('AiThaySoCard Stop button aborts pending paused cloud audio.play() resume (deferred resolve and reject)', async () => {
+      const bundle = createMockBundle('saigon-1968');
+      const report = createShortExpertReport('Luận ngắn để kiểm thử dừng khi tiếp tục.');
+      const audioMock = mockBrowserAudio();
+      clearSpeechSynthesis();
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(() =>
+          Promise.resolve(
+            new Response(new Blob(['ai-tts-mp3'], { type: 'audio/mpeg' }), {
+              status: 200,
+              headers: { 'Content-Type': 'audio/mpeg' },
+            }),
+          ),
+        ),
+      );
+
+      render(<AiThaySoCard bundle={bundle} report={report} />);
+      fireEvent.click(screen.getByTestId('ai-tts-cloud-voice-toggle'));
+      const playBtn = screen.getByTestId('ai-tts-play-btn');
+
+      // Case 1: Stop clicked while paused cloud resume audio.play() pends -> deferred resolves
+      await act(async () => {
+        fireEvent.click(playBtn);
+        await Promise.resolve();
+        await Promise.resolve();
+        await Promise.resolve();
+      });
+      expect(playBtn.textContent).toContain('Tạm dừng');
+      fireEvent.click(playBtn);
+      expect(playBtn.textContent).toContain('Tiếp tục đọc');
+
+      const resumeResolveDeferred = createDeferred<void>();
+      audioMock.setPlayImpl(() => resumeResolveDeferred.promise);
+      audioMock.pauseSpy.mockClear();
+      fireEvent.click(playBtn);
+      fireEvent.click(screen.getByTestId('ai-tts-stop-btn'));
+
+      expect(audioMock.pauseSpy).toHaveBeenCalledTimes(1);
+      expect(audioMock.instances[0]!.paused).toBe(true);
+      expect(sacredAudio.isDucked()).toBe(false);
+      expect(playBtn.textContent).toContain('Nghe Thầy luận');
+
+      await act(async () => {
+        resumeResolveDeferred.resolve(undefined);
+        await Promise.resolve();
+        await Promise.resolve();
+      });
+      expect(audioMock.pauseSpy).toHaveBeenCalledTimes(2);
+      expect(audioMock.instances[0]!.paused).toBe(true);
+      expect(sacredAudio.isDucked()).toBe(false);
+      expect(playBtn.textContent).toContain('Nghe Thầy luận');
+      expect(playBtn.textContent).not.toContain('Tạm dừng');
+
+      // Case 2: Stop clicked while paused cloud resume audio.play() pends -> deferred rejects
+      audioMock.setPlayImpl(() => Promise.resolve());
+      await act(async () => {
+        fireEvent.click(playBtn);
+        await Promise.resolve();
+        await Promise.resolve();
+        await Promise.resolve();
+      });
+      expect(playBtn.textContent).toContain('Tạm dừng');
+      fireEvent.click(playBtn);
+      expect(playBtn.textContent).toContain('Tiếp tục đọc');
+
+      const resumeRejectDeferred = createDeferred<void>();
+      audioMock.setPlayImpl(() => resumeRejectDeferred.promise);
+      audioMock.pauseSpy.mockClear();
+      fireEvent.click(playBtn);
+      fireEvent.click(screen.getByTestId('ai-tts-stop-btn'));
+
+      expect(audioMock.pauseSpy).toHaveBeenCalledTimes(1);
+      expect(audioMock.instances.at(-1)!.paused).toBe(true);
+      expect(sacredAudio.isDucked()).toBe(false);
+
+      await act(async () => {
+        resumeRejectDeferred.reject(new Error('Autoplay interrupted after stop'));
+        await Promise.resolve();
+        await Promise.resolve();
+      });
+      expect(sacredAudio.isDucked()).toBe(false);
+      expect(playBtn.textContent).toContain('Nghe Thầy luận');
+      expect(playBtn.textContent).not.toContain('Tạm dừng');
+      expect(screen.queryByText('Không phát được âm thanh trên trình duyệt này.')).toBeNull();
+    });
   });
 
   // =========================================================================
@@ -1199,6 +1499,195 @@ describe('Gen-11 Runtime Hardening & Security A+ Suite', () => {
         await vi.advanceTimersByTimeAsync(3000);
       });
       expect(consoleErrorSpy).not.toHaveBeenCalled();
+    });
+  });
+
+  // =========================================================================
+  // (f) westApi postWestEndpoint 15s timeout & caller AbortSignal forwarding
+  // =========================================================================
+  describe('(f) westApi postWestEndpoint 15s timeout & caller AbortSignal forwarding', () => {
+    const syntheticWestReq = {
+      date: '1993-05-14',
+      time: '09:30',
+      tzOffsetMinutes: 420,
+      latitudeDeg: 16.0544,
+      longitudeDeg: 108.2022,
+    };
+
+    it('enforces 15_000ms timeout boundary, forwards caller AbortSignal cleanly, and clears timer in finally on fast completion', async () => {
+      vi.useFakeTimers();
+      const capturedSignals: AbortSignal[] = [];
+      let fetchMode: 'hang' | 'fast' = 'hang';
+      const abortFetch = createAbortRejectingFetch(capturedSignals);
+      vi.stubGlobal(
+        'fetch',
+        vi.fn((url: string, init?: RequestInit) => {
+          if (fetchMode === 'hang') return abortFetch(url, init);
+          if (init?.signal) capturedSignals.push(init.signal);
+          return Promise.resolve(
+            new Response(JSON.stringify({ ok: true, planets: [] }), {
+              status: 200,
+              headers: { 'Content-Type': 'application/json' },
+            }),
+          );
+        }),
+      );
+
+      // 1. 15_000ms timeout boundary: 14_999ms not aborted -> +1ms aborts and throws Vietnamese timeout error
+      let timeoutSettled = false;
+      const timeoutErrPromise = fetchWestNatal(syntheticWestReq).then(
+        () => {
+          timeoutSettled = true;
+          return null;
+        },
+        (err: unknown) => {
+          timeoutSettled = true;
+          return err;
+        },
+      );
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(14_999);
+      });
+      expect(capturedSignals[0]?.aborted).toBe(false);
+      expect(timeoutSettled).toBe(false);
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(1);
+        await Promise.resolve();
+      });
+      expect(capturedSignals[0]?.aborted).toBe(true);
+      const timeoutErr = await timeoutErrPromise;
+      expect(timeoutErr).toBeInstanceOf(Error);
+      expect((timeoutErr as Error).message).toBe(
+        'Kết nối máy chủ Chiêm Tinh quá thời gian chờ (15 giây). Vui lòng kiểm tra mạng và thử lại.',
+      );
+
+      // 2. Caller AbortSignal mid-flight rejects with AbortError, not timeout
+      const callerCtrl = new AbortController();
+      const callerAbortPromise = fetchWestNatal(syntheticWestReq, callerCtrl.signal).catch((err: unknown) => err);
+      expect(capturedSignals[1]?.aborted).toBe(false);
+      callerCtrl.abort();
+      expect(capturedSignals[1]?.aborted).toBe(true);
+      const callerAbortErr = await callerAbortPromise;
+      expect(callerAbortErr).toBeInstanceOf(DOMException);
+      expect((callerAbortErr as DOMException).name).toBe('AbortError');
+
+      // 3. Pre-aborted caller AbortSignal rejects immediately with AbortError
+      const preAbortedCtrl = new AbortController();
+      preAbortedCtrl.abort();
+      const preAbortErr = await fetchWestNatal(syntheticWestReq, preAbortedCtrl.signal).catch((err: unknown) => err);
+      expect(capturedSignals[2]?.aborted).toBe(true);
+      expect(preAbortErr).toBeInstanceOf(DOMException);
+      expect((preAbortErr as DOMException).name).toBe('AbortError');
+
+      // 4. Fast completion clears timeout timer in finally
+      fetchMode = 'fast';
+      const clearTimeoutSpy = vi.spyOn(globalThis, 'clearTimeout');
+      const fastRes = await fetchWestNatal(syntheticWestReq);
+      expect(fastRes).toEqual({ ok: true, planets: [] });
+      expect(clearTimeoutSpy).toHaveBeenCalled();
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(20_000);
+      });
+      expect(capturedSignals[3]?.aborted).toBe(false);
+    });
+  });
+
+  // =========================================================================
+  // (g) Security A+ medical filter parity (textDossier + StructuredPatternsPanel)
+  // =========================================================================
+  describe('(g) Security A+ medical filter alignment (textDossier + StructuredPatternsPanel)', () => {
+    it('isRestrictedMedicalText catches phổi, 11.1, 11.2, 11.1.2, II.11 without false positives on II.110, 11.3, 11.12, 111.1', () => {
+      for (const restricted of ['phổi', 'Lưu ý phổi yếu', '11.1', '11.2', '11.1.2', '11.2.', 'II.11', 'Mục II.11']) {
+        expect(isRestrictedMedicalText(restricted)).toBe(true);
+      }
+      for (const benign of ['II.110', '11.3', '11.12', '111.1', '1.11.1', 'Cách cục bình hòa']) {
+        expect(isRestrictedMedicalText(benign)).toBe(false);
+      }
+    });
+
+    it('StructuredPatternsPanel filters DinhTap hits whose ONLY restricted token is in palaceName or hanziOriginal while preserving benign hits', () => {
+      const makeHit = (overrides: Partial<WebDinhTapHitViewModel>): WebDinhTapHitViewModel => ({
+        id: 'dt-base',
+        no: 1,
+        nameVi: 'Cách cục an hòa',
+        hanziOriginal: '平安格',
+        classicalNote: 'Tử Vi Đẩu Số Toàn Thư',
+        status: 'verified',
+        unit: 'LUU_NIEN',
+        polarity: 'CAT',
+        startAge: 34,
+        endAge: 34,
+        startYear: 2026,
+        endYear: 2026,
+        palaceBranch: 6,
+        palaceBranchVi: 'Ngọ',
+        palaceName: 'Quan Lộc',
+        detailVi: 'Vận trình ổn định, thuận nhịp học hỏi.',
+        adviceVi: 'Giữ kỷ luật và sự điềm tĩnh.',
+        ...overrides,
+      });
+
+      const benignActiveHit = makeHit({
+        id: 'dt-benign-active',
+        nameVi: 'Nhật Nguyệt Tịnh Minh',
+      });
+      const benignLifetimeHit = makeHit({
+        id: 'dt-benign-lifetime',
+        startAge: 44,
+        endAge: 53,
+        startYear: 2036,
+        endYear: 2045,
+        unit: 'DAI_HAN',
+        nameVi: 'Minh Lộc Ám Lộc',
+      });
+      const palaceRestrictedHit = makeHit({
+        id: 'dt-restricted-palace',
+        nameVi: 'Biến Chuyển Cung Vị Ẩn',
+        palaceName: 'Tật Ách · phổi',
+      });
+      const hanziRestrictedHit = makeHit({
+        id: 'dt-restricted-hanzi',
+        nameVi: 'Chú Giải Cổ Bản Ẩn',
+        hanziOriginal: '11.1 疾厄',
+      });
+
+      const reportWithMixedHits: WebDinhTapReportViewModel = {
+        targetYear: 2026,
+        targetAge: 34,
+        activeHits: [benignActiveHit, palaceRestrictedHit, hanziRestrictedHit],
+        allHits: [benignActiveHit, benignLifetimeHit, palaceRestrictedHit, hanziRestrictedHit],
+      };
+
+      const { rerender, container } = render(
+        <StructuredPatternsPanel dinhTapReport={reportWithMixedHits} onSelectBranch={vi.fn()} />,
+      );
+
+      expect(screen.getByText('Nhật Nguyệt Tịnh Minh')).toBeTruthy();
+      expect(screen.queryByText('Biến Chuyển Cung Vị Ẩn')).toBeNull();
+      expect(screen.queryByText('Chú Giải Cổ Bản Ẩn')).toBeNull();
+
+      // Expand to allHits and confirm restricted hits remain excluded while benign lifetime hit appears
+      fireEvent.click(screen.getByRole('button', { name: /Xem trọn đời \(2 mốc vận hạn\)/ }));
+      expect(screen.getByText('Nhật Nguyệt Tịnh Minh')).toBeTruthy();
+      expect(screen.getByText('Minh Lộc Ám Lộc')).toBeTruthy();
+      expect(screen.queryByText('Biến Chuyển Cung Vị Ẩn')).toBeNull();
+      expect(screen.queryByText('Chú Giải Cổ Bản Ẩn')).toBeNull();
+
+      // When only restricted hits exist, StructuredPatternsPanel returns null
+      rerender(
+        <StructuredPatternsPanel
+          dinhTapReport={{
+            targetYear: 2026,
+            targetAge: 34,
+            activeHits: [palaceRestrictedHit],
+            allHits: [palaceRestrictedHit, hanziRestrictedHit],
+          }}
+        />,
+      );
+      expect(container.firstChild).toBeNull();
     });
   });
 });

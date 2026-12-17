@@ -223,6 +223,7 @@ export function AiThaySoCard({
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const audioUrlRef = useRef<string | null>(null);
   const speechPlayerRef = useRef<ChunkedSpeechPlayer | null>(null);
+  const playbackSeqRef = useRef(0);
 
   activeVoiceRef.current = voice;
 
@@ -292,6 +293,7 @@ export function AiThaySoCard({
   };
 
   const stopAudio = () => {
+    playbackSeqRef.current += 1;
     abortTts();
     setTtsLoading(false);
     if (audioRef.current) {
@@ -391,6 +393,7 @@ export function AiThaySoCard({
     isMountedRef.current = true;
     return () => {
       isMountedRef.current = false;
+      playbackSeqRef.current += 1;
       abortSynthesize();
       abortTts();
       sacredAudio.setDucked(false, 'ai-thay-so');
@@ -495,6 +498,7 @@ export function AiThaySoCard({
   const handlePlayVoice = async () => {
     if (ttsState === 'playing') {
       if (ttsMode === 'cloud' && audioRef.current && !audioRef.current.paused) {
+        playbackSeqRef.current += 1;
         audioRef.current.pause();
         sacredAudio.setDucked(false, 'ai-thay-so');
         setTtsState('paused');
@@ -512,10 +516,12 @@ export function AiThaySoCard({
       if (ttsMode === 'cloud' && audioRef.current) {
         const resumeChartSha = activeChartShaRef.current;
         const resumeVoice = activeVoiceRef.current;
+        const resumeSeq = ++playbackSeqRef.current;
         const audio = audioRef.current;
         try {
           await audio.play();
           if (
+            playbackSeqRef.current !== resumeSeq ||
             !isMountedRef.current ||
             !allowCloudVoiceRef.current ||
             activeChartShaRef.current !== resumeChartSha ||
@@ -529,6 +535,7 @@ export function AiThaySoCard({
           setTtsState('playing');
         } catch {
           if (
+            playbackSeqRef.current !== resumeSeq ||
             !isMountedRef.current ||
             activeChartShaRef.current !== resumeChartSha ||
             activeVoiceRef.current !== resumeVoice
@@ -572,6 +579,7 @@ export function AiThaySoCard({
 
     const requestChartSha = bundle.chartSha256;
     const requestVoice = voice;
+    const playSeq = ++playbackSeqRef.current;
     abortTts();
     const controller = new AbortController();
     ttsAbortRef.current = controller;
@@ -597,6 +605,7 @@ export function AiThaySoCard({
       });
       if (
         signal.aborted ||
+        playbackSeqRef.current !== playSeq ||
         !isMountedRef.current ||
         !allowCloudVoiceRef.current ||
         activeChartShaRef.current !== requestChartSha ||
@@ -611,6 +620,7 @@ export function AiThaySoCard({
       const blob = await resp.blob();
       if (
         signal.aborted ||
+        playbackSeqRef.current !== playSeq ||
         !isMountedRef.current ||
         !allowCloudVoiceRef.current ||
         activeChartShaRef.current !== requestChartSha ||
@@ -661,6 +671,7 @@ export function AiThaySoCard({
       await audio.play();
       if (
         signal.aborted ||
+        playbackSeqRef.current !== playSeq ||
         !isMountedRef.current ||
         !allowCloudVoiceRef.current ||
         activeChartShaRef.current !== requestChartSha ||
@@ -677,6 +688,7 @@ export function AiThaySoCard({
     } catch (err) {
       if (
         !isMountedRef.current ||
+        playbackSeqRef.current !== playSeq ||
         (!timedOut && (signal.aborted || (err instanceof Error && err.name === 'AbortError')))
       ) {
         return;

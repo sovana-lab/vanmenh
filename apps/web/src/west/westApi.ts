@@ -32,20 +32,53 @@ export const WEST_CITY_PRESETS: readonly WestCityPreset[] = [
   },
 ];
 
+const WEST_REQUEST_TIMEOUT_MS = 15_000;
+
 async function postWestEndpoint<T>(
   action: 'natal' | 'transits' | 'synastry' | 'vedic',
   payload: unknown,
   signal?: AbortSignal,
 ): Promise<T> {
-  const res = await fetch(`/api/west/${action}`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
-    signal,
-  });
-  const json = (await res.json().catch(() => null)) as
-    | (T & { error?: { code?: string; message?: string } })
-    | null;
+  // ponytail: combine optional caller AbortSignal with 15s timeout without relying on AbortSignal.any
+  const timeoutCtrl = new AbortController();
+  let timedOut = false;
+
+  const onCallerAbort = () => timeoutCtrl.abort();
+  if (signal) {
+    if (signal.aborted) {
+      timeoutCtrl.abort();
+    } else {
+      signal.addEventListener('abort', onCallerAbort, { once: true });
+    }
+  }
+
+  const timeoutId = globalThis.setTimeout(() => {
+    timedOut = true;
+    timeoutCtrl.abort();
+  }, WEST_REQUEST_TIMEOUT_MS);
+
+  let res: Response;
+  let json: (T & { error?: { code?: string; message?: string } }) | null;
+  try {
+    res = await fetch(`/api/west/${action}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+      signal: timeoutCtrl.signal,
+    });
+    json = (await res.json().catch(() => null)) as
+      | (T & { error?: { code?: string; message?: string } })
+      | null;
+  } catch (err: unknown) {
+    if (timedOut && !signal?.aborted) {
+      throw new Error('Kết nối máy chủ Chiêm Tinh quá thời gian chờ (15 giây). Vui lòng kiểm tra mạng và thử lại.');
+    }
+    throw err;
+  } finally {
+    globalThis.clearTimeout(timeoutId);
+    signal?.removeEventListener('abort', onCallerAbort);
+  }
+
   if (!res.ok) {
     const msg = json?.error?.message ?? `West API request failed (${res.status})`;
     throw new Error(msg);
