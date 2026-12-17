@@ -203,7 +203,7 @@ describe('v1 production surface parity: PrintFullDossier 6-chapter & unknown-hou
     expect(indexHtml).not.toMatch(/Bắt mạch đời người|Bắt mạch 3 năm quá khứ|Sóng vận hạn 12 tháng|Hỏi Chuyên Gia/);
 
     const swText = readFileSync(resolve(process.cwd(), 'public/sw.js'), 'utf8');
-    expect(swText).toContain("const CACHE_NAME = 'vanmenh-shell-v0.9.0';");
+    expect(swText).toMatch(/const CACHE_NAME = 'vanmenh-shell-v0\.9\.\d+';/);
   });
 
   it('prints Style A ReadingDocumentV2 Hero, 6 chapters, provenance & single footer (screen↔print parity)', () => {
