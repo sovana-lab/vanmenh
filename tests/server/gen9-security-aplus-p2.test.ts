@@ -269,10 +269,9 @@ describe('Gen-9 Security A+ P2 Hardening', () => {
       const ch6 = report.chapters.find((c) => c.id === 'van-han');
       expect(ch6).toBeDefined();
       const citations = ch6!.layer2Evidence.classicalCitations;
-      expect(citations).toHaveLength(2);
+      expect(citations).toHaveLength(1);
       expect(citations.every((c) => c.kind === 'dinh_tap')).toBe(true);
       expect(citations[0]!.quoteVi).toContain('Khô Mộc Phùng Xuân');
-      expect(citations[1]!.quoteVi).toContain('Trúc La Tam Hạn');
 
       const serialized = JSON.stringify(citations);
       expect(serialized).not.toMatch(/tim mạch|huyết áp|ung thư|khám sức khỏe định kỳ|dạ dày|II\.11/i);

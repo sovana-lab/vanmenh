@@ -71,7 +71,7 @@ function buildSelfCultivationCueVi(palaceName: string): string {
     case 'Phúc Đức':
       return 'Dành 15 phút tĩnh lặng mỗi ngày buông bớt lo âu vặt, giữ lòng biết ơn với gia đình và người nâng đỡ.';
     case 'Tật Ách':
-      return 'Ưu tiên ngủ đúng giờ, ăn uống điều độ và đi khám định kỳ sớm thay vì đợi mệt mới chỉnh.';
+      return 'Ưu tiên ngủ đúng giờ, giữ nhịp sinh hoạt điều độ và cân bằng nghỉ ngơi sớm thay vì đợi kiệt sức mới chỉnh.';
     case 'Điền Trạch':
       return 'Giữ nếp sống ngăn nắp từ góc nhà, kiểm tra kỹ giấy tờ pháp lý trước khi giao dịch đất đai, nhà cửa.';
     case 'Thiên Di':

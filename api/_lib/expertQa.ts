@@ -696,7 +696,7 @@ export function computeServerExpertAskWithContext(
         : 'Chuyện con cái thuận nhất khi sức khỏe hai vợ chồng ổn định và tâm lý gia đình thoải mái.'
     }${lnTrigger}`;
 
-    cautionAndAdviceVi = `Cách đồng hành tốt nhất là tạo không gian khuyến khích tính tự lập, tôn trọng cá tính riêng của con thay vì áp đặt kỳ vọng cứng nhắc; nếu có kế hoạch sinh con nên khám sức khỏe tiền sản đầy đủ.`;
+    cautionAndAdviceVi = `Cách đồng hành tốt nhất là tạo không gian khuyến khích tính tự lập, tôn trọng cá tính riêng của con thay vì áp đặt kỳ vọng cứng nhắc; nếu có kế hoạch đón thêm thành viên mới, nên chuẩn bị tốt thời gian, tài chính và nền nếp sinh hoạt của gia đình.`;
   } else {
     // nam-hien-tai / specific year outlook
     const ln = pureSheet.luuNien;

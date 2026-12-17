@@ -391,38 +391,40 @@ export function EastStudioWorkspace({
                     </div>
                   </div>
                 ) : rectification ? (
-                  <Suspense
-                    fallback={
-                      <div role="status" className="vm-card py-6 text-center text-sm text-[var(--ink-secondary)]">
-                        Đang mở bộ câu hỏi đối chiếu mốc đời thực…
-                      </div>
-                    }
-                  >
-                    <Step2Rectification
-                      rectification={rectification}
-                      userAge={userAge}
-                      birthInputBranch={
-                        rectification.posteriors.find((item) => item.isBirthInput)?.branchIndex ?? -1
+                  <ChunkErrorBoundary fallbackTitle="Không thể tải bộ câu hỏi khảo giờ sinh">
+                    <Suspense
+                      fallback={
+                        <div role="status" className="vm-card py-6 text-center text-sm text-[var(--ink-secondary)]">
+                          Đang mở bộ câu hỏi đối chiếu mốc đời thực…
+                        </div>
                       }
-                      onReadGeneral={onReadGeneral}
-                      timeMode={profile.timeMode}
-                      busy={rectBusy}
-                      consecutiveSkips={consecutiveSkips}
-                      onBack={onBackRectification}
-                      hourCertaintyMode={profile.hourCertaintyMode}
-                      chartSha256={bundle?.chartSha256 ?? null}
-                      rectAnswers={rectAnswers}
-                      lifeEvents={rectLifeEvents}
-                      onLifeEventsChange={onLifeEventsChange}
-                      onHeadToHeadChoice={onHeadToHeadChoice}
-                      onAnswerQuestion={onAnswerRectQuestion}
-                      onSkipQuestion={onSkipRectQuestion}
-                      onConfirmHospitalHour={onConfirmHospitalHour}
-                      onManualLockBranch={onManualLockBranch}
-                      onResetRectification={handleResetPhase2}
-                      onProceedStep3={onProceedToReading}
-                    />
-                  </Suspense>
+                    >
+                      <Step2Rectification
+                        rectification={rectification}
+                        userAge={userAge}
+                        birthInputBranch={
+                          rectification.posteriors.find((item) => item.isBirthInput)?.branchIndex ?? -1
+                        }
+                        onReadGeneral={onReadGeneral}
+                        timeMode={profile.timeMode}
+                        busy={rectBusy}
+                        consecutiveSkips={consecutiveSkips}
+                        onBack={onBackRectification}
+                        hourCertaintyMode={profile.hourCertaintyMode}
+                        chartSha256={bundle?.chartSha256 ?? null}
+                        rectAnswers={rectAnswers}
+                        lifeEvents={rectLifeEvents}
+                        onLifeEventsChange={onLifeEventsChange}
+                        onHeadToHeadChoice={onHeadToHeadChoice}
+                        onAnswerQuestion={onAnswerRectQuestion}
+                        onSkipQuestion={onSkipRectQuestion}
+                        onConfirmHospitalHour={onConfirmHospitalHour}
+                        onManualLockBranch={onManualLockBranch}
+                        onResetRectification={handleResetPhase2}
+                        onProceedStep3={onProceedToReading}
+                      />
+                    </Suspense>
+                  </ChunkErrorBoundary>
                 ) : (
                   <div role="status" className="vm-card space-y-3 py-6 text-center text-sm">
                     <p className="m-0">Đang chuẩn bị câu hỏi đối chiếu mốc đời thực…</p>

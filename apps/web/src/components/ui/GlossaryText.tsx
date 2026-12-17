@@ -16,10 +16,15 @@ let cachedCategoryLabelMap: ReadonlyMap<string, string> | null = null;
 function loadGlossaryModule(): Promise<GlossaryModule> {
   if (glossaryModule) return Promise.resolve(glossaryModule);
   if (!glossaryModulePromise) {
-    glossaryModulePromise = import('../../lib/hanVietGlossary').then((mod) => {
-      glossaryModule = mod;
-      return mod;
-    });
+    glossaryModulePromise = import('../../lib/hanVietGlossary')
+      .then((mod) => {
+        glossaryModule = mod;
+        return mod;
+      })
+      .catch((err) => {
+        glossaryModulePromise = null;
+        throw err;
+      });
   }
   return glossaryModulePromise;
 }
@@ -148,11 +153,15 @@ export function GlossaryText({ text, enabled = true, className }: GlossaryTextPr
       return;
     }
     let cancelled = false;
-    void loadGlossaryModule().then((mod) => {
-      if (!cancelled) {
-        setLoadedModule(mod);
-      }
-    });
+    void loadGlossaryModule()
+      .then((mod) => {
+        if (!cancelled) {
+          setLoadedModule(mod);
+        }
+      })
+      .catch(() => {
+        // Non-fatal: keep plain text visible and allow retry on next mount/update
+      });
     return () => {
       cancelled = true;
     };

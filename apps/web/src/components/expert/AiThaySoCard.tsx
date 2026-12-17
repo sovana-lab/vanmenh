@@ -276,6 +276,8 @@ export function AiThaySoCard({
     if (audioRef.current) {
       audioRef.current.onended = null;
       audioRef.current.onerror = null;
+      audioRef.current.onpause = null;
+      audioRef.current.onplay = null;
       audioRef.current.pause();
       audioRef.current.currentTime = 0;
       if (revokeUrl) {
@@ -338,6 +340,8 @@ export function AiThaySoCard({
     if (audioRef.current) {
       audioRef.current.onended = null;
       audioRef.current.onerror = null;
+      audioRef.current.onpause = null;
+      audioRef.current.onplay = null;
       audioRef.current.pause();
       audioRef.current.currentTime = 0;
     }
@@ -690,10 +694,25 @@ export function AiThaySoCard({
       audioRef.current = audio;
       audio.onended = null;
       audio.onerror = null;
+      audio.onpause = null;
+      audio.onplay = null;
       audio.src = url;
       audio.playbackRate = ttsRate;
+      audio.onpause = () => {
+        if (audio.ended || !isMountedRef.current) return;
+        if (audioRef.current !== audio || audioUrlRef.current !== url) return;
+        sacredAudio.setDucked(false, 'ai-thay-so');
+        setTtsState('paused');
+      };
+      audio.onplay = () => {
+        if (!isMountedRef.current || !allowCloudVoiceRef.current) return;
+        if (audioRef.current !== audio || audioUrlRef.current !== url) return;
+        sacredAudio.setDucked(true, 'ai-thay-so');
+        setTtsMode('cloud');
+        setTtsState('playing');
+      };
       audio.onended = () => {
-        if (playbackSeqRef.current !== playSeq) return;
+        if (audioRef.current !== audio || audioUrlRef.current !== url) return;
         playbackSeqRef.current += 1;
         releaseCloudAudio(true);
         sacredAudio.setDucked(false, 'ai-thay-so');
@@ -703,7 +722,7 @@ export function AiThaySoCard({
         setTtsProgress({ current: 0, total: 0, percent: 0 });
       };
       audio.onerror = () => {
-        if (playbackSeqRef.current !== playSeq) return;
+        if (audioRef.current !== audio || audioUrlRef.current !== url) return;
         playbackSeqRef.current += 1;
         sacredAudio.setDucked(false, 'ai-thay-so');
         if (audioUrlRef.current === url) {
@@ -713,6 +732,8 @@ export function AiThaySoCard({
         if (audioRef.current === audio) {
           audio.onended = null;
           audio.onerror = null;
+          audio.onpause = null;
+          audio.onplay = null;
           audio.src = '';
         }
         if (!isMountedRef.current) return;
@@ -1001,7 +1022,10 @@ export function AiThaySoCard({
       )}
 
       {aiError && (
-        <p className="mt-2.5 mb-0 rounded-md border border-[var(--vermilion-border)] bg-[var(--vermilion-soft)] px-3 py-2 text-xs text-[var(--vermilion-ink)]">
+        <p
+          role="alert"
+          className="mt-2.5 mb-0 rounded-md border border-[var(--vermilion-border)] bg-[var(--vermilion-soft)] px-3 py-2 text-xs text-[var(--vermilion-ink)]"
+        >
           {aiError}
         </p>
       )}

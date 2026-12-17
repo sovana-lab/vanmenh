@@ -182,7 +182,7 @@ export function FeedbackWidget({ chartContext, showFloatingButton }: FeedbackWid
           .json()
           .then((data) => {
             controller.signal.removeEventListener('abort', onAbort);
-            if (data && typeof data === 'object') {
+            if (data && typeof data === 'object' && !Array.isArray(data)) {
               parsedJson = true;
               resolve(data as { ok?: boolean; referenceId?: string; message?: string });
             } else {

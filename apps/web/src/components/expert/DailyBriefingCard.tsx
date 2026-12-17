@@ -64,6 +64,8 @@ export function DailyBriefingCard({
     if (audioRef.current) {
       audioRef.current.onended = null;
       audioRef.current.onerror = null;
+      audioRef.current.onpause = null;
+      audioRef.current.onplay = null;
       audioRef.current.pause();
       audioRef.current.currentTime = 0;
       if (revokeUrl) {
@@ -92,10 +94,13 @@ export function DailyBriefingCard({
           setSpeechMode(null);
           setSpeechProgress({ current: 0, total: 0, percent: 0 });
         },
-        onError: () => {
+        onError: (msg) => {
           setSpeechState('idle');
           setSpeechMode(null);
           setSpeechProgress({ current: 0, total: 0, percent: 0 });
+          if (msg) {
+            setVoiceError(msg);
+          }
         },
         onVoiceStatusChange: (status) => {
           setVoiceStatus(status);
@@ -123,6 +128,8 @@ export function DailyBriefingCard({
     if (audioRef.current) {
       audioRef.current.onended = null;
       audioRef.current.onerror = null;
+      audioRef.current.onpause = null;
+      audioRef.current.onplay = null;
       audioRef.current.pause();
       audioRef.current.currentTime = 0;
     }
@@ -145,6 +152,7 @@ export function DailyBriefingCard({
     releaseCloudAudio(true);
     setShowVoicePrivacyBanner(false);
     setSpeechUnsupported(false);
+    setVoiceError(null);
   }, [bundle.chartSha256]);
 
   useEffect(() => {
@@ -188,6 +196,7 @@ export function DailyBriefingCard({
     if (!nextAllowed) {
       abortTts();
       setLoadingAudio(false);
+      setVoiceError(null);
       if (
         speechState !== 'idle' &&
         (speechMode === 'cloud' || voiceStatus !== 'local-available')
@@ -344,8 +353,25 @@ export function DailyBriefingCard({
       audioRef.current = audio;
       audio.onended = null;
       audio.onerror = null;
+      audio.onpause = null;
+      audio.onplay = null;
       audio.src = url;
+      audio.onpause = () => {
+        if (audio.ended || !isMountedRef.current) return;
+        if (audioRef.current !== audio || audioUrlRef.current !== url) return;
+        sacredAudio.setDucked(false, 'daily-briefing');
+        setSpeechState('paused');
+      };
+      audio.onplay = () => {
+        if (!isMountedRef.current || !allowCloudVoiceRef.current) return;
+        if (audioRef.current !== audio || audioUrlRef.current !== url) return;
+        sacredAudio.setDucked(true, 'daily-briefing');
+        setSpeechMode('cloud');
+        setSpeechState('playing');
+      };
       audio.onended = () => {
+        if (audioRef.current !== audio || audioUrlRef.current !== url) return;
+        playbackSeqRef.current += 1;
         releaseCloudAudio(true);
         sacredAudio.setDucked(false, 'daily-briefing');
         if (!isMountedRef.current) return;
@@ -354,13 +380,18 @@ export function DailyBriefingCard({
         setSpeechProgress({ current: 0, total: 0, percent: 0 });
       };
       audio.onerror = () => {
+        if (audioRef.current !== audio || audioUrlRef.current !== url) return;
+        playbackSeqRef.current += 1;
         sacredAudio.setDucked(false, 'daily-briefing');
         if (audioUrlRef.current === url) {
           URL.revokeObjectURL(url);
           audioUrlRef.current = null;
         }
         if (audioRef.current === audio) {
+          audio.onended = null;
           audio.onerror = null;
+          audio.onpause = null;
+          audio.onplay = null;
           audio.src = '';
         }
         if (!isMountedRef.current) return;

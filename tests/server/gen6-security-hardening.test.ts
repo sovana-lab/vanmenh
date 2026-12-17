@@ -790,7 +790,6 @@ describe('Gen-6 Security Hardening Regression Suite (H1, M2, L1)', () => {
         date: '1995-06-15',
         gender: 'male',
         location: 'Hà Nội',
-        action: 'init',
       });
       expect(internalErrRes.ok).toBe(false);
       if (!internalErrRes.ok) {
