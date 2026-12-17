@@ -21,6 +21,7 @@ function formatAspectPreviewCounts(shown: number, returned: number, total: numbe
 }
 
 const FOOTER = `\n---\n> Powered by [Vận Mệnh](${AGENT_WEB_URL}) · ${AGENT_AUTHOR}`;
+const NO_BRIGHTNESS_TOAN_THU_STARS = new Set(['Địa Không', 'Địa Kiếp', 'Lộc Tồn']);
 
 export function renderMcpToolMarkdown(toolName: string, p: Record<string, unknown>): string {
   switch (toolName) {
@@ -90,6 +91,8 @@ export function renderMcpToolMarkdown(toolName: string, p: Record<string, unknow
     case 'inspect_ziwei_detail': {
       const included = Array.isArray(p.included) ? (p.included as string[]) : [];
       const ver = (p.verification ?? {}) as Record<string, unknown>;
+      const isBacPhai = String(p.silo ?? '') === 'bac-phai-phi-tinh';
+      const isToanThu = String(p.silo ?? '') === 'toan-thu';
       const lines: string[] = [
         `# Vận Mệnh Detail Inspection (${String(p.silo)} · ${String(p.timeMode)})`,
         '',
@@ -112,7 +115,16 @@ export function renderMcpToolMarkdown(toolName: string, p: Record<string, unknow
         }>) {
           const majors =
             (pal.majorStars ?? [])
-              .map((s) => (typeof s === 'string' ? s : `${s.name}${s.brightness ? `(${s.brightness})` : ''}`))
+              .map((s) => {
+                if (typeof s === 'string') {
+                  return isBacPhai ? s.replace(/\([^)]*\)/g, '').trim() : s;
+                }
+                const suppressBrightness =
+                  isBacPhai || (isToanThu && NO_BRIGHTNESS_TOAN_THU_STARS.has(s.name));
+                const brightness =
+                  !suppressBrightness && typeof s.brightness === 'string' ? s.brightness.trim() : '';
+                return brightness ? `${s.name}(${brightness})` : s.name;
+              })
               .join(', ') || 'Vô Chính Diệu';
           const minorCount = Array.isArray(pal.minorStars) ? pal.minorStars.length : 0;
           lines.push(`| **${pal.palaceName}** | ${pal.stemVi} ${pal.branchVi} | ${majors} | ${minorCount} stars |`);
@@ -236,7 +248,12 @@ export function renderMcpToolMarkdown(toolName: string, p: Record<string, unknow
           allowedSourceIds?: string[];
           provenance?: { ruleCount?: number; ruleIds?: string[] };
           claims?: Array<{ system: string; summaryVi: string; explanationVi?: string; citedSourceIds?: string[] }>;
-          crossCheck?: { verdictLabelVi?: string; baziSummaryVi?: string; comparisonSummaryVi?: string } | null;
+          crossCheck?: {
+            verdictLabelVi?: string;
+            baziTopicVerdictVi?: string;
+            baziSummaryVi?: string;
+            comparisonSummaryVi?: string;
+          } | null;
           abstentionVi?: string;
         }
       >;
@@ -251,6 +268,24 @@ export function renderMcpToolMarkdown(toolName: string, p: Record<string, unknow
       if (typeof p.siloBoundaryNoteVi === 'string' && p.siloBoundaryNoteVi) {
         lines.push(`- **Silo Scope:** ${p.siloBoundaryNoteVi}`);
       }
+      if (typeof p.baziOverviewVi === 'string' && p.baziOverviewVi.trim()) {
+        lines.push(`- **Bát Tự Overview:** ${p.baziOverviewVi.trim()}`);
+      }
+      if (typeof p.baziDieuHauNoteVi === 'string' && p.baziDieuHauNoteVi.trim()) {
+        lines.push(`- **Bát Tự Điều Hậu:** ${p.baziDieuHauNoteVi.trim()}`);
+      }
+      if (Array.isArray(p.dateOnlyNotesVi)) {
+        const dateNotes = (p.dateOnlyNotesVi as unknown[])
+          .filter((n): n is string => typeof n === 'string')
+          .map((n) => n.trim())
+          .filter(Boolean);
+        if (dateNotes.length > 0) {
+          lines.push('', '## Date-Only 3-Pillar Notes');
+          for (const note of dateNotes) {
+            lines.push(`- ${note}`);
+          }
+        }
+      }
       lines.push(
         '',
         '| Topic | Verdict | Bát Tự Cross-Check | Claims | Sources |',
@@ -260,15 +295,24 @@ export function renderMcpToolMarkdown(toolName: string, p: Record<string, unknow
       for (const [slug, data] of topicEntries) {
         const claims = Array.isArray(data.claims) ? data.claims : [];
         const crossLabel = data.crossCheck?.verdictLabelVi ?? '—';
+        const baziVerdict = data.crossCheck?.baziTopicVerdictVi?.trim();
+        const crossCol = baziVerdict
+          ? `${crossLabel} — ${baziVerdict.replace(/\|/g, '/')}`
+          : crossLabel;
         const sourceSet = new Set<string>(Array.isArray(data.allowedSourceIds) ? data.allowedSourceIds : []);
         for (const rid of data.provenance?.ruleIds ?? []) sourceSet.add(rid);
         for (const c of claims) {
           for (const sid of c.citedSourceIds ?? []) sourceSet.add(sid);
         }
+        const isAbstained = Boolean(data.abstentionVi && claims.length === 0);
+        if (isAbstained && p.hourKnown === false) {
+          sourceSet.delete('TT-TU-HOA');
+          sourceSet.delete('BP-PHI-LNC');
+        }
         const sources = sourceSet.size > 0 ? Array.from(sourceSet).join(', ') : '—';
-        const claimCol = data.abstentionVi && claims.length === 0 ? '0 (abstained)' : String(claims.length);
+        const claimCol = isAbstained ? '0 (abstained)' : String(claims.length);
         lines.push(
-          `| ${data.topicLabelVi ?? slug} (\`${slug}\`) | \`${data.verdict ?? 'thieu_can_cu'}\` | ${crossLabel} | ${claimCol} | ${sources} |`,
+          `| ${data.topicLabelVi ?? slug} (\`${slug}\`) | \`${data.verdict ?? 'thieu_can_cu'}\` | ${crossCol} | ${claimCol} | ${sources} |`,
         );
       }
 

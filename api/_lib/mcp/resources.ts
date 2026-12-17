@@ -84,22 +84,23 @@ const BIRTH_DATE_SEGMENT_RE = /(?:^|[^0-9])(?:19\d{2}|20\d{2}|2100)-(?:0[1-9]|1[
 const COMPACT_DATE_SEGMENT_RE = /^(?:19\d{2}|20\d{2}|2100)(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])$/;
 
 const EXTRA_BLOCKED_ID_PATTERNS: readonly RegExp[] = [
-  /^(?:EX-)?(?:TB-)?3\.2\.1[678](?:$|\b)/i,
-  /^(?:EX-)?(?:TB-)?II\.7\.31(?:$|\b)/i,
-  /^(?:EX-)?KBR-/i,
+  /^(?:EX[-_])?(?:(?:TB|TT|BP|DTS)[-_])?(?:II\.13\.3\.46|II\.7\.31|(?:III\.)?3\.2\.1[678])(?:$|\b|_)/i,
+  /^(?:EX[-_])?(?:(?:TB|TT|BP|DTS)[-_])?II\.11(?:\.|_|-|$)/i,
+  /^(?:EX[-_])?(?:(?:TB|TT|BP|DTS)[-_])?(?:VM-|KBR-)/i,
   /vanmenh_rules/i,
-  /^(?:TT|BP|DTS)-II\.11(?:\.|$)/i,
-  /^BP-PHI-(?:LNC-|COL-)?TAT(?:_?ACH)?(?:$|-)/i,
+  /^BP-PHI-(?:LNC-|COL-)?TAT(?:_?ACH)?(?:$|[-_.])/i,
 ];
 
 export function isBlockedResourceId(rawId: string): boolean {
   const id = rawId.trim();
   if (!id) return true;
-  const withoutEx = id.replace(/^EX-/i, '');
-  if (isBlockedCorpusId(id) || isBlockedCorpusId(withoutEx)) {
+  const withoutEx = id.replace(/^EX[-_]/i, '');
+  const withoutSchoolPrefix = withoutEx.replace(/^(?:TB|TT|BP|DTS)[-_]/i, '');
+  const candidates = [id, withoutEx, withoutSchoolPrefix].filter((c) => c.length > 0);
+  if (candidates.some((candidate) => isBlockedCorpusId(candidate))) {
     return true;
   }
-  return EXTRA_BLOCKED_ID_PATTERNS.some((re) => re.test(id) || re.test(withoutEx));
+  return EXTRA_BLOCKED_ID_PATTERNS.some((re) => candidates.some((candidate) => re.test(candidate)));
 }
 
 interface CuratedMultischoolRuleDef {
