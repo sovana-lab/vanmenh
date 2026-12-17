@@ -266,7 +266,7 @@ export function YearCalendarPopover({
           title={`Chọn năm Lưu Niên (${clampedTargetYear} · ${targetYearCanChi})`}
           className={cn(
             compact
-              ? 'inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-0.5 rounded-md border px-1 sm:px-1.5 text-[13px] font-semibold transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--astral-gold)]'
+              ? 'inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1 rounded-md border px-2 text-[13px] font-semibold transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--astral-gold)]'
               : 'inline-flex min-h-[44px] min-w-[44px] items-center gap-1.5 border-x border-[var(--border-fine)] px-2.5 text-[13px] font-semibold transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--astral-gold)]',
             yearPickerOpen
               ? compact
@@ -529,7 +529,7 @@ export function ChartCustomizePopover({
         data-testid={includeMobileControls ? 'mobile-customize-popover' : 'desktop-customize-popover'}
         aria-label="Tùy chỉnh Địa Bàn và xuất lá số"
         className="w-[min(21.5rem,calc(100vw-1rem))] block space-y-3 overflow-y-auto overscroll-contain pt-3 pb-4"
-        style={{ maxHeight: 'min(calc(100dvh - 136px), var(--radix-popover-content-available-height, 76dvh))' }}
+        style={{ maxHeight: 'min(calc(100dvh - 104px), var(--radix-popover-content-available-height, 82dvh))' }}
       >
         <div className="shrink-0">
           <div className="font-display text-sm font-bold text-[var(--ink-deep)]">
@@ -541,7 +541,7 @@ export function ChartCustomizePopover({
         </div>
 
         {includeMobileControls && onToggleSilo && (
-          <div className="shrink-0 flex flex-col gap-1.5 border-t border-[var(--border-fine)] pt-2">
+          <div className="shrink-0 flex flex-col gap-1 border-t border-[var(--border-fine)] pt-1.5">
             <div className="flex items-center justify-between gap-1.5">
               <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
                 Trường phái Tử Vi
@@ -585,7 +585,7 @@ export function ChartCustomizePopover({
         )}
 
         {includeMobileControls && (
-          <div className="shrink-0 flex flex-col gap-1.5 border-t border-[var(--border-fine)] pt-2">
+          <div className="shrink-0 flex flex-col gap-1 border-t border-[var(--border-fine)] pt-1.5">
             <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
               Vận hạn &amp; Hồ sơ
             </span>
@@ -624,7 +624,7 @@ export function ChartCustomizePopover({
           </div>
         )}
 
-        <div className="shrink-0 flex flex-col gap-1.5 border-t border-[var(--border-fine)] pt-2">
+        <div className="shrink-0 flex flex-col gap-1 border-t border-[var(--border-fine)] pt-1.5">
           <div className="flex items-center gap-1.5">
             <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
               Lớp phủ sao &amp; hạn
@@ -708,7 +708,7 @@ export function ChartCustomizePopover({
           </div>
         </div>
 
-        <div className="shrink-0 flex flex-col gap-1.5 border-t border-[var(--border-fine)] pt-2">
+        <div className="shrink-0 flex flex-col gap-1 border-t border-[var(--border-fine)] pt-1.5">
           <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
             Kiểu xem &amp; Thu phóng
           </span>
@@ -800,7 +800,7 @@ export function ChartCustomizePopover({
         </div>
 
         {(onPrint || onOpenPoster || onOpenShare || onOpenXRay) && (
-          <div className="shrink-0 flex flex-col gap-1.5 border-t border-[var(--border-fine)] pt-2">
+          <div className="shrink-0 flex flex-col gap-1 border-t border-[var(--border-fine)] pt-1.5">
             <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
               Xuất &amp; Kiểm chứng
             </span>

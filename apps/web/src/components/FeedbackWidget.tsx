@@ -192,11 +192,29 @@ export function FeedbackWidget({ chartContext, showFloatingButton }: FeedbackWid
           viewport: typeof window !== 'undefined' ? `${window.innerWidth}x${window.innerHeight}` : undefined,
         }),
       });
-      const json = (await res.json().catch(() => ({}))) as {
+      if (!isMountedRef.current || controller.signal.aborted) return;
+      const json = await new Promise<{
         ok?: boolean;
         referenceId?: string;
         message?: string;
-      };
+      }>((resolve, reject) => {
+        if (controller.signal.aborted) {
+          reject(new DOMException('Aborted', 'AbortError'));
+          return;
+        }
+        const onAbort = () => reject(new DOMException('Aborted', 'AbortError'));
+        controller.signal.addEventListener('abort', onAbort, { once: true });
+        res
+          .json()
+          .then((data) => {
+            controller.signal.removeEventListener('abort', onAbort);
+            resolve((data ?? {}) as { ok?: boolean; referenceId?: string; message?: string });
+          })
+          .catch(() => {
+            controller.signal.removeEventListener('abort', onAbort);
+            resolve({});
+          });
+      });
       if (!isMountedRef.current || controller.signal.aborted) return;
       if (!res.ok || json.ok === false) {
         setErrorText(json.message || 'Không gửi được phản hồi lúc này, vui lòng thử lại.');

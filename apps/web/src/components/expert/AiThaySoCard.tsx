@@ -224,6 +224,7 @@ export function AiThaySoCard({
   const audioUrlRef = useRef<string | null>(null);
   const speechPlayerRef = useRef<ChunkedSpeechPlayer | null>(null);
   const playbackSeqRef = useRef(0);
+  const isResumingRef = useRef(false);
 
   activeVoiceRef.current = voice;
 
@@ -235,6 +236,7 @@ export function AiThaySoCard({
   };
 
   const releaseCloudAudio = (revokeUrl: boolean) => {
+    isResumingRef.current = false;
     if (audioRef.current) {
       audioRef.current.onended = null;
       audioRef.current.onerror = null;
@@ -294,9 +296,12 @@ export function AiThaySoCard({
 
   const stopAudio = () => {
     playbackSeqRef.current += 1;
+    isResumingRef.current = false;
     abortTts();
     setTtsLoading(false);
     if (audioRef.current) {
+      audioRef.current.onended = null;
+      audioRef.current.onerror = null;
       audioRef.current.pause();
       audioRef.current.currentTime = 0;
     }
@@ -514,6 +519,8 @@ export function AiThaySoCard({
 
     if (ttsState === 'paused') {
       if (ttsMode === 'cloud' && audioRef.current) {
+        if (isResumingRef.current) return;
+        isResumingRef.current = true;
         const resumeChartSha = activeChartShaRef.current;
         const resumeVoice = activeVoiceRef.current;
         const resumeSeq = ++playbackSeqRef.current;
@@ -547,6 +554,10 @@ export function AiThaySoCard({
           setTtsMode(null);
           setTtsProgress({ current: 0, total: 0, percent: 0 });
           setAiError('Không phát được âm thanh trên trình duyệt này.');
+        } finally {
+          if (playbackSeqRef.current === resumeSeq) {
+            isResumingRef.current = false;
+          }
         }
         return;
       }

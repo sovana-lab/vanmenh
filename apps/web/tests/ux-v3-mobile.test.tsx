@@ -472,7 +472,7 @@ describe('Vận Mệnh v3 Mobile-First UX, School Purity, Ngũ Hành & Vietnames
     const drawer = screen.getByRole('dialog');
     expect(drawer.textContent).toContain('78/100');
     expect(drawer.textContent).toContain('Thuận Lợi');
-    expect(drawer.textContent).toContain('+6 (2026)');
+    expect(drawer.textContent).toContain('+6 · Năm 2026');
     expect(drawer.textContent).toContain('Cung Mệnh vững vàng, vận năm tăng nhẹ.');
     expect(drawer.textContent).toContain('Địa Bàn');
     unmount();

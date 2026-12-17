@@ -49,6 +49,7 @@ export function DailyBriefingCard({
   const audioUrlRef = useRef<string | null>(null);
   const speechPlayerRef = useRef<ChunkedSpeechPlayer | null>(null);
   const playbackSeqRef = useRef(0);
+  const isResumingRef = useRef(false);
 
   const abortTts = () => {
     if (ttsAbortRef.current) {
@@ -58,6 +59,7 @@ export function DailyBriefingCard({
   };
 
   const releaseCloudAudio = (revokeUrl: boolean) => {
+    isResumingRef.current = false;
     if (audioRef.current) {
       audioRef.current.onended = null;
       audioRef.current.onerror = null;
@@ -114,9 +116,12 @@ export function DailyBriefingCard({
 
   const stopSpeech = () => {
     playbackSeqRef.current += 1;
+    isResumingRef.current = false;
     abortTts();
     setLoadingAudio(false);
     if (audioRef.current) {
+      audioRef.current.onended = null;
+      audioRef.current.onerror = null;
       audioRef.current.pause();
       audioRef.current.currentTime = 0;
     }
@@ -212,6 +217,8 @@ export function DailyBriefingCard({
 
     if (speechState === 'paused') {
       if (speechMode === 'cloud' && audioRef.current) {
+        if (isResumingRef.current) return;
+        isResumingRef.current = true;
         const resumeChartSha = activeChartShaRef.current;
         const resumeSeq = ++playbackSeqRef.current;
         const audio = audioRef.current;
@@ -240,6 +247,10 @@ export function DailyBriefingCard({
           setSpeechState('idle');
           setSpeechMode(null);
           setSpeechProgress({ current: 0, total: 0, percent: 0 });
+        } finally {
+          if (playbackSeqRef.current === resumeSeq) {
+            isResumingRef.current = false;
+          }
         }
         return;
       }
