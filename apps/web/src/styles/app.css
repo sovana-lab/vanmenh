@@ -3842,3 +3842,16 @@ pre {
     outline-offset: -2px;
   }
 }
+
+/* Gen-16A: pin Tùy chỉnh scroll-fade scrim flush to bottom-0 with zero 2–3px gap on 360×780 / 390×844 */
+.vm-customize-scroll-cue {
+  position: sticky;
+  bottom: 0;
+  box-shadow: 0 18px 0 0 var(--bg-surface);
+  background-image: linear-gradient(
+    to top,
+    var(--bg-surface) 0%,
+    var(--bg-surface) 42%,
+    transparent 100%
+  );
+}

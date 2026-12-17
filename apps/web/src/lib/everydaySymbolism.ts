@@ -1,5 +1,5 @@
 import type { WebPalaceViewModel, WebStarViewModel } from '../types/viewModels';
-import { SHA_STAR_NAMES } from './starMetadata';
+import { getStarElement, PHI_TINH_AUX_STARS, SHA_STAR_NAMES } from './starMetadata';
 
 // Phu Thê everyday conflict cues for direct sha stars (kept locally in UI lexicon to avoid shared/engine coupling).
 const PHU_THE_SHA_CUES: Readonly<Record<string, string>> = {
@@ -1153,7 +1153,7 @@ export const PALACE_STAR_SPECIFIC_CUES: Readonly<
     'Quan Lộc': 'giỏi hòa giải mâu thuẫn tập thể, tạo môi trường hợp tác êm ấm và bền lâu',
     'Nô Bộc': 'bạn bè, cộng sự hiền hòa, biết thông cảm và giúp nhau giữ hòa khí chung',
     'Thiên Di': 'ra ngoài ứng xử nhẹ nhàng nên dễ được cảm thông, thuận lợi giao tiếp',
-    'Tài Bạch': 'tài chính ổn định nhờ uy tín mềm mỏng, hợp tác êm đẹp ít kiện tụng tranh chấp',
+    'Tài Bạch': 'tài chính ổn định nhờ uy tín mềm mỏng, hợp tác êm đẹp ít tranh chấp hay vướng mắc giấy tờ',
     'Tử Tức': 'con cái hiền hòa, dễ bảo, biết quan tâm tới cảm xúc của người nhà',
     'Phu Thê': 'vợ chồng biết nhường nhịn và xoa dịu cho nhau, giảm đáng kể va chạm nóng nảy',
     'Huynh Đệ': 'anh em hòa thuận, dễ cảm thông và giữ tình cảm ấm áp lâu dài',
@@ -1353,7 +1353,616 @@ export const PALACE_STAR_SPECIFIC_CUES: Readonly<
     'Phu Thê': 'vợ chồng tránh giữ nghi ngờ ngầm trong lòng, cần hỏi thẳng nhẹ nhàng để khỏi hiểu sai',
     'Huynh Đệ': 'anh em hoặc bạn ngang hàng cần minh bạch chuyện chung tránh âm thầm so đo',
   },
+
+  // 14 Phụ tinh bổ sung (đủ 105/105 sao)
+  'Thiên Tài': {
+    'Mệnh': 'nhạy bén, xoay xở khéo léo, dễ bật ra sáng kiến hay khi gặp bài toán mới',
+    'Phụ Mẫu': 'cha mẹ hoặc cấp trên đánh giá cao năng lực thực chiến và tinh thần tự lập',
+    'Phúc Đức': 'tâm thế cởi mở, tin vào nỗ lực tự thân để bồi đắp nền tảng tinh thần',
+    'Điền Trạch': 'khéo thu xếp không gian sống tiện nghi, hay tự tay cải thiện góc nhà',
+    'Quan Lộc': 'giải quyết vấn đề sáng tạo, nổi bật ở việc cần ứng biến nhanh và kỹ năng sắc',
+    'Nô Bộc': 'bạn bè, đồng nghiệp có nhiều người tháo vát, thích trao đổi cách làm mới mẻ',
+    'Thiên Di': 'ra ngoài thích nghi nhanh, biết nắm bắt cơ hội nhờ tài ứng xử linh hoạt',
+    'Tài Bạch': 'kiếm tiền bằng kỹ năng chuyên môn và khả năng xoay chuyển linh hoạt theo thị trường',
+    'Tử Tức': 'con cái lanh lợi, sớm bộc lộ năng khiếu riêng và thích tự mày mò khám phá',
+    'Phu Thê': 'người thương thông minh, lanh lợi, đồng hành ăn ý khi cùng giải quyết việc chung',
+    'Huynh Đệ': 'anh em đều có sở trường riêng, dễ học hỏi và bổ trợ kinh nghiệm cho nhau',
+  },
+  'Thiên Thọ': {
+    'Mệnh': 'điềm tĩnh, sống chừng mực, ưu tiên sự bền vững dài lâu hơn thắng nhanh vội vàng',
+    'Phụ Mẫu': 'duyên gắn bó ôn hòa với bậc trưởng bối, coi trọng nếp nhà đầm ấm lâu bền',
+    'Phúc Đức': 'nội tâm lắng dịu, biết trân trọng sự bình an và giữ nhịp sống khoan thai',
+    'Điền Trạch': 'ưa chỗ ở yên tĩnh, chắc chắn, muốn gắn bó lâu dài thay vì dọn chuyển liên tục',
+    'Quan Lộc': 'kiên trì theo đuổi đường dài, càng tích lũy thâm niên càng giữ được uy tín vững',
+    'Nô Bộc': 'có duyên với bạn bè chín chắn, cộng sự bền bỉ đồng hành qua nhiều chặng',
+    'Thiên Di': 'ra ngoài giữ phong thái điềm đạm, tạo sự tin cậy lâu dài với đối tác mới',
+    'Tài Bạch': 'tài chính tăng trưởng theo kiểu tích tiểu thành đại, chuộng kênh an toàn dài hạn',
+    'Tử Tức': 'con cái chín chắn sớm, biết kiên nhẫn theo đuổi mục tiêu học tập lâu dài',
+    'Phu Thê': 'tình cảm thiên về sự thủy chung, bền bỉ vun đắp mái ấm từng ngày một',
+    'Huynh Đệ': 'anh em giữ tình cảm bền lâu, càng về trung hậu vận càng hiểu và quý nhau',
+  },
+  'Thiên Y': {
+    'Mệnh': 'chú trọng vệ sinh, nếp ăn ngủ gọn gàng và có thói quen tự chăm lo cho bản thân',
+    'Phụ Mẫu': 'cha mẹ hoặc người thân để ý kỹ chuyện sinh hoạt, ăn uống chu đáo trong nhà',
+    'Phúc Đức': 'tâm thế an hòa khi không gian sạch sẽ, ưa lối sống lành mạnh và cân bằng',
+    'Điền Trạch': 'nhà cửa giữ ngăn nắp, thoáng sạch, có duyên với tủ đồ gọn gàng ngăn nắp',
+    'Quan Lộc': 'tỉ mỉ, tận tâm, hợp các ngành chăm sóc, dinh dưỡng, kiểm chuẩn hoặc dịch vụ tận tình',
+    'Nô Bộc': 'gặp bạn bè chu đáo, hay quan tâm nhắc nhở nhau giữ nhịp sinh hoạt điều độ',
+    'Thiên Di': 'ra ngoài luôn chuẩn bị kỹ vật dụng cá nhân, chú ý ăn uống sạch sẽ khi đi xa',
+    'Tài Bạch': 'chi tiêu có phần ưu tiên cho chất lượng ăn uống, tiện nghi và chăm sóc gia đình',
+    'Tử Tức': 'cha mẹ chăm chút nếp sinh hoạt cho con kỹ lưỡng, dạy con tính gọn gàng sạch sẽ',
+    'Phu Thê': 'vợ chồng thể hiện tình cảm qua sự chăm sóc thiết thực từng bữa cơm, giấc ngủ',
+    'Huynh Đệ': 'anh em quan tâm đời sống hằng ngày của nhau bằng những việc giúp đỡ thiết thực',
+  },
+  'Văn Tinh': {
+    'Mệnh': 'đầu óc sáng suốt, ham học hỏi, tiếp thu kiến thức mới và nắm ý chính rất nhanh',
+    'Phụ Mẫu': 'gia đình hoặc bậc trên khuyến khích chuyện học hành, coi trọng nền tảng tri thức',
+    'Phúc Đức': 'tinh thần thư thái nhờ đọc sách, nghiên cứu và mở rộng hiểu biết mỗi ngày',
+    'Điền Trạch': 'nhà cửa có góc sách vở, bàn làm việc sáng sủa mang hơi hướng tri thức',
+    'Quan Lộc': 'mạnh về phân tích, nghiên cứu, thi cử chuyên môn và cập nhật kiến thức nghề',
+    'Nô Bộc': 'kết giao nhiều bạn bè ham học hỏi, môi trường làm việc giàu trao đổi tri thức',
+    'Thiên Di': 'ra ngoài dễ gây thiện cảm nhờ cách nói chuyện hiểu biết, gãy gọn và tinh tế',
+    'Tài Bạch': 'nguồn thu gắn với chất xám, chuyên môn sâu, tư vấn hoặc sản phẩm tri thức',
+    'Tử Tức': 'con cái sáng dạ, thích tìm tòi sách vở và dễ nổi bật ở kết quả học tập',
+    'Phu Thê': 'người thương có nền tảng hiểu biết tốt, hai người hợp trò chuyện sâu sắc',
+    'Huynh Đệ': 'anh em đều đề cao học vấn, hay chia sẻ sách hay và kinh nghiệm chuyên môn',
+  },
+  'Thai Phụ': {
+    'Mệnh': 'chỉn chu, coi trọng sự bài bản, bằng cấp và chuẩn mực đàng hoàng trong giao tiếp',
+    'Phụ Mẫu': 'cha mẹ hoặc cấp trên đề cao danh dự, thành tích học tập và nề nếp nghiêm túc',
+    'Phúc Đức': 'tâm thế tự hào về giá trị truyền thống và danh tiếng tốt đẹp của gia đình',
+    'Điền Trạch': 'ưa nhà cửa bài trí trang trọng, gọn mắt, có góc trưng bày kỷ niệm gia đình',
+    'Quan Lộc': 'trình bày hồ sơ năng lực bài bản, dễ đạt vị trí chính quy hoặc vai trò cố vấn',
+    'Nô Bộc': 'làm việc cùng những cộng sự tôn trọng quy chuẩn, tác phong lịch sự và chỉn chu',
+    'Thiên Di': 'ra ngoài giữ phong thái đĩnh đạc, dễ được đối tác tôn trọng ngay từ buổi đầu',
+    'Tài Bạch': 'thu nhập tăng bền nhờ bằng cấp, chứng chỉ chuyên môn và uy tín nghề nghiệp',
+    'Tử Tức': 'con cái được đầu tư học hành bài bản, có ý thức phấn đấu đạt thành tích tốt',
+    'Phu Thê': 'tình cảm nghiêm túc, coi trọng lễ nghi ra mắt và sự công nhận của hai gia đình',
+    'Huynh Đệ': 'anh em giữ sự lịch thiệp, tôn trọng danh dự chung và biết nâng đỡ thanh danh nhau',
+  },
+  'Phong Cáo': {
+    'Mệnh': 'ưa sự ghi nhận rõ ràng, làm việc gì cũng muốn hoàn thiện đến nơi để tạo dấu ấn',
+    'Phụ Mẫu': 'bậc trên hoặc cấp trên sẵn sàng ghi nhận, khen ngợi khi thấy kết quả cụ thể',
+    'Phúc Đức': 'cảm thấy trọn vẹn khi đóng góp được cộng đồng và gia đình trân trọng đúng mức',
+    'Điền Trạch': 'chú trọng giấy tờ minh bạch, có xu hướng lưu giữ thành tích và kỷ vật tổ ấm',
+    'Quan Lộc': 'dễ nhận bằng khen, chứng nhận, quyết định bổ nhiệm hoặc lời ghi nhận chính thức',
+    'Nô Bộc': 'tập thể biết khích lệ đúng lúc, tạo động lực giúp các cộng sự phát huy hết sức',
+    'Thiên Di': 'ra ngoài dễ tạo dấu ấn cá nhân tốt, hay nhận lời mời hợp tác qua uy tín cũ',
+    'Tài Bạch': 'có lộc thưởng thêm từ thành tích công việc, hoa hồng minh bạch hoặc giải thưởng',
+    'Tử Tức': 'con cái có động lực phấn đấu mạnh khi được cha mẹ động viên và khen thưởng công tâm',
+    'Phu Thê': 'vợ chồng biết trân trọng công sức của nhau và hay bày tỏ lời ghi nhận ấm áp',
+    'Huynh Đệ': 'anh em tự hào về thành quả của nhau, dễ góp mặt chung vui trong các dịp vinh danh',
+  },
+  'Thiên Giải': {
+    'Mệnh': 'gặp chuyện rối rắm thường có hướng gỡ kịp lúc, biết tự trấn an để giữ bình tĩnh',
+    'Phụ Mẫu': 'khúc mắc với cha mẹ hoặc cấp trên thường dần dịu xuống nhờ đôi bên chịu lắng nghe',
+    'Phúc Đức': 'tâm tính rộng mở, biết tự hóa giải phiền muộn để lòng nhẹ nhàng hơn sau áp lực',
+    'Điền Trạch': 'vướng mắc nhỏ về sửa sang hay thủ tục nhà cửa thường gặp người chỉ hướng giải quyết',
+    'Quan Lộc': 'xử lý sự cố phát sinh điềm tĩnh, giỏi giảm nhẹ tổn thất và xoay chuyển tình huống căng',
+    'Nô Bộc': 'khi nhóm có hiểu lầm thường có cầu nối giúp đôi bên hạ nhiệt và nối lại hợp tác',
+    'Thiên Di': 'đi xa gặp trục trặc lịch trình thường tìm được phương án thay thế êm đẹp kịp thời',
+    'Tài Bạch': 'lúc dòng tiền căng thẳng dễ tìm được khoản xoay xở hoặc cách cắt giảm hợp lý',
+    'Tử Tức': 'những lo âu trong chặng nuôi dạy con thường dần có lối tháo gỡ nhẹ nhàng',
+    'Phu Thê': 'vợ chồng biết nhường nhau một bước đúng lúc để hóa giải căng thẳng trong nhà',
+    'Huynh Đệ': 'anh em có bất đồng nhỏ rồi cũng dễ bỏ qua, giữ được tình thân lâu dài',
+  },
+  'Địa Giải': {
+    'Mệnh': 'thực tế, biết thu xếp gọn ghẽ các chuyện vướng mắc thường ngày bằng giải pháp cụ thể',
+    'Phụ Mẫu': 'dễ tháo gỡ những chuyện thực tế trong gia đình nhờ cách trao đổi mềm mỏng, thấu tình',
+    'Phúc Đức': 'biết tìm sự yên ổn từ những điều giản dị, ít để rắc rối nhỏ ám ảnh tinh thần',
+    'Điền Trạch': 'rất có duyên hóa giải trục trặc nhà cửa, hậu cần hoặc hàng xóm bằng cách làm thực tế',
+    'Quan Lộc': 'gỡ rối khâu vận hành và hậu cần khéo léo, giữ công việc trôi chảy khi có phát sinh',
+    'Nô Bộc': 'biết dàn xếp công việc phân công hợp lý để cộng sự bớt bức xúc vì việc vặt',
+    'Thiên Di': 'ra ngoài gặp tình huống trở ngại thường có người địa phương hoặc người quen giúp đỡ',
+    'Tài Bạch': 'biết cơ cấu lại chi tiêu thực tế để giảm áp lực tài chính trong giai đoạn eo hẹp',
+    'Tử Tức': 'khéo sắp xếp nếp ăn học, sinh hoạt giúp chuyện nuôi dạy con đi vào quỹ đạo êm ấm',
+    'Phu Thê': 'vợ chồng giải quyết mâu thuẫn bằng hành động quan tâm cụ thể hơn là lời tranh cãi',
+    'Huynh Đệ': 'anh em thu xếp ổn thỏa việc phân chia công việc gia đình một cách thấu đáo',
+  },
+  'Thiên La': {
+    'Mệnh': 'dễ tự thấy bị ràng buộc bởi trách nhiệm hoặc suy nghĩ vòng vo khó dứt khoát nhanh',
+    'Phụ Mẫu': 'đôi lúc cảm thấy áp lực từ kỳ vọng của gia đình hoặc quy tắc chặt của cấp trên',
+    'Phúc Đức': 'tâm trí hay vướng bận nhiều mối lo đan xen, cần viết ra giấy để gỡ từng nút một',
+    'Điền Trạch': 'thủ tục hoặc kế hoạch chuyển đổi chỗ ở dễ mất thời gian cân nhắc trước khi quyết',
+    'Quan Lộc': 'dễ vướng quy trình nhiều tầng nấc, nên ưu tiên chốt từng đầu việc gọn thay vì ôm đồm',
+    'Nô Bộc': 'quan hệ cộng sự đôi khi thiếu ranh giới rõ khiến bạn khó từ chối việc nhờ vả ngoài lề',
+    'Thiên Di': 'ra ngoài dễ chùn bước vì ngại thủ tục hoặc hoàn cảnh mới chưa nắm chắc hết',
+    'Tài Bạch': 'dòng tiền dễ bị kẹt ở khoản cam kết dài hạn, nên giữ phần thanh khoản linh hoạt',
+    'Tử Tức': 'lo lắng nhiều cho tương lai của con nên đôi khi hơi gò bó, cần cho con khoảng tự chủ',
+    'Phu Thê': 'tình cảm dễ có cảm giác bị trói buộc nếu hai người ít chia sẻ thẳng mong muốn cá nhân',
+    'Huynh Đệ': 'anh em đôi khi còn vướng bận lời hứa hoặc trách nhiệm chung chưa phân rõ ranh giới',
+  },
+  'Địa Võng': {
+    'Mệnh': 'hay gặp rào cản thủ tục hoặc cảm giác bị kìm chân nhất thời, cần bền bỉ tháo gỡ từng bước',
+    'Phụ Mẫu': 'cách nghĩ giữa hai thế hệ có vài điểm khác biệt cần kiên nhẫn trao đổi mới thông',
+    'Phúc Đức': 'tâm lý đôi lúc nặng nề vì tự đặt quá nhiều điều kiện an toàn trước khi hành động',
+    'Điền Trạch': 'khi mua bán, thuê mướn hay sửa nhà cần rà kỹ điều khoản giấy tờ để tránh bị kẹt tiến độ',
+    'Quan Lộc': 'cần kiểm tra kỹ quy định và điều khoản hợp đồng trước khi nhận dự án nhiều ràng buộc',
+    'Nô Bộc': 'cẩn trọng với các thỏa thuận miệng trong nhóm, nên có biên bản rõ để tránh vướng mắc',
+    'Thiên Di': 'đi xa hoặc đổi môi trường cần chuẩn bị đầy đủ giấy tờ, lịch trình để khỏi chậm trễ',
+    'Tài Bạch': 'tránh bỏ vốn vào kênh thiếu minh bạch điều khoản rút tiền để khỏi bị động dòng tiền',
+    'Tử Tức': 'việc định hướng cho con cần kiên trì từng giai đoạn, tránh nóng vội ép kết quả ngay',
+    'Phu Thê': 'vợ chồng nên tháo gỡ sớm các khúc mắc sinh hoạt thay vì để tích tụ thành rào cản ngầm',
+    'Huynh Đệ': 'anh em khi cùng lo việc chung cần thống nhất quy ước rõ để tránh hiểu lầm về sau',
+  },
+  'Thiên Thương': {
+    'Mệnh': 'dễ hao tâm tổn sức vì hay ôm trách nhiệm giùm người khác quá mức cần thiết',
+    'Phụ Mẫu': 'dễ chạnh lòng hoặc chịu áp lực tinh thần khi lo toan nhiều cho chuyện gia đình',
+    'Phúc Đức': 'cần biết chia sẻ gánh nặng nội tâm thay vì âm thầm chịu đựng áp lực một mình',
+    'Điền Trạch': 'hay tốn công sức sửa sang, quán xuyến việc nhà, nên phân chia đều với người thân',
+    'Quan Lộc': 'dễ nhận thêm phần việc khó của tập thể, cần phân bổ sức hợp lý để tránh quá tải',
+    'Nô Bộc': 'dễ hao sức hoặc chịu thiệt thòi khi quá tin tưởng và gánh thay phần việc của cộng sự',
+    'Thiên Di': 'ra ngoài làm việc năng nổ nhưng dễ mệt vì di chuyển nhiều, cần giữ nhịp nghỉ điều độ',
+    'Tài Bạch': 'dễ phát sinh khoản chi hỗ trợ người quanh, cần đặt hạn mức ngân sách rõ ràng',
+    'Tử Tức': 'tận tụy lo lắng nhiều cho con cái, nên rèn cho con tính tự giác để giảm áp lực chung',
+    'Phu Thê': 'dễ buồn lòng vì những chuyện nhỏ nhặt nếu một bên gánh vác quá nhiều mà không nói ra',
+    'Huynh Đệ': 'hay đứng ra gánh phần vất vả cho anh em, cần trao đổi thẳng để cùng san sẻ công bằng',
+  },
+  'Thiên Sứ': {
+    'Mệnh': 'hay đối mặt các phép thử bất ngờ về lịch trình và sức bền, nhắc luôn có phương án dự phòng',
+    'Phụ Mẫu': 'cần chủ động sắp xếp thời gian quan tâm cha mẹ đều đặn thay vì đợi lúc bận dồn việc',
+    'Phúc Đức': 'tâm thế vững vàng hơn khi học cách chuẩn bị trước và đón biến động bằng sự điềm tĩnh',
+    'Điền Trạch': 'nên kiểm tra định kỳ các hạng mục điện nước, bảo trì nhà cửa để tránh hỏng đột xuất',
+    'Quan Lộc': 'dễ gặp yêu cầu gấp hoặc thay đổi kế hoạch bất ngờ, cần giữ mốc dự phòng tiến độ',
+    'Nô Bộc': 'tránh phụ thuộc hoàn toàn vào một cộng sự duy nhất, nên có người dự bị khi việc gấp',
+    'Thiên Di': 'đi công tác hoặc di chuyển xa cần xem kỹ dự báo lịch trình và chừa dư thời gian',
+    'Tài Bạch': 'luôn duy trì quỹ dự phòng riêng để chủ động trước các khoản chi phát sinh bất ngờ',
+    'Tử Tức': 'quan tâm kịp thời những giai đoạn chuyển cấp hay đổi môi trường của con cái',
+    'Phu Thê': 'khi hoàn cảnh bên ngoài gây áp lực đột xuất, vợ chồng càng cần đồng lòng giữ bình tĩnh',
+    'Huynh Đệ': 'khi gia đình có việc đột xuất cần phân công rõ ai phụ trách phần nào để khỏi rối',
+  },
+  'Lưu Hà': {
+    'Mệnh': 'ăn nói lưu loát, phản xạ ngôn từ nhanh sắc, cần giữ sự cẩn trọng khi di chuyển đường nước',
+    'Phụ Mẫu': 'giao tiếp với cha mẹ hoặc cấp trên thẳng nhanh, nên chọn lời mềm mỏng lúc góp ý',
+    'Phúc Đức': 'tư duy chảy trôi linh hoạt, dễ giải tỏa cảm xúc qua viết lách, trò chuyện cởi mở',
+    'Điền Trạch': 'chú ý hệ thống thoát nước, chống ẩm trong nhà và giữ không gian sống khô ráo thoáng đãng',
+    'Quan Lộc': 'thuyết trình trôi chảy, ứng biến thông tin nhanh, hợp truyền thông, tư vấn và đối ngoại',
+    'Nô Bộc': 'tập thể trao đổi thông tin rất nhanh nhưng cần lọc kỹ tin đồn trước khi kết luận',
+    'Thiên Di': 'ra ngoài giao tiếp duyên dáng lanh lợi; đi xa lưu ý an toàn thời tiết và sông nước',
+    'Tài Bạch': 'dòng tiền xoay chuyển nhanh, tránh quyết định chi tiêu theo cảm hứng nhất thời',
+    'Tử Tức': 'con cái ăn nói lanh lợi, diễn đạt mạch lạc, cần nhắc con tính điềm tĩnh cẩn thận',
+    'Phu Thê': 'vợ chồng trò chuyện sôi nổi, nên tránh nói lời vội vàng sắc cạnh lúc đang tranh luận',
+    'Huynh Đệ': 'anh em nói chuyện thẳng thắn nhanh nhẹn, cần tránh lời qua tiếng lại lúc nóng ruột',
+  },
+  'Thiên Trù': {
+    'Mệnh': 'có duyên ẩm thực, tinh tế trong ăn uống và thích chăm lo bữa cơm ấm cúng chu đáo',
+    'Phụ Mẫu': 'gia đình coi trọng bữa cơm sum họp, cha mẹ khéo chăm lo đời sống vật chất đủ đầy',
+    'Phúc Đức': 'tìm thấy niềm vui giản dị qua việc thưởng thức món ngon và tiếp đãi người thân',
+    'Điền Trạch': 'rất chăm chút gian bếp gọn ấm, nhà cửa hay có dịp tụ họp ăn uống vui vẻ',
+    'Quan Lộc': 'hợp mảng ẩm thực, dịch vụ khách hàng, tổ chức sự kiện, hậu cần hoặc quản trị tài nguyên',
+    'Nô Bộc': 'gắn kết bạn bè, đồng nghiệp rất tốt qua những buổi gặp gỡ, ăn uống thân tình',
+    'Thiên Di': 'ra ngoài dễ có lộc ăn uống, hay được bạn bè hoặc đối tác tiếp đãi nồng hậu',
+    'Tài Bạch': 'biết xoay xở nguồn sống thực tế, có duyên kinh doanh đồ ăn uống hoặc nhu yếu phẩm',
+    'Tử Tức': 'con cái có nết ăn uống tốt, dễ gắn kết tình cảm gia đình qua việc cùng vào bếp',
+    'Phu Thê': 'tình cảm thêm ấm áp nhờ thói quen cùng nấu ăn và chăm chút bữa cơm gia đình',
+    'Huynh Đệ': 'anh em hay tụ họp ăn uống ấm cúng, giữ tình thân qua những dịp sum vầy giản dị',
+  },
+
+  // 10 Vòng Thái Tuế bổ sung (Tang Môn & Bạch Hổ đã có đủ)
+  'Thái Tuế': {
+    'Mệnh': 'chính trực, chuộng lý lẽ rõ ràng, hay tự đặt tiêu chuẩn cao và thích nói thẳng vào việc',
+    'Phụ Mẫu': 'cha mẹ hoặc cấp trên nghiêm túc, sống có nguyên tắc và hay góp ý thẳng thắn',
+    'Phúc Đức': 'giữ lòng tự tôn và chuẩn mực đạo lý cao, ít chấp nhận sự qua loa thiếu minh bạch',
+    'Điền Trạch': 'quản lý nhà cửa theo quy củ rõ ràng, thích giấy tờ và ranh giới tài sản minh bạch',
+    'Quan Lộc': 'làm việc công minh, bảo vệ lập trường mạnh, hợp vai trò giám sát, pháp chế, quản trị',
+    'Nô Bộc': 'bạn bè, cộng sự trọng lý lẽ thẳng thắn; cần giữ giọng điệu mềm mỏng để tránh cãi vã',
+    'Thiên Di': 'ra ngoài giữ thái độ đàng hoàng đứng đắn, dễ vướng tranh luận nếu quá cứng lập trường',
+    'Tài Bạch': 'kiếm tiền đường hoàng minh bạch, giữ kỷ luật tài chính và tránh nguồn thu mập mờ',
+    'Tử Tức': 'con cái có chính kiến sớm, thích được cha mẹ giải thích bằng lý lẽ công bằng',
+    'Phu Thê': 'vợ chồng thẳng thắn rõ ràng, cần tiết chế thói quen tranh đúng sai trong chuyện nhỏ',
+    'Huynh Đệ': 'anh em đều có lập trường riêng rõ nét, nên bàn việc chung trên tinh thần tôn trọng',
+  },
+  'Thiếu Dương': {
+    'Mệnh': 'thông minh, lanh lợi, cởi mở và hay nghĩ ra cách tháo gỡ vấn đề sáng tạo mới mẻ',
+    'Phụ Mẫu': 'cha mẹ hoặc cấp trên cởi mở, dễ tiếp nhận ý tưởng mới và khích lệ tinh thần chủ động',
+    'Phúc Đức': 'tinh thần lạc quan, thích khám phá điều mới và dễ tìm thấy niềm vui tích cực',
+    'Điền Trạch': 'chuộng không gian sống sáng sủa hiện đại, hay cập nhật tiện ích mới cho gia đình',
+    'Quan Lộc': 'nắm bắt ý tưởng nhanh, giỏi khởi xướng hướng mới nhưng cần bám sát đến khi hoàn tất',
+    'Nô Bộc': 'giao lưu với bạn bè năng động, thông minh, hay khơi gợi nhiều góc nhìn sáng giá',
+    'Thiên Di': 'ra ngoài hoạt bát, dễ tạo bầu không khí vui vẻ và bắt nhịp nhanh với môi trường mới',
+    'Tài Bạch': 'nhanh nhạy nắm cơ hội kiếm tiền mới, cần kỷ luật giữ thành quả tránh ham đổi hướng sớm',
+    'Tử Tức': 'con cái thông minh, tò mò, học hỏi nhanh khi được gợi mở hơn là ép khuôn cứng',
+    'Phu Thê': 'quan hệ tình cảm tươi sáng cởi mở, hai người hay truyền năng lượng tích cực cho nhau',
+    'Huynh Đệ': 'anh em nhanh nhẹn, cởi mở, trao đổi thẳng và dễ nảy ra ý tưởng hỗ trợ lẫn nhau',
+  },
+  'Thiếu Âm': {
+    'Mệnh': 'nhẹ nhàng, biết nhường nhịn, sống tình cảm sâu sắc và ít thích phô trương ồn ào',
+    'Phụ Mẫu': 'cha mẹ ôn hòa, quan tâm bằng sự dịu dàng tinh tế hơn là lời nói lớn tiếng',
+    'Phúc Đức': 'tâm tính hiền hậu, biết nghĩ cho người khác nên giữ được sự an yên bền vững',
+    'Điền Trạch': 'ưa tổ ấm yên bình, ấm cúng và bầu không khí gia đình hòa thuận nhẹ nhàng',
+    'Quan Lộc': 'phối hợp tập thể êm thấm, giỏi lắng nghe và giữ hòa khí trong nhóm làm việc',
+    'Nô Bộc': 'bạn bè, đồng nghiệp ôn hòa biết điều, dễ sẻ chia chân thành không toan tính gắt',
+    'Thiên Di': 'ra ngoài cư xử nhã nhặn, dễ nhận thiện cảm và sự hỗ trợ âm thầm từ người quanh',
+    'Tài Bạch': 'quản lý tiền bạc kín kẽ, tích lũy nhẹ nhàng từng bước, tránh phô trương ồn ào',
+    'Tử Tức': 'con cái hiền lành, tình cảm, dễ dạy bảo bằng lời khuyên nhẹ nhàng ân cần',
+    'Phu Thê': 'vợ chồng biết nhường nhịn, chăm sóc nhau dịu dàng và giữ nếp nhà êm ấm',
+    'Huynh Đệ': 'anh em sống tình nghĩa, hay âm thầm đỡ đần nhau lúc cần mà không kể công',
+  },
+  'Quan Phù': {
+    'Mệnh': 'nhạy với chuyện đúng sai, coi trọng quy tắc và dễ bận tâm nếu thấy điều thiếu công bằng',
+    'Phụ Mẫu': 'trao đổi với cha mẹ hoặc cấp trên cần rõ lý lẽ, tránh hiểu lầm từ lời nói thiếu đầu đuôi',
+    'Phúc Đức': 'dễ bận lòng về chuyện thị phi đúng sai bên ngoài, nên chọn giữ sự điềm tĩnh nội tâm',
+    'Điền Trạch': 'giấy tờ nhà cửa, hợp đồng thuê mua cần làm chuẩn chỉnh ngay từ đầu để khỏi phiền',
+    'Quan Lộc': 'làm việc chặt chẽ theo hồ sơ, quy trình và hợp đồng giúp phòng tránh tranh cãi công vụ',
+    'Nô Bộc': 'cần phân công nhiệm vụ bằng văn bản rõ ràng để tránh đổ lỗi hay bất đồng với cộng sự',
+    'Thiên Di': 'ra ngoài giữ lời ăn tiếng nói chuẩn mực, tránh tham gia tranh cãi chuyện không liên quan',
+    'Tài Bạch': 'giao dịch tài chính cần chứng từ đầy đủ, rành mạch công nợ để phòng tranh chấp về sau',
+    'Tử Tức': 'dạy con thói quen tuân thủ quy tắc công bằng và chịu trách nhiệm với lời hứa của mình',
+    'Phu Thê': 'tránh mang tâm thế xét nét đúng sai vào đời sống vợ chồng, nên trao đổi nhẹ nhàng',
+    'Huynh Đệ': 'việc chung liên quan giấy tờ hay quyền lợi giữa anh em càng minh bạch càng giữ được tình',
+  },
+  'Tử Phù': {
+    'Mệnh': 'dễ xuống sức tinh thần vì ôm nhiều chuyện lặt vặt hoặc lo xa quá mức cần thiết',
+    'Phụ Mẫu': 'đôi lúc nảy sinh nỗi lo âm thầm về công việc hay sinh hoạt của bậc trên trong nhà',
+    'Phúc Đức': 'cần chủ động đơn giản hóa suy nghĩ, buông bớt việc vụn để tâm trí được nghỉ ngơi',
+    'Điền Trạch': 'dễ mệt mỏi vì những việc sửa chữa lặt vặt trong nhà, nên xử lý gọn từng hạng mục',
+    'Quan Lộc': 'tránh để nhiều đầu việc nhỏ vụn bào mòn tập trung, cần ưu tiên mục tiêu cốt lõi',
+    'Nô Bộc': 'bạn bè hoặc cộng sự đôi lúc mang tâm lý nặng nề, nên giữ ranh giới cảm xúc lành mạnh',
+    'Thiên Di': 'ra ngoài tránh ôm đồm quá nhiều lịch hẹn sát nhau gây mệt mỏi khi di chuyển',
+    'Tài Bạch': 'cần soát lại các khoản chi nhỏ rải rác dễ làm hao hụt ngân sách mà không để ý',
+    'Tử Tức': 'tránh tạo áp lực lo lắng thái quá lên con, nên đồng hành với tinh thần nhẹ nhàng vững chãi',
+    'Phu Thê': 'những phiền muộn vụn vặt nên được chia sẻ sớm để không làm giảm sự ấm áp giữa hai người',
+    'Huynh Đệ': 'anh em tránh để những hiểu lầm lặt vặt tích tụ làm nguội dần sự gắn kết vốn có',
+  },
+  'Tuế Phá': {
+    'Mệnh': 'cá tính ngang tàng, hay phản biện ngược số đông và khó chịu trước sự áp đặt vô lý',
+    'Phụ Mẫu': 'dễ khác quan điểm với bậc trên, nên trình bày lý lẽ bình tĩnh thay vì đối đầu ngay',
+    'Phúc Đức': 'thích tự kiểm chứng giá trị sống theo cách riêng, không chạy theo khuôn mẫu sáo rỗng',
+    'Điền Trạch': 'ưa thay đổi, sửa sang hoặc phá cách không gian sống theo gu cá nhân độc lập',
+    'Quan Lộc': 'dám chỉ ra lỗ hổng quy trình cũ và đề xuất cải tổ, cần khéo léo để tránh va chạm gắt',
+    'Nô Bộc': 'bạn bè có nhiều người cá tính mạnh, tranh luận thẳng nhưng nếu hợp gu lại rất thật lòng',
+    'Thiên Di': 'ra ngoài dám nói thẳng quan điểm riêng, cần giữ chừng mực để tránh tự gây cản trở',
+    'Tài Bạch': 'thích thử hướng kiếm tiền khác số đông, nên kiểm soát rủi ro và tránh chi theo bốc đồng',
+    'Tử Tức': 'con cái có cá tính độc lập, không hợp cách ép buộc mà cần đối thoại tôn trọng',
+    'Phu Thê': 'vợ chồng dễ tranh luận ngược ý khi cả hai đều cứng đầu, cần học cách lắng nghe trước',
+    'Huynh Đệ': 'anh em mỗi người một cá tính mạnh, thẳng tính với nhau nên tránh nói lúc đang nóng',
+  },
+  'Long Đức': {
+    'Mệnh': 'nhân hậu, biết điều, hay nhẫn nhịn đúng lúc nên thường hóa giải được va chạm lớn',
+    'Phụ Mẫu': 'cha mẹ sống hiền hòa đức độ, dạy con cách cư xử nhã nhặn và biết nghĩ cho người',
+    'Phúc Đức': 'lòng an hòa nhờ sống thiện lương, hay gặp duyên lành nâng đỡ khi bước vào khúc khó',
+    'Điền Trạch': 'nhà cửa giữ được hòa khí êm ấm, hàng xóm láng giềng dễ mến và sẵn lòng hỗ trợ',
+    'Quan Lộc': 'tạo uy tín bền vững nhờ thái độ chân thành, công tâm và biết giữ chữ tín lâu dài',
+    'Nô Bộc': 'gặp bạn bè, đồng nghiệp tử tế, biết nhường nhịn nhau khi giải quyết việc chung',
+    'Thiên Di': 'ra ngoài lấy chữ hòa làm đầu nên đi đâu cũng dễ gặp người tốt chỉ dẫn giúp đỡ',
+    'Tài Bạch': 'tài lộc đến từ sự uy tín lâu dài, làm ăn chân chính nên giữ được thành quả bền',
+    'Tử Tức': 'con cái ngoan hiền, hiểu chuyện và biết sống lễ phép, nhân ái với mọi người quanh',
+    'Phu Thê': 'vợ chồng đối xử bao dung, biết nhẫn nhịn đúng lúc để giữ gìn mái ấm yên vui',
+    'Huynh Đệ': 'anh em sống hòa thuận, biết nhường nhau trong việc gia đình và giữ trọn tình thân',
+  },
+  'Phúc Đức': {
+    'Mệnh': 'tính tình ôn hòa, hay làm việc tốt và dễ gặp điều may nhẹ nhàng trong đời thường',
+    'Phụ Mẫu': 'gia đình ấm áp, cha mẹ rộng lòng tạo điểm tựa tinh thần vững chắc cho con cái',
+    'Phúc Đức': 'phúc khí sáng rõ, tinh thần dễ giữ lạc quan và hay gặp cơ duyên thuận lợi đúng lúc',
+    'Điền Trạch': 'không gian sống yên bình, gia đạo thuận hòa và dễ đón tin vui nhỏ trong nhà',
+    'Quan Lộc': 'hợp tác thuận lợi trong tập thể, hay được đồng nghiệp thiện chí sẵn lòng hỗ trợ',
+    'Nô Bộc': 'vòng bạn bè thân thiện, dễ gặp người tốt bụng giúp đỡ kịp thời khi công việc cần',
+    'Thiên Di': 'ra ngoài gặp nhiều thuận duyên, dễ tạo thiện cảm tự nhiên ngay từ lần gặp đầu',
+    'Tài Bạch': 'dòng tiền có duyên may nhẹ nhàng, kiếm tiền bằng thiện chí ít phải tranh giành gắt',
+    'Tử Tức': 'con cái hiền hòa, dễ nuôi dạy và mang lại không khí vui vẻ ấm áp cho gia đình',
+    'Phu Thê': 'tình cảm nhẹ nhàng ấm áp, hai người biết động viên và mang lại bình yên cho nhau',
+    'Huynh Đệ': 'anh em hòa thuận, sẵn sàng chia sẻ niềm vui và giúp nhau lúc cần một cách tự nhiên',
+  },
+  'Điếu Khách': {
+    'Mệnh': 'phóng khoáng, thích giao du trải nghiệm, đôi lúc chi tiêu ngẫu hứng hoặc hay bận chuyện bên ngoài',
+    'Phụ Mẫu': 'gia đình có nhịp giao tiếp xã giao rộng, cần dành thêm thời gian sum vầy ấm cúng tại nhà',
+    'Phúc Đức': 'tâm tính chuộng sự sôi nổi bên ngoài, cần giữ khoảng tĩnh riêng để không bị cuốn theo đám đông',
+    'Điền Trạch': 'nhà cửa hay có khách khứa ra vào hoặc dễ chi tiền trang hoàng, tiếp đãi phóng tay',
+    'Quan Lộc': 'mở rộng quan hệ đối ngoại nhanh, cần kiểm soát cam kết và tránh hứa vượt tiến độ',
+    'Nô Bộc': 'bạn bè đông vui, hay rủ rê tụ họp xã giao nên cần chọn lọc kỹ mối quan hệ thực chất',
+    'Thiên Di': 'ra ngoài giao du rộng, dễ tốn chi phí đi lại giao tiếp nếu không đặt hạn mức trước',
+    'Tài Bạch': 'tiền dễ ra nhanh cho việc xã giao, vui chơi hoặc mua sắm ngẫu hứng, cần khóa ngân sách rõ',
+    'Tử Tức': 'con cái thích hoạt động tập thể bên ngoài, nên hướng con chọn môi trường bạn bè lành mạnh',
+    'Phu Thê': 'cần cân bằng thời gian giao tiếp bên ngoài với sự chăm chút dành cho người thương ở nhà',
+    'Huynh Đệ': 'anh em hoặc bạn đồng lứa tính phóng khoáng, tránh rủ nhau chi tiêu vượt kế hoạch',
+  },
+  'Trực Phù': {
+    'Mệnh': 'cẩn trọng, hay quan sát trước sau kỹ lưỡng, đôi lúc hơi ngại đổi hướng quá đột ngột',
+    'Phụ Mẫu': 'cha mẹ hoặc bậc trên sống chừng mực, chuộng sự chắc chắn và an toàn trong từng bước',
+    'Phúc Đức': 'tâm thế trầm tĩnh biết suy xét trước sau, tránh quyết định vội vàng theo cảm xúc',
+    'Điền Trạch': 'quản lý chuyện nhà cửa cẩn thận, thích kiểm tra kỹ mọi chi tiết trước khi sửa đổi',
+    'Quan Lộc': 'hợp vai trò hậu kiểm, rà soát rủi ro và giữ quy trình ổn định vững chắc từng chặng',
+    'Nô Bộc': 'kết bạn có chọn lọc, quan sát kỹ thái độ thực tế của cộng sự trước khi tin cậy sâu',
+    'Thiên Di': 'ra ngoài giữ sự chừng mực quan sát tình hình trước khi nhập cuộc, ít bị bất ngờ',
+    'Tài Bạch': 'cẩn trọng khi xuất tiền, ưu tiên soát kỹ rủi ro và điều khoản trước khi đầu tư',
+    'Tử Tức': 'hướng dẫn con tính cẩn thận, biết suy nghĩ trước sau trong học tập và giao tiếp',
+    'Phu Thê': 'tình cảm phát triển chậm chắc, coi trọng sự tin cậy thực tế hơn lời hứa phô trương',
+    'Huynh Đệ': 'anh em giữ sự chừng mực điềm đạm, ít gây sóng gió khi bàn bạc việc chung gia đình',
+  },
+
+  // 12 Vòng Tràng Sinh (đủ 12/12 sao)
+  'Tràng Sinh': {
+    'Mệnh': 'giàu sinh khí, ham học hỏi, luôn có năng lượng tươi mới để khởi đầu chặng đường mới',
+    'Phụ Mẫu': 'nền tảng gia đình có sinh khí ấm áp, cha mẹ nâng đỡ tinh thần để con vững bước',
+    'Phúc Đức': 'tâm thế tươi sáng, dễ hồi phục tinh thần nhanh và nuôi dưỡng hy vọng tích cực',
+    'Điền Trạch': 'nhà cửa có sức sống, dễ từng bước mở rộng tiện nghi và gầy dựng tổ ấm bền vững',
+    'Quan Lộc': 'sự nghiệp có đà phát triển đều đặn, dễ mở rộng kỹ năng và khởi động dự án mới thuận',
+    'Nô Bộc': 'vòng bạn bè, cộng sự trẻ trung năng động, mang lại nguồn năng lượng hợp tác tích cực',
+    'Thiên Di': 'ra ngoài gặp nhiều cơ hội mở đầu mới mẻ, thích nghi nhanh với vùng đất hay vai trò mới',
+    'Tài Bạch': 'nguồn thu có đà sinh trưởng ổn định từng bước, càng kiên trì tích lũy càng vững',
+    'Tử Tức': 'con cái giàu sức sống, hiếu động, ham khám phá và phát triển hài hòa qua từng giai đoạn',
+    'Phu Thê': 'tình cảm có sức sống tươi mới, biết cùng nhau làm mới nhịp sống vợ chồng lâu dài',
+    'Huynh Đệ': 'anh em hòa thuận có sinh khí, dễ cùng hỗ trợ nhau lúc mới khởi sự cuộc sống',
+  },
+  'Mộc Dục': {
+    'Mệnh': 'chú trọng ngoại hình, chuộng thẩm mỹ, thích làm mới bản thân nhưng đôi lúc dễ phân tâm vì tiểu tiết',
+    'Phụ Mẫu': 'cha mẹ hoặc bậc trên quan tâm hình thức chỉn chu, đôi lúc có giai đoạn thay đổi cách sống',
+    'Phúc Đức': 'ưa cái đẹp và sự chăm chút tinh thần, cần giữ nhịp sống điều độ tránh chiều theo cảm hứng nhất thời',
+    'Điền Trạch': 'thích dọn dẹp, trang trí, làm mới nhà cửa theo gu thẩm mỹ riêng cho thoáng đẹp',
+    'Quan Lộc': 'trau chuốt hình ảnh và sản phẩm tốt, hợp mảng thiết kế, làm đẹp, truyền thông; tránh bỏ dở giữa chừng',
+    'Nô Bộc': 'bạn bè có gu thẩm mỹ và giao tiếp thu hút, cần giữ ranh giới tỉnh táo trong quan hệ xã giao',
+    'Thiên Di': 'ra ngoài ăn mặc gọn đẹp, dễ gây chú ý, nên giữ sự tỉnh táo trước sức hút nhất thời',
+    'Tài Bạch': 'hay chi cho làm đẹp, trải nghiệm và nâng cấp hình ảnh cá nhân, cần cân đối khoản tích lũy',
+    'Tử Tức': 'con cái có khiếu thẩm mỹ sớm, thích được chăm chút diện mạo và không gian học tập đẹp',
+    'Phu Thê': 'tình cảm lãng mạn, coi trọng sự cuốn hút và chăm chút ngoại hình trong đời sống đôi lứa',
+    'Huynh Đệ': 'anh em có gu thẩm mỹ riêng, hay chia sẻ chuyện ăn mặc, chăm sóc cá nhân và lối sống',
+  },
+  'Quan Đới': {
+    'Mệnh': 'có chí tiến thủ, chú trọng hình ảnh trưởng thành, lễ nghi và vị thế đàng hoàng trong xã hội',
+    'Phụ Mẫu': 'cha mẹ hoặc bậc trên coi trọng tác phong trưởng thành, định hướng con sống có chí hướng',
+    'Phúc Đức': 'tâm thế cầu tiến, muốn xây dựng giá trị bản thân và làm rạng rỡ nếp nhà',
+    'Điền Trạch': 'ưa nhà cửa gọn gàng lịch sự, có ý thức từng bước nâng tầm nơi ở theo vị thế',
+    'Quan Lộc': 'chủ động nhận vai trò lớn hơn, rèn chuẩn chuyên môn để bước lên nấc thang sự nghiệp mới',
+    'Nô Bộc': 'kết giao với nhiều bạn bè có chí tiến thủ, cùng nhau thúc đẩy động lực phát triển nghề',
+    'Thiên Di': 'ra ngoài giữ tác phong trưởng thành, dễ tạo ấn tượng chuyên nghiệp với đối tác mới',
+    'Tài Bạch': 'tài chính đi lên cùng năng lực và vị thế nghề nghiệp, biết đầu tư cho hình ảnh chính quy',
+    'Tử Tức': 'con cái sớm có ý thức tự giác, muốn khẳng định bản thân qua học tập và kỷ luật',
+    'Phu Thê': 'người thương chững chạc có chí hướng, hai người cùng phấn đấu nâng chất lượng sống chung',
+    'Huynh Đệ': 'anh em đều có chí tự lập, khích lệ nhau vươn lên trong học hành và công việc',
+  },
+  'Lâm Quan': {
+    'Mệnh': 'tự tin, sung sức, sẵn sàng gánh vác việc lớn và khẳng định năng lực bằng kết quả thực tế',
+    'Phụ Mẫu': 'cha mẹ hoặc cấp trên tin tưởng giao quyền chủ động, tạo nền tảng vững cho bước tiến của bạn',
+    'Phúc Đức': 'tinh thần tự chủ mạnh mẽ, cảm thấy vững lòng khi nắm quyền điều phối cuộc sống mình',
+    'Điền Trạch': 'có năng lực tự gây dựng tổ ấm khang trang, từng bước củng cố tài sản cố định ổn định',
+    'Quan Lộc': 'hiệu suất công việc cao, dễ bước vào giai đoạn thăng tiến rõ nét và nắm vai trò trụ cột',
+    'Nô Bộc': 'thu hút cộng sự có năng lực thực thi tốt, phối hợp hiệu quả khi mục tiêu chung rõ ràng',
+    'Thiên Di': 'ra ngoài tự tin thể hiện bản lĩnh, dễ nắm cơ hội mở rộng tầm ảnh hưởng chuyên môn',
+    'Tài Bạch': 'khả năng tự tạo thu nhập mạnh mẽ, tiền bạc tăng rõ theo năng lực gánh vác công việc',
+    'Tử Tức': 'con cái năng động, tự tin, có khả năng tự lập và gánh vác trách nhiệm sớm',
+    'Phu Thê': 'bạn đời có năng lực tự chủ tốt, hai người cùng song hành vững vàng xây dựng gia đình',
+    'Huynh Đệ': 'anh em tự lập vững vàng, có thể làm chỗ dựa đáng tin cậy cho nhau trong việc lớn',
+  },
+  'Đế Vượng': {
+    'Mệnh': 'khí thế mạnh mẽ, tự chủ cao, thích làm chủ cuộc chơi quy mô lớn nhưng cần lắng nghe thêm',
+    'Phụ Mẫu': 'cha mẹ hoặc cấp trên có cá tính vững vàng, vị thế rõ nét và tầm ảnh hưởng mạnh',
+    'Phúc Đức': 'nội lực tinh thần dồi dào, giữ niềm tin vững vàng nhưng tránh chủ quan khi đang thuận',
+    'Điền Trạch': 'tổ ấm có khí thế khang trang vững chãi, dễ mở rộng không gian hoặc tài sản ổn định',
+    'Quan Lộc': 'đủ sức dẫn dắt dự án trọng điểm quy mô lớn, nên giữ sự khiêm tốn để đội ngũ đồng lòng',
+    'Nô Bộc': 'vòng giao lưu rộng với nhiều người bản lĩnh, cần phân quyền khéo để tránh va chạm cái tôi',
+    'Thiên Di': 'ra ngoài phong thái tự tin nổi bật, dễ giữ vai trò trung tâm trong các tập thể mới',
+    'Tài Bạch': 'dòng tiền có tiềm lực lớn khi làm đúng sở trường, cần dự phòng tránh mở rộng quá nhanh',
+    'Tử Tức': 'con cái mạnh mẽ, có tố chất dẫn đầu, cần được dạy sự điềm đạm và biết lắng nghe',
+    'Phu Thê': 'người thương có cá tính mạnh và bản lĩnh, vợ chồng cần tôn trọng nhau để giữ hòa khí',
+    'Huynh Đệ': 'anh em đều có chí khí mạnh mẽ, hợp tác tốt khi tôn trọng vai trò độc lập của mỗi người',
+  },
+  'Suy': {
+    'Mệnh': 'điềm đạm, chuộng nhịp sống chậm chắc, ưu tiên sự ổn định an toàn hơn mạo hiểm gấp gáp',
+    'Phụ Mẫu': 'nhịp tương tác với gia đình thiên về sự trầm lắng, cần chủ động hỏi thăm đều đặn hơn',
+    'Phúc Đức': 'tâm thế chuộng yên tĩnh, nên giữ nhịp nghỉ ngơi đều để tránh hụt hơi khi chạy việc dài',
+    'Điền Trạch': 'ưa chỗ ở quen thuộc yên bình, cần định kỳ chăm chút lại nhà cửa để giữ sinh khí mới',
+    'Quan Lộc': 'duy trì hệ thống sẵn có tốt, nên phân kỳ mục tiêu vừa sức thay vì ôm quá nhiều đầu việc',
+    'Nô Bộc': 'vòng bạn bè thu gọn dần theo thời gian, ưu tiên giữ vài mối quan hệ tin cậy thực chất',
+    'Thiên Di': 'ra ngoài giữ nhịp điềm tĩnh chừng mực, không cần cố phô trương mà đi từng bước chắc',
+    'Tài Bạch': 'nên ưu tiên bảo toàn vốn và kiểm soát chi tiêu đều đặn hơn là chạy theo kèo mạo hiểm',
+    'Tử Tức': 'đồng hành với con theo nhịp chậm rãi kiên nhẫn, khích lệ con giữ đều sức học lâu dài',
+    'Phu Thê': 'tình cảm trầm ổn, cần chủ động tạo thêm những khoảnh khắc ấm áp để giữ lửa lâu dài',
+    'Huynh Đệ': 'anh em ít ồn ào xã giao, chủ yếu giữ sự gắn kết lặng lẽ khi có việc cần hỗ trợ',
+  },
+  'Bệnh': {
+    'Mệnh': 'nhạy cảm với môi trường và nhịp nghỉ ngơi, dễ xuống năng lượng nếu làm quá sức kéo dài',
+    'Phụ Mẫu': 'quan tâm nhiều hơn đến nhịp sinh hoạt, nghỉ ngơi của cha mẹ và người thân trong nhà',
+    'Phúc Đức': 'tâm lý dễ mệt khi căng thẳng dồn nén, cần thói quen thư giãn và ngủ nghỉ đúng giờ',
+    'Điền Trạch': 'nên giữ không gian sống thông thoáng, đủ ánh sáng để tinh thần luôn dễ chịu thoải mái',
+    'Quan Lộc': 'làm việc hiệu quả nhất khi giữ nhịp điều độ, tránh thức khuya dồn tiến độ sát hạn',
+    'Nô Bộc': 'chú ý giữ năng lượng tích cực khi giao tiếp nhóm, tránh bị cuốn vào than phiền kéo dài',
+    'Thiên Di': 'đi xa hoặc đổi môi trường cần mang đủ đồ cá nhân và sắp lịch nghỉ hợp lý giữa chặng',
+    'Tài Bạch': 'ưu tiên cách kiếm tiền bền sức, không nên đánh đổi lịch sinh hoạt điều độ lấy lợi ngắn hạn',
+    'Tử Tức': 'chăm chút thói quen ăn ngủ khoa học và cân bằng học tập – vui chơi cho con cái',
+    'Phu Thê': 'vợ chồng quan tâm nhau từ nhịp nghỉ ngơi hằng ngày, tránh tranh luận lúc đang mệt mỏi',
+    'Huynh Đệ': 'anh em nhắc nhở nhau giữ gìn nếp sinh hoạt cân bằng và đỡ đần nhau lúc bận rộn',
+  },
+  'Tử': {
+    'Mệnh': 'trầm lắng, sâu sắc, hay suy tư nội tâm, kín tiếng với người ngoài và thích làm việc chuyên sâu',
+    'Phụ Mẫu': 'ít bộc lộ cảm xúc ra ngoài với bậc trên, nên chủ động mở lời sẻ chia để đôi bên hiểu nhau',
+    'Phúc Đức': 'nội tâm sâu lắng, thích sự tĩnh lặng chiêm nghiệm, cần tránh suy nghĩ bi quan kéo dài',
+    'Điền Trạch': 'ưa không gian riêng tư yên tĩnh, ít muốn xáo trộn đồ đạc hoặc đổi nơi ở nhiều lần',
+    'Quan Lộc': 'tập trung nghiên cứu chiều sâu rất tốt, hợp công việc đòi hỏi sự kiên định và kín kẽ',
+    'Nô Bộc': 'vòng giao lưu chọn lọc kín đáo, ít bạn xã giao nhưng đã tin ai thường giữ nghĩa lâu',
+    'Thiên Di': 'ra ngoài kiệm lời, quan sát kỹ trước khi thân thiết, giữ khoảng cách an toàn rõ ràng',
+    'Tài Bạch': 'giữ tiền kín đáo thận trọng, biết dứt điểm các khoản đầu tư kém hiệu quả đúng lúc',
+    'Tử Tức': 'con cái trầm tính, suy nghĩ sâu, cần cha mẹ nhẹ nhàng gợi chuyện để con thoải mái mở lòng',
+    'Phu Thê': 'tình cảm sâu kín ít phô bày, nên nói ra lời quan tâm thường xuyên để tránh tạo khoảng cách',
+    'Huynh Đệ': 'anh em mỗi người sống kín đáo tự lập, cần chủ động giữ liên lạc định kỳ để khỏi xa cách',
+  },
+  'Mộ': {
+    'Mệnh': 'ưa tích lũy, sống kín đáo có dự phòng, giỏi giữ gìn thành quả và ít tiêu xài phô trương',
+    'Phụ Mẫu': 'gia đình giữ nếp tiết kiệm chắc chắn, coi trọng tích lũy lâu dài làm nền tảng cho con',
+    'Phúc Đức': 'tâm thế thích cảm giác an toàn dự phòng, giữ gìn kỷ niệm và giá trị gia tộc bền chặt',
+    'Điền Trạch': 'có duyên tích lũy nhà đất, giữ tài sản cố định bền vững và chuộng nơi ở kín đáo chắc chắn',
+    'Quan Lộc': 'giỏi quản lý kho dữ liệu, tài sản, ngân sách và lưu trữ hệ thống bài bản dài hạn',
+    'Nô Bộc': 'giữ vòng bạn bè kín đáo tin cậy, ít phô trương nhưng có những mối quan hệ bền lâu',
+    'Thiên Di': 'ra ngoài giữ ý tứ kín kẽ, không vội bộc lộ hết nguồn lực hay kế hoạch cá nhân',
+    'Tài Bạch': 'có năng lực giữ tiền và tích trữ tài sản dự phòng rất chắc, hợp chiến lược tích sản',
+    'Tử Tức': 'cha mẹ chú trọng chuẩn bị quỹ học hành và nền tảng vững vàng dài hạn cho con cái',
+    'Phu Thê': 'vợ chồng đồng lòng vun vén tiết kiệm, cùng tích góp từng bước xây dựng nền tài sản chung',
+    'Huynh Đệ': 'anh em đều có ý thức giữ gìn của cải chung, kín đáo hỗ trợ nhau khi có việc lớn',
+  },
+  'Tuyệt': {
+    'Mệnh': 'dễ khép lại chu kỳ cũ để xoay hướng hoàn toàn mới, dứt khoát khi đã quyết buông lối mòn',
+    'Phụ Mẫu': 'nhịp sống cá nhân có xu hướng tự lập tách hướng riêng sớm so với khuôn mẫu cũ của gia đình',
+    'Phúc Đức': 'biết buông bỏ chuyện cũ nhẹ nhàng để tái tạo năng lượng tinh thần cho chặng đường mới',
+    'Điền Trạch': 'dễ có giai đoạn thay đổi hẳn nơi ở hoặc thanh lọc đồ cũ để làm mới không gian sống',
+    'Quan Lộc': 'dám cắt bỏ phương án kém hiệu quả và xoay trục nghề nghiệp linh hoạt khi bối cảnh đổi',
+    'Nô Bộc': 'vòng bạn bè hay thay đổi theo từng chặng đời, biết khép lại mối hợp tác không còn phù hợp',
+    'Thiên Di': 'ra ngoài sẵn sàng bước vào môi trường hoàn toàn mới, thích bắt đầu lại từ nền sạch',
+    'Tài Bạch': 'biết cắt lỗ dứt khoát thay vì cố giữ kênh cũ kém hiệu quả, cần dự phòng trước khi chuyển hướng',
+    'Tử Tức': 'cần lắng nghe giai đoạn chuyển tiếp tâm lý của con để tránh khoảng cách thế hệ quá rộng',
+    'Phu Thê': 'khi có bất đồng cần đối thoại tháo gỡ thẳng, tránh im lặng dứt đoạn làm nguội tình cảm',
+    'Huynh Đệ': 'anh em dễ lập nghiệp xa nhau theo hướng riêng, nên chủ động kết nối lại sau mỗi giai đoạn bận',
+  },
+  'Thai': {
+    'Mệnh': 'giàu mầm ý tưởng mới, nhiều dự định cho tương lai nhưng cần thêm kỷ luật để biến thành hành động',
+    'Phụ Mẫu': 'cha mẹ hoặc bậc trên đặt nhiều kỳ vọng tốt đẹp và gieo mầm định hướng sớm cho bạn',
+    'Phúc Đức': 'tâm trí luôn ấp ủ hy vọng mới, nên chuyển từng mong muốn thành kế hoạch nhỏ dễ làm',
+    'Điền Trạch': 'hay ấp ủ dự định sửa sang, mua sắm hoặc tạo dựng không gian sống mới cho tương lai',
+    'Quan Lộc': 'nhạy bén ươm mầm kế hoạch và dự án mới, cần chốt mốc triển khai cụ thể để ra sản phẩm',
+    'Nô Bộc': 'hay gặp bạn bè cùng chia sẻ hoài bão, hợp bàn khởi đầu ý tưởng mới rồi phân công thực thi',
+    'Thiên Di': 'ra ngoài dễ nảy ra dự định mới khi tiếp xúc môi trường lạ, cần kiểm chứng trước khi quyết',
+    'Tài Bạch': 'có nhiều ý tưởng tạo nguồn thu mới, nên thử quy mô nhỏ trước khi dồn vốn lớn',
+    'Tử Tức': 'chú trọng giai đoạn chuẩn bị nền tảng, giáo dục sớm và ươm mầm sở thích lành mạnh cho con',
+    'Phu Thê': 'tình cảm giàu sự kỳ vọng cho tương lai chung, hai người hay bàn kế hoạch dài hạn cùng nhau',
+    'Huynh Đệ': 'anh em hay chia sẻ dự định mới và góp ý cho nhau từ giai đoạn phác thảo kế hoạch',
+  },
+  'Dưỡng': {
+    'Mệnh': 'kiên nhẫn vun đắp, thích chăm sóc người quanh và bồi dưỡng nền tảng vững chắc theo thời gian',
+    'Phụ Mẫu': 'có tình cảm gắn bó ấm áp, coi trọng sự chăm sóc và báo hiếu thiết thực với cha mẹ',
+    'Phúc Đức': 'nuôi dưỡng nội tâm bền bỉ bằng thói quen lành mạnh, biết tự bồi đắp bình an mỗi ngày',
+    'Điền Trạch': 'chăm chút từng góc tổ ấm ngày càng gọn đẹp, ấm cúng và thân thiện với mọi thành viên',
+    'Quan Lộc': 'giỏi đào tạo, bồi dưỡng đội ngũ và xây dựng quy trình vận hành bền vững lâu dài',
+    'Nô Bộc': 'chịu khó dìu dắt đồng nghiệp, cộng sự trẻ nên dần xây được nhóm làm việc gắn bó',
+    'Thiên Di': 'ra ngoài biết nuôi dưỡng mối quan hệ đối tác từ từ bằng sự chân thành và kiên trì',
+    'Tài Bạch': 'kiên nhẫn nuôi dòng tiền và tài sản tăng trưởng đều theo thời gian, không nóng vội',
+    'Tử Tức': 'rất có tâm huyết nuôi dạy, kiên nhẫn đồng hành vun đắp nhân cách và kỹ năng cho con',
+    'Phu Thê': 'vợ chồng bền bỉ chăm chút tình cảm hằng ngày, lấy sự ân cần làm gốc cho mái ấm',
+    'Huynh Đệ': 'anh em biết quan tâm, nâng đỡ và vun vén tình thân gia đình qua nhiều năm tháng',
+  },
+
+  // 8 Vòng Bác Sỹ bổ sung (Thanh Long, Tiểu Hao, Đại Hao, Phục Binh đã có đủ)
+  'Bác Sỹ': {
+    'Mệnh': 'hiểu biết rộng, ăn nói có lý lẽ, thích tìm hiểu gốc rễ vấn đề trước khi đưa ra kết luận',
+    'Phụ Mẫu': 'cha mẹ hoặc bậc trên am hiểu rộng, hay chỉ bảo kiến thức thực tế và định hướng sáng rõ',
+    'Phúc Đức': 'tâm thế sáng suốt nhờ học hỏi không ngừng, giải tỏa băn khoăn bằng hiểu biết đúng đắn',
+    'Điền Trạch': 'nhà cửa có nếp sống văn minh, thích góc học tập gọn gàng và đầy đủ tài liệu tham khảo',
+    'Quan Lộc': 'mạnh về tư vấn chuyên môn, tổng hợp tri thức, giảng giải mạch lạc và xử lý bài toán khó',
+    'Nô Bộc': 'bạn bè, đồng nghiệp có nhiều người am hiểu sâu, hay trao đổi kiến thức hữu ích',
+    'Thiên Di': 'ra ngoài ăn nói mạch lạc hiểu chuyện nên dễ được người khác tôn trọng và hỏi ý kiến',
+    'Tài Bạch': 'kiếm tiền từ tri thức, chuyên môn tư vấn và cách tính toán tài chính có căn cứ rõ',
+    'Tử Tức': 'con cái ham tìm hiểu nguyên nhân gốc rễ, dễ phát triển tốt trong môi trường học thuật',
+    'Phu Thê': 'vợ chồng trao đổi có lý có tình, tôn trọng hiểu biết của nhau khi quyết định việc chung',
+    'Huynh Đệ': 'anh em đều có nền tảng hiểu biết tốt, hay bàn bạc phân tích sáng rõ các việc trong nhà',
+  },
+  'Lực Sĩ': {
+    'Mệnh': 'nhiệt tình, có sức bền hành động tốt, sẵn sàng xắn tay gánh vác phần việc nặng nhọc',
+    'Phụ Mẫu': 'cha mẹ chịu thương chịu khó, truyền cho con tinh thần bền bỉ và không ngại vất vả',
+    'Phúc Đức': 'ý chí dẻo dai, càng giữ thói quen rèn luyện thể lực đều càng thấy tinh thần phấn chấn',
+    'Điền Trạch': 'chịu khó tự tay thu dọn, cải tạo và chăm lo công việc nặng nhẹ trong gia đình',
+    'Quan Lộc': 'thực thi quyết liệt, chịu được khối lượng việc lớn; nên nhớ phối hợp khéo để được ghi nhận đúng',
+    'Nô Bộc': 'có cộng sự chăm chỉ chịu làm, cần phân bổ công việc công bằng và ghi nhận công sức rõ',
+    'Thiên Di': 'ra ngoài xông xáo năng nổ, chịu khó di chuyển để mở lối khi khởi đầu ở nơi mới',
+    'Tài Bạch': 'kiếm tiền bằng sức lao động thực chất và sự bền bỉ, tích cóp chắc tay từng khoản một',
+    'Tử Tức': 'con cái khỏe khoắn năng động, hợp các hoạt động thể thao và trải nghiệm thực hành',
+    'Phu Thê': 'bạn đời chịu khó vun vén thực tế cho gia đình, thể hiện tình cảm qua việc làm cụ thể',
+    'Huynh Đệ': 'anh em sẵn sàng xắn tay giúp nhau việc nặng nhẹ lúc gia đình có công việc cần lo',
+  },
+  'Tướng Quân': {
+    'Mệnh': 'mạnh mẽ, thẳng thắn, có khí chất xung phong dẫn đầu nhưng cần tiết chế nét nóng vội',
+    'Phụ Mẫu': 'cha mẹ hoặc cấp trên quyết đoán, nguyên tắc rõ, thích con cái dứt khoát tự chủ',
+    'Phúc Đức': 'tinh thần khí khái, không chịu khuất phục trước khó khăn, cần giữ lòng bình tĩnh mềm dẻo',
+    'Điền Trạch': 'quản lý việc nhà dứt khoát, thích mọi thứ gọn gàng đâu ra đấy và rõ người phụ trách',
+    'Quan Lộc': 'xung phong nhận mục tiêu khó, đốc thúc tiến độ quyết liệt, hợp vai trò trưởng nhóm triển khai',
+    'Nô Bộc': 'cộng sự có cá tính mạnh và chủ động cao, cần thống nhất ranh giới quyền hạn rõ ngay từ đầu',
+    'Thiên Di': 'ra ngoài tác phong dứt khoát tự tin, tránh nóng nảy tranh hơn thua trong giao tiếp xã giao',
+    'Tài Bạch': 'dám quyết nhanh khi thấy cơ hội tốt, cần kiểm tra kỹ rủi ro trước khi xuống tiền lớn',
+    'Tử Tức': 'con cái bộc trực, có tính dẫn đầu trong nhóm bạn, cần rèn thêm sự kiên nhẫn lắng nghe',
+    'Phu Thê': 'người thương thẳng tính quyết đoán, vợ chồng tránh nói chuyện bằng giọng mệnh lệnh với nhau',
+    'Huynh Đệ': 'anh em đều có cái tôi mạnh và thẳng tính, phân việc rõ ràng sẽ hợp tác rất hiệu quả',
+  },
+  'Tấu Thư': {
+    'Mệnh': 'khéo ăn nói, tinh tế với ngôn từ, giấy tờ, âm thanh và cách trình bày lịch thiệp',
+    'Phụ Mẫu': 'giao tiếp với cha mẹ hoặc cấp trên êm đẹp nhờ cách trình bày lễ phép, rõ ràng',
+    'Phúc Đức': 'yêu thích âm nhạc, đọc viết và không gian tinh tế giúp nuôi dưỡng cảm xúc nhẹ nhàng',
+    'Điền Trạch': 'giấy tờ nhà cửa gọn gàng, ưa không gian có điểm nhấn nghệ thuật hoặc âm thanh dễ chịu',
+    'Quan Lộc': 'mạnh về soạn thảo văn bản, đàm phán, truyền thông, thuyết trình và dịch vụ ngôn từ',
+    'Nô Bộc': 'trao đổi với bạn bè, cộng sự khéo léo duyên dáng, dễ thuyết phục tập thể đồng thuận',
+    'Thiên Di': 'ra ngoài lời nói có sức thu hút, giỏi đối ngoại và dễ tạo thiện cảm ngay khi trò chuyện',
+    'Tài Bạch': 'tạo thu nhập tốt từ kỹ năng ngôn ngữ, tư vấn, viết lách, bán hàng hoặc hợp đồng chuẩn chỉ',
+    'Tử Tức': 'con cái nói năng lễ phép, giàu năng khiếu ngôn ngữ, ca hát hoặc trình bày trước lớp',
+    'Phu Thê': 'vợ chồng biết nói lời dịu dàng tinh tế, giữ sự lãng mạn qua cách trò chuyện hằng ngày',
+    'Huynh Đệ': 'anh em giao tiếp vui vẻ khéo léo, dễ tìm được tiếng nói chung khi bàn việc gia đình',
+  },
+  'Phi Liêm': {
+    'Mệnh': 'nhanh nhẹn, phản ứng tốc độ cao, đôi lúc gặp chuyện bất ngờ hoặc tin đồn thoáng qua',
+    'Phụ Mẫu': 'nhịp liên lạc với gia đình hay có tin tức bất ngờ, nên kiểm chứng kỹ trước khi lo lắng',
+    'Phúc Đức': 'tâm trí xoay chuyển nhanh, tránh để lời đồn hay thông tin chưa xác thực làm rối lòng',
+    'Điền Trạch': 'dễ có thay đổi nhỏ đột xuất trong lịch sinh hoạt hoặc kế hoạch sửa sang nhà cửa',
+    'Quan Lộc': 'xử lý công việc tốc độ cao, nhạy thông tin nhưng cần xác minh nguồn tin trước khi phản hồi',
+    'Nô Bộc': 'tập thể dễ lan truyền tin đồn nhanh, nên nghe từ hai phía và tránh vội tin lời truyền miệng',
+    'Thiên Di': 'đi lại nhanh gọn, dễ có chuyến đi đột xuất, cần kiểm tra kỹ hành lý và lịch trình',
+    'Tài Bạch': 'tiền đến và đi nhanh theo biến động ngắn hạn, tránh rót vốn theo tin đồn chưa kiểm chứng',
+    'Tử Tức': 'con cái lanh lẹ, hoạt bát, cần dạy con kiểm tra kỹ bài vở để tránh sai sót vì làm quá nhanh',
+    'Phu Thê': 'vợ chồng tránh để lời nói bên ngoài làm nảy sinh nghi ngại, có chuyện nên hỏi thẳng nhau',
+    'Huynh Đệ': 'anh em trao đổi tin tức nhanh, tránh vội hiểu lầm nhau chỉ qua vài câu nhắn ngắn gọn',
+  },
+  'Hỷ Thần': {
+    'Mệnh': 'vui tính, niềm nở, dễ tạo thiện cảm và mang lại bầu không khí nhẹ nhõm cho người quanh',
+    'Phụ Mẫu': 'không khí gia đình vui vẻ cởi mở, bậc trên dễ đón nhận lời góp ý nhẹ nhàng của bạn',
+    'Phúc Đức': 'tâm tính lạc quan, dễ tìm thấy niềm vui trong sinh hoạt hằng ngày và ít để bụng lâu',
+    'Điền Trạch': 'nhà cửa ấm cúng rộn tiếng cười, hay có dịp tụ họp nhỏ hoặc đón tin vui gia đình',
+    'Quan Lộc': 'gắn kết đồng đội tốt, làm việc trong không khí thoải mái và hợp mảng chăm sóc khách hàng',
+    'Nô Bộc': 'bạn bè vui tính dễ gần, tạo được vòng quan hệ thân thiện và sẵn sàng ủng hộ nhau',
+    'Thiên Di': 'ra ngoài niềm nở cởi mở, dễ gặp chuyện vui nhỏ và nhận sự tiếp đón thân tình',
+    'Tài Bạch': 'có duyên gặp khoản lộc vui bất ngờ hoặc giao dịch thuận lợi nhờ thái độ niềm nở',
+    'Tử Tức': 'con cái vui vẻ hòa đồng, dễ tạo bầu không khí tươi sáng ấm áp trong mái ấm',
+    'Phu Thê': 'tình cảm nhiều tiếng cười, biết pha trò làm dịu căng thẳng và giữ sự ngọt ngào',
+    'Huynh Đệ': 'anh em hòa đồng vui vẻ, mỗi lần gặp mặt đều tạo cảm giác thoải mái thân tình',
+  },
+  'Bệnh Phù': {
+    'Mệnh': 'dễ uể oải khi thiếu ngủ hoặc căng thẳng kéo dài, nhắc ưu tiên nhịp sinh hoạt khoa học',
+    'Phụ Mẫu': 'nên quan tâm đều đặn lịch nghỉ ngơi của bậc trưởng bối và tránh để việc nhà quá tải',
+    'Phúc Đức': 'cần giữ giấc ngủ đủ và khoảng nghỉ tinh thần để không rơi vào trạng thái chán nản mệt mỏi',
+    'Điền Trạch': 'giữ nhà cửa thoáng khí, sạch gọn giúp cả nhà duy trì năng lượng sinh hoạt tích cực',
+    'Quan Lộc': 'tránh dồn việc sát hạn gây kiệt sức, nên lập lịch làm việc xen kẽ khoảng nghỉ ngắn đều',
+    'Nô Bộc': 'cần cân bằng thời gian hỗ trợ bạn bè, tránh vì cả nể mà làm ảnh hưởng nhịp nghỉ của mình',
+    'Thiên Di': 'khi đi công tác hay di chuyển xa cần chuẩn bị kỹ lịch nghỉ ngơi để giữ phong độ ổn định',
+    'Tài Bạch': 'tránh làm việc quá sức kéo dài chỉ để tăng thu ngắn hạn, nên giữ nhịp bền bỉ dài lâu',
+    'Tử Tức': 'rèn cho con thói quen ngủ sớm, vận động đều và không thức khuya học dồn quá sức',
+    'Phu Thê': 'khi một trong hai đang mệt mỏi nên ưu tiên nghỉ ngơi trước rồi mới bàn việc quan trọng',
+    'Huynh Đệ': 'anh em quan tâm nhắc nhau giữ nhịp sống điều độ, đỡ đần nhau lúc ai đó quá bận rộn',
+  },
+  'Quan Phủ': {
+    'Mệnh': 'chú trọng quy tắc, giấy tờ và thủ tục rõ ràng, thích làm việc đúng chuẩn hành chính',
+    'Phụ Mẫu': 'cha mẹ hoặc cấp trên làm việc quy củ, coi trọng tính minh bạch và kỷ luật gia phong',
+    'Phúc Đức': 'yên tâm hơn khi mọi việc lớn nhỏ đều có kế hoạch và giấy tờ minh bạch rõ ràng',
+    'Điền Trạch': 'rất cẩn trọng về hồ sơ pháp lý nhà đất, hợp đồng thuê mua và quyền sở hữu minh bạch',
+    'Quan Lộc': 'làm việc chuẩn quy trình, lưu trữ hồ sơ đầy đủ giúp giữ vững vị thế và phòng tranh chấp',
+    'Nô Bộc': 'hợp tác với cộng sự trên cơ sở hợp đồng, biên bản phân việc rõ ràng thay vì chỉ nói miệng',
+    'Thiên Di': 'ra ngoài tuân thủ quy định địa phương và giữ đủ giấy tờ cần thiết để mọi chuyến đi thuận',
+    'Tài Bạch': 'quản lý hóa đơn, chứng từ, thuế phí minh bạch giúp bảo vệ thành quả tài chính an toàn',
+    'Tử Tức': 'hướng dẫn con tính kỷ luật, giữ lời hứa và làm việc có quy củ từ những việc nhỏ',
+    'Phu Thê': 'vợ chồng minh bạch cam kết chung về tài chính và trách nhiệm gia đình để yên tâm lâu dài',
+    'Huynh Đệ': 'khi anh em có tài sản hay dự án chung nên lập thỏa thuận rõ ràng để giữ hòa khí bền',
+  },
 };
+
+const TRANG_SINH_STAR_NAMES: ReadonlySet<string> = new Set([
+  'Tràng Sinh',
+  'Mộc Dục',
+  'Quan Đới',
+  'Lâm Quan',
+  'Đế Vượng',
+  'Suy',
+  'Bệnh',
+  'Tử',
+  'Mộ',
+  'Tuyệt',
+  'Thai',
+  'Dưỡng',
+]);
+
+const TRANG_SINH_CAUTION_NAMES: ReadonlySet<string> = new Set([
+  'Suy',
+  'Bệnh',
+  'Tử',
+  'Tuyệt',
+]);
+
+function normalizeTrangSinhName(raw?: string | null): string | null {
+  const trimmed = raw?.trim();
+  if (!trimmed) return null;
+  const canonical = trimmed === 'Trường Sinh' ? 'Tràng Sinh' : trimmed;
+  return TRANG_SINH_STAR_NAMES.has(canonical) ? canonical : null;
+}
 
 function normalizePalaceKey(palaceName: string): string {
   return palaceName === 'Giao Hữu' ? 'Nô Bộc' : palaceName;
@@ -1420,6 +2029,7 @@ const SIHUA_MODIFIER_VI: Readonly<Record<string, string>> = {
 };
 
 export type EverydayCueGroup = 'major' | 'cat' | 'sat';
+export type EverydayCueTier = 'major' | 'tier1' | 'tier2' | 'tier3' | 'trang-sinh';
 
 export interface EverydayCueItem {
   readonly starName: string;
@@ -1427,6 +2037,7 @@ export interface EverydayCueItem {
   readonly sihua?: string | null;
   readonly isMajor: boolean;
   readonly group: EverydayCueGroup;
+  readonly tier: EverydayCueTier;
   readonly cueVi: string;
 }
 
@@ -1436,11 +2047,20 @@ export interface PalaceEverydaySummary {
   readonly majorItems: readonly EverydayCueItem[];
   readonly catAuxItems: readonly EverydayCueItem[];
   readonly satAuxItems: readonly EverydayCueItem[];
+  readonly trangSinhItem: EverydayCueItem | null;
   readonly comboNoteVi: string | null;
 }
 
-export function buildPalaceEverydayCues(palace: WebPalaceViewModel): PalaceEverydaySummary | null {
+export interface BuildPalaceEverydayCuesOptions {
+  readonly isPhiTinh?: boolean;
+}
+
+export function buildPalaceEverydayCues(
+  palace: WebPalaceViewModel,
+  options?: BuildPalaceEverydayCuesOptions,
+): PalaceEverydaySummary | null {
   if (palace.palaceName === 'Tật Ách') return null;
+  const isPhiTinh = Boolean(options?.isPhiTinh);
   const contextVi = PALACE_CONTEXT_VI[palace.palaceName] ?? `ở cung ${palace.palaceName}`;
   const isBorrowedMajors = palace.majorStars.length === 0 && palace.borrowedMajorStars.length > 0;
   const activeMajors = palace.majorStars.length > 0 ? palace.majorStars : palace.borrowedMajorStars;
@@ -1458,38 +2078,74 @@ export function buildPalaceEverydayCues(palace: WebPalaceViewModel): PalaceEvery
       sihua: s.sihuaTransform,
       isMajor: true,
       group: 'major',
+      tier: 'major',
       cueVi: buildStarCueVi(s, palace, isBorrowedMajors),
     });
   }
 
-  const candidateMinors: WebStarViewModel[] = [];
+  const candidateMinors: { star: WebStarViewModel; tier: Exclude<EverydayCueTier, 'major'>; prio: number }[] = [];
   for (const s of palace.minorStars) {
+    if (isPhiTinh && !PHI_TINH_AUX_STARS.has(s.name)) continue;
     if (STANDALONE_SIHUA_NAMES.has(s.name)) continue;
-    if (seen.has(s.name)) continue;
-    if (!STAR_EVERYDAY_SYMBOLISM[s.name]) continue;
-    seen.add(s.name);
-    candidateMinors.push(s);
+    const normalizedName = s.name === 'Trường Sinh' ? 'Tràng Sinh' : s.name;
+    if (seen.has(normalizedName)) continue;
+    if (!STAR_EVERYDAY_SYMBOLISM[normalizedName]) continue;
+    seen.add(normalizedName);
+    const starObj = normalizedName === s.name ? s : { ...s, name: normalizedName };
+    if (TRANG_SINH_STAR_NAMES.has(normalizedName)) {
+      candidateMinors.push({ star: starObj, tier: 'trang-sinh', prio: 20 });
+    } else {
+      const prio = getNotableStarPriority(starObj);
+      const tier: Exclude<EverydayCueTier, 'major'> =
+        prio >= 100 ? 'tier1' : prio >= 80 ? 'tier2' : 'tier3';
+      candidateMinors.push({ star: starObj, tier, prio });
+    }
   }
 
-  const topMinors = candidateMinors
-    .map((star, idx) => ({ star, idx, prio: getNotableStarPriority(star) }))
-    .sort((a, b) => b.prio - a.prio || a.idx - b.idx)
-    .slice(0, 8)
-    .map((entry) => entry.star);
+  let synthesizedTrangSinh: WebStarViewModel | null = null;
+  if (!isPhiTinh) {
+    const trangSinhName = normalizeTrangSinhName(palace.trangSinhLabel);
+    if (trangSinhName && !seen.has(trangSinhName) && STAR_EVERYDAY_SYMBOLISM[trangSinhName]) {
+      seen.add(trangSinhName);
+      synthesizedTrangSinh = {
+        name: trangSinhName,
+        isMajor: false,
+        elementVi: getStarElement(trangSinhName, palace.branchIndex),
+        brightness: null,
+        sihuaTransform: null,
+        altSiloSihua: null,
+        isForked: false,
+      };
+      candidateMinors.push({ star: synthesizedTrangSinh, tier: 'trang-sinh', prio: 20 });
+    }
+  }
+
+  // Structured tiered ordering (Tier 1 -> Tier 2 -> Tier 3 -> Vòng Tràng Sinh) with ZERO silent dropping.
+  const orderedMinors = candidateMinors
+    .map((entry, idx) => ({ ...entry, idx }))
+    .sort((a, b) => b.prio - a.prio || a.idx - b.idx);
 
   const catAuxItems: EverydayCueItem[] = [];
   const satAuxItems: EverydayCueItem[] = [];
+  let trangSinhItem: EverydayCueItem | null = null;
 
-  for (const s of topMinors) {
-    const isSat = SAT_CUE_STAR_NAMES.has(s.name) || s.sihuaTransform === 'Hóa Kỵ';
+  for (const { star: s, tier } of orderedMinors) {
+    const isSat =
+      SAT_CUE_STAR_NAMES.has(s.name) ||
+      TRANG_SINH_CAUTION_NAMES.has(s.name) ||
+      s.sihuaTransform === 'Hóa Kỵ';
     const item: EverydayCueItem = {
       starName: s.name,
       brightness: s.brightness,
       sihua: s.sihuaTransform,
       isMajor: false,
       group: isSat ? 'sat' : 'cat',
+      tier,
       cueVi: buildStarCueVi(s, palace, false),
     };
+    if (tier === 'trang-sinh' && !trangSinhItem) {
+      trangSinhItem = item;
+    }
     if (isSat) {
       satAuxItems.push(item);
     } else {
@@ -1500,8 +2156,16 @@ export function buildPalaceEverydayCues(palace: WebPalaceViewModel): PalaceEvery
   const items: EverydayCueItem[] = [...majorItems, ...catAuxItems, ...satAuxItems];
   if (items.length === 0) return null;
 
-  const allStars = [...activeMajors, ...palace.minorStars];
-  const starNames = new Set(allStars.map((s) => s.name));
+  const activeMinorsForCombos = isPhiTinh
+    ? palace.minorStars.filter((s) => PHI_TINH_AUX_STARS.has(s.name))
+    : [
+        ...palace.minorStars,
+        ...(synthesizedTrangSinh ? [synthesizedTrangSinh] : []),
+      ];
+  const allStars = [...activeMajors, ...activeMinorsForCombos];
+  const starNames = new Set(
+    allStars.map((s) => (s.name === 'Trường Sinh' ? 'Tràng Sinh' : s.name)),
+  );
   const hasHoaLoc = allStars.some((s) => s.sihuaTransform === 'Hóa Lộc');
   const combos: string[] = [];
 
@@ -1556,6 +2220,7 @@ export function buildPalaceEverydayCues(palace: WebPalaceViewModel): PalaceEvery
     majorItems,
     catAuxItems,
     satAuxItems,
+    trangSinhItem,
     comboNoteVi: combos.length > 0 ? combos.join(' ') : null,
   };
 }

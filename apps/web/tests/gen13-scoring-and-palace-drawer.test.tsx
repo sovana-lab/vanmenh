@@ -187,7 +187,7 @@ describe('Gen-13 Mission B — Master Astrologer Palace Drawer & Everyday Symbol
     expect(overview).not.toMatch(ROBOTIC_ABSTENTION_RE);
   });
 
-  it('renders ALL Chính tinh and up to 8 notable auxiliary/sha stars grouped cleanly under cat and sat groups', () => {
+  it('renders ALL Chính tinh and ALL active minor stars + Vòng Tràng Sinh in tiered order under cat and sat groups without silent dropping', () => {
     const quanLocPalace = makeSyntheticPalace({
       branchIndex: 6,
       branchVi: 'Ngọ',
@@ -200,7 +200,7 @@ describe('Gen-13 Mission B — Master Astrologer Palace Drawer & Everyday Symbol
       ],
       minorStars: [
         makeStar('Hóa Quyền', false, null), // standalone duplicate Tứ Hóa — must be ignored
-        makeStar('Lực Sĩ', false, null), // Tier 3 (40)
+        makeStar('Lực Sĩ', false, null), // Tier 3 (40) — preserved in Gen-16A
         makeStar('Văn Xương', false, 'Đắc'), // Tier 1 (100)
         makeStar('Thiên Khôi', false, null), // Tier 1 (100)
         makeStar('Lộc Tồn', false, null), // Tier 1 (100)
@@ -209,7 +209,7 @@ describe('Gen-13 Mission B — Master Astrologer Palace Drawer & Everyday Symbol
         makeStar('Thiên Hình', false, 'Đắc'), // Tier 2 (80)
         makeStar('Long Trì', false, null), // Tier 2 (80)
         makeStar('Phượng Các', false, null), // Tier 2 (80)
-        makeStar('Đẩu Quân', false, null), // Tier 2 (80) -> 9th minor, ranked above Lực Sĩ, cut at 8
+        makeStar('Đẩu Quân', false, null), // Tier 2 (80) -> 9th minor, preserved in Gen-16A
       ],
     });
     const sheet = buildSyntheticSheet(quanLocPalace);
@@ -217,10 +217,13 @@ describe('Gen-13 Mission B — Master Astrologer Palace Drawer & Everyday Symbol
     const summary = buildPalaceEverydayCues(quanLocPalace);
     expect(summary).not.toBeNull();
     expect(summary!.majorItems).toHaveLength(2);
-    expect(summary!.catAuxItems.length + summary!.satAuxItems.length).toBe(8);
-    expect(summary!.items).toHaveLength(10);
+    // 10 distinct minorStars + 1 trangSinhLabel ('Lâm Quan') = 11 aux items, ZERO dropped
+    expect(summary!.catAuxItems.length + summary!.satAuxItems.length).toBe(11);
+    expect(summary!.items).toHaveLength(13);
     expect(summary!.items.some((i) => i.starName === 'Hóa Quyền')).toBe(false);
-    expect(summary!.items.some((i) => i.starName === 'Lực Sĩ')).toBe(false);
+    expect(summary!.items.some((i) => i.starName === 'Lực Sĩ')).toBe(true);
+    expect(summary!.items.some((i) => i.starName === 'Đẩu Quân')).toBe(true);
+    expect(summary!.trangSinhItem?.starName).toBe('Lâm Quan');
     expect(summary!.items.every((i) => i.cueVi.startsWith('Đóng tại chi Ngọ,'))).toBe(true);
     expect(summary!.comboNoteVi).toContain('Long – Phượng');
     expect(summary!.comboNoteVi).toContain('Kình – Đà');

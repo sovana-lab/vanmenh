@@ -162,9 +162,28 @@ function directNotes(p: Place, name: string, local: ReturnType<typeof inspect>):
       if (empty && blocked) add('8.45', 'Cơ hội tiến nhanh sau trở ngại ban đầu chưa bảo đảm vị trí lâu dài.');
       break;
     case 'Nô Bộc':
+      if (has('Văn Xương') || has('Văn Khúc')) add('9.2.1', 'Bạn bè và cộng sự thường có học thức hoặc nền tảng chuyên môn; nên ưu tiên kết giao người minh bạch.');
+      if (has('Thiên Khôi') || has('Thiên Việt')) add('9.2.1', 'Dễ kết giao với người có uy tín hoặc vị thế xã hội; cần giữ chuẩn mực hợp tác rõ ràng.');
+      if ((has('Tả Phụ') || has('Hữu Bật')) && !has('Tả Phụ', 'Hữu Bật', 'Địa Không', 'Địa Kiếp'))
+        add('9.2.2', 'Có người hỗ trợ và cộng tác gần gũi; nên đối chiếu thêm sáng tối bản cung để phân quyền phù hợp.');
+      if (has('Lộc Tồn')) add('9.2.3', 'Vòng bạn bè và cộng sự thường tinh gọn; việc chọn người tin cậy cần thời gian nên thiên về tự chủ.');
       if (has('Hóa Kỵ')) add('9.2.5', 'Khi phân công việc, hãy thống nhất cách phản hồi để tránh hiểu lầm giữa cộng sự.');
-
+      if (has('Đại Hao') || has('Tiểu Hao')) add('9.2.6', 'Nhân sự hỗ trợ và quan hệ bạn bè dễ biến động; cần minh bạch thỏa thuận và ngân sách chung.');
+      if (has('Thiên Khốc') || has('Thiên Hư')) add('9.2.7', 'Người hỗ trợ dễ mang tâm lý thiệt thòi hoặc bất mãn ngầm nếu thiếu phản hồi kịp thời.');
+      if (has('Tướng Quân')) add('9.2.8', 'Cộng sự có cá tính mạnh và tính chủ động cao, dễ vượt ranh giới vai trò nếu không thống nhất quyền hạn sớm.');
+      if (has('Phục Binh')) add('9.2.9', 'Cần kiểm chứng thông tin và điều khoản hợp tác rõ ràng để phòng yếu tố ẩn sau bề mặt.');
       if (has('Tả Phụ', 'Hữu Bật', 'Địa Không', 'Địa Kiếp')) add('9.2.12', 'Sách lưu ý rủi ro bị lừa trong quan hệ bạn bè hoặc cộng sự. Khi cùng làm việc, hãy xác nhận trách nhiệm và kiểm tra cam kết.');
+      if (solo) add('9.1.13', 'Cộng sự và bạn bè quyết đoán, hành động nhanh; hợp khi phân mục tiêu rành mạch và tránh để cái tôi lấn át.');
+      if (change) add('9.1.14', 'Quan hệ hợp tác dễ xoay chuyển theo từng giai đoạn công việc; nên giữ phương án dự phòng nhân sự.');
+      if (gate) add('9.1.10', 'Khi trao đổi với bạn bè hoặc cộng sự, nên chốt thỏa thuận cụ thể để hạn chế tranh luận kéo dài.');
+      if (single('Tử Vi', 0, 6) || single('Thiên Phủ', 1, 3, 5, 7, 9, 11))
+        add('9.1.1', 'Vòng giao lưu quy tụ người chững chạc, có kinh nghiệm; giữ sự tôn trọng ranh giới giúp hợp tác bền lâu.');
+      if (
+        (blades || has('Địa Không') || has('Địa Kiếp') || has('Hỏa Tinh') || has('Linh Tinh') || has('Thiên Hình')) &&
+        !has('Tả Phụ', 'Hữu Bật', 'Địa Không', 'Địa Kiếp')
+      ) {
+        add('9.1.15', 'Khi có sát tinh tọa thủ tại Nô Bộc, cần tách bạch tình cảm thân quen với cam kết công việc để hạn chế va chạm.');
+      }
       if (blocked) add('9.2.11', 'Tìm được cộng sự và giữ được quan hệ hợp tác lâu dài là hai việc khác nhau.');
       break;
     case 'Thiên Di':
@@ -389,7 +408,7 @@ export function palaceContext(
   }
   if (name === 'Nô Bộc') {
     const note = friendNote(p, chart);
-    if (note && !notes.some(([section]) => section === note[0])) notes.push(note);
+    if (note && !notes.some(([section]) => section === note[0])) notes.unshift(note);
   }
   if (name === 'Mệnh') notes.unshift(...menhNotes(p, chart, local, includeNamPhaiExceptions));
   if (includeNamPhaiExceptions) {

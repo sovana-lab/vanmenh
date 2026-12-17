@@ -919,7 +919,7 @@ export function ChartCustomizePopover({
           <span
             data-testid="customize-scroll-cue"
             aria-hidden="true"
-            className="pointer-events-none sticky bottom-0 !mt-0 -mb-4 flex w-full items-center justify-center gap-1 bg-gradient-to-t from-[var(--bg-surface)] via-[var(--bg-surface)]/95 to-transparent pt-3 pb-1 text-[11px] font-medium text-[var(--ink-muted)]"
+            className="vm-customize-scroll-cue pointer-events-none sticky bottom-0 z-10 !mt-0 -mx-4 -mb-4 flex w-[calc(100%+2rem)] items-center justify-center gap-1 bg-gradient-to-t from-[var(--bg-surface)] from-40% via-[var(--bg-surface)]/95 to-transparent px-4 pt-4 pb-1.5 text-[11px] font-medium text-[var(--ink-muted)]"
           >
             <ChevronDown size={12} aria-hidden="true" />
             <span>Cuộn thêm</span>
