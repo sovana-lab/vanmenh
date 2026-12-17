@@ -24,11 +24,15 @@ import {
   SELF_HINH,
   STEM_ELEMENT,
   STEM_HOP,
+  TAM_HOI_GROUPS,
   YANG_BLADE,
   YIN_CS_LIGHT_ROOT,
+  analyzeTamHoi,
+  analyzeTuanKhong,
   branchIdx,
   collectBaziAnnualContactLabels,
   computeTenGod,
+  computeTuanKhongBranches,
   findNatalProtectionForClash,
   hasValidFourPillars,
   isBranchClash,
@@ -40,6 +44,10 @@ import {
   stemIdx,
   type BaziElementVi as ElementVi,
   type ResolvedBaziAnnualCanChi,
+  type TamHoiAnalysis,
+  type TamHoiGroupDef,
+  type TuanKhongAnalysis,
+  type TuanKhongPillarHit,
   type ZbzqBaziInput as BaseZbzqBaziInput,
   type ZbzqHiddenStemInput,
   type ZbzqLuuNienInput,
@@ -72,10 +80,18 @@ export type ZbzqBaziInput = BaseZbzqBaziInput & {
 };
 
 export {
+  TAM_HOI_GROUPS,
+  analyzeTamHoi,
+  analyzeTuanKhong,
   collectBaziAnnualContactLabels,
   computeTenGod,
+  computeTuanKhongBranches,
   resolveBaziAnnualCanChi,
   type ResolvedBaziAnnualCanChi,
+  type TamHoiAnalysis,
+  type TamHoiGroupDef,
+  type TuanKhongAnalysis,
+  type TuanKhongPillarHit,
   type ZbzqHiddenStemInput,
   type ZbzqLuuNienInput,
   type ZbzqPillarInput,
@@ -262,6 +278,8 @@ interface PillarBranchInteractionSummary {
   readonly hasHop: boolean;
   readonly hasFullTamHop: boolean;
   readonly fullTamHopLabels: readonly string[];
+  readonly hasFullTamHoi: boolean;
+  readonly fullTamHoiLabels: readonly string[];
   readonly hasHaiOrPha: boolean;
   readonly harmLabels: readonly string[];
   readonly hopLabels: readonly string[];
@@ -284,6 +302,8 @@ function analyzeExactPillarBranchHits(
       hasHop: false,
       hasFullTamHop: false,
       fullTamHopLabels: [],
+      hasFullTamHoi: false,
+      fullTamHoiLabels: [],
       hasHaiOrPha: false,
       harmLabels: [],
       hopLabels: [],
@@ -298,11 +318,20 @@ function analyzeExactPillarBranchHits(
   const haiPhaLabels: string[] = [];
   const partialHinhLabels: string[] = [];
   const fullTamHopLabels: string[] = [];
+  const fullTamHoiLabels: string[] = [];
 
   for (const grp of TAM_HOP_GROUPS) {
     if (grp.branches.includes(target) && grp.branches.every((b) => set.has(b))) {
       fullTamHopLabels.push(`tam hợp ${grp.labelVi}`);
       hopLabels.push(`tam hợp ${grp.labelVi}`);
+    }
+  }
+
+  for (const grp of TAM_HOI_GROUPS) {
+    if (grp.branches.includes(target) && grp.branches.every((b) => set.has(b))) {
+      const label = `tam hội ${grp.labelVi}`;
+      fullTamHoiLabels.push(label);
+      hopLabels.push(label);
     }
   }
 
@@ -347,6 +376,8 @@ function analyzeExactPillarBranchHits(
     hasHop: hopLabels.length > 0,
     hasFullTamHop: fullTamHopLabels.length > 0,
     fullTamHopLabels,
+    hasFullTamHoi: fullTamHoiLabels.length > 0,
+    fullTamHoiLabels,
     hasHaiOrPha: haiPhaLabels.length > 0,
     harmLabels,
     hopLabels,
@@ -359,6 +390,8 @@ interface MonthBranchAnalysis {
   readonly definiteHarm: boolean;
   readonly partialTamHinh: boolean;
   readonly hasHop: boolean;
+  readonly hasFullTamHoi: boolean;
+  readonly fullTamHoiLabels: readonly string[];
   readonly pureEarthTombClashOnly: boolean;
   readonly harmLabels: readonly string[];
   readonly hopLabels: readonly string[];
@@ -374,6 +407,8 @@ function analyzeMonthBranchHits(pillars: readonly ZbzqPillarInput[]): MonthBranc
       definiteHarm: false,
       partialTamHinh: false,
       hasHop: false,
+      hasFullTamHoi: false,
+      fullTamHoiLabels: [],
       pureEarthTombClashOnly: false,
       harmLabels: [],
       hopLabels: [],
@@ -382,7 +417,16 @@ function analyzeMonthBranchHits(pillars: readonly ZbzqPillarInput[]): MonthBranc
   const set = new Set(all);
   const harmLabels: string[] = [];
   const hopLabels: string[] = [];
+  const fullTamHoiLabels: string[] = [];
   let nonEarthTombHarm = false;
+
+  for (const grp of TAM_HOI_GROUPS) {
+    if (grp.branches.includes(target) && grp.branches.every((b) => set.has(b))) {
+      const label = `tam hội ${grp.labelVi}`;
+      fullTamHoiLabels.push(label);
+      hopLabels.push(label);
+    }
+  }
 
   for (let i = 0; i < pillars.length; i++) {
     if (i === 1) continue;
@@ -433,6 +477,8 @@ function analyzeMonthBranchHits(pillars: readonly ZbzqPillarInput[]): MonthBranc
     definiteHarm: harmLabels.length > 0,
     partialTamHinh,
     hasHop: hopLabels.length > 0,
+    hasFullTamHoi: fullTamHoiLabels.length > 0,
+    fullTamHoiLabels,
     pureEarthTombClashOnly: harmLabels.length > 0 && !nonEarthTombHarm && !partialTamHinh,
     harmLabels,
     hopLabels,
@@ -988,6 +1034,571 @@ function resolveStrengthLabel(bazi: ZbzqBaziInput, knownStrength: KnownStrengthC
 }
 
 // ===========================================================================
+// PART 4: TỬ BÌNH CHÂN THUYÊN DEPTH EVALUATORS
+// (Tam Hội + Hóa Thần, Tuần Không Vong, Classical Edge Cases)
+// ===========================================================================
+
+export type BaziTamHoiImpactResult = TamHoiAnalysis & {
+  readonly roleInChart: 'dung_than' | 'hy_than' | 'ky_than' | 'neutral' | null;
+  readonly noteVi: string | null;
+};
+
+export function evaluateBaziTamHoiImpact(
+  bazi: ZbzqBaziInput,
+  extra?: { branchVi?: string; stemVi?: string },
+): BaziTamHoiImpactResult {
+  const pillars = bazi?.pillars ?? [];
+  const analysis = analyzeTamHoi(pillars, extra);
+  if (!analysis.hasTamHoi || !analysis.group || !analysis.elementVi) {
+    return {
+      ...analysis,
+      roleInChart: null,
+      noteVi: null,
+    };
+  }
+
+  const el = analysis.elementVi;
+  const grp = analysis.group;
+  const phuUc = extractPhuUcProfile(bazi);
+  const dyStem = bazi.dayMasterStemVi || pillars[2]?.stemVi || '';
+  const dmEl = normalizeElementVi(bazi.dayMasterElement) ?? (dyStem ? STEM_ELEMENT[dyStem] : undefined);
+  const strengthClass = parseKnownStrengthClass(bazi.strengthClass);
+
+  let roleInChart: BaziTamHoiImpactResult['roleInChart'] = 'neutral';
+  let contextVi = 'cần đối chiếu cùng Dụng/Kỵ Thần toàn cục để định chiều thuận nghịch';
+  if (phuUc.kyThanElementsVi.includes(el)) {
+    roleInChart = 'ky_than';
+    contextVi = `đụng hành Kỵ Thần ${el} theo Phù Ức nên làm tăng áp lực mất cân bằng`;
+  } else if (phuUc.dungThanElementVi === el) {
+    roleInChart = 'dung_than';
+    contextVi = `ứng đúng hành Dụng Thần ${el} nên gia tăng lực nâng cho toàn cục`;
+  } else if (phuUc.hyThanElementVi === el) {
+    roleInChart = 'hy_than';
+    contextVi = `ứng hành Hỷ Thần ${el} giúp trợ khí cho cục diện`;
+  } else if (dmEl && strengthClass) {
+    const helpsDm = el === dmEl || isParentElement(el, dmEl);
+    const drainsOrControlsDm =
+      isChildElement(dmEl, el) || isControllerElement(dmEl, el) || isControllerElement(el, dmEl);
+    if (strengthClass === 'THAN_NHUOC') {
+      if (helpsDm) {
+        roleInChart = 'hy_than';
+        contextVi = `trợ lực ${el} cho nền Thân Nhược`;
+      } else if (drainsOrControlsDm) {
+        roleInChart = 'ky_than';
+        contextVi = `dồn thêm khí ${el} gây hao khắc trên nền Thân Nhược`;
+      }
+    } else if (strengthClass === 'THAN_VUONG') {
+      if (helpsDm) {
+        roleInChart = 'ky_than';
+        contextVi = `tăng thêm khí ${el} trên nền Thân Vượng vốn cần tiết chế`;
+      } else if (drainsOrControlsDm) {
+        roleInChart = 'hy_than';
+        contextVi = `tiết chế và điều hòa bớt khí vượng của Nhật chủ ${dmEl}`;
+      }
+    }
+  }
+
+  const dieuHauMatches = Array.isArray(bazi.dieuHauGodsVi)
+    ? bazi.dieuHauGodsVi.filter((s): s is string => typeof s === 'string' && STEM_ELEMENT[s] === el)
+    : [];
+  const dieuHauSuffix =
+    dieuHauMatches.length > 0 ? `, đồng thời hỗ trợ khí Điều Hậu (${dieuHauMatches.join(', ')})` : '';
+  const sourceScope = analysis.completedByExtra ? 'kết hợp lưu niên/vận tạo ' : '';
+  const hoaThanDesc = analysis.fullyTransformed
+    ? `có can ${analysis.exposedHoaThanStems.join(', ')} (${el}) thấu lộ làm Hóa Thần nên hóa cục ${el} hoàn chỉnh`
+    : `chưa có can hành ${el} thấu lộ làm Hóa Thần nên chỉ tụ khí phương mùa ${grp.seasonVi} chứ chưa hóa cục`;
+
+  const noteVi = `Tứ trụ ${sourceScope}hội đủ Tam Hội ${grp.labelVi}, ${hoaThanDesc}; xét Dụng/Kỵ Thần thì ${contextVi}${dieuHauSuffix}.`;
+
+  return {
+    ...analysis,
+    roleInChart,
+    noteVi,
+  };
+}
+
+export type BaziTuanKhongImpactResult = TuanKhongAnalysis & {
+  readonly taiQuanEmptyHits: readonly TuanKhongPillarHit[];
+  readonly kyThanEmptyHits: readonly TuanKhongPillarHit[];
+  readonly releasedHits: readonly TuanKhongPillarHit[];
+  readonly noteVi: string | null;
+};
+
+const TAI_QUAN_GODS = new Set(['Chính Tài', 'Thiên Tài', 'Chính Quan']);
+
+export function evaluateBaziTuanKhongImpact(bazi: ZbzqBaziInput): BaziTuanKhongImpactResult {
+  const pillars = bazi?.pillars ?? [];
+  const analysis = analyzeTuanKhong(pillars, bazi?.dayMasterStemVi);
+  if (!analysis.hasAnyHit) {
+    return {
+      ...analysis,
+      taiQuanEmptyHits: [],
+      kyThanEmptyHits: [],
+      releasedHits: [],
+      noteVi: null,
+    };
+  }
+
+  const dyStem = bazi.dayMasterStemVi || pillars[2]?.stemVi || '';
+  const dmEl = normalizeElementVi(bazi.dayMasterElement) ?? (dyStem ? STEM_ELEMENT[dyStem] : undefined);
+  const strengthClass = parseKnownStrengthClass(bazi.strengthClass);
+  const phuUc = extractPhuUcProfile(bazi);
+  const kySet = new Set<ElementVi>(phuUc.kyThanElementsVi);
+
+  const hasValidFour = hasValidFourPillars(bazi);
+  const yr = pillars[0];
+  const mo = pillars[1];
+  const hr = pillars[3];
+  const exposedGods = [yr, mo, hr]
+    .filter((p): p is ZbzqPillarInput => Boolean(p))
+    .map((p) => p.tenGodStemVi);
+  const hasGod = (...gods: string[]) => exposedGods.some((g) => gods.includes(g));
+  const patternKey: MonthPatternKey =
+    hasValidFour && mo ? detectAnnualPatternKey(bazi, dyStem, mo, analyzeMonthBranchHits(pillars)) : 'UNKNOWN';
+
+  const isKyHit = (hit: TuanKhongPillarHit): boolean => {
+    if (hit.branchElementVi && kySet.has(hit.branchElementVi)) return true;
+    if (hit.mainTenGodVi && classifyTenGodRoleForAnnual(patternKey, hit.mainTenGodVi, strengthClass, hasGod) === 'ky') {
+      return true;
+    }
+    if (strengthClass === 'THAN_VUONG' && ['Tỷ Kiên', 'Kiếp Tài', 'Chính Ấn', 'Thiên Ấn'].includes(hit.mainTenGodVi)) {
+      return true;
+    }
+    if (strengthClass === 'THAN_NHUOC' && ['Thất Sát', 'Thương Quan'].includes(hit.mainTenGodVi)) {
+      return true;
+    }
+    return false;
+  };
+
+  const isTaiQuanHit = (hit: TuanKhongPillarHit): boolean =>
+    TAI_QUAN_GODS.has(hit.mainTenGodVi) || TAI_QUAN_GODS.has(hit.stemTenGodVi);
+
+  const taiQuanEmptyHits: TuanKhongPillarHit[] = [];
+  const kyThanEmptyHits: TuanKhongPillarHit[] = [];
+  const releasedHits: TuanKhongPillarHit[] = [];
+
+  for (const hit of analysis.allHits) {
+    if (hit.releasedByClashOrHop) releasedHits.push(hit);
+    if (isKyHit(hit)) {
+      kyThanEmptyHits.push(hit);
+    } else if (isTaiQuanHit(hit)) {
+      taiQuanEmptyHits.push(hit);
+    }
+  }
+
+  const formatHitClause = (hit: TuanKhongPillarHit): string => {
+    const originVi = hit.source === 'day_pillar' ? 'nhật trụ' : 'niên trụ';
+    const isKy = isKyHit(hit);
+    const isTaiQuan = isTaiQuanHit(hit);
+    const godVi = isKy
+      ? hit.mainTenGodVi || hit.stemTenGodVi || hit.branchElementVi || ''
+      : isTaiQuan
+        ? TAI_QUAN_GODS.has(hit.mainTenGodVi)
+          ? hit.mainTenGodVi
+          : `${hit.stemTenGodVi}${hit.mainTenGodVi ? ` tọa ${hit.mainTenGodVi}` : ''}`
+        : hit.mainTenGodVi || hit.stemTenGodVi || hit.branchElementVi || '';
+    const base = `trụ ${hit.roleVi.toLowerCase()} ${hit.stemVi} ${hit.branchVi}${godVi ? ` (${godVi})` : ''} rơi Tuần Không ${originVi}`;
+    if (hit.releasedByClashOrHop) {
+      return `${base} nhưng đã được xung/hợp giải Không (${hit.releaseLabels[0]})`;
+    }
+    if (isKy) {
+      return `${base} — Kỵ Thần rơi Không Vong giúp giảm bớt hung lực`;
+    }
+    if (isTaiQuan) {
+      return `${base} — Tài/Quan rơi Không Vong làm giảm độ thực tụ`;
+    }
+    return `${base} khiến khí bản cung giảm lực thực`;
+  };
+
+  const priorityHits =
+    analysis.dayHits.length > 0 ? analysis.dayHits : analysis.yearHits;
+  const clauses = priorityHits.slice(0, 2).map(formatHitClause);
+  if (analysis.dayHits.length > 0 && analysis.yearHits.length > 0) {
+    const extraYear = analysis.yearHits.find((yh) => !analysis.dayHits.some((dh) => dh.pillarIndex === yh.pillarIndex));
+    if (extraYear && clauses.length < 2) {
+      clauses.push(formatHitClause(extraYear));
+    }
+  }
+  void dmEl;
+
+  return {
+    ...analysis,
+    taiQuanEmptyHits,
+    kyThanEmptyHits,
+    releasedHits,
+    noteVi: clauses.length > 0 ? `${clauses.join('; ')}.` : null,
+  };
+}
+
+export type ZbzqNuanceCaseId =
+  | 'THAT_SAT_THUC_CHE'
+  | 'THAT_SAT_KIEU_DOAT_THUC'
+  | 'THAT_SAT_TAI_DANG_SAT'
+  | 'MOC_HOA_THUONG_QUAN'
+  | 'TAI_DA_THAN_NHUOC_HUU_CUU'
+  | 'TAI_DA_THAN_NHUOC_VO_CUU'
+  | 'TONG_CACH';
+
+export interface ZbzqNuanceMatch {
+  readonly id: ZbzqNuanceCaseId;
+  readonly labelVi: string;
+  readonly noteVi: string;
+  readonly shortTailVi: string;
+  readonly favorable: boolean | null;
+}
+
+export interface ZbzqClassicalNuanceResult {
+  readonly valid: boolean;
+  readonly matches: readonly ZbzqNuanceMatch[];
+  readonly thatSatThucCheStatus: 'thuc_che_thanh' | 'kieu_doat_thuc' | 'tai_dang_sat' | 'none';
+  readonly isMocHoaThuongQuan: boolean;
+  readonly mocHoaThuongQuanHasQuanOrAn: boolean;
+  readonly taiDaThanNhuocStatus: 'huu_ty_an_cuu' | 'vo_cuu' | 'none';
+  readonly isTongCach: boolean;
+  readonly tongCachTypeVi: string | null;
+  readonly primaryNoteVi: string | null;
+  readonly shortTailVi: string | null;
+}
+
+export function evaluateZbzqClassicalNuance(bazi: ZbzqBaziInput): ZbzqClassicalNuanceResult {
+  if (!hasValidFourPillars(bazi)) {
+    return {
+      valid: false,
+      matches: [],
+      thatSatThucCheStatus: 'none',
+      isMocHoaThuongQuan: false,
+      mocHoaThuongQuanHasQuanOrAn: false,
+      taiDaThanNhuocStatus: 'none',
+      isTongCach: false,
+      tongCachTypeVi: null,
+      primaryNoteVi: null,
+      shortTailVi: null,
+    };
+  }
+
+  const [yr, mo, dy, hr] = bazi.pillars as readonly [
+    ZbzqPillarInput,
+    ZbzqPillarInput,
+    ZbzqPillarInput,
+    ZbzqPillarInput,
+  ];
+  const dmStem = bazi.dayMasterStemVi || dy.stemVi;
+  const dmEl = normalizeElementVi(bazi.dayMasterElement) ?? STEM_ELEMENT[dmStem];
+  const strengthClass = parseKnownStrengthClass(bazi.strengthClass);
+  const moHidden = getHiddenStems(mo, dmStem);
+  const moMainGod = moHidden[0]?.tenGodVi ?? '';
+  const exposed = [yr, mo, hr];
+  const resolveExposedGod = (p: ZbzqPillarInput): string =>
+    p.tenGodStemVi || computeTenGod(dmStem, p.stemVi);
+  const exposedGods = exposed.map(resolveExposedGod);
+  const hasGod = (...gods: string[]) => exposedGods.some((g) => gods.includes(g));
+  const allBranches = bazi.pillars.map((p) => p.branchVi);
+  const rootInfo = classifyDayMasterRoots(dmStem, dmEl, allBranches);
+
+  const matches: ZbzqNuanceMatch[] = [];
+
+  // 1. Thất Sát có Thực Thần chế (vs Kiêu đoạt Thực / Tài đảng Sát)
+  let thatSatThucCheStatus: ZbzqClassicalNuanceResult['thatSatThucCheStatus'] = 'none';
+  const hasThatSat = moMainGod === 'Thất Sát' || hasGod('Thất Sát');
+  const hasThuc = moMainGod === 'Thực Thần' || hasGod('Thực Thần');
+  if (hasThatSat) {
+    if (hasThuc && hasGod('Thiên Ấn') && !hasGod('Chính Tài', 'Thiên Tài')) {
+      thatSatThucCheStatus = 'kieu_doat_thuc';
+      matches.push({
+        id: 'THAT_SAT_KIEU_DOAT_THUC',
+        labelVi: 'Kiêu đoạt Thực khi chế Sát',
+        noteVi: 'Có Thực Thần chế Thất Sát nhưng gặp Thiên Ấn (Kiêu) đoạt Thực mà thiếu Tài cứu, làm giảm lực chế Sát.',
+        shortTailVi: 'Thực Thần chế Thất Sát gặp Thiên Ấn đoạt Thực thiếu Tài cứu, dễ hụt nhịp tiết chế.',
+        favorable: false,
+      });
+    } else if (hasGod('Chính Tài', 'Thiên Tài') && (hasThuc || !hasGod('Chính Ấn', 'Thiên Ấn'))) {
+      thatSatThucCheStatus = 'tai_dang_sat';
+      matches.push({
+        id: 'THAT_SAT_TAI_DANG_SAT',
+        labelVi: 'Tài đảng Sát',
+        noteVi: hasThuc
+          ? 'Thất Sát có Thực Thần nhưng lộ Tài tinh làm cầu Thực sinh Tài rồi Tài đảng Sát, tăng áp lực cạnh tranh.'
+          : 'Thất Sát gặp Tài tinh lộ can sinh trợ (Tài đảng Sát) mà thiếu Thực hoặc Ấn chế hóa.',
+        shortTailVi: 'Thất Sát gặp Tài lộ can sinh Sát (Tài đảng Sát), cần giữ biên độ an toàn.',
+        favorable: false,
+      });
+    } else if (hasThuc && !hasGod('Chính Ấn', 'Thiên Ấn') && !hasGod('Chính Tài', 'Thiên Tài')) {
+      thatSatThucCheStatus = 'thuc_che_thanh';
+      const strongNote = strengthClass !== 'THAN_NHUOC';
+      matches.push({
+        id: 'THAT_SAT_THUC_CHE',
+        labelVi: 'Thất Sát có Thực Thần chế',
+        noteVi: strongNote
+          ? 'Thất Sát có Thực Thần chế phục thanh thuần, sạch Kiêu lẫn Tài, chuyển hóa sức ép thành kỷ luật hành động.'
+          : 'Thất Sát có Thực Thần chế phục nhưng trên nền Thân Nhược, vẫn cần thêm Ấn hoặc Tỷ Kiếp trợ lực.',
+        shortTailVi: strongNote
+          ? 'Thất Sát có Thực Thần chế phục thanh thuần, chuyển hóa áp lực thành kỷ luật.'
+          : 'Có Thực Thần chế Thất Sát trên nền Thân Nhược, vẫn cần Ấn hoặc Tỷ trợ.',
+        favorable: strongNote,
+      });
+    }
+  }
+
+  // 2. Mộc–Hỏa Thương Quan (dmEl === 'Mộc' + month Thương Quan, noting Quan/Ấn điều hậu)
+  const isMocHoaThuongQuan = dmEl === 'Mộc' && moMainGod === 'Thương Quan';
+  const hasQuanForMh = hasGod('Chính Quan', 'Thất Sát');
+  const hasAnForMh = hasGod('Chính Ấn', 'Thiên Ấn');
+  const mocHoaThuongQuanHasQuanOrAn = isMocHoaThuongQuan && (hasQuanForMh || hasAnForMh);
+  if (isMocHoaThuongQuan) {
+    const quanOrAnParts = [
+      hasQuanForMh ? 'Quan' : '',
+      hasAnForMh ? 'Ấn' : '',
+    ].filter(Boolean);
+    const quanOrAnLabel = quanOrAnParts.join('/');
+    matches.push({
+      id: 'MOC_HOA_THUONG_QUAN',
+      labelVi: 'Mộc–Hỏa Thương Quan',
+      noteVi: mocHoaThuongQuanHasQuanOrAn
+        ? `Cách Mộc–Hỏa Thương Quan có ${quanOrAnLabel} lộ can điều hậu giữ ấm và nhuận gốc Mộc, hóa giải được lo ngại Thương gặp Quan thông thường.`
+        : 'Cách Mộc–Hỏa Thương Quan khí Hỏa vượng táo, theo Tử Bình Chân Thuyên cần Quan và Thủy Ấn điều hậu để khỏi khô gốc Mộc.',
+      shortTailVi: mocHoaThuongQuanHasQuanOrAn
+        ? `Mộc–Hỏa Thương Quan có ${quanOrAnLabel} điều hậu giữ gốc Mộc, hóa giải lo ngại gặp Quan.`
+        : 'Mộc–Hỏa Thương Quan khí Hỏa vượng táo, cần Quan và Thủy Ấn điều hậu giữ Mộc.',
+      favorable: hasAnForMh ? true : null,
+    });
+  }
+
+  // 3. Tài đa Thân nhược (hữu Tỷ/Ấn vs vô cứu)
+  let taiDaThanNhuocStatus: ZbzqClassicalNuanceResult['taiDaThanNhuocStatus'] = 'none';
+  const moIsTai = moMainGod === 'Chính Tài' || moMainGod === 'Thiên Tài';
+  const exposedTaiCount = exposedGods.filter((g) => g === 'Chính Tài' || g === 'Thiên Tài').length;
+  const totalTaiCount =
+    exposedTaiCount +
+    bazi.pillars.filter((p) =>
+      getHiddenStems(p, dmStem).some((h) => h.tenGodVi === 'Chính Tài' || h.tenGodVi === 'Thiên Tài'),
+    ).length;
+  const yrGod = resolveExposedGod(yr);
+  const moGod = resolveExposedGod(mo);
+  const yearMonthTaiAnAdjacent =
+    ((yrGod === 'Chính Tài' || yrGod === 'Thiên Tài') && (moGod === 'Chính Ấn' || moGod === 'Thiên Ấn')) ||
+    ((moGod === 'Chính Tài' || moGod === 'Thiên Tài') && (yrGod === 'Chính Ấn' || yrGod === 'Thiên Ấn'));
+  if (strengthClass === 'THAN_NHUOC' && (moIsTai || totalTaiCount >= 3)) {
+    const hasTyKiep = hasGod('Tỷ Kiên', 'Kiếp Tài');
+    const hasCleanAn = hasGod('Chính Ấn', 'Thiên Ấn') && !yearMonthTaiAnAdjacent;
+    if (hasTyKiep || hasCleanAn) {
+      taiDaThanNhuocStatus = 'huu_ty_an_cuu';
+      const rescueLabel = [hasTyKiep ? 'Tỷ/Kiếp' : '', hasCleanAn ? 'Ấn' : ''].filter(Boolean).join(' và ');
+      matches.push({
+        id: 'TAI_DA_THAN_NHUOC_HUU_CUU',
+        labelVi: 'Tài đa Thân nhược hữu Tỷ/Ấn cứu',
+        noteVi: `Thế Tài đa Thân nhược nhưng có ${rescueLabel} lộ can trợ thân cứu ứng, biết nương lực cộng tác vẫn gánh được Tài.`,
+        shortTailVi: `Tài đa Thân nhược nhưng có ${rescueLabel} trợ thân, giữ nhịp vừa sức vẫn gánh được Tài.`,
+        favorable: null,
+      });
+    } else {
+      taiDaThanNhuocStatus = 'vo_cuu';
+      matches.push({
+        id: 'TAI_DA_THAN_NHUOC_VO_CUU',
+        labelVi: 'Tài đa Thân nhược vô cứu',
+        noteVi: 'Thế Tài đa Thân nhược vô cứu do thiếu Tỷ/Kiếp và Ấn tinh hữu lực nâng thân, dễ quá sức gánh khi ôm nhiều việc.',
+        shortTailVi: 'Tài đa Thân nhược vô cứu thiếu Tỷ/Ấn nâng thân, tránh dàn trải đầu tư quá sức.',
+        favorable: false,
+      });
+    }
+  }
+
+  // 4. Strict Tòng cách threshold: dmRoot === 'vo_can' + zero exposed Tỷ/Kiếp/Ấn + dominant single element/god >= 3
+  let isTongCach = false;
+  let tongCachTypeVi: string | null = null;
+  const zeroExposedTyKiepAn = !hasGod('Tỷ Kiên', 'Kiếp Tài', 'Chính Ấn', 'Thiên Ấn');
+  if (rootInfo.level === 'vo_can' && zeroExposedTyKiepAn) {
+    const elCounts = new Map<ElementVi, number>();
+    for (const p of exposed) {
+      const el = normalizeElementVi(p.stemElement) ?? STEM_ELEMENT[p.stemVi];
+      if (el && el !== dmEl) elCounts.set(el, (elCounts.get(el) ?? 0) + 1);
+    }
+    for (const p of bazi.pillars) {
+      const el = normalizeElementVi(p.branchElement) ?? BRANCH_ELEMENT[p.branchVi];
+      if (el && el !== dmEl) elCounts.set(el, (elCounts.get(el) ?? 0) + 1);
+    }
+    let dominantEl: ElementVi | null = null;
+    let maxElCount = 0;
+    for (const [el, count] of elCounts.entries()) {
+      if (count > maxElCount) {
+        maxElCount = count;
+        dominantEl = el;
+      }
+    }
+
+    const godFamilyCounts = {
+      thucThuong: 0,
+      tai: 0,
+      quanSat: 0,
+    };
+    const tallyFamily = (g: string) => {
+      if (g === 'Thực Thần' || g === 'Thương Quan') godFamilyCounts.thucThuong += 1;
+      else if (g === 'Chính Tài' || g === 'Thiên Tài') godFamilyCounts.tai += 1;
+      else if (g === 'Chính Quan' || g === 'Thất Sát') godFamilyCounts.quanSat += 1;
+    };
+    for (const g of exposedGods) tallyFamily(g);
+    for (const p of bazi.pillars) {
+      const mainGod = getHiddenStems(p, dmStem)[0]?.tenGodVi ?? '';
+      tallyFamily(mainGod);
+    }
+    const maxGodCount = Math.max(
+      godFamilyCounts.thucThuong,
+      godFamilyCounts.tai,
+      godFamilyCounts.quanSat,
+    );
+
+    if (maxElCount >= 3 || maxGodCount >= 3) {
+      isTongCach = true;
+      if (godFamilyCounts.tai >= godFamilyCounts.thucThuong && godFamilyCounts.tai >= godFamilyCounts.quanSat && godFamilyCounts.tai >= 3) {
+        tongCachTypeVi = 'Tòng Tài';
+      } else if (godFamilyCounts.thucThuong >= godFamilyCounts.quanSat && godFamilyCounts.thucThuong >= 3) {
+        tongCachTypeVi = 'Tòng Nhi';
+      } else if (godFamilyCounts.quanSat >= 3) {
+        tongCachTypeVi = 'Tòng Sát';
+      } else {
+        tongCachTypeVi = 'Tòng Thế';
+      }
+      const domLabel = dominantEl ?? 'khí cục';
+      matches.push({
+        id: 'TONG_CACH',
+        labelVi: `Ngưỡng xét ${tongCachTypeVi}`,
+        noteVi: `Nhật chủ ${dmStem} vô căn tại cả bốn chi, sạch Tỷ/Kiếp/Ấn lộ can và khí ${domLabel} áp đảo (>= 3 vị trí), đạt ngưỡng xét ${tongCachTypeVi}.`,
+        shortTailVi: `Nhật chủ vô căn, sạch Tỷ/Kiếp/Ấn và khí ${domLabel} áp đảo, đạt ngưỡng xét ${tongCachTypeVi}.`,
+        favorable: null,
+      });
+    }
+  }
+
+  return {
+    valid: true,
+    matches,
+    thatSatThucCheStatus,
+    isMocHoaThuongQuan,
+    mocHoaThuongQuanHasQuanOrAn,
+    taiDaThanNhuocStatus,
+    isTongCach,
+    tongCachTypeVi,
+    primaryNoteVi: matches[0]?.noteVi ?? null,
+    shortTailVi: matches[0]?.shortTailVi ?? null,
+  };
+}
+
+function capDepthTailWords(sentence: string, maxWords = 28): string {
+  const words = sentence.trim().split(/\s+/).filter(Boolean);
+  if (words.length <= maxWords) return sentence.trim();
+  const sliced = words.slice(0, maxWords).join(' ').replace(/[.,;:]+$/u, '');
+  return `${sliced}.`;
+}
+
+function buildTamHoiShortTail(tamHoi: BaziTamHoiImpactResult): string {
+  if (!tamHoi.hasTamHoi || !tamHoi.group || !tamHoi.elementVi) return '';
+  const { group, elementVi, fullyTransformed, exposedHoaThanStems, roleInChart } = tamHoi;
+  const branchesLabel = group.branches.join('–');
+  if (!fullyTransformed) {
+    return capDepthTailWords(
+      `Tam Hội ${branchesLabel} tụ khí ${elementVi} mùa ${group.seasonVi}, song thiếu can ${elementVi} thấu lộ nên chưa hóa cục.`,
+    );
+  }
+  const stemsLabel = exposedHoaThanStems.slice(0, 2).join(', ');
+  if (roleInChart === 'dung_than' || roleInChart === 'hy_than') {
+    return capDepthTailWords(
+      `Tam Hội ${branchesLabel} (${elementVi}) có ${stemsLabel} thấu Hóa Thần, hóa cục trợ Dụng/Hỷ Thần.`,
+    );
+  }
+  if (roleInChart === 'ky_than') {
+    return capDepthTailWords(
+      `Tam Hội ${branchesLabel} (${elementVi}) có ${stemsLabel} thấu Hóa Thần, hóa cục ${elementVi} Kỵ Thần tăng áp lực.`,
+    );
+  }
+  return capDepthTailWords(
+    `Tam Hội ${branchesLabel} (${elementVi}) có ${stemsLabel} thấu Hóa Thần, thành phương cục mùa ${group.seasonVi}.`,
+  );
+}
+
+function buildDayTuanKhongShortTail(tk: BaziTuanKhongImpactResult, preferTaiQuan: boolean): string {
+  const unresolvedDayKy = tk.kyThanEmptyHits.find(
+    (h) => h.source === 'day_pillar' && !h.releasedByClashOrHop,
+  );
+  const unresolvedDayTaiQuan = tk.taiQuanEmptyHits.find(
+    (h) => h.source === 'day_pillar' && !h.releasedByClashOrHop,
+  );
+  const pickKyFirst = !preferTaiQuan && unresolvedDayKy;
+  const hit = pickKyFirst ? unresolvedDayKy : unresolvedDayTaiQuan ?? unresolvedDayKy;
+  if (!hit) return '';
+  if (hit === unresolvedDayKy) {
+    const kyLabel = hit.mainTenGodVi || hit.stemTenGodVi || hit.branchElementVi || '';
+    return capDepthTailWords(
+      `Chi ${hit.roleVi.toLowerCase()} ${hit.branchVi}${kyLabel ? ` (${kyLabel})` : ''} thuộc Kỵ Thần rơi Tuần Không nhật trụ nên giảm hung.`,
+    );
+  }
+  const tqLabel = TAI_QUAN_GODS.has(hit.mainTenGodVi)
+    ? hit.mainTenGodVi
+    : TAI_QUAN_GODS.has(hit.stemTenGodVi)
+      ? hit.stemTenGodVi
+      : hit.mainTenGodVi || hit.stemTenGodVi || '';
+  return capDepthTailWords(
+    `Chi ${hit.roleVi.toLowerCase()} ${hit.branchVi}${tqLabel ? ` (${tqLabel})` : ''} rơi Tuần Không nhật trụ chưa giải Không nên giảm lực.`,
+  );
+}
+
+function formatTopicSpecificDepthTail(
+  baseTail: string,
+  topic: 'ban-than' | 'nghe-nghiep' | 'tai-dien' | 'phu-the' | 'theo-nam',
+): string {
+  if (!baseTail) return '';
+  const trimmed = baseTail.trim();
+  const body = trimmed.replace(/^(Chi|Có)\s+/, (m) => m.toLowerCase());
+  const prefixByTopic: Readonly<Record<typeof topic, string>> = {
+    'ban-than': '',
+    'nghe-nghiep': 'Trên trục sự nghiệp, ',
+    'tai-dien': 'Về mạch tài chính, ',
+    'phu-the': 'Trong nhịp chung sống, ',
+    'theo-nam': 'Đặt vào vận năm, ',
+  };
+  const prefix = prefixByTopic[topic];
+  return prefix ? capDepthTailWords(`${prefix}${body}`) : capDepthTailWords(trimmed);
+}
+
+function resolveZbzqDepthTail(
+  bazi: ZbzqBaziInput,
+  topic: 'ban-than' | 'nghe-nghiep' | 'tai-dien' | 'phu-the' | 'theo-nam',
+  extra?: { branchVi?: string; stemVi?: string },
+): string {
+  if (!hasValidFourPillars(bazi)) return '';
+  const tamHoi = evaluateBaziTamHoiImpact(bazi, extra);
+  const tk = evaluateBaziTuanKhongImpact(bazi);
+  const nuance = evaluateZbzqClassicalNuance(bazi);
+
+  const tamHoiTail = tamHoi.hasTamHoi ? buildTamHoiShortTail(tamHoi) : '';
+  const tkTail = buildDayTuanKhongShortTail(tk, topic === 'tai-dien' || topic === 'nghe-nghiep' || topic === 'phu-the');
+  const taiMatch = nuance.matches.find(
+    (m) => m.id === 'TAI_DA_THAN_NHUOC_HUU_CUU' || m.id === 'TAI_DA_THAN_NHUOC_VO_CUU',
+  );
+  const careerMatch = nuance.matches.find(
+    (m) =>
+      m.id === 'THAT_SAT_THUC_CHE' ||
+      m.id === 'THAT_SAT_KIEU_DOAT_THUC' ||
+      m.id === 'THAT_SAT_TAI_DANG_SAT' ||
+      m.id === 'MOC_HOA_THUONG_QUAN' ||
+      m.id === 'TONG_CACH',
+  );
+  const nuanceTail = nuance.shortTailVi ?? '';
+
+  let raw = '';
+  if (topic === 'theo-nam') {
+    raw = tamHoiTail || tkTail || nuanceTail;
+  } else if (topic === 'tai-dien') {
+    raw = (taiMatch ? taiMatch.shortTailVi : '') || tkTail || tamHoiTail || nuanceTail;
+  } else if (topic === 'phu-the') {
+    raw = tkTail || tamHoiTail || nuanceTail;
+  } else if (topic === 'nghe-nghiep') {
+    raw = (careerMatch ? careerMatch.shortTailVi : '') || tkTail || tamHoiTail || nuanceTail;
+  } else {
+    raw = nuanceTail || tamHoiTail || tkTail;
+  }
+  return formatTopicSpecificDepthTail(raw, topic);
+}
+
+// ===========================================================================
 // 1. BẢN THÂN (`ban-than`) — 23 Priority-Ordered ZBZQ Rules
 // ===========================================================================
 
@@ -997,6 +1608,7 @@ export function evaluateBaziSelf(
   interactionFactIds: readonly string[] = [],
 ): ZbzqTopicEval {
   const defaultSourceId = 'ZBZQ-DUNG-THAN';
+  let depthTail = '';
   const make = (
     ruleId: string,
     direction: IndependentDirection,
@@ -1012,7 +1624,7 @@ export function evaluateBaziSelf(
     sourceId,
     sourceVi: SOURCE_LABELS[sourceId] ?? SOURCE_LABELS[defaultSourceId]!,
     term,
-    summaryVi,
+    summaryVi: depthTail ? `${summaryVi} ${depthTail}` : summaryVi,
     flipVi,
     anchorVi,
     conditionVi: term,
@@ -1057,6 +1669,8 @@ export function evaluateBaziSelf(
       `trụ tháng ${mo.stemVi} ${mo.branchVi} thiếu tàng can chính`,
     );
   }
+
+  depthTail = resolveZbzqDepthTail(bazi, 'ban-than');
 
   const exposed = [yr, mo, hr];
   const exposedGods = exposed.map((p) => p.tenGodStemVi);
@@ -1537,6 +2151,7 @@ export function evaluateBaziCareer(
 ): ZbzqTopicEval {
   const defaultSourceId = 'ZBZQ-DUNG-THAN';
   const monthFacts = pillarFactIds.filter((id) => id.includes(':month') || id.includes(':year') || id.includes(':hour'));
+  let depthTail = '';
   const make = (
     ruleId: string | undefined,
     direction: IndependentDirection,
@@ -1552,7 +2167,7 @@ export function evaluateBaziCareer(
     sourceId,
     sourceVi: SOURCE_LABELS[sourceId] ?? SOURCE_LABELS[defaultSourceId]!,
     term,
-    summaryVi,
+    summaryVi: depthTail ? `${summaryVi} ${depthTail}` : summaryVi,
     flipVi,
     anchorVi,
     conditionVi: term,
@@ -1596,6 +2211,8 @@ export function evaluateBaziCareer(
       `trụ tháng ${mo.stemVi} ${mo.branchVi} thiếu tàng can chính`,
     );
   }
+
+  depthTail = resolveZbzqDepthTail(bazi, 'nghe-nghiep');
 
   const exposed = [yr, mo, hr];
   const exposedGods = exposed.map((p) => p.tenGodStemVi);
@@ -1964,6 +2581,7 @@ export function evaluateBaziWealth(
   interactionFactIds: readonly string[] = [],
 ): ZbzqTopicEval {
   const defaultSourceId = 'ZBZQ-LUAN-TAI';
+  let depthTail = '';
   const make = (
     ruleId: string,
     direction: IndependentDirection,
@@ -1979,7 +2597,7 @@ export function evaluateBaziWealth(
     sourceId,
     sourceVi: SOURCE_LABELS[sourceId] ?? SOURCE_LABELS[defaultSourceId]!,
     term,
-    summaryVi,
+    summaryVi: depthTail ? `${summaryVi} ${depthTail}` : summaryVi,
     flipVi,
     anchorVi,
     conditionVi: term,
@@ -2023,6 +2641,8 @@ export function evaluateBaziWealth(
       `trụ tháng ${mo.stemVi} ${mo.branchVi} thiếu tàng can chính`,
     );
   }
+
+  depthTail = resolveZbzqDepthTail(bazi, 'tai-dien');
 
   const exposed = [yr, mo, hr];
   const exposedGods = exposed.map((p) => p.tenGodStemVi);
@@ -2337,6 +2957,7 @@ export function evaluateBaziPhuThe(
 ): ZbzqTopicEval {
   const defaultSourceId = 'ZBZQ-LUAN-THE-TU';
   const dayMonthFacts = pillarFactIds.filter((id) => id.includes(':month') || id.includes(':day') || id.includes(':hour'));
+  let depthTail = '';
   const make = (
     ruleId: string | undefined,
     direction: IndependentDirection,
@@ -2350,7 +2971,7 @@ export function evaluateBaziPhuThe(
     sourceId: defaultSourceId,
     sourceVi: SOURCE_LABELS[defaultSourceId]!,
     term,
-    summaryVi,
+    summaryVi: depthTail ? `${summaryVi} ${depthTail}` : summaryVi,
     flipVi:
       'Nếu chi ngày có hội hợp hóa giải xung/hình, hoặc tương quan giữa chi ngày và dụng thần nguyệt lệnh thay đổi theo giờ sinh, hướng nhận định phối ngẫu sẽ đổi.',
     anchorVi,
@@ -2367,6 +2988,8 @@ export function evaluateBaziPhuThe(
       'chưa đủ bốn trụ hợp lệ',
     );
   }
+
+  depthTail = resolveZbzqDepthTail(bazi, 'phu-the');
 
   const [yr, mo, dy, hr] = bazi.pillars as readonly [
     ZbzqPillarInput,
@@ -2398,6 +3021,9 @@ export function evaluateBaziPhuThe(
     let dayHasLucPha = false;
     if (dh.hasFullTamHop) {
       dayDetailParts.push(dh.fullTamHopLabels[0]!);
+    }
+    if (dh.hasFullTamHoi) {
+      dayDetailParts.push(dh.fullTamHoiLabels[0]!);
     }
     for (let i = 0; i < bazi.pillars.length; i++) {
       if (i === 2) continue;
@@ -2902,6 +3528,7 @@ export function evaluateBaziAnnual(
   interactionFactIds: readonly string[] = [],
 ): ZbzqTopicEval {
   const defaultSourceId = 'ZBZQ-HANH-VAN';
+  let depthTail = '';
   const make = (
     ruleId: string,
     direction: IndependentDirection,
@@ -2916,7 +3543,7 @@ export function evaluateBaziAnnual(
     sourceId: defaultSourceId,
     sourceVi: SOURCE_LABELS[defaultSourceId]!,
     term,
-    summaryVi,
+    summaryVi: depthTail ? `${summaryVi} ${depthTail}` : summaryVi,
     flipVi,
     anchorVi,
     conditionVi: term,
@@ -2939,6 +3566,8 @@ export function evaluateBaziAnnual(
       'chưa đủ dữ kiện lưu niên Bát Tự',
     );
   }
+
+  depthTail = resolveZbzqDepthTail(bazi, 'theo-nam', { branchVi: annualBranch, stemVi: annualStem });
 
   const [yr, mo, dy, hr] = bazi.pillars as readonly [
     ZbzqPillarInput,

@@ -998,3 +998,1165 @@ export const AUXILIARY_RULES_DATA: readonly AuxiliaryRule[] = [
   { palace: 'Huynh Đệ', section: '15.2.42', line: 14310, stars: ['Thái Tuế', 'Văn Xương', 'Văn Khúc'],
     text: 'Sách luận trong số anh chị em có người nổi bật về văn chương và công danh.' },
 ];
+
+// ============================================================================
+// Part 1 Core: 105-Star Real-Life Profile & Natural "Thầy Bói" Palace Synthesis
+// ============================================================================
+
+export const CAT_PHU_TINH_105_SET: ReadonlySet<string> = new Set([
+  'Tả Phù',
+  'Tả Phụ',
+  'Hữu Bật',
+  'Văn Xương',
+  'Văn Khúc',
+  'Thiên Khôi',
+  'Thiên Việt',
+  'Lộc Tồn',
+  'Thiên Mã',
+  'Ân Quang',
+  'Thiên Quý',
+  'Tam Thai',
+  'Bát Tọa',
+  'Thiên Quan',
+  'Thiên Phúc',
+  'Thiên Đức',
+  'Nguyệt Đức',
+  'Long Trì',
+  'Phượng Các',
+  'Quốc Ấn',
+  'Đường Phù',
+  'Thanh Long',
+  'Giải Thần',
+  'Thiên Giải',
+  'Địa Giải',
+  'Hồng Loan',
+  'Thiên Hỷ',
+  'Thiên Hỉ',
+  'Đào Hoa',
+  'Hoa Cái',
+  'Thai Phụ',
+  'Phong Cáo',
+]);
+
+export const SAT_BIEN_DONG_105_SET: ReadonlySet<string> = new Set([
+  'Kình Dương',
+  'Đà La',
+  'Hỏa Tinh',
+  'Linh Tinh',
+  'Địa Không',
+  'Địa Kiếp',
+  'Thiên Hình',
+  'Đẩu Quân',
+  'Cô Thần',
+  'Quả Tú',
+  'Phá Toái',
+  'Tang Môn',
+  'Bạch Hổ',
+  'Thiên Khốc',
+  'Thiên Hư',
+  'Đại Hao',
+  'Tiểu Hao',
+  'Kiếp Sát',
+  'Phục Binh',
+  'Lưu Hà',
+  'Thiên Không',
+  'Tuế Phá',
+  'Thiên Riêu',
+  'Thiên Diêu',
+]);
+
+export interface StarRealLifeProfileVi {
+  readonly kind: 'cat-phu' | 'sat-bien-dong';
+  readonly generalVi: string;
+  readonly workVi: string;
+  readonly wealthVi: string;
+  readonly loveVi: string;
+  readonly familyVi: string;
+  readonly socialVi: string;
+  readonly byPalace?: Readonly<Record<string, string>>;
+}
+
+const TA_PHU_PROFILE: StarRealLifeProfileVi = {
+  kind: 'cat-phu',
+  generalVi: 'tinh thần trợ lực thực tế, hay có cộng sự hoặc người thân cận đỡ đần việc chung',
+  workVi: 'dễ có đồng nghiệp ăn ý chia việc và cùng gánh vác công trình dài hơi',
+  wealthVi: 'thu nhập thường mở rộng khi biết liên kết đội nhóm và chia sẻ trách nhiệm',
+  loveVi: 'trong đời sống đôi lứa dễ có người san sẻ việc nhà và đồng hành sát cánh',
+  familyVi: 'nếp gia đình có sự tiếp sức qua lại, việc lớn nhỏ thường có người chung sức',
+  socialVi: 'ra ngoài dễ tạo thiện cảm bằng sự chu đáo và thái độ sẵn sàng hỗ trợ',
+  byPalace: {
+    'Phu Thê': 'hai người dễ hỗ trợ nhau thực tế trong sinh hoạt và công việc hằng ngày',
+    'Quan Lộc': 'công việc thuận hơn khi phối hợp đội ngũ, dễ gặp người phụ tá đáng tin',
+  },
+};
+
+const THIEN_HY_PROFILE: StarRealLifeProfileVi = {
+  kind: 'cat-phu',
+  generalVi: 'không khí cởi mở, mang lại tin vui và tâm thế lạc quan trong sinh hoạt',
+  workVi: 'môi trường làm việc nhiều sinh khí, dễ đón nhận cơ hội khởi sắc và phản hồi tích cực',
+  wealthVi: 'dòng tiền gắn với các dịp giao lưu thuận lợi hoặc tin vui về hợp tác',
+  loveVi: 'duyên tình cảm ấm áp, dễ có dịp sum vầy và niềm vui gắn kết gia đạo',
+  familyVi: 'trong nhà hay có chuyện vui hội họp, bầu không khí nhẹ nhàng và hòa khí',
+  socialVi: 'giao tiếp thân thiện, dễ lan tỏa năng lượng tích cực tới người xung quanh',
+  byPalace: {
+    'Phu Thê': 'tình cảm dễ nảy nở tự nhiên, gắn với niềm vui sum họp và sự sẻ chia',
+    'Tử Tức': 'không khí gần gũi, dễ đón tin vui và sự gắn bó đầm ấm giữa các thế hệ',
+  },
+};
+
+const THIEN_RIEU_PROFILE: StarRealLifeProfileVi = {
+  kind: 'sat-bien-dong',
+  generalVi: 'cảm xúc phong phú, nhạy bén thẩm mỹ nhưng dễ phân tâm nếu thiếu chừng mực',
+  workVi: 'hợp lĩnh vực sáng tạo, truyền thông, thẩm mỹ, song cần giữ kỷ luật và ranh giới rõ ràng',
+  wealthVi: 'chi tiêu dễ nghiêng theo cảm hứng và sở thích cá nhân nếu không đặt ngân sách',
+  loveVi: 'sức hút tình cảm mạnh, dễ rung động nên cần sự chung thủy và minh bạch để giữ bình yên',
+  familyVi: 'nếp sinh hoạt giàu cảm xúc, hợp giữ sự thẳng thắn để tránh hiểu lầm vặt',
+  socialVi: 'cuốn hút trong giao tiếp nhưng dễ vướng thị phi cảm tính nếu quá thân mật sớm',
+  byPalace: {
+    'Phu Thê': 'tình cảm đậm nét lãng mạn và sức hút, cần rõ ràng ranh giới để giữ tin cậy lâu dài',
+    'Mệnh': 'tâm hồn nhạy cảm, có duyên thẩm mỹ nhưng dễ vướng bận chuyện tình cảm nếu thiếu điểm tựa lý trí',
+  },
+};
+
+export const STAR_REAL_LIFE_PROFILE_VI: Readonly<Record<string, StarRealLifeProfileVi>> = {
+  'Tả Phù': TA_PHU_PROFILE,
+  'Tả Phụ': TA_PHU_PROFILE,
+  'Hữu Bật': {
+    kind: 'cat-phu',
+    generalVi: 'năng lực điều phối mềm dẻo, khéo xoay xở và biết cách liên kết người tài',
+    workVi: 'giỏi phối hợp hậu cần, xử lý tình huống phát sinh khéo léo trong tập thể',
+    wealthVi: 'nguồn thu ổn định nhờ biết cộng tác nhiều bên và giữ chữ tín lâu bền',
+    loveVi: 'biết quan tâm tinh tế, hay âm thầm nâng đỡ bạn đời qua những việc đời thường',
+    familyVi: 'gắn kết tốt các thành viên bằng sự nhường nhịn và khéo thu xếp',
+    socialVi: 'giao thiệp linh hoạt, dễ nhận được sự tin cậy từ bạn bè lẫn đối tác',
+    byPalace: {
+      'Quan Lộc': 'thuận lợi trong điều phối nhân sự và công tác cố vấn, hậu cần',
+    },
+  },
+  'Văn Xương': {
+    kind: 'cat-phu',
+    generalVi: 'nếp nghĩ mạch lạc, yêu thích chữ nghĩa, quy củ và diễn đạt sáng rõ',
+    workVi: 'nổi bật ở các việc đòi hỏi hồ sơ, viết lách, nghiên cứu và trình bày thuyết phục',
+    wealthVi: 'kiếm tiền từ tri thức, chuyên môn, hợp đồng rõ ràng và tư duy phân tích',
+    loveVi: 'đề cao sự đồng điệu trong câu chuyện, trân trọng lời nói lịch thiệp và hiểu biết',
+    familyVi: 'gia phong coi trọng học vấn, nề nếp đọc sách và ứng xử chừng mực',
+    socialVi: 'phong thái nhã nhặn, dễ tạo ấn tượng bởi sự am hiểu và ngôn từ gọn gàng',
+    byPalace: {
+      'Quan Lộc': 'nổi trội về văn thư, chuyên môn bài bản và khả năng truyền đạt mạch lạc',
+      'Phu Thê': 'coi trọng sự ăn ý về tri thức và cách trò chuyện tinh tế giữa hai người',
+    },
+  },
+  'Văn Khúc': {
+    kind: 'cat-phu',
+    generalVi: 'khiếu ăn nói uyển chuyển, nhạy cảm nghệ thuật và ứng biến linh hoạt',
+    workVi: 'có duyên trong thuyết phục, giảng giải, thiết kế và các công việc cần sự tinh tế',
+    wealthVi: 'thu nhập linh hoạt từ tài năng giao tiếp, dịch vụ chuyên biệt hoặc sáng tạo',
+    loveVi: 'biết lắng nghe và nói lời ấm áp, tạo không khí mềm mại trong đời sống chung',
+    familyVi: 'trong nhà chú trọng đời sống tinh thần, âm nhạc, chữ nghĩa và sự khéo léo',
+    socialVi: 'hoạt bát trong đối thoại, dễ kết nối bằng sự duyên dáng và vốn sống phong phú',
+    byPalace: {
+      'Phu Thê': 'có duyên ăn nói, biết giữ không khí mềm mại và sẻ chia trong gia đạo',
+    },
+  },
+  'Thiên Khôi': {
+    kind: 'cat-phu',
+    generalVi: 'khí chất đĩnh đạc, thường gặp người đi trước nâng đỡ vào thời điểm then chốt',
+    workVi: 'dễ đảm nhận vai trò chủ lực hoặc được cấp trên tin cậy giao việc trọng tâm',
+    wealthVi: 'tài chính thuận theo đường chính danh, coi trọng uy tín nghề nghiệp để tăng thu',
+    loveVi: 'có xu hướng tìm bạn đời chững chạc, đàng hoàng và đáng tin cậy',
+    familyVi: 'trong dòng họ hoặc gia đình thường giữ vị thế nòng cốt, biết lo cho người dưới',
+    socialVi: 'dễ kết giao với người có kinh nghiệm, có tiếng nói trong tập thể',
+    byPalace: {
+      'Quan Lộc': 'có cơ hội vươn lên vị trí rõ nét và nhận sự dìu dắt từ người có kinh nghiệm',
+    },
+  },
+  'Thiên Việt': {
+    kind: 'cat-phu',
+    generalVi: 'tinh tế trong quan sát, hay nhận được sự trợ duyên thầm lặng khi chuyển hướng',
+    workVi: 'có nhiều cơ hội mở mang từ mạng lưới quen biết và giới thiệu đúng người',
+    wealthVi: 'nguồn thu gắn với cơ hội bất ngờ từ đối tác thiện chí và dự án phù hợp',
+    loveVi: 'dễ gặp người đồng hành thấu đáo, biết âm thầm giúp đỡ những lúc cần thiết',
+    familyVi: 'được bề trên hoặc người thân nâng đỡ tinh thần và định hướng kịp thời',
+    socialVi: 'gặp gỡ nhẹ nhàng mà sâu sắc, dễ có bạn hữu sẵn lòng mở đường lúc khó',
+  },
+  'Lộc Tồn': {
+    kind: 'cat-phu',
+    generalVi: 'tính cẩn trọng, biết giữ thành quả, coi trọng sự chắc chắn và tích lũy lâu dài',
+    workVi: 'làm việc có kế hoạch, giữ nguồn lực ổn định và chuộng bước tiến an toàn',
+    wealthVi: 'giỏi cân đối thu chi, biết giữ của và lo toan tài chính bài bản',
+    loveVi: 'thực tế và chu đáo trong chăm lo kinh tế chung, nhưng đôi lúc hơi kín kẽ',
+    familyVi: 'nếp sống tiết kiệm hợp lý, tạo dựng nền tảng vật chất vững cho gia đình',
+    socialVi: 'giữ chừng mực trong chi tiêu giao tế, trọng sự sòng phẳng và tin cậy',
+    byPalace: {
+      'Tài Bạch': 'rất có ý thức tích lũy và giữ dòng tiền ổn định, ngại rủi ro thiếu kiểm soát',
+      'Điền Trạch': 'thuận hướng tích góp nhà cửa, đất đai theo cách chắc chắn từng bước',
+    },
+  },
+  'Thiên Mã': {
+    kind: 'cat-phu',
+    generalVi: 'năng động, ưa dịch chuyển, hợp va chạm thực tế và xoay chuyển tình thế nhanh',
+    workVi: 'phát huy mạnh khi công tác, mở rộng thị trường, vận hành hoặc đổi mới liên tục',
+    wealthVi: 'tiền bạc lưu thông nhờ sự xông xáo, di chuyển và nắm bắt nhịp thị trường',
+    loveVi: 'tình cảm dễ gắn với những chuyến đi, khoảng cách địa lý hoặc nhịp sống bận rộn',
+    familyVi: 'nếp sinh hoạt năng động, dễ có người đi làm ăn hoặc lập nghiệp phương xa',
+    socialVi: 'cởi mở với môi trường mới, thích nghi nhanh khi thay đổi địa bàn hoạt động',
+    byPalace: {
+      'Thiên Di': 'càng đi xa và tiếp xúc môi trường mới càng dễ mở ra cơ hội phát triển',
+      'Phu Thê': 'có duyên gặp gỡ phương xa hoặc hai người cùng năng động chia sẻ nhịp di chuyển',
+    },
+  },
+  'Ân Quang': {
+    kind: 'cat-phu',
+    generalVi: 'sống trọng ân nghĩa, hay được ghi nhận công sức và hưởng sự tin yêu từ người quanh mình',
+    workVi: 'làm việc tận tâm nên dễ được cấp trên và đồng nghiệp trân trọng, nâng đỡ',
+    wealthVi: 'tài chính hưởng phần phúc hậu, giữ chữ tín nên nguồn lợi bền bỉ theo năm tháng',
+    loveVi: 'tình nghĩa vợ chồng gắn bó, biết nhớ ơn và nhường nhịn nhau lúc thử thách',
+    familyVi: 'gia đình có tình cảm ấm áp, hay giúp nhau vượt qua giai đoạn khó khăn',
+    socialVi: 'được quý mến nhờ sự tử tế, có qua có lại rõ ràng trong đối nhân xử thế',
+  },
+  'Thiên Quý': {
+    kind: 'cat-phu',
+    generalVi: 'tâm tính rộng rãi, giữ chuẩn mực đạo đức và thường được tin giao trọng trách',
+    workVi: 'có uy tín trong tập thể, dễ giữ vai trò làm gương hoặc cầu nối công bằng',
+    wealthVi: 'tiền bạc đến từ đường ngay thẳng, chi tiêu phóng khoáng nhưng hợp tình hợp lý',
+    loveVi: 'tôn trọng bạn đời, đề cao sự bao dung và chữ tín trong đời sống hôn nhân',
+    familyVi: 'hòa khí gia đình dựa trên sự lễ độ, kính trên nhường dưới',
+    socialVi: 'gặp nhiều bạn lành, dễ nhận sự nể trọng nhờ cách sống đường hoàng',
+  },
+  'Tam Thai': {
+    kind: 'cat-phu',
+    generalVi: 'phong thái điềm đạm, tiến bước tuần tự và coi trọng sự vững vàng hơn phô trương',
+    workVi: 'làm việc chắc chắn từng bước, hợp môi trường có thứ bậc và lộ trình rõ ràng',
+    wealthVi: 'tích lũy đều đặn, ít mạo hiểm, tài chính tăng trưởng chậm mà chắc',
+    loveVi: 'tình cảm ổn định, hướng đến sự gắn bó lâu dài và bình yên trong nếp sống',
+    familyVi: 'gia phong đi vào nền nếp, nhà cửa ngăn nắp và giữ được sự ổn định lâu dài',
+    socialVi: 'thái độ từ tốn, dễ tạo cảm giác tin cậy khi làm việc cùng lâu năm',
+  },
+  'Bát Tọa': {
+    kind: 'cat-phu',
+    generalVi: 'ưa sự chỉn chu, tự trọng và biết giữ vị thế điềm tĩnh trước biến động',
+    workVi: 'giỏi ổn định cục diện, đảm nhận việc hậu thuẫn hoặc quản lý trật tự quy trình',
+    wealthVi: 'coi trọng sự an toàn tài chính, biết thu xếp để cuộc sống luôn đủ đầy tươm tất',
+    loveVi: 'ứng xử chừng mực, muốn xây dựng mái ấm nề nếp và tôn trọng không gian chung',
+    familyVi: 'thích không gian gia đình yên ấm, tiện nghi và có tôn ti rõ ràng',
+    socialVi: 'giữ phong độ ổn định trong giao tiếp, ít khi bị cuốn theo sự ồn ào nhất thời',
+  },
+  'Thiên Quan': {
+    kind: 'cat-phu',
+    generalVi: 'có trách nhiệm với bổn phận, làm việc theo nguyên tắc và dễ giữ chữ tín công vụ',
+    workVi: 'hợp các vai trò quản lý quy chuẩn, giám sát chất lượng và công tác hành chính',
+    wealthVi: 'thu nhập ổn định gắn với chức trách rõ ràng, tránh các khoản lợi thiếu minh bạch',
+    loveVi: 'có trách nhiệm cao với gia đạo, giữ lời hứa và đứng ra lo liệu việc chung',
+    familyVi: 'nếp nhà ngay ngắn, đề cao ý thức tự giác và trách nhiệm của từng người',
+    socialVi: 'được tin cậy nhờ phong cách nghiêm túc, rõ ràng giữa công và tư',
+  },
+  'Thiên Phúc': {
+    kind: 'cat-phu',
+    generalVi: 'tâm tính hiền hòa, biết đủ và dễ gặp may mắn nhẹ nhàng lúc tưởng chừng bế tắc',
+    workVi: 'ít ưa bon chen, thường chọn giải pháp ôn hòa giúp tập thể dễ hợp tác',
+    wealthVi: 'tài chính tuy không quá vội vã nhưng luôn giữ được độ an tâm và xoay sở kịp lúc',
+    loveVi: 'tính tình bao dung, dễ hóa giải căng thẳng nhỏ bằng sự nhường nhịn ấm áp',
+    familyVi: 'không khí gia đình ôn hòa, dễ nhận phúc ấm và sự nâng đỡ tự nhiên',
+    socialVi: 'giao tiếp nhẹ nhàng, hay gặp người thiện tâm sẵn lòng sẻ chia',
+  },
+  'Thiên Đức': {
+    kind: 'cat-phu',
+    generalVi: 'nét sống thiện lương, giữ hòa khí và có khả năng xoa dịu căng thẳng xung quanh',
+    workVi: 'hợp vai trò điều hòa, giữ uy tín tập thể và xử lý mâu thuẫn bằng thái độ xây dựng',
+    wealthVi: 'tiền bạc đi đôi với sự an tâm, chuộng làm ăn ngay ngắn và bền vững',
+    loveVi: 'thiện chí trong đối đãi, biết nghĩ cho cảm nhận của bạn đời trước khi phản ứng',
+    familyVi: 'gia đạo dễ giữ nếp hòa thuận, lấy chữ hòa làm trọng',
+    socialVi: 'tạo được lòng tin tự nhiên nhờ sự điềm đạm và thái độ không hiếu thắng',
+  },
+  'Nguyệt Đức': {
+    kind: 'cat-phu',
+    generalVi: 'phong cách ôn nhu, khéo giữ thể diện cho người khác và giải tỏa áp lực khéo léo',
+    workVi: 'dễ hòa nhập đội nhóm, biết cách trình bày mềm mỏng giúp việc chung trôi chảy',
+    wealthVi: 'biết thu chi hợp tình, ít khi rơi vào thế căng thẳng vì biết tính đường lui',
+    loveVi: 'ứng xử dịu dàng, biết nói lời nâng đỡ tinh thần khi gia đình có việc lo toan',
+    familyVi: 'góp phần giữ sự êm ấm, tôn trọng lẫn nhau giữa các thế hệ',
+    socialVi: 'dễ kết nối bạn hiền nhờ phong thái lịch sự và giàu thiện cảm',
+  },
+  'Long Trì': {
+    kind: 'cat-phu',
+    generalVi: 'tác phong nhã nhặn, có gu thẩm mỹ tinh tế và ưa môi trường sống sạch đẹp',
+    workVi: 'có năng khiếu về thiết kế, lễ nghi, văn hóa hoặc chỉnh trang quy chuẩn trình bày',
+    wealthVi: 'biết đầu tư cho chất lượng sống và hình ảnh cá nhân một cách chừng mực',
+    loveVi: 'trọng sự thanh lịch trong ứng xử và không gian sinh hoạt gọn gàng của hai người',
+    familyVi: 'chú trọng nhà cửa tươm tất, thoáng đãng và giàu nét văn hóa gia đình',
+    socialVi: 'gây ấn tượng bởi vẻ ngoài chỉn chu và thái độ giao tiếp lịch thiệp',
+  },
+  'Phượng Các': {
+    kind: 'cat-phu',
+    generalVi: 'khí chất thanh cao, trọng phẩm giá và có óc quan sát tinh tường về cái đẹp',
+    workVi: 'phù hợp công việc đòi hỏi sự tinh xảo, hình ảnh đẹp và tiêu chuẩn cao',
+    wealthVi: 'hướng đến thu nhập gắn với giá trị chất lượng, thương hiệu hoặc nghề tinh hoa',
+    loveVi: 'mong muốn mối quan hệ tôn trọng lẫn nhau, đề cao sự tinh tế và lịch lãm',
+    familyVi: 'nếp sống có gu, chăm chút cho nơi ở khang trang và bầu không khí văn nhã',
+    socialVi: 'phong thái tự tin, dễ giao lưu trong giới chuyên môn và người cùng gu thẩm mỹ',
+  },
+  'Quốc Ấn': {
+    kind: 'cat-phu',
+    generalVi: 'coi trọng danh dự, pháp lý, con dấu và tính chính danh trong mọi cam kết',
+    workVi: 'thuận lợi với giấy tờ, chứng chỉ, vai trò đại diện hoặc ký kết hợp đồng minh bạch',
+    wealthVi: 'tài chính gắn với hợp đồng rõ ràng, văn bằng nghề nghiệp hoặc quyền hạn công việc',
+    loveVi: 'tình cảm hướng đến sự danh chính ngôn thuận, coi trọng cam kết lâu dài',
+    familyVi: 'giữ gìn nề nếp, rõ ràng giấy tờ nhà đất và trách nhiệm trong gia đình',
+    socialVi: 'giữ lời hứa và tác phong nghiêm chỉnh, dễ được giao nhiệm vụ đại diện',
+  },
+  'Đường Phù': {
+    kind: 'cat-phu',
+    generalVi: 'tác phong nghiêm túc, hợp các công việc gắn với quy hoạch, hồ sơ và nhà cửa',
+    workVi: 'thuận xử lý thủ tục hành chính, quy trình nội bộ và quản lý hồ sơ bài bản',
+    wealthVi: 'biết tính toán giá trị tài sản hữu hình, đặc biệt liên quan đến cơ sở vật chất',
+    loveVi: 'mong muốn sự ổn định rõ ràng về nơi chốn và kế hoạch chung của hai người',
+    familyVi: 'chăm lo giấy tờ gia phong, nơi ăn chốn ở chỉnh tề và có trật tự',
+    socialVi: 'giữ đúng nguyên tắc hẹn ước, tác phong lịch sự trong môi trường công sở',
+  },
+  'Thanh Long': {
+    kind: 'cat-phu',
+    generalVi: 'mang nét hanh thông, tâm thế tươi sáng và khả năng xoay chuyển cơ hội tốt',
+    workVi: 'tinh thần khởi phát tốt, dễ đón tin thuận lợi khi bắt đầu dự án mới',
+    wealthVi: 'dòng tiền có độ luân chuyển tích cực, dễ nắm bắt thời điểm đầu tư hợp lý',
+    loveVi: 'tình cảm có sinh khí, dễ nảy sinh dịp vui và sự hòa hợp tự nhiên',
+    familyVi: 'trong nhà có không khí phấn chấn, cởi mở và hướng về điều tích cực',
+    socialVi: 'dễ tạo ấn tượng sáng sủa, thu hút cơ hội hợp tác mới mẻ',
+  },
+  'Giải Thần': {
+    kind: 'cat-phu',
+    generalVi: 'có khả năng tự tháo gỡ nút thắt, giảm nhẹ vướng mắc và giữ bình tĩnh trước rối ren',
+    workVi: 'giỏi gỡ rối hồ sơ, hòa giải khúc mắc trong quy trình hoặc tìm phương án dự phòng',
+    wealthVi: 'ít khi bị kẹt lâu ở thế khó nhờ biết chủ động cơ cấu lại khoản chi kịp lúc',
+    loveVi: 'biết cách nói chuyện nhẹ nhàng để xoa dịu hiểu lầm giữa hai người',
+    familyVi: 'hay đứng ra giảng hòa, giữ cho chuyện lớn hóa nhỏ trong nhà',
+    socialVi: 'ứng xử điềm tĩnh giúp hóa giải bất đồng trong quan hệ đối tác',
+  },
+  'Thiên Giải': {
+    kind: 'cat-phu',
+    generalVi: 'giúp làm dịu áp lực và chuyển hóa tình huống căng thẳng theo hướng ôn hòa',
+    workVi: 'khi việc gặp trắc trở thường sớm tìm được người hoặc giải pháp tháo gỡ',
+    wealthVi: 'biết điều chỉnh nhịp chi tiêu để tránh áp lực kéo dài',
+    loveVi: 'dễ tìm thấy tiếng nói chung sau những lúc bất đồng quan điểm',
+    familyVi: 'có xu hướng tự nhắc mình buông bớt lo âu, giữ sự thanh thản cho gia đạo',
+    socialVi: 'giữ hòa khí khi làm việc chung, không đẩy mâu thuẫn đi quá xa',
+  },
+  'Địa Giải': {
+    kind: 'cat-phu',
+    generalVi: 'hỗ trợ hóa giải trở ngại thực tế về chỗ ở, công việc và sắp xếp lại trật tự đời sống',
+    workVi: 'thực tế trong việc thu dọn vướng mắc hậu cần và ổn định lại kế hoạch làm việc',
+    wealthVi: 'biết cắt gọn khoản phát sinh không cần thiết để giữ nền tài chính an toàn',
+    loveVi: 'tháo gỡ hiểu lầm bằng hành động chăm lo thiết thực hơn lời nói hoa mỹ',
+    familyVi: 'giúp thu xếp chuyện nhà cửa, sinh hoạt thực tế trở nên gọn gàng nhẹ nhàng hơn',
+    socialVi: 'dễ giải quyết êm đẹp các vấn đề liên quan đến địa bàn và thủ tục thực tế',
+  },
+  'Hồng Loan': {
+    kind: 'cat-phu',
+    generalVi: 'duyên dáng, giàu khiếu thẩm mỹ, thu hút thiện cảm tự nhiên từ người đối diện',
+    workVi: 'hợp các lĩnh vực cần giao tiếp tinh tế, hình ảnh đẹp, nghệ thuật hoặc phục vụ khách hàng',
+    wealthVi: 'có duyên thu hút tài lộc qua dịch vụ khéo léo, sản phẩm đẹp và quan hệ tốt',
+    loveVi: 'duyên tình cảm ấm áp, trân trọng vẻ đẹp tâm hồn và sự chăm chút lẫn nhau',
+    familyVi: 'không khí gia đình nhiều nét vui tươi, biết chăm chút hình thức và tình cảm',
+    socialVi: 'dễ gây cảm tình ngay từ lần gặp đầu nhờ thái độ tươi tắn, lịch thiệp',
+    byPalace: {
+      'Phu Thê': 'tăng thêm nét duyên dáng, hòa nhã và sự chăm chút tình cảm trong đời sống vợ chồng',
+    },
+  },
+  'Thiên Hỷ': THIEN_HY_PROFILE,
+  'Thiên Hỉ': THIEN_HY_PROFILE,
+  'Đào Hoa': {
+    kind: 'cat-phu',
+    generalVi: 'hoạt bát, giàu sức hút cá nhân, cởi mở và dễ tạo không khí thân thiện',
+    workVi: 'có lợi thế trong đối ngoại, bán hàng, nghệ thuật và hoạt động kết nối cộng đồng',
+    wealthVi: 'dễ thu hút nguồn lợi từ quan hệ xã giao rộng và sức hấp dẫn nghề nghiệp',
+    loveVi: 'giàu cảm xúc lãng mạn, dễ thu hút sự quan tâm nhưng cần giữ rõ sự chung thủy',
+    familyVi: 'nếp nhà sôi nổi, cởi mở giao lưu, trọng vẻ đẹp và niềm vui tinh thần',
+    socialVi: 'rất có duyên kết bạn, dễ trở thành tâm điểm thiện cảm trong tập thể',
+    byPalace: {
+      'Phu Thê': 'tình cảm nhiều nét cuốn hút và lãng mạn, hợp giữ sự tin cậy song hành cùng sức hút',
+    },
+  },
+  'Hoa Cái': {
+    kind: 'cat-phu',
+    generalVi: 'ưa sự lịch lãm, có bản sắc riêng, thích không gian tinh gọn và đôi chút kiêu hãnh',
+    workVi: 'có gu thẩm mỹ độc đáo, hợp làm chuyên gia độc lập hoặc định hình phong cách riêng',
+    wealthVi: 'ưa chất lượng hơn số lượng, sẵn sàng đầu tư cho hình ảnh và sự tinh tế',
+    loveVi: 'tiêu chuẩn chọn bạn đời có nét riêng, tôn trọng sự trang nhã và không gian cá nhân',
+    familyVi: 'chăm chút nhà cửa theo phong cách riêng, thích sự gọn đẹp và kín đáo',
+    socialVi: 'giữ vẻ ngoài đĩnh đạc, chỉ kết thân sâu với những người đồng điệu về chiều sâu',
+  },
+  'Thai Phụ': {
+    kind: 'cat-phu',
+    generalVi: 'ưa sự tôn vinh trang trọng, coi trọng bằng cấp, thành tích và sự công nhận chính thức',
+    workVi: 'có động lực hoàn thiện chuyên môn để đạt chứng nhận, giải thưởng hoặc vị trí xứng đáng',
+    wealthVi: 'thu nhập thường gắn với uy tín danh hiệu và sự ghi nhận năng lực bài bản',
+    loveVi: 'tự hào về bạn đời và muốn hai người cùng giữ hình ảnh đẹp trước gia đình, xã hội',
+    familyVi: 'nếp nhà trân trọng truyền thống học hành và thành tựu của các thành viên',
+    socialVi: 'coi trọng lễ nghi trong giao tế và dễ gắn với các mối quan hệ có vị thế',
+  },
+  'Phong Cáo': {
+    kind: 'cat-phu',
+    generalVi: 'chú trọng danh phận, chứng nhận, quyết định bổ nhiệm và uy tín phát ngôn',
+    workVi: 'thuận lợi khi trình hồ sơ thăng tiến, bảo vệ đề án hoặc khẳng định vai trò quản lý',
+    wealthVi: 'tài chính đi liền với vị thế nghề nghiệp và các cam kết được ghi nhận rõ ràng',
+    loveVi: 'mong muốn mối quan hệ công khai rõ ràng, nhận được sự chúc phúc từ hai bên',
+    familyVi: 'gia đình coi trọng chữ tín, lễ nghĩa và thành tích đáng tự hào',
+    socialVi: 'giữ hình ảnh chững chạc, thích hợp vai trò điều phối hoặc phát biểu đại diện',
+  },
+  'Kình Dương': {
+    kind: 'sat-bien-dong',
+    generalVi: 'tính cách quyết liệt, thẳng thắn, dám làm dám chịu nhưng dễ nóng vội khi gặp cản trở',
+    workVi: 'bứt phá mạnh trong việc khó, xử lý sự cố nhanh, song cần tiết chế thái độ cứng rắn',
+    wealthVi: 'kiếm tiền bằng sự xông xáo và quyết đoán, tránh đầu tư theo tâm lý hơn thua',
+    loveVi: 'thẳng tính và chủ động trong tình cảm, cần học cách lắng nghe mềm mại để giữ hòa khí',
+    familyVi: 'không khí trao đổi thẳng thắn, cần bớt lời nói gay gắt để tránh va chạm nhỏ',
+    socialVi: 'rõ ràng ranh giới yêu ghét, dễ tạo uy thế nhưng cần khéo léo để bớt đối đầu',
+    byPalace: {
+      'Phu Thê': 'cá tính mạnh và thẳng thắn trong hôn nhân, cần giữ sự nhường nhịn trước chuyện nhỏ',
+      'Quan Lộc': 'rất quyết đoán trong hành động, hợp môi trường cạnh tranh nhưng cần tiết chế nóng nảy',
+    },
+  },
+  'Đà La': {
+    kind: 'sat-bien-dong',
+    generalVi: 'suy nghĩ kỹ lưỡng đến mức dễ dây dưa, hay cân nhắc lâu và ngại thay đổi đột ngột',
+    workVi: 'bền bỉ theo đuổi việc khó, hợp phân tích sâu nhưng dễ bị trì hoãn bởi tâm lý do dự',
+    wealthVi: 'giữ tiền kỹ nhưng dễ vướng chậm trễ thu hồi hoặc trăn trở lâu trước quyết định chi',
+    loveVi: 'tình cảm sâu sắc nhưng hay giữ suy nghĩ trong lòng, dễ tạo khoảng cách vì ngại nói ra',
+    familyVi: 'nếp nghĩ cẩn trọng, hay lo toan âm thầm và đôi lúc khó dứt khoát chuyện cũ',
+    socialVi: 'ít bộc lộ hết ý ngay lập tức, cần tránh vướng thị phi ngầm hoặc hiểu lầm kéo dài',
+    byPalace: {
+      'Phu Thê': 'dễ giữ suy nghĩ trong lòng hoặc kéo dài hiểu lầm nhỏ nếu thiếu trao đổi thẳng thắn',
+    },
+  },
+  'Hỏa Tinh': {
+    kind: 'sat-bien-dong',
+    generalVi: 'nhịp hành động nhanh, bộc phát mạnh mẽ và dễ thay đổi quyết định theo hứng đột ngột',
+    workVi: 'khởi động rất nhanh và giàu nhiệt thành, cần thêm sự kiên nhẫn để đi trọn kế hoạch dài',
+    wealthVi: 'thu chi biến động nhanh, hợp kiểm soát các quyết định mua bán hoặc đầu tư vội',
+    loveVi: 'cảm xúc mãnh liệt và nồng nhiệt, song dễ bùng tranh cãi nhanh nếu thiếu khoảng lặng',
+    familyVi: 'nếp sinh hoạt sôi nổi nhưng đôi khi vội vàng, dễ thiếu kiên nhẫn khi góp ý',
+    socialVi: 'nhiệt tình và xông xáo, cần giữ bình tĩnh khi làm việc với người có nhịp chậm hơn',
+  },
+  'Linh Tinh': {
+    kind: 'sat-bien-dong',
+    generalVi: 'nhạy bén, phản ứng tinh tế nhưng hay dồn nén suy nghĩ bên trong trước khi bộc lộ',
+    workVi: 'giỏi xoay sở trong áp lực và nghĩ ra lối đi riêng, cần cân bằng để không quá căng thẳng',
+    wealthVi: 'có toan tính sắc sảo về tiền bạc nhưng đôi khi biến động theo tâm trạng bất chợt',
+    loveVi: 'giàu cảm xúc ngầm và nhạy với tiểu tiết, cần chia sẻ nhẹ nhàng thay vì suy diễn một mình',
+    familyVi: 'nhạy cảm với không khí trong nhà, hợp trò chuyện cởi mở để giải tỏa băn khoăn',
+    socialVi: 'quan sát sâu sắc, ít nói bề ngoài nhưng phản ứng nhanh khi chạm giới hạn riêng',
+  },
+  'Địa Không': {
+    kind: 'sat-bien-dong',
+    generalVi: 'tư duy phá cách, không ưa lối mòn, dễ trải qua biến động bất ngờ rồi tự đổi hướng',
+    workVi: 'giàu ý tưởng đột phá và thích ứng sáng tạo, nhưng cần kế hoạch dự phòng cho các bước ngoặt',
+    wealthVi: 'dòng tiền lên xuống thất thường, ít hợp đầu cơ mạo hiểm mà hợp tích lũy từng phần rõ ràng',
+    loveVi: 'quan điểm tình cảm khác biệt số đông, cần sự bao dung với nhịp thay đổi của hoàn cảnh',
+    familyVi: 'nếp sống phóng khoáng, ít câu nệ hình thức cũ nhưng dễ có lúc xáo trộn kế hoạch',
+    socialVi: 'khó đoán theo khuôn mẫu thông thường, kết nối sâu với người có tư duy rộng mở',
+  },
+  'Địa Kiếp': {
+    kind: 'sat-bien-dong',
+    generalVi: 'cá tính mạnh, trải nghiệm thực tế nhiều thử thách giúp tôi luyện bản lĩnh tự lực',
+    workVi: 'có khả năng xoay chuyển trong môi trường biến động lớn, song tránh dồn hết vốn vào một cửa',
+    wealthVi: 'dễ gặp khoản chi phát sinh bất ngờ nếu chủ quan, hợp giữ quỹ dự phòng chặt chẽ',
+    loveVi: 'tình cảm nhiều thử thách rèn sự thấu hiểu, cần tránh thái độ cực đoan khi bất đồng',
+    familyVi: 'cuộc sống chung đòi hỏi sự đồng lòng chia sẻ gánh nặng mỗi khi hoàn cảnh thay đổi',
+    socialVi: 'cẩn trọng khi tin người quá sớm, ưu tiên hợp tác minh bạch từng giai đoạn',
+  },
+  'Thiên Hình': {
+    kind: 'sat-bien-dong',
+    generalVi: 'nguyên tắc, kỷ luật cao, rành mạch đúng sai và thích hợp công việc đòi hỏi sự chuẩn xác',
+    workVi: 'nổi bật về kiểm soát quy trình, kỹ thuật, pháp chế hoặc nghề cần kỷ cương chặt chẽ',
+    wealthVi: 'kiếm tiền theo khuôn phép rõ ràng, cực kỳ kỵ sự mập mờ về hợp đồng và thuế phí',
+    loveVi: 'ứng xử nghiêm túc nhưng dễ tỏ ra khắt khe, cần thêm sự mềm mỏng trong đời sống riêng',
+    familyVi: 'nề nếp gia đình kỷ luật, rõ ràng trách nhiệm nhưng tránh áp đặt quá cứng nhắc',
+    socialVi: 'giữ thái độ nghiêm chỉnh, trọng luật lệ và ít chấp nhận sự qua loa',
+    byPalace: {
+      'Quan Lộc': 'rất hợp công tác kỹ thuật, kiểm soát chất lượng, kỷ luật quy trình và pháp lý',
+    },
+  },
+  'Đẩu Quân': {
+    kind: 'sat-bien-dong',
+    generalVi: 'tính giữ kẽ, nguyên tắc cao, thích tự mình kiểm soát chuẩn mực và ít dễ dãi',
+    workVi: 'tỉ mỉ, giữ kỷ luật công việc tốt và khó hài lòng với kết quả làm vội',
+    wealthVi: 'chi tiêu có tính toán chặt chẽ, cân nhắc kỹ trước từng khoản xuất ra',
+    loveVi: 'tính giữ kẽ, cầu toàn và khó tính trong việc chọn bạn đời',
+    familyVi: 'giữ khoảng riêng tư rõ ràng trong sinh hoạt chung và đòi hỏi sự chỉn chu',
+    socialVi: 'kén chọn bạn giao lưu, chỉ mở lòng với số ít người thực sự hợp nguyên tắc',
+    byPalace: {
+      'Phu Thê': 'tính giữ kẽ, cầu toàn và khó tính trong việc chọn bạn đời',
+    },
+  },
+  'Cô Thần': {
+    kind: 'sat-bien-dong',
+    generalVi: 'độc lập cao, thích giữ không gian riêng tư và tự giải quyết việc mình hơn là dựa dẫm',
+    workVi: 'làm việc độc lập rất hiệu quả, hợp chuyên môn sâu nhưng cần chủ động phối hợp nhóm',
+    wealthVi: 'biết tự giữ tiền và phòng xa cho tương lai, ít chia sẻ chuyện tài chính ra ngoài',
+    loveVi: 'đôi lúc khép kín cảm xúc, cần mở lòng chia sẻ để bạn đời không thấy khoảng cách',
+    familyVi: 'tính tự lập sớm, vẫn có trách nhiệm với gia đình nhưng không quen thổ lộ nhiều',
+    socialVi: 'giữ sự chừng mực trong đám đông, chuộng chất lượng mối quan hệ hơn số lượng',
+    byPalace: {
+      'Phu Thê': 'có nét khép kín và đề cao không gian riêng, cần chủ động trò chuyện để giữ gần gũi',
+    },
+  },
+  'Quả Tú': {
+    kind: 'sat-bien-dong',
+    generalVi: 'trầm lắng, kín đáo, ưa sự yên tĩnh và có phần dè dặt khi gắn bó lâu dài',
+    workVi: 'tập trung tốt ở những phần việc hậu cần, phân tích hoặc nghiên cứu thầm lặng',
+    wealthVi: 'quản lý tài sản kín kẽ, thiên về phòng thủ an toàn hơn mở rộng ồn ào',
+    loveVi: 'ít thể hiện tình cảm bề ngoài, dễ tạo cảm giác xa cách nếu thiếu sự quan tâm chủ động',
+    familyVi: 'thích nếp sống bình lặng, tự thu xếp việc cá nhân gọn gàng ít phiền người khác',
+    socialVi: 'giao tiếp từ tốn, ít tham gia hội nhóm đông người nhưng giữ chữ tín bền',
+    byPalace: {
+      'Phu Thê': 'thiên về sự lặng lẽ và dè dặt, cần chia sẻ thường xuyên hơn để giữ ấm hòa khí',
+    },
+  },
+  'Phá Toái': {
+    kind: 'sat-bien-dong',
+    generalVi: 'thẳng tính, không ưa lễ nghi rườm rà và dễ thay đổi giữa chừng nếu thấy không hợp lý',
+    workVi: 'hay phản biện thẳng vào chỗ bất cập quy trình, dễ đổi nhịp kế hoạch nếu thiếu kiên trì',
+    wealthVi: 'dễ phát sinh khoản chi lặt vặt làm phân tán tích lũy nếu không gom gọn đầu việc',
+    loveVi: 'lời nói thẳng thắn đôi lúc thiếu uyển chuyển khiến không khí dễ gợn sóng nhỏ',
+    familyVi: 'ít câu nệ hình thức trong nhà, hợp giao ước đơn giản rõ ràng',
+    socialVi: 'khó gượng gạo xã giao, dễ làm mất lòng người chuộng lễ nghi nếu nói quá thẳng',
+  },
+  'Tang Môn': {
+    kind: 'sat-bien-dong',
+    generalVi: 'hay suy tư sâu xa, lo trước cho nhiều tình huống và dễ mang tâm trạng nặng nề khi áp lực',
+    workVi: 'cẩn trọng với rủi ro nên lập kế hoạch dự phòng tốt, song cần tránh lo nghĩ quá mức',
+    wealthVi: 'có tâm lý phòng xa, hay bận tâm về sự ổn định lâu dài của nguồn thu',
+    loveVi: 'dễ giữ nỗi băn khoăn trong lòng, cần không khí lạc quan và chia sẻ thẳng thắn',
+    familyVi: 'giàu lòng trắc ẩn với người thân, hay lo toan chuyện trong nhà một cách lặng lẽ',
+    socialVi: 'chân thành nhưng ít bộc lộ sự vô tư, cần mở lòng đón nhận năng lượng tích cực',
+  },
+  'Bạch Hổ': {
+    kind: 'sat-bien-dong',
+    generalVi: 'ý chí mạnh mẽ, thẳng thắn, tự lập cao và xử lý việc quyết đoán không ngại va chạm',
+    workVi: 'bản lĩnh trước áp lực lớn, hợp vai trò điều hành, kỹ thuật chuyên sâu hoặc giải quyết khủng hoảng',
+    wealthVi: 'dám tự đứng ra gây dựng nguồn thu, tránh thái độ quá cứng rắn khi thương lượng',
+    loveVi: 'cá tính độc lập và hơi nghiêm nghị, cần giữ nét dịu dàng để đời sống chung nhẹ nhàng hơn',
+    familyVi: 'có khí chất trụ cột, sống ngay thẳng nhưng cần bớt căng thẳng trong lời góp ý',
+    socialVi: 'tạo cảm giác uy nghiêm và thẳng thắn, hợp đối tác tôn trọng sự sòng phẳng',
+  },
+  'Thiên Khốc': {
+    kind: 'sat-bien-dong',
+    generalVi: 'nhạy cảm với tâm trạng, hay trăn trở về kết quả và dễ xúc động trước chuyện trái ý',
+    workVi: 'có khả năng cảm nhận sâu và truyền tải cảm xúc tốt trong viết lách, nói chuyện, tư vấn',
+    wealthVi: 'hay lo lắng khi dòng tiền chững lại, cần giữ nhịp bình tĩnh để đánh giá khách quan',
+    loveVi: 'dễ chạm cảm xúc vì lời nói vô tình, cần đối thoại nhẹ nhàng và rõ ràng',
+    familyVi: 'nhạy với bầu không khí gia đình, dễ bận lòng trước những bất đồng nhỏ',
+    socialVi: 'giàu đồng cảm với hoàn cảnh người khác, nhưng tránh ôm nỗi lo của người thành của mình',
+  },
+  'Thiên Hư': {
+    kind: 'sat-bien-dong',
+    generalVi: 'dễ hụt hẫng tinh thần khi kỳ vọng cao mà kết quả chậm tới, cần neo vào việc thực chất',
+    workVi: 'hợp kiểm chứng số liệu thực tế thay vì tin vào lời hứa hẹn hay bề ngoài hào nhoáng',
+    wealthVi: 'cần rà soát kỹ giá trị thực của cơ hội tài chính để tránh hụt thu ngoài dự kiến',
+    loveVi: 'đôi lúc thấy thiếu hụt sự thấu hiểu, cần trao đổi rõ mong muốn thực tế của hai bên',
+    familyVi: 'tránh suy nghĩ tiêu cực kéo dài khi việc nhà chưa vào nếp như mong muốn',
+    socialVi: 'ưu tiên giao lưu thực chất, không chạy theo danh nghĩa hình thức',
+  },
+  'Đại Hao': {
+    kind: 'sat-bien-dong',
+    generalVi: 'thoáng tính, dễ chi khoản lớn cho trải nghiệm hoặc mở rộng quy mô nên dòng tiền vào ra nhanh',
+    workVi: 'hợp xoay vòng vốn nhanh, thương mại hoặc đổi mới công cụ, nhưng cần kiểm soát chi phí',
+    wealthVi: 'nhắc chú ý các khoản chi lớn lặp lại và quyết định chi tiêu vội làm mỏng tích lũy',
+    loveVi: 'hào phóng với người thương, song hai người cần thống nhất ngân sách chung rõ ràng',
+    familyVi: 'hay phải lo toan chi phí lớn cho sinh hoạt hoặc cải thiện điều kiện sống gia đình',
+    socialVi: 'rộng rãi trong giao tế, dễ chi tiêu cho bạn bè nhưng cần biết điểm dừng hợp lý',
+    byPalace: {
+      'Tài Bạch': 'dòng tiền luân chuyển nhanh và dễ chi khoản lớn, rất cần kỷ luật giữ quỹ dự phòng',
+    },
+  },
+  'Tiểu Hao': {
+    kind: 'sat-bien-dong',
+    generalVi: 'hay có nhiều khoản chi nhỏ lẻ phát sinh đều đặn, thích sự linh hoạt và đổi mới',
+    workVi: 'linh hoạt xử lý nhiều đầu việc nhỏ, cần tránh phân tán sức lực và nguồn lực',
+    wealthVi: 'tiền dễ tản qua những món chi vụn vặt hằng ngày nếu không ghi chép kiểm soát',
+    loveVi: 'chuộng chăm chút niềm vui nhỏ trong đời sống chung, cần cân đối chi tiêu thực tế',
+    familyVi: 'việc nhà hay phát sinh chi phí sửa sang, mua sắm lặt vặt thường xuyên',
+    socialVi: 'chiều bạn và hay chi cho các buổi gặp gỡ ngắn, cần giữ chừng mực tài chính',
+  },
+  'Kiếp Sát': {
+    kind: 'sat-bien-dong',
+    generalVi: 'phản ứng lanh lẹ, quyết đoán dứt khoát nhưng dễ nóng vội cắt bỏ khi mất kiên nhẫn',
+    workVi: 'xử lý tình huống khẩn rất nhanh, cần tránh quyết định đốt cháy giai đoạn',
+    wealthVi: 'cần giữ thái độ dè dặt với lời mời đầu tư gấp gáp hoặc giao dịch thiếu thời gian kiểm chứng',
+    loveVi: 'dễ phản ứng nhanh khi tự ái, cần khoảng dừng bình tĩnh trước khi nói lời nặng',
+    familyVi: 'khi có việc gấp thường đứng ra giải quyết nhanh, tránh gây áp lực tâm lý cho người thân',
+    socialVi: 'tinh ý nhận ra ý đồ đối phương, hợp giữ khoảng cách an toàn với người vội vã',
+  },
+  'Phục Binh': {
+    kind: 'sat-bien-dong',
+    generalVi: 'giỏi tính toán chiến lược, nhìn xa nhưng cũng nhắc đề phòng những cạnh tranh ngầm',
+    workVi: 'làm việc kín kẽ, hợp hoạch định kế hoạch và rà soát kỹ điều khoản trước khi ký',
+    wealthVi: 'cần giữ kín kế hoạch tài chính và đọc kỹ chi tiết hợp đồng để tránh thiệt thòi',
+    loveVi: 'giữ sự minh bạch và đối thoại thẳng thắn để tránh nghi ngờ âm thầm làm giảm tin cậy',
+    familyVi: 'giải quyết mâu thuẫn bằng sự minh bạch thay vì im lặng tích tụ bực bội',
+    socialVi: 'cẩn trọng khi chia sẻ chuyện riêng tư hoặc bí quyết công việc với người mới quen',
+  },
+  'Lưu Hà': {
+    kind: 'sat-bien-dong',
+    generalVi: 'ngôn ngữ linh hoạt, ứng biến nhanh nhạy, song dễ lỡ lời hoặc vội vàng khi cảm xúc lên cao',
+    workVi: 'khả năng thuyết trình, đàm phán nhanh tốt, cần chuẩn bị kỹ văn bản để tránh sơ suất',
+    wealthVi: 'kiếm tiền từ sự nhanh nhạy thông tin, cần rà kỹ điều khoản thanh toán bằng văn bản',
+    loveVi: 'lời nói giàu cảm xúc nhưng lúc giận dễ nói nhanh hơn nghĩ, cần biết tiết chế đúng lúc',
+    familyVi: 'trong nhà hợp giữ giọng nói ôn tồn, tránh tranh luận vội vàng lúc mệt mỏi',
+    socialVi: 'khéo khuấy động câu chuyện, cần chú ý giữ chừng mực để lời nói không bị hiểu sai',
+  },
+  'Thiên Không': {
+    kind: 'sat-bien-dong',
+    generalVi: 'sắc sảo, tư duy nhanh nhạy, nhìn thấu bề mặt hình thức nhưng dễ thay đổi mục tiêu',
+    workVi: 'sáng tạo ý tưởng mới rất tốt, cần bám sát tính thực thi thay vì bỏ dở giữa chừng',
+    wealthVi: 'dễ có ý tưởng làm ăn độc đáo nhưng cần tránh mạo hiểm theo cảm giác chắc thắng',
+    loveVi: 'tâm trí bay bổng và lý tưởng hóa, cần trân trọng sự hiện diện giản dị mỗi ngày',
+    familyVi: 'ít ràng buộc bởi nếp cũ, cần giữ nhịp gắn kết thực tế với sinh hoạt gia đình',
+    socialVi: 'ứng xử khéo léo và thông minh, hợp gắn kết bằng sự chân thành lâu dài',
+  },
+  'Tuế Phá': {
+    kind: 'sat-bien-dong',
+    generalVi: 'có tinh thần phản biện, không ngại đi ngược số đông và dễ bày tỏ sự không hài lòng thẳng thắn',
+    workVi: 'hợp phát hiện lỗ hổng cũ để cải tổ, song cần trình bày mang tính xây dựng để tránh va chạm',
+    wealthVi: 'khó hài lòng với cách làm cũ, dễ thử hướng mới nên cần quản trị rủi ro rõ ràng',
+    loveVi: 'hay tranh luận quan điểm, cần phân biệt rõ chuyện công việc với sự nâng niu bạn đời',
+    familyVi: 'khác biệt góc nhìn giữa các thế hệ đòi hỏi thái độ lắng nghe ôn hòa hơn',
+    socialVi: 'thẳng tính phản bác điều chưa hợp lý, cần chọn cách góp ý mềm để giữ quan hệ',
+  },
+  'Thiên Riêu': THIEN_RIEU_PROFILE,
+  'Thiên Diêu': THIEN_RIEU_PROFILE,
+};
+
+const PALACE_PROFILE_DOMAIN_MAP: Readonly<Record<string, keyof Pick<StarRealLifeProfileVi, 'workVi' | 'wealthVi' | 'loveVi' | 'familyVi' | 'socialVi'>>> = {
+  'Quan Lộc': 'workVi',
+  'Nô Bộc': 'workVi',
+  'Tài Bạch': 'wealthVi',
+  'Điền Trạch': 'wealthVi',
+  'Phu Thê': 'loveVi',
+  'Tử Tức': 'familyVi',
+  'Phụ Mẫu': 'familyVi',
+  'Huynh Đệ': 'familyVi',
+  'Phúc Đức': 'familyVi',
+  'Thiên Di': 'socialVi',
+  'Mệnh': 'socialVi',
+  'Thân': 'socialVi',
+};
+
+function normalizeAuxStarKeyVi(starName: string): string {
+  const trimmed = starName.trim();
+  if (trimmed === 'Tả Phù') return 'Tả Phụ';
+  if (trimmed === 'Thiên Hỷ') return 'Thiên Hỉ';
+  if (trimmed === 'Thiên Diêu') return 'Thiên Riêu';
+  return trimmed;
+}
+
+function sanitizeNominalAgeProseVi(text: string, nominalAge?: number): string {
+  if (typeof nominalAge === 'number' && Number.isFinite(nominalAge) && nominalAge < 23) {
+    return text.replace(/\bbạn đời\b/gi, 'người đồng hành');
+  }
+  return text;
+}
+
+export function describeAuxStarRealLife(
+  starName: string,
+  palaceName: string,
+  nominalAge?: number,
+): string | null {
+  if (palaceName === 'Tật Ách') return null;
+  const trimmed = starName.trim();
+  const profile = STAR_REAL_LIFE_PROFILE_VI[trimmed] ?? STAR_REAL_LIFE_PROFILE_VI[normalizeAuxStarKeyVi(trimmed)];
+  if (!profile) return null;
+  const exactByPalace = profile.byPalace?.[palaceName];
+  if (exactByPalace) return sanitizeNominalAgeProseVi(exactByPalace, nominalAge);
+  const domainKey = PALACE_PROFILE_DOMAIN_MAP[palaceName];
+  const resolved = domainKey ? profile[domainKey] : profile.generalVi;
+  return sanitizeNominalAgeProseVi(resolved, nominalAge);
+}
+
+export function translateTuanTrietNaturalVi(
+  palace: TopicPalaceInput,
+  nominalAge?: number,
+): string | null {
+  if (palace.palaceName === 'Tật Ách') return null;
+  if (!palace.tuanTrung && !palace.trietLo) return null;
+
+  const hasBoth = Boolean(palace.tuanTrung && palace.trietLo);
+  if (typeof nominalAge === 'number' && Number.isFinite(nominalAge)) {
+    if (nominalAge <= 30) {
+      if (hasBoth) {
+        return 'Tuần Triệt đồng cung tạo thử thách nhịp đầu trước tuổi 30 rồi dịu dần sang trung vận.';
+      }
+      if (palace.trietLo) {
+        return 'Triệt Lộ tạo bước ngoặt đầu đời trước tuổi 30 rồi dịu dần sang trung vận.';
+      }
+      return 'Tuần Trung tạo độ lắng trước tuổi 30, đi chắc nhịp thì trung vận thông suốt.';
+    }
+    if (nominalAge <= 45) {
+      if (hasBoth) {
+        return 'Tuần Triệt đồng cung nay ở độ trung vận đã dịu nhịp tiền vận, thế cung vững hơn.';
+      }
+      if (palace.trietLo) {
+        return 'Triệt Lộ đã qua nhịp gắt tiền vận, nay sang trung vận dịu dần và ổn định hơn.';
+      }
+      return 'Tuần Trung đã qua nhịp chậm ban đầu, nay ở trung vận chuyển dần sang thế thông thoáng.';
+    }
+    if (hasBoth) {
+      return 'Tuần Triệt đồng cung qua trung hậu vận đã dịu hẳn độ gắt, thiên về ổn định.';
+    }
+    if (palace.trietLo) {
+      return 'Triệt Lộ qua trung hậu vận đã giảm hẳn độ gắt, mọi việc an ổn vững vàng hơn.';
+    }
+    return 'Tuần Trung theo năm tháng đã mở thoáng hơn, nhường chỗ cho sự điềm tĩnh chín chắn.';
+  }
+
+  if (hasBoth) {
+    return 'Tuần Triệt đồng cung tạo nhịp thử thách trước tuổi 30 rồi dịu dần về trung vận.';
+  }
+  if (palace.trietLo) {
+    return 'Triệt Lộ tạo thử thách nhịp đầu trước tuổi 30 rồi dịu dần sang trung vận.';
+  }
+  return 'Tuần Trung tạo độ lắng trước tuổi 30, kiên nhẫn tích lũy thì trung vận thông suốt.';
+}
+
+const BAC_PHAI_CORE_MINOR_KEYS: ReadonlySet<string> = new Set([
+  'Tả Phụ',
+  'Hữu Bật',
+  'Văn Xương',
+  'Văn Khúc',
+  'Hóa Lộc',
+  'Hóa Quyền',
+  'Hóa Khoa',
+  'Hóa Kỵ',
+]);
+
+function describeSpecialAuxComboVi(residentNames: readonly string[], palaceName: string): string | null {
+  const keys = new Set(residentNames.map(normalizeAuxStarKeyVi));
+  if (keys.has('Hồng Loan') && keys.has('Lộc Tồn') && keys.has('Văn Khúc')) {
+    return 'có duyên ăn nói, biết lo toan tài chính gia đạo';
+  }
+  if (keys.has('Tả Phụ') && keys.has('Hữu Bật')) {
+    return 'dễ gặp người đồng hành đắc lực và san sẻ việc chung';
+  }
+  if (keys.has('Văn Xương') && keys.has('Văn Khúc')) {
+    return 'tư duy sáng rõ, có khiếu diễn đạt và học thuật';
+  }
+  if (keys.has('Thiên Khôi') && keys.has('Thiên Việt')) {
+    return 'thường gặp người nâng đỡ đúng lúc trong bước ngoặt quan trọng';
+  }
+  if (keys.has('Lộc Tồn') && keys.has('Thiên Mã')) {
+    return 'năng động xoay sở, tài lộc gắn với sự dịch chuyển và mở rộng';
+  }
+  if (keys.has('Long Trì') && keys.has('Phượng Các')) {
+    return 'tác phong chỉn chu, trọng nề nếp và thẩm mỹ';
+  }
+  if (keys.has('Tam Thai') && keys.has('Bát Tọa')) {
+    return 'làm việc điềm đạm, từng bước vững chắc và có trước sau';
+  }
+  if (keys.has('Ân Quang') && keys.has('Thiên Quý')) {
+    return 'sống trọng tình nghĩa, dễ nhận sự tin cậy và nâng đỡ';
+  }
+  if (keys.has('Quốc Ấn') && keys.has('Đường Phù')) {
+    return 'coi trọng giấy tờ, quy chuẩn và vị thế rõ ràng';
+  }
+  if (keys.has('Đào Hoa') && keys.has('Hồng Loan')) {
+    return palaceName === 'Phu Thê'
+      ? 'tình cảm ấm áp, giàu sức hút và biết chăm chút hòa khí gia đạo'
+      : 'duyên giao tiếp cuốn hút, dễ tạo thiện cảm tự nhiên';
+  }
+  if (keys.has('Cô Thần') && keys.has('Quả Tú')) {
+    return 'đề cao sự độc lập, thích khoảng lặng riêng hơn sự ồn ào';
+  }
+  if (keys.has('Đại Hao') && keys.has('Tiểu Hao')) {
+    return 'dòng tiền luân chuyển nhanh, hợp hoạch định khoản chi có kế hoạch';
+  }
+  return null;
+}
+
+const RESIDENT_EXTRA_PROFILE_VI: Readonly<Record<string, string>> = {
+  'Hóa Lộc': 'dễ đón cơ hội hanh thông về tài lộc và sự thuận lợi trong giao tiếp',
+  'Hóa Quyền': 'tính chủ động cao, dễ nắm vai trò quyết định và tạo uy tín thực tế',
+  'Hóa Khoa': 'coi trọng tri thức, uy tín học thuật và cách giải quyết ôn hòa',
+  'Hóa Kỵ': 'suy nghĩ sâu sắc và kỹ tính, cần tránh tự tạo áp lực hay hiểu lầm nhỏ',
+  'Thái Tuế': 'thẳng thắn, coi trọng lẽ phải, công danh và chữ tín rõ ràng',
+  'Thiên Quan': 'trách nhiệm cao và làm việc có quy củ',
+  'Trường Sinh': 'nền sức bền ổn định và khả năng phát triển lâu bền',
+  'Đế Vượng': 'khí thế vững vàng, tự tin và giàu động lực vươn lên',
+};
+
+function selectResidentAuxStars(
+  palace: TopicPalaceInput,
+  silo: 'nam-phai' | 'toan-thu' | 'bac-phai-phi-tinh',
+): string[] {
+  const uniqueNames: string[] = [];
+  const seenKeys = new Set<string>();
+  for (const s of palace.minorStars) {
+    const raw = s.name.trim();
+    if (!raw) continue;
+    const key = normalizeAuxStarKeyVi(raw);
+    if (seenKeys.has(key)) continue;
+    if (silo === 'bac-phai-phi-tinh') {
+      if (!BAC_PHAI_CORE_MINOR_KEYS.has(key)) continue;
+    }
+    seenKeys.add(key);
+    uniqueNames.push(raw);
+  }
+
+  if (silo === 'bac-phai-phi-tinh') {
+    return uniqueNames.slice(0, 4);
+  }
+
+  const catStarsRaw = uniqueNames.filter((n) => CAT_PHU_TINH_105_SET.has(n));
+  const satStars = uniqueNames.filter((n) => SAT_BIEN_DONG_105_SET.has(n));
+  const extraStars = uniqueNames.filter(
+    (n) => !CAT_PHU_TINH_105_SET.has(n) && !SAT_BIEN_DONG_105_SET.has(n) && Boolean(RESIDENT_EXTRA_PROFILE_VI[n]),
+  );
+
+  // Prioritize preserving Hồng Loan + Lộc Tồn + Văn Khúc or other canonical pairs when > 3 Cát stars coexist
+  const catPriorityOrder = ['Hồng Loan', 'Lộc Tồn', 'Văn Khúc', 'Tả Phụ', 'Tả Phù', 'Hữu Bật', 'Văn Xương'];
+  const catStars = [...catStarsRaw].sort((a, b) => {
+    const ia = catPriorityOrder.indexOf(a);
+    const ib = catPriorityOrder.indexOf(b);
+    if (ia !== -1 && ib !== -1) return ia - ib;
+    if (ia !== -1) return -1;
+    if (ib !== -1) return 1;
+    return 0;
+  });
+
+  const selected: string[] = [];
+  for (const s of catStars.slice(0, 3)) selected.push(s);
+  const satLimit = selected.length >= 3 ? 1 : 2;
+  for (const s of satStars.slice(0, satLimit)) {
+    if (selected.length < 4) selected.push(s);
+  }
+  if (selected.length < 3) {
+    for (const s of catStars.slice(3)) {
+      if (selected.length < 4) selected.push(s);
+    }
+  }
+  if (selected.length < 2) {
+    for (const s of extraStars) {
+      if (selected.length < 3) selected.push(s);
+    }
+  }
+  return selected;
+}
+
+function formatTraitPhraseVi(desc: string): string {
+  const trimmed = desc.trim();
+  return /^(?:tính|nét|sự|có|tâm|khí|gu|duyên|dòng|lối|nếp)\b/i.test(trimmed)
+    ? trimmed
+    : `nét ${trimmed}`;
+}
+
+function shortenClauseVi(desc: string): string {
+  const commaIdx = desc.indexOf(',');
+  return commaIdx > 8 ? desc.slice(0, commaIdx).trim() : desc.trim();
+}
+
+export interface PalaceAuxSynthesisOptions {
+  readonly compact?: boolean | undefined;
+  readonly nominalAge?: number | undefined;
+}
+
+export function buildPalaceAuxSynthesisSentence(
+  palace: TopicPalaceInput,
+  _allPalaces: readonly TopicPalaceInput[] = [],
+  silo: 'nam-phai' | 'toan-thu' | 'bac-phai-phi-tinh' = 'nam-phai',
+  compactOrOptions: boolean | PalaceAuxSynthesisOptions = false,
+): string {
+  if (palace.palaceName === 'Tật Ách') return '';
+
+  const compact = typeof compactOrOptions === 'boolean' ? compactOrOptions : Boolean(compactOrOptions.compact);
+  const nominalAge = typeof compactOrOptions === 'boolean' ? undefined : compactOrOptions.nominalAge;
+
+  const chosen = selectResidentAuxStars(palace, silo);
+  if (chosen.length === 0) return '';
+
+  const comboPhrase = describeSpecialAuxComboVi(chosen, palace.palaceName);
+  const catNames = chosen.filter((n) => CAT_PHU_TINH_105_SET.has(n));
+  const satNames = chosen.filter((n) => SAT_BIEN_DONG_105_SET.has(n));
+
+  if (silo === 'bac-phai-phi-tinh') {
+    const firstStar = chosen[0]!;
+    const firstDesc =
+      describeAuxStarRealLife(firstStar, palace.palaceName, nominalAge) ??
+      RESIDENT_EXTRA_PROFILE_VI[firstStar] ??
+      'tăng nét hỗ trợ thực tế cho mạch vận hành';
+    if (comboPhrase) {
+      return sanitizeNominalAgeProseVi(`Phụ tinh cốt lõi ${chosen.join(', ')} hội tụ, cho thấy ${comboPhrase}.`, nominalAge);
+    }
+    return sanitizeNominalAgeProseVi(`Sự hiện diện của ${chosen.join(', ')} cho thấy ${firstDesc}.`, nominalAge);
+  }
+
+  const primaryStar = (satNames.length > 0 && catNames.length === 0
+    ? satNames[0]
+    : catNames[0] ?? chosen[0])!;
+  const primaryDescRaw =
+    describeAuxStarRealLife(primaryStar, palace.palaceName, nominalAge) ??
+    RESIDENT_EXTRA_PROFILE_VI[primaryStar] ??
+    'bổ sung sắc thái thực tế cho nhịp sinh hoạt';
+  const primaryDesc = compact ? shortenClauseVi(primaryDescRaw) : primaryDescRaw;
+
+  if (catNames.length > 0 && satNames.length > 0) {
+    const firstCat = catNames[0]!;
+    const firstSat = satNames[0]!;
+    const rawCatDesc = comboPhrase ?? describeAuxStarRealLife(firstCat, palace.palaceName, nominalAge);
+    const rawSatDesc = describeAuxStarRealLife(firstSat, palace.palaceName, nominalAge);
+    if (rawCatDesc && rawSatDesc) {
+      const catDesc = compact ? shortenClauseVi(rawCatDesc) : rawCatDesc;
+      const satDesc = compact ? shortenClauseVi(rawSatDesc) : rawSatDesc;
+      return sanitizeNominalAgeProseVi(`${catNames.join(', ')} giúp ${catDesc}; ${satNames.join(', ')} thêm ${satDesc}.`, nominalAge);
+    }
+  }
+
+  if (comboPhrase) {
+    const label = satNames.length > 0 && catNames.length === 0 ? 'Các sao' : 'Cát phụ tinh';
+    return sanitizeNominalAgeProseVi(`${label} ${chosen.join(', ')} đồng hành, cho thấy ${comboPhrase}.`, nominalAge);
+  }
+
+  if (catNames.length > 0) {
+    const label = catNames.length === 1 ? 'Cát tinh' : 'Cát phụ tinh';
+    return sanitizeNominalAgeProseVi(`${label} ${chosen.join(', ')} trợ lực tại đây, nổi bật ${formatTraitPhraseVi(primaryDesc)}.`, nominalAge);
+  }
+
+  if (satNames.length > 0) {
+    const label = satNames.length === 1 ? 'Sao biến động' : 'Các sao biến động';
+    return sanitizeNominalAgeProseVi(`${label} ${chosen.join(', ')} hiện diện tại đây, biểu hiện ${formatTraitPhraseVi(primaryDesc)}.`, nominalAge);
+  }
+
+  return sanitizeNominalAgeProseVi(`Các sao đi cùng như ${chosen.join(', ')} bổ sung ${formatTraitPhraseVi(primaryDesc)}.`, nominalAge);
+}
+
+const ASCII_BRIGHTNESS_FALLBACK: Readonly<Record<string, string>> = {
+  mieu: 'Miếu',
+  vuong: 'Vượng',
+  dac: 'Đắc địa',
+  binh: 'Bình hòa',
+  ham: 'Hãm địa',
+  bat: 'Bất đắc địa',
+  loi: 'Lợi địa',
+};
+
+function formatMajorStarForSilo(
+  star: TopicStarInput,
+  silo: 'nam-phai' | 'toan-thu' | 'bac-phai-phi-tinh',
+): string {
+  const starName = star.name.trim();
+  if (silo === 'bac-phai-phi-tinh') return starName;
+  const rawBrightness = (star as { brightness?: string | null }).brightness;
+  if (!rawBrightness) return starName;
+  const asciiMapped = ASCII_BRIGHTNESS_FALLBACK[rawBrightness.trim().toLowerCase()];
+  const formatted = asciiMapped ?? formatBrightnessVi(rawBrightness as Parameters<typeof formatBrightnessVi>[0]);
+  if (!formatted || formatted.includes('/')) return starName;
+  if (
+    silo === 'toan-thu' &&
+    formatted === 'Miếu' &&
+    (starName === 'Địa Không' || starName === 'Địa Kiếp' || starName === 'Lộc Tồn')
+  ) {
+    return starName;
+  }
+  return `${starName} (${formatted})`;
+}
+
+const MAJOR_STAR_REAL_LIFE_NUDGE: Readonly<Record<string, string>> = {
+  'Tử Vi': 'mang khí chất điềm đạm, có năng lực tổ chức và giữ vai trò trụ cột',
+  'Thiên Cơ': 'biểu hiện tư duy linh hoạt, nhanh nhạy nắm bắt chi tiết và dễ xoay chuyển',
+  'Thái Dương': 'tạo sắc thái quang minh, nhiệt tâm gánh vác và thích sự rõ ràng công khai',
+  'Vũ Khúc': 'nhấn mạnh tính thực tế, quyết đoán và kỷ luật trong hành động lẫn tài chính',
+  'Thiên Đồng': 'mang nhịp điều hòa, ưa sự nhẹ nhàng và khả năng thích nghi tự nhiên',
+  'Liêm Trinh': 'tạo nét nguyên tắc, nhiệt thành và ý thức giữ ranh giới danh dự rõ ràng',
+  'Thiên Phủ': 'biểu hiện sự vững vàng, cẩn trọng và khả năng tích lũy nền tảng chắc chắn',
+  'Thái Âm': 'mang nét tinh tế, chu đáo, giàu cảm nhận và biết thu xếp bền bỉ',
+  'Tham Lang': 'khơi mở sự tháo vát, quảng giao và đa dạng mối quan tâm trong đời sống',
+  'Cự Môn': 'đề cao năng lực phân tích, diễn đạt rõ ràng và kiểm chứng kỹ lưỡng',
+  'Thiên Tướng': 'tạo phong thái đàng hoàng, trọng chữ tín và tinh thần giúp đỡ người quanh mình',
+  'Thiên Lương': 'biểu hiện sự điềm tĩnh, nguyên tắc chín chắn và tinh thần nâng đỡ ôn hòa',
+  'Thất Sát': 'nhấn mạnh bản lĩnh quyết liệt, tự lập mạnh mẽ và khả năng xông pha việc khó',
+  'Phá Quân': 'mang động lực đổi mới, dám tháo gỡ lối cũ để mở hướng đi mới mẻ',
+};
+
+const PALACE_EVERYDAY_CLOSING_VI: Readonly<Record<string, string>> = {
+  'Mệnh': 'Tổng thể cho thấy cách tự lập, nếp nghĩ và phong thái ứng xử hằng ngày khá rõ nét.',
+  'Phụ Mẫu': 'Mạch ảnh hưởng phản ánh cách đối thoại, sự nâng đỡ và khoảng giao thoa giữa hai thế hệ trong nhà.',
+  'Phúc Đức': 'Đời sống tinh thần và nếp gia phong đóng vai trò chỗ dựa giúp giữ nhịp bình ổn lâu dài.',
+  'Điền Trạch': 'Chuyện nơi ăn chốn ở và tích lũy tài sản bền vững hợp đi theo từng bước thực tế.',
+  'Quan Lộc': 'Nhịp công việc phát triển rõ nhất khi giữ đúng sở trường chuyên môn và sự kiên trì.',
+  'Nô Bộc': 'Mạng lưới cộng sự và bạn bè phản ánh rõ cách chia sẻ lợi ích cùng nguyên tắc đồng hành.',
+  'Thiên Di': 'Việc mở rộng giao lưu bên ngoài và thích nghi môi trường mới giữ vai trò khơi mở cơ hội.',
+  'Tài Bạch': 'Cách tạo nguồn thu và giữ dòng tiền đòi hỏi sự cân bằng giữa chủ động kiếm và kỷ luật giữ.',
+  'Tử Tức': 'Sự gắn kết và cách truyền đạt nề nếp với lớp trẻ đề cao thái độ kiên nhẫn lắng nghe.',
+  'Phu Thê': 'Chuyện gắn bó đôi lứa bền vững nhất khi hai người giữ được sự tôn trọng và chia sẻ nhịp sống.',
+  'Huynh Đệ': 'Mối gắn kết anh chị em và bạn đồng lứa đề cao sự rành mạch và nâng đỡ đúng lúc.',
+  'Thân': 'Sắc thái an thân phản ánh xu hướng lựa chọn môi trường sống và công việc ở chặng trưởng thành.',
+};
+
+function trimToMaxWordsCleanly(text: string, maxWords?: number): string {
+  if (!maxWords || maxWords <= 0) return text;
+  const words = text.trim().split(/\s+/);
+  if (words.length <= maxWords) return text.trim();
+
+  const sentences = text.split(/(?<=[.!?])\s+/).filter(Boolean);
+  if (sentences.length > 1) {
+    let acc = sentences[0]!;
+    for (let i = 1; i < sentences.length; i++) {
+      const candidate = `${acc} ${sentences[i]!}`;
+      if (candidate.split(/\s+/).length <= maxWords) {
+        acc = candidate;
+      } else {
+        break;
+      }
+    }
+    if (acc.split(/\s+/).length <= maxWords) return acc;
+  }
+
+  const sliced = words.slice(0, maxWords).join(' ').replace(/[,;:\s]+$/, '');
+  return /[.!?]$/.test(sliced) ? sliced : `${sliced}.`;
+}
+
+export interface ThayBoiPalaceSummaryOptions {
+  readonly silo?: 'nam-phai' | 'toan-thu' | 'bac-phai-phi-tinh' | undefined;
+  readonly nominalAge?: number | undefined;
+  readonly maxWords?: number | undefined;
+}
+
+export function buildThayBoiPalaceSummaryVi(
+  palace: TopicPalaceInput,
+  allPalaces: readonly TopicPalaceInput[] = [],
+  options: ThayBoiPalaceSummaryOptions = {},
+): string {
+  if (palace.palaceName === 'Tật Ách') {
+    const cultural = describeHealthCulturalFacts(palace);
+    return (
+      cultural ??
+      `Tại cung Tật Ách đóng ở chi ${palace.branchVi}, phần luận giải giữ tinh thần an dưỡng điều độ theo nếp sống hài hòa.`
+    );
+  }
+
+  const silo = options.silo ?? 'nam-phai';
+  const hasMajor = palace.majorStars.length > 0;
+  const hasBorrowed = palace.borrowedMajorStars.length > 0;
+  let auxSentence = buildPalaceAuxSynthesisSentence(palace, allPalaces, silo, {
+    nominalAge: options.nominalAge,
+  });
+  const tuanTrietSentence =
+    silo === 'bac-phai-phi-tinh' ? null : translateTuanTrietNaturalVi(palace, options.nominalAge);
+  const compactOpening = Boolean(auxSentence && tuanTrietSentence);
+
+  let openingSentence: string;
+  if (hasMajor) {
+    const majorLabels = palace.majorStars.map((s) => formatMajorStarForSilo(s, silo));
+    const leadTrait = MAJOR_STAR_REAL_LIFE_NUDGE[palace.majorStars[0]!.name.trim()];
+    openingSentence =
+      compactOpening
+        ? `Tại cung ${palace.palaceName} đóng ở chi ${palace.branchVi} có ${majorLabels.join(', ')} tọa thủ.`
+        : leadTrait
+          ? `Tại cung ${palace.palaceName} đóng ở chi ${palace.branchVi} có ${majorLabels.join(', ')} tọa thủ, ${leadTrait}.`
+          : `Tại cung ${palace.palaceName} đóng ở chi ${palace.branchVi} có ${majorLabels.join(', ')} tọa thủ, tạo trục vận hành chính cho phương diện này.`;
+  } else if (hasBorrowed) {
+    const borrowedLabels = palace.borrowedMajorStars.map((s) => formatMajorStarForSilo(s, silo));
+    const leadTrait = MAJOR_STAR_REAL_LIFE_NUDGE[palace.borrowedMajorStars[0]!.name.trim()];
+    if (silo === 'bac-phai-phi-tinh') {
+      openingSentence = compactOpening
+        ? `Tại cung ${palace.palaceName} đóng ở chi ${palace.branchVi}, xét ${borrowedLabels.join(', ')} đối cung xung chiếu.`
+        : leadTrait
+          ? `Tại cung ${palace.palaceName} đóng ở chi ${palace.branchVi} không có chính tinh tọa thủ, lấy ${borrowedLabels.join(', ')} từ đối cung xung chiếu làm trục chính, ${leadTrait}.`
+          : `Tại cung ${palace.palaceName} đóng ở chi ${palace.branchVi} không có chính tinh tọa thủ, cần xét ${borrowedLabels.join(', ')} từ đối cung xung chiếu làm điểm tựa.`;
+    } else {
+      openingSentence = compactOpening
+        ? `Tại cung ${palace.palaceName} đóng ở chi ${palace.branchVi} vô chính diệu, mượn chiếu ${borrowedLabels.join(', ')}.`
+        : leadTrait
+          ? `Tại cung ${palace.palaceName} đóng ở chi ${palace.branchVi} ở thế vô chính diệu, mượn chiếu ${borrowedLabels.join(', ')} từ đối cung, ${leadTrait}.`
+          : `Tại cung ${palace.palaceName} đóng ở chi ${palace.branchVi} ở thế vô chính diệu, mượn chiếu ${borrowedLabels.join(', ')} từ đối cung để tạo điểm tựa vận trình.`;
+    }
+  } else if (silo === 'bac-phai-phi-tinh') {
+    openingSentence = compactOpening
+      ? `Tại cung ${palace.palaceName} đóng ở chi ${palace.branchVi} không có chính tinh trực tọa.`
+      : `Tại cung ${palace.palaceName} đóng ở chi ${palace.branchVi} không có chính tinh trực tọa, nhịp vận hành của cung uyển chuyển theo tương tác toàn bàn.`;
+  } else {
+    openingSentence = compactOpening
+      ? `Tại cung ${palace.palaceName} đóng ở chi ${palace.branchVi} ở thế vô chính diệu.`
+      : `Tại cung ${palace.palaceName} đóng ở chi ${palace.branchVi} ở thế vô chính diệu, sắc thái của cung mang nét linh hoạt và dễ thích ứng với hoàn cảnh.`;
+  }
+
+  if (options.maxWords && auxSentence && tuanTrietSentence) {
+    const preWordCount = `${openingSentence} ${auxSentence} ${tuanTrietSentence}`.trim().split(/\s+/).length;
+    if (preWordCount > options.maxWords) {
+      auxSentence = buildPalaceAuxSynthesisSentence(palace, allPalaces, silo, {
+        compact: true,
+        nominalAge: options.nominalAge,
+      });
+    }
+  }
+
+  const parts: string[] = [openingSentence];
+  if (auxSentence) parts.push(auxSentence);
+  if (tuanTrietSentence) parts.push(tuanTrietSentence);
+
+  const currentWords = parts.join(' ').trim().split(/\s+/).length;
+  if (currentWords < 42 && (!options.maxWords || options.maxWords >= currentWords + 12)) {
+    const closing = PALACE_EVERYDAY_CLOSING_VI[palace.palaceName];
+    if (closing) parts.push(closing);
+  }
+
+  const combined = sanitizeNominalAgeProseVi(parts.join(' ').replace(/\s+/g, ' ').trim(), options.nominalAge);
+  return trimToMaxWordsCleanly(combined, options.maxWords);
+}
+
+export type AuxiliaryRuleDataEntry = (typeof AUXILIARY_RULES_DATA)[number];
+
+function collectStarsForAuxScope(
+  palace: TopicPalaceInput,
+  allPalaces: readonly TopicPalaceInput[],
+  scope: 'local' | 'tam_hop' | 'tam_phuong',
+): Set<string> {
+  const result = new Set<string>();
+  const addPalaceStars = (p: TopicPalaceInput | undefined): void => {
+    if (!p) return;
+    for (const s of p.majorStars) result.add(normalizeAuxStarKeyVi(s.name));
+    for (const s of p.minorStars) result.add(normalizeAuxStarKeyVi(s.name));
+  };
+
+  addPalaceStars(palace);
+  if (scope === 'local' || allPalaces.length === 0) return result;
+
+  const byBranch = new Map<number, TopicPalaceInput>();
+  for (const p of allPalaces) byBranch.set(p.branchIndex, p);
+
+  const norm = (idx: number): number => ((idx % 12) + 12) % 12;
+  addPalaceStars(byBranch.get(norm(palace.branchIndex + 4)));
+  addPalaceStars(byBranch.get(norm(palace.branchIndex + 8)));
+
+  if (scope === 'tam_phuong') {
+    addPalaceStars(byBranch.get(norm(palace.branchIndex + 6)));
+  }
+  return result;
+}
+
+export function matchAuxiliaryRulesForPalace(
+  palace: TopicPalaceInput,
+  allPalaces: readonly TopicPalaceInput[] = [],
+): AuxiliaryRuleDataEntry[] {
+  if (palace.palaceName === 'Tật Ách') return [];
+
+  const matched: AuxiliaryRuleDataEntry[] = [];
+  const scopeCache = new Map<'local' | 'tam_hop' | 'tam_phuong', Set<string>>();
+
+  for (const rule of AUXILIARY_RULES_DATA) {
+    if (rule.palace !== palace.palaceName) continue;
+    const reqBranches = (rule as { branches?: readonly number[] }).branches;
+    if (reqBranches && !reqBranches.includes(palace.branchIndex)) continue;
+    const rawScope = (rule as { scope?: 'tam_hop' | 'tam_phuong' }).scope;
+    const scope: 'local' | 'tam_hop' | 'tam_phuong' = rawScope ?? 'local';
+    let available = scopeCache.get(scope);
+    if (!available) {
+      available = collectStarsForAuxScope(palace, allPalaces, scope);
+      scopeCache.set(scope, available);
+    }
+    const allStarsPresent = rule.stars.every((reqStar) =>
+      available!.has(normalizeAuxStarKeyVi(reqStar)),
+    );
+    if (allStarsPresent) {
+      matched.push(rule);
+    }
+  }
+  return matched;
+}

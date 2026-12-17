@@ -44,6 +44,10 @@ import type {
 } from '../../contracts/readingDocument.js';
 import type { TopicBaziInput } from '../helpers/baziHelpers.js';
 import {
+  CAT_PHU_TINH_105_SET,
+  SAT_BIEN_DONG_105_SET,
+  buildPalaceAuxSynthesisSentence,
+  describeAuxStarRealLife,
   describeHealthCulturalFacts,
   findPalaceByBranch,
   formatBrightnessVi,
@@ -54,6 +58,11 @@ import {
   type TopicStarInput,
 } from '../helpers/palaceHelpers.js';
 import type { CungThongDieuHauResult } from '../rules/baziZbzqEvaluators.js';
+import {
+  evaluateToanThuQ1Patterns,
+  selectToanThuPatternsForChapter,
+  type ToanThuMatchedPattern,
+} from '../rules/toanThuCachCucDetector.js';
 
 export const DEFAULT_CULTURAL_TAT_ACH_SCOPE_NOTE_VI =
   'Lưu ý không mang tính y khoa: Vận Mệnh chủ động khóa toàn bộ suy diễn sức khỏe. Mục Tật Ách chỉ ghi nhận vị trí sao trên lá số và gợi ý nhịp sinh hoạt điều tiết theo khí hậu ngũ hành để tham khảo văn hóa, tuyệt đối không nhận định thể trạng cơ quan hay thay thế tư vấn chuyên môn y tế.';
@@ -1099,41 +1108,9 @@ const SIHUA_NAMES_SET: ReadonlySet<string> = new Set([
   'Hóa Kỵ',
 ]);
 
-const PURE_CAT_PHU_TINH_SET: ReadonlySet<string> = new Set([
-  'Tả Phù',
-  'Tả Phụ',
-  'Hữu Bật',
-  'Văn Xương',
-  'Văn Khúc',
-  'Thiên Khôi',
-  'Thiên Việt',
-  'Lộc Tồn',
-  'Thiên Mã',
-  'Ân Quang',
-  'Thiên Quý',
-  'Long Trì',
-  'Phượng Các',
-  'Quốc Ấn',
-  'Thiên Quan',
-  'Thiên Phúc',
-  'Đào Hoa',
-  'Hồng Loan',
-  'Thiên Hỷ',
-]);
+const PURE_CAT_PHU_TINH_SET: ReadonlySet<string> = CAT_PHU_TINH_105_SET;
 
-const PURE_SAT_BAI_PHU_TINH_SET: ReadonlySet<string> = new Set([
-  'Kình Dương',
-  'Đà La',
-  'Hỏa Tinh',
-  'Linh Tinh',
-  'Địa Không',
-  'Địa Kiếp',
-  'Thiên Hình',
-  'Thiên Không',
-  'Kiếp Sát',
-  'Đại Hao',
-  'Tiểu Hao',
-]);
+const PURE_SAT_BAI_PHU_TINH_SET: ReadonlySet<string> = SAT_BIEN_DONG_105_SET;
 
 const TUAN_TRIET_LABEL_SET: ReadonlySet<string> = new Set([
   'Tuần Trung',
@@ -1206,6 +1183,15 @@ function filterPurePhuTinhLabels(
  * (NEVER from `majorStars`, NEVER promoting `Hóa Kỵ` or Tuần/Triệt into Phụ tinh).
  * For `bac-phai-phi-tinh`, strictly enforces 18-core-star isolation (Tả/Hữu/Xương/Khúc only).
  */
+const PRIORITY_AUX_STAR_RANK: Readonly<Record<string, number>> = {
+  'Lộc Tồn': 1, 'Thiên Khôi': 2, 'Thiên Việt': 3, 'Tả Phụ': 4, 'Tả Phù': 4, 'Hữu Bật': 5,
+  'Văn Xương': 6, 'Văn Khúc': 7, 'Thiên Mã': 8, 'Hồng Loan': 9, 'Đào Hoa': 10, 'Đẩu Quân': 11,
+  'Kình Dương': 12, 'Đà La': 13, 'Hỏa Tinh': 14, 'Linh Tinh': 15, 'Địa Không': 16, 'Địa Kiếp': 17,
+  'Thiên Hình': 18, 'Cô Thần': 19, 'Quả Tú': 20, 'Phá Toái': 21, 'Tang Môn': 22, 'Bạch Hổ': 23,
+  'Thiên Khốc': 24, 'Thiên Hư': 25, 'Đại Hao': 26, 'Tiểu Hao': 27, 'Thiên Riêu': 28, 'Thiên Diêu': 28,
+  'Thiên Hỷ': 29, 'Thiên Hỉ': 29,
+};
+
 function extractResidentPhuTinh(
   palace: TopicPalaceInput,
   kind: 'cat' | 'sat',
@@ -1218,8 +1204,9 @@ function extractResidentPhuTinh(
       : kind === 'cat'
         ? PURE_CAT_PHU_TINH_SET
         : PURE_SAT_BAI_PHU_TINH_SET;
-  const out: string[] = [];
+  const collected: { label: string; rank: number; order: number }[] = [];
   const seen = new Set<string>();
+  let order = 0;
   for (const s of palace.minorStars) {
     if (MAJOR_STAR_SET.has(s.name)) continue;
     if (!allowedSet.has(s.name)) continue;
@@ -1227,9 +1214,14 @@ function extractResidentPhuTinh(
     seen.add(s.name);
     const rawBr = silo === 'bac-phai-phi-tinh' ? undefined : localizeBrightnessVi(s.brightness);
     const br = rawBr && !(rawBr === 'Miếu' && NO_MIEU_AUX_STAR_SET.has(s.name)) ? rawBr : undefined;
-    out.push(br ? `${s.name} (${br})` : s.name);
+    collected.push({
+      label: br ? `${s.name} (${br})` : s.name,
+      rank: PRIORITY_AUX_STAR_RANK[s.name] ?? 99,
+      order: order++,
+    });
   }
-  return out;
+  collected.sort((a, b) => (a.rank !== b.rank ? a.rank - b.rank : a.order - b.order));
+  return collected.map((c) => c.label);
 }
 
 /**
@@ -4091,15 +4083,66 @@ function getEarlierChapterRefForPalace(palaceName: string): string | undefined {
 }
 
 /**
- * Surfaces authentic *Tử Vi Đẩu Số Toàn Thư* Cách Cục deterministically from `allPalaces`
- * when `silo === 'toan-thu'` (zero hallucination: verified strictly against actual seated/triad stars).
+ * Surfaces authentic *Tử Vi Đẩu Số Toàn Thư* Quyển 1 / Định Tạp Cục / Phú Cổ
+ * Cách Cục deterministically from `allPalaces` when `silo === 'toan-thu'`
+ * (zero hallucination: verified strictly against actual seated/triad stars).
  */
+function formatToanThuMatchedPatternSentence(
+  pattern: ToanThuMatchedPattern,
+  allPalaces?: readonly TopicPalaceInput[],
+): string {
+  const isFu = pattern.kind === 'key_verse';
+  const cit = isFu
+    ? pattern.classicalSourceVi.includes('Thái Vi Phú')
+      ? 'Theo Thái Vi Phú trong Toàn Thư'
+      : 'Theo Cốt Tủy Phú trong Toàn Thư'
+    : 'Theo Tử Vi Đẩu Số Toàn Thư (Quyển 1)';
+  const palaceScope =
+    pattern.matchedPalaces.length > 0 ? ` tại ${pattern.matchedPalaces.slice(0, 2).join(' – ')}` : '';
+  const rawBody = pattern.modernInterpretationVi.replace(/[.!?]+$/, '').trim();
+  const body = rawBody ? rawBody.charAt(0).toLowerCase() + rawBody.slice(1) : '';
+  const gradeTag = pattern.gradeLabelVi ? ` (${pattern.gradeLabelVi})` : '';
+  let nhatNguyetTag = '';
+  if ((pattern.id === 'TT-DQ-14' || /Nhật Nguyệt/i.test(pattern.nameVi)) && allPalaces) {
+    const nnPal = allPalaces.find(
+      (p) =>
+        (p.branchVi === 'Sửu' || p.branchVi === 'Mùi') &&
+        p.majorStars.some((s) => s.name === 'Thái Dương') &&
+        p.majorStars.some((s) => s.name === 'Thái Âm'),
+    );
+    if (nnPal && !/Nhật Nguyệt đồng cung/i.test(`${pattern.nameVi} ${body}`)) {
+      nhatNguyetTag = ` — lập thế Nhật Nguyệt đồng cung (${nnPal.branchVi})`;
+    }
+  }
+  const raw = `${cit}, cách cục ${pattern.nameVi}${palaceScope}${nhatNguyetTag}${gradeTag}: ${body}.`;
+  return sanitizeConsumerProse(raw);
+}
+
 function detectToanThuCachCuc(
   id: CoreChapterDomain,
   primary: TopicPalaceInput | undefined,
   allPalaces: readonly TopicPalaceInput[],
+  options?: {
+    readonly activeDaiHanBranch?: number | null | undefined;
+    readonly lunarYearStemVi?: string | null | undefined;
+  },
 ): string | undefined {
   if (!primary || allPalaces.length < 12) return undefined;
+
+  // Prefer the 35 verified Quyển 1 + 4 Định Tạp Cục + 14 Key Verses detector
+  const q1Report = evaluateToanThuQ1Patterns(allPalaces, {
+    activeDaiHanBranch: options?.activeDaiHanBranch ?? null,
+    lunarYearStemVi: options?.lunarYearStemVi ?? null,
+  });
+  const chapterHits = selectToanThuPatternsForChapter(id, q1Report);
+  if (chapterHits.length > 0) {
+    const primaryHit =
+      chapterHits.find((p) => p.kind === 'dinh_tap') ??
+      chapterHits.find((p) => p.kind === 'natal_pattern') ??
+      chapterHits[0]!;
+    return formatToanThuMatchedPatternSentence(primaryHit, allPalaces);
+  }
+
   const namesOf = (p: TopicPalaceInput) => new Set(p.majorStars.map((s) => s.name));
   const allStarNamesOf = (p: TopicPalaceInput) =>
     new Set([...p.majorStars, ...p.minorStars].map((s) => s.name));
@@ -4496,7 +4539,10 @@ function buildCoreSection(params: {
 
     // Surface authentic Toàn Thư Cách Cục when present
     if (silo === 'toan-thu') {
-      const cachCuc = detectToanThuCachCuc(id, primary, allPalaces);
+      const cachCuc = detectToanThuCachCuc(id, primary, allPalaces, {
+        activeDaiHanBranch: spine.activeDaiHanPalace?.branchIndex ?? null,
+        lunarYearStemVi: spine.natalYearStemVi ?? null,
+      });
       if (cachCuc) {
         sentences.push(trimClauseToWordBudget(cachCuc, 36));
       }
@@ -4832,6 +4878,37 @@ function describeTamPhuongDynamic(
   return out;
 }
 
+function trimInteractionsPreservingAnchors(
+  sentences: readonly string[],
+  maxWords: number,
+): string {
+  const cleanSents = sentences.map((s) => ensureSentence(s)).filter(Boolean);
+  if (cleanSents.length === 0) return '';
+  const anchorRe = /Ngay tại\s+|Phản Cung Kỵ|Hồi Đầu Kỵ|Chuyển Kỵ|Tự Hóa Phá Lộc|Tự Hóa Xuất Kỵ|Song Tự Hóa/i;
+  const mustKeep = new Set<number>([0]);
+  for (let i = 1; i < cleanSents.length; i++) {
+    if (anchorRe.test(cleanSents[i]!)) {
+      mustKeep.add(i);
+    }
+  }
+  const chosenIndices = new Set<number>(mustKeep);
+  let words = 0;
+  for (const idx of chosenIndices) {
+    words += countWordsVi(cleanSents[idx]!);
+  }
+  for (let i = 1; i < cleanSents.length; i++) {
+    if (chosenIndices.has(i)) continue;
+    const w = countWordsVi(cleanSents[i]!);
+    if (words + w > maxWords) break;
+    chosenIndices.add(i);
+    words += w;
+  }
+  return [...chosenIndices]
+    .sort((a, b) => a - b)
+    .map((idx) => cleanSents[idx]!)
+    .join(' ');
+}
+
 function summarizeAuxRoleHint(
   id: CoreChapterDomain,
   primary: TopicPalaceInput,
@@ -4844,15 +4921,20 @@ function summarizeAuxRoleHint(
   const catNames = cat.map(extractBaseStarName);
   const satNames = sat.map(extractBaseStarName);
   const bIdx = primary.branchIndex;
+  const hasAny = (list: readonly string[], targets: readonly string[]): boolean =>
+    targets.some((t) => list.includes(t));
+
+  // Multi-group Cát/Phụ tinh synthesis (collects up to 2 distinct matched star groups)
+  const catHints: string[] = [];
+  const pushCat = (phrase: string) => {
+    if (phrase && !catHints.includes(phrase) && catHints.length < 2) catHints.push(phrase);
+  };
 
   const hasLocTon = catNames.includes('Lộc Tồn');
   const hasThienMa = catNames.includes('Thiên Mã');
   const hasXuong = catNames.includes('Văn Xương');
   const hasKhuc = catNames.includes('Văn Khúc');
-  const hasKhoiViet = catNames.some((n) => n === 'Thiên Khôi' || n === 'Thiên Việt');
-  const hasTaHuu = catNames.some((n) => n === 'Tả Phụ' || n === 'Hữu Bật');
 
-  let catHint = 'tạo thêm điểm tựa ổn định cho thế cung';
   if (hasLocTon && hasThienMa) {
     const locMaByDomain: Readonly<Record<CoreChapterDomain, readonly string[]>> = {
       'ban-than': ['tạo đà xoay xở linh hoạt cùng nền tích lũy tự chủ', 'nối sức năng động với khả năng giữ gốc bản mệnh'],
@@ -4862,7 +4944,7 @@ function summarizeAuxRoleHint(
       'theo-nam': ['đẩy nhanh tốc độ dịch chuyển cùng cơ hội mở rộng nguồn lực trong hạn', 'mở dư địa xoay chuyển linh hoạt trên trục hành động năm nay'],
     };
     const pool = locMaByDomain[id];
-    catHint = pool[bIdx % pool.length]!;
+    pushCat(pool[bIdx % pool.length]!);
   } else if (hasLocTon) {
     const locByDomain: Readonly<Record<CoreChapterDomain, readonly string[]>> = {
       'ban-than': ['giữ nền tích lũy chắc tay và thái độ thận trọng', 'củng cố thế tự chủ ổn định trước biến động'],
@@ -4872,7 +4954,7 @@ function summarizeAuxRoleHint(
       'theo-nam': ['giữ biên an toàn nguồn lực trong chu kỳ hạn hiện hành', 'tạo lớp đệm ổn định cho các quyết định trọng tâm trong năm'],
     };
     const pool = locByDomain[id];
-    catHint = pool[bIdx % pool.length]!;
+    pushCat(pool[bIdx % pool.length]!);
   } else if (hasThienMa) {
     const maByDomain: Readonly<Record<CoreChapterDomain, readonly string[]>> = {
       'ban-than': ['tạo sức thích nghi nhanh và biên độ bứt phá chủ động', 'thêm độ cơ động khi xử lý bối cảnh đổi mới'],
@@ -4882,8 +4964,10 @@ function summarizeAuxRoleHint(
       'theo-nam': ['tăng nhịp dịch chuyển, đổi mới bối cảnh và tốc độ xử lý việc năm', 'thúc đẩy bước chuyển trạng thái nhanh trong chu kỳ hạn'],
     };
     const pool = maByDomain[id];
-    catHint = pool[bIdx % pool.length]!;
-  } else if (hasXuong && hasKhuc) {
+    pushCat(pool[bIdx % pool.length]!);
+  }
+
+  if (hasXuong && hasKhuc) {
     const xkByDomain: Readonly<Record<CoreChapterDomain, readonly string[]>> = {
       'ban-than': ['kết hợp tư duy hệ thống với độ tinh tế trong diễn đạt', 'nâng chiều sâu tri thức cùng sắc thái ứng xử uyển chuyển'],
       nghe: ['củng cố chuẩn mực chuyên môn, kỹ năng biên soạn và sức thuyết phục', 'nâng uy tín học thuật song hành khả năng trình bày rõ ràng'],
@@ -4892,7 +4976,7 @@ function summarizeAuxRoleHint(
       'theo-nam': ['hỗ trợ hoàn thiện hồ sơ, học hỏi kỹ năng mới trong chu kỳ hạn', 'giúp xử lý tình huống phát sinh bằng trao đổi mạch lạc'],
     };
     const pool = xkByDomain[id];
-    catHint = pool[bIdx % pool.length]!;
+    pushCat(pool[bIdx % pool.length]!);
   } else if (hasXuong) {
     const xByDomain: Readonly<Record<CoreChapterDomain, string>> = {
       'ban-than': 'rèn tư duy mạch lạc, khả năng tổng hợp và chuẩn mực trình bày',
@@ -4901,7 +4985,7 @@ function summarizeAuxRoleHint(
       'tinh-cam': 'tạo lối trao đổi rõ ràng, có lễ độ và chiều sâu hiểu biết',
       'theo-nam': 'hỗ trợ rà soát thủ tục, học thuật và lập kế hoạch có trật tự',
     };
-    catHint = xByDomain[id];
+    pushCat(xByDomain[id]);
   } else if (hasKhuc) {
     const kByDomain: Readonly<Record<CoreChapterDomain, string>> = {
       'ban-than': 'vun đắp khiếu thẩm mỹ, sự nhạy bén ngôn từ và khả năng cảm nhận',
@@ -4910,8 +4994,10 @@ function summarizeAuxRoleHint(
       'tinh-cam': 'giữ sự mềm mại trong cách trò chuyện và độ nhạy cảm xúc',
       'theo-nam': 'giúp linh hoạt ứng biến và tháo gỡ vướng mắc bằng đối thoại uyển chuyển',
     };
-    catHint = kByDomain[id];
-  } else if (hasKhoiViet) {
+    pushCat(kByDomain[id]);
+  }
+
+  if (hasAny(catNames, ['Thiên Khôi', 'Thiên Việt'])) {
     const kvByDomain: Readonly<Record<CoreChapterDomain, string>> = {
       'ban-than': 'mở duyên gặp người dẫn đường và bệ phóng trưởng thành đúng lúc',
       nghe: 'tạo cơ hội được cấp trên hoặc quý nhân tin cậy trao trọng trách',
@@ -4919,8 +5005,9 @@ function summarizeAuxRoleHint(
       'tinh-cam': 'có người thiện chí kết nối hoặc đứng ra hòa giải khi cần thiết',
       'theo-nam': 'đón thêm sự nâng đỡ từ bậc tiền bối hay đối tác có uy tín trong năm',
     };
-    catHint = kvByDomain[id];
-  } else if (hasTaHuu) {
+    pushCat(kvByDomain[id]);
+  }
+  if (hasAny(catNames, ['Tả Phù', 'Tả Phụ', 'Hữu Bật'])) {
     const thByDomain: Readonly<Record<CoreChapterDomain, string>> = {
       'ban-than': 'tăng khả năng phối hợp tập thể và thu hút bạn đồng hành tin cậy',
       nghe: 'củng cố đội ngũ cộng sự và mở rộng sức điều phối công việc',
@@ -4928,11 +5015,106 @@ function summarizeAuxRoleHint(
       'tinh-cam': 'nhắc giữ ranh giới rõ giữa mạng lưới bạn bè với chuyện riêng tư gia đạo',
       'theo-nam': 'bổ sung lực phối hợp từ đồng sự giúp chia tải đầu việc năm nay',
     };
-    catHint = thByDomain[id];
+    pushCat(thByDomain[id]);
+  }
+  if (hasAny(catNames, ['Hồng Loan', 'Đào Hoa', 'Thiên Hỷ', 'Thiên Hỉ'])) {
+    const dhhByDomain: Readonly<Record<CoreChapterDomain, string>> = {
+      'ban-than': 'tăng nét duyên giao tế, sức hút tự nhiên và tinh thần lạc quan',
+      nghe: 'tạo thiện cảm trong đối ngoại, truyền thông và gắn kết khách hàng',
+      'tai-dien': 'mở duyên tài lộc qua dịch vụ khéo léo và mạng lưới thiện cảm',
+      'tinh-cam': 'nuôi dưỡng tình cảm ấm áp, tin vui sum vầy và sự chăm chút gia đạo',
+      'theo-nam': 'mang lại sinh khí vui tươi, dễ đón tin mừng và thiện duyên hợp tác',
+    };
+    pushCat(dhhByDomain[id]);
+  }
+  if (hasAny(catNames, ['Long Trì', 'Phượng Các', 'Hoa Cái'])) {
+    const lpcByDomain: Readonly<Record<CoreChapterDomain, string>> = {
+      'ban-than': 'tô đậm phong thái thanh lịch, gu thẩm mỹ riêng và nề nếp chỉn chu',
+      nghe: 'hỗ trợ các việc đòi hỏi tinh xảo, hình ảnh đẹp và bản sắc chuyên môn',
+      'tai-dien': 'tạo duyên chăm chút nhà cửa khang trang và tài sản có giá trị bền',
+      'tinh-cam': 'đề cao sự lịch thiệp, tôn trọng và không gian sống tươm tất',
+      'theo-nam': 'thuận chỉnh trang chỗ ở, hình ảnh cá nhân và môi trường làm việc',
+    };
+    pushCat(lpcByDomain[id]);
+  }
+  if (hasAny(catNames, ['Ân Quang', 'Thiên Quý'])) {
+    const qqByDomain: Readonly<Record<CoreChapterDomain, string>> = {
+      'ban-than': 'bồi đắp cốt cách trọng tình nghĩa và dễ nhận sự tin cậy tự nhiên',
+      nghe: 'giúp công sức tận tâm được ghi nhận và có người nâng đỡ đúng lúc',
+      'tai-dien': 'giữ nguồn lợi bền bỉ nhờ chữ tín và sự tử tế trong giao ước',
+      'tinh-cam': 'tăng ân tình gắn bó, biết nhường nhịn và nâng đỡ nhau lúc thử thách',
+      'theo-nam': 'mang lại quý nhân thiện tâm giúp giải tỏa áp lực vào thời điểm cần thiết',
+    };
+    pushCat(qqByDomain[id]);
+  }
+  if (hasAny(catNames, ['Thiên Đức', 'Nguyệt Đức'])) {
+    const tdByDomain: Readonly<Record<CoreChapterDomain, string>> = {
+      'ban-than': 'giữ tâm thế hiền hòa, giảm bớt xung đột và tụ phúc lành tự nhiên',
+      nghe: 'giúp xử lý va chạm tập thể êm đẹp bằng thái độ xây dựng ôn hòa',
+      'tai-dien': 'hướng dòng tiền đi theo đường ngay ngắn và tâm thế an ổn',
+      'tinh-cam': 'nuôi dưỡng thiện chí, biết nghĩ cho cảm nhận của người thân',
+      'theo-nam': 'làm dịu bớt độ gắt của biến động, giúp giữ hòa khí trong năm',
+    };
+    pushCat(tdByDomain[id]);
+  }
+  if (hasAny(catNames, ['Thiên Quan', 'Thiên Phúc'])) {
+    const qpByDomain: Readonly<Record<CoreChapterDomain, string>> = {
+      'ban-than': 'tăng ý thức bổn phận, tính điềm đạm và khả năng vượt khó nhẹ nhàng',
+      nghe: 'củng cố tinh thần trách nhiệm công vụ và giải pháp ôn hòa bền vững',
+      'tai-dien': 'giữ sự an tâm trong thu chi và khả năng xoay sở kịp lúc khi cần',
+      'tinh-cam': 'tăng sự bao dung, giữ lời hứa và tinh thần lo liệu cho gia đạo',
+      'theo-nam': 'hỗ trợ gặp may mắn nhẹ nhàng khi giữ đúng bổn phận và chuẩn mực',
+    };
+    pushCat(qpByDomain[id]);
+  }
+  if (hasAny(catNames, ['Tam Thai', 'Bát Tọa'])) {
+    const ttByDomain: Readonly<Record<CoreChapterDomain, string>> = {
+      'ban-than': 'giữ phong độ điềm tĩnh, tiến từng bước vững chắc và tự trọng',
+      nghe: 'thuận xây dựng lộ trình thứ bậc rõ ràng và ổn định cục diện lâu dài',
+      'tai-dien': 'củng cố thói quen tích lũy đều đặn và thu xếp đời sống tươm tất',
+      'tinh-cam': 'hướng về mái ấm nề nếp, trật tự và sự gắn bó chừng mực',
+      'theo-nam': 'giúp giữ nhịp độ ổn định và từng bước củng cố vị thế trong năm',
+    };
+    pushCat(ttByDomain[id]);
+  }
+  if (hasAny(catNames, ['Thai Phụ', 'Phong Cáo'])) {
+    const tcByDomain: Readonly<Record<CoreChapterDomain, string>> = {
+      'ban-than': 'thúc đẩy khát vọng rèn chuyên môn để được ghi nhận danh phận rõ ràng',
+      nghe: 'thuận thi cử, chứng chỉ, hồ sơ thăng tiến và vai trò đại diện uy tín',
+      'tai-dien': 'gắn thu nhập với uy tín danh hiệu và các cam kết công nhận chính thức',
+      'tinh-cam': 'coi trọng sự danh chính ngôn thuận và niềm tự hào chung của gia đình',
+      'theo-nam': 'mở cơ hội hoàn tất bằng cấp, chứng nhận hoặc bước ghi nhận thành tích',
+    };
+    pushCat(tcByDomain[id]);
+  }
+  if (hasAny(catNames, ['Quốc Ấn', 'Đường Phù', 'Thanh Long'])) {
+    const aplByDomain: Readonly<Record<CoreChapterDomain, string>> = {
+      'ban-than': 'tăng khí chất ngay ngắn, trọng chữ tín pháp lý và tâm thế hanh thông',
+      nghe: 'thuận ký kết văn bản, thủ tục hành chính và đón tin khởi sắc công việc',
+      'tai-dien': 'chú trọng giấy tờ sở hữu nhà đất minh bạch và dòng tiền hanh thông',
+      'tinh-cam': 'hướng tới cam kết rõ ràng, nề nếp gia phong và sinh khí vui vẻ',
+      'theo-nam': 'hỗ trợ thông suốt giấy tờ, thủ tục và khởi phát cơ hội mới trong năm',
+    };
+    pushCat(aplByDomain[id]);
+  }
+  if (hasAny(catNames, ['Giải Thần', 'Thiên Giải', 'Địa Giải'])) {
+    const gByDomain: Readonly<Record<CoreChapterDomain, string>> = {
+      'ban-than': 'tăng khả năng tự tháo gỡ nút thắt và giữ bình tĩnh trước rối ren',
+      nghe: 'giúp gỡ vướng hồ sơ, hòa giải bất đồng và thu dọn trở ngại hậu cần',
+      'tai-dien': 'hỗ trợ cơ cấu lại khoản chi kịp thời và ổn định chuyện chỗ ở',
+      'tinh-cam': 'làm dịu hiểu lầm bằng thái độ giảng hòa và chăm lo thiết thực',
+      'theo-nam': 'đóng vai trò giảm nhẹ va đập và tháo gỡ vướng mắc phát sinh trong năm',
+    };
+    pushCat(gByDomain[id]);
   }
 
-  let satHint = 'nhắc giữ kỷ luật an toàn';
-  if (satNames.some((n) => n === 'Địa Không' || n === 'Địa Kiếp')) {
+  // Multi-group Sát / Biến động tinh synthesis (collects up to 2 distinct matched star groups)
+  const satHints: string[] = [];
+  const pushSat = (phrase: string) => {
+    if (phrase && !satHints.includes(phrase) && satHints.length < 2) satHints.push(phrase);
+  };
+
+  if (hasAny(satNames, ['Địa Không', 'Địa Kiếp'])) {
     const kkByDomain: Readonly<Record<CoreChapterDomain, string>> = {
       'ban-than': 'tạo biên độ biến động bất ngờ đòi hỏi giữ trục tỉnh táo',
       nghe: 'dễ kéo theo ngã rẽ công việc đột ngột nếu thiếu kế hoạch dự phòng',
@@ -4940,8 +5122,9 @@ function summarizeAuxRoleHint(
       'tinh-cam': 'dễ tạo khoảng trống cảm xúc hoặc biến cố bất ngờ nếu thiếu sẻ chia',
       'theo-nam': 'gây nhiễu mạnh bất chợt nên cần chừa sẵn phương án ứng biến',
     };
-    satHint = kkByDomain[id];
-  } else if (satNames.some((n) => n === 'Hỏa Tinh' || n === 'Linh Tinh')) {
+    pushSat(kkByDomain[id]);
+  }
+  if (hasAny(satNames, ['Hỏa Tinh', 'Linh Tinh'])) {
     const hlByDomain: Readonly<Record<CoreChapterDomain, string>> = {
       'ban-than': 'đẩy xung lực gấp gáp, dễ nóng nảy khi gặp cản trở',
       nghe: 'tạo sức ép tiến độ gấp rút, dễ đốt cháy giai đoạn nếu thiếu kiểm soát',
@@ -4949,8 +5132,9 @@ function summarizeAuxRoleHint(
       'tinh-cam': 'dễ làm bật tranh luận nóng nếu đôi bên không kịp hạ giọng',
       'theo-nam': 'đẩy nhịp biến động tăng tốc đột ngột trong các tháng cao điểm',
     };
-    satHint = hlByDomain[id];
-  } else if (satNames.some((n) => n === 'Kình Dương' || n === 'Đà La')) {
+    pushSat(hlByDomain[id]);
+  }
+  if (hasAny(satNames, ['Kình Dương', 'Đà La'])) {
     const kdByDomain: Readonly<Record<CoreChapterDomain, string>> = {
       'ban-than': 'tạo sức cản trực diện hoặc độ trì kéo thử thách tính kiên nhẫn',
       nghe: 'gây ma sát cạnh tranh hoặc vướng khâu phê duyệt kéo dài',
@@ -4958,8 +5142,9 @@ function summarizeAuxRoleHint(
       'tinh-cam': 'dễ làm cứng cách góp ý hoặc kéo dài khoảng lặng sau bất đồng',
       'theo-nam': 'tạo lực cản cục bộ buộc phải xử lý dứt điểm từng nút thắt',
     };
-    satHint = kdByDomain[id];
-  } else if (satNames.some((n) => n === 'Thiên Hình')) {
+    pushSat(kdByDomain[id]);
+  }
+  if (satNames.includes('Thiên Hình')) {
     const thSatByDomain: Readonly<Record<CoreChapterDomain, string>> = {
       'ban-than': 'đặt yêu cầu kỷ luật khắt khe và chuẩn mực rạch ròi',
       nghe: 'đòi hỏi tuân thủ chặt quy trình, hợp đồng và ranh giới pháp lý',
@@ -4967,8 +5152,97 @@ function summarizeAuxRoleHint(
       'tinh-cam': 'dễ tạo cảm giác khắt khe nếu đặt nguyên tắc nặng hơn sự cảm thông',
       'theo-nam': 'nhắc giữ chuẩn mực giấy tờ và cam kết minh bạch suốt chu kỳ',
     };
-    satHint = thSatByDomain[id];
+    pushSat(thSatByDomain[id]);
   }
+  if (satNames.includes('Đẩu Quân')) {
+    const dqByDomain: Readonly<Record<CoreChapterDomain, string>> = {
+      'ban-than': 'tạo nét giữ kẽ, cầu toàn và tự đặt tiêu chuẩn kiểm soát rất chặt',
+      nghe: 'đòi hỏi sự tỉ mỉ và kỷ luật cao nên dễ khắt khe với kết quả làm vội',
+      'tai-dien': 'thiên về tính toán thu chi chặt chẽ và cân nhắc kỹ trước khi xuất tiền',
+      'tinh-cam': 'tạo tính giữ kẽ, cầu toàn và kén chọn chuẩn mực trong gắn bó',
+      'theo-nam': 'nhắc rà soát chi tiết kỹ lưỡng và giữ giới hạn rõ trước cam kết mới',
+    };
+    pushSat(dqByDomain[id]);
+  }
+  if (hasAny(satNames, ['Cô Thần', 'Quả Tú'])) {
+    const cqByDomain: Readonly<Record<CoreChapterDomain, string>> = {
+      'ban-than': 'đề cao tính tự lập và giữ khoảng không gian riêng tư kín đáo',
+      nghe: 'hợp làm chuyên môn độc lập nhưng nhắc chủ động phối hợp đội ngũ',
+      'tai-dien': 'giữ tiền kín kẽ và thiên về phòng thủ an toàn lâu dài',
+      'tinh-cam': 'tạo nét trầm lắng khép kín nên cần chủ động trò chuyện giữ ấm hòa khí',
+      'theo-nam': 'khiến tâm thế thiên về tự xoay xở âm thầm, cần tránh tự cô lập',
+    };
+    pushSat(cqByDomain[id]);
+  }
+  if (hasAny(satNames, ['Tang Môn', 'Bạch Hổ'])) {
+    const tbhByDomain: Readonly<Record<CoreChapterDomain, string>> = {
+      'ban-than': 'tạo nét lo xa sâu sắc và ý chí tự lực cứng cỏi trước áp lực',
+      nghe: 'thích hợp xử lý việc khó cần bản lĩnh nhưng nhắc tránh gánh lo quá sức',
+      'tai-dien': 'nhắc giữ tâm lý phòng xa vững vàng và tránh thương lượng quá cứng',
+      'tinh-cam': 'dễ giữ nỗi băn khoăn trong lòng hoặc lời góp ý hơi nghiêm nghị',
+      'theo-nam': 'tạo áp lực lo toan và đòi hỏi giữ bình tĩnh giải quyết từng việc lớn',
+    };
+    pushSat(tbhByDomain[id]);
+  }
+  if (hasAny(satNames, ['Thiên Khốc', 'Thiên Hư'])) {
+    const khByDomain: Readonly<Record<CoreChapterDomain, string>> = {
+      'ban-than': 'làm tăng độ nhạy cảm tâm trạng và dễ hụt hẫng khi kỳ vọng chưa tới',
+      nghe: 'nhắc kiểm chứng số liệu thực tế thay vì tin vào lời hứa hẹn bề ngoài',
+      'tai-dien': 'nhắc rà soát kỹ giá trị thực để tránh hụt thu ngoài dự kiến',
+      'tinh-cam': 'dễ chạm tự ái vì lời nói vô tình nên cần chia sẻ thẳng mà nhẹ nhàng',
+      'theo-nam': 'nhắc giữ tâm lý vững vàng trước tin đồn hoặc kỳ vọng chậm nhịp',
+    };
+    pushSat(khByDomain[id]);
+  }
+  if (hasAny(satNames, ['Thiên Riêu', 'Thiên Diêu'])) {
+    const trByDomain: Readonly<Record<CoreChapterDomain, string>> = {
+      'ban-than': 'khơi cảm xúc nhạy bén nhưng dễ phân tâm nếu thiếu điểm tựa lý trí',
+      nghe: 'nhắc giữ ranh giới công tư rành mạch giữa sức hút sáng tạo và kỷ luật',
+      'tai-dien': 'nhắc đặt ngân sách rõ ràng để tránh chi tiêu theo cảm hứng nhất thời',
+      'tinh-cam': 'tạo sức hút lãng mạn mạnh song đòi hỏi sự chung thủy và minh bạch',
+      'theo-nam': 'nhắc tỉnh táo trước lời mời cảm tính để tránh vướng thị phi không đáng',
+    };
+    pushSat(trByDomain[id]);
+  }
+  if (hasAny(satNames, ['Đại Hao', 'Tiểu Hao'])) {
+    const haoByDomain: Readonly<Record<CoreChapterDomain, string>> = {
+      'ban-than': 'tạo nhịp sống thoáng tay, thích đổi mới nên dễ tản bớt sức tập trung',
+      nghe: 'hợp xoay vòng đầu việc nhanh nhưng nhắc tránh phân tán nguồn lực',
+      'tai-dien': 'làm dòng tiền vào ra nhanh và dễ phát sinh khoản chi lặt vặt lẫn khoản lớn',
+      'tinh-cam': 'gợi tính hào phóng trong chi tiêu chung nên cần thống nhất ngân sách rõ',
+      'theo-nam': 'báo hiệu phát sinh chi phí xoay vòng hoặc mua sắm cần kiểm soát hạn mức',
+    };
+    pushSat(haoByDomain[id]);
+  }
+  if (satNames.includes('Phá Toái')) {
+    const ptByDomain: Readonly<Record<CoreChapterDomain, string>> = {
+      'ban-than': 'tạo tính thẳng thắn bộc trực, dễ đổi nhịp giữa chừng nếu thiếu kiên trì',
+      nghe: 'hay phản biện thẳng chỗ bất cập quy trình nhưng nhắc giữ uyển chuyển',
+      'tai-dien': 'dễ phát sinh khoản chi lặt vặt làm phân tán tích lũy nếu không gom gọn',
+      'tinh-cam': 'nhắc tiết chế lời nói quá thẳng để tránh gợn sóng nhỏ trong nhà',
+      'theo-nam': 'nhắc bám sát kế hoạch đã chốt thay vì bỏ ngang khi gặp trục trặc nhỏ',
+    };
+    pushSat(ptByDomain[id]);
+  }
+  if (hasAny(satNames, ['Kiếp Sát', 'Phục Binh', 'Lưu Hà', 'Thiên Không', 'Tuế Phá'])) {
+    const bdkByDomain: Readonly<Record<CoreChapterDomain, string>> = {
+      'ban-than': 'đẩy phản ứng lanh lẹ, sắc sảo nhưng nhắc tránh nóng vội hay thay đổi mục tiêu',
+      nghe: 'nhắc đọc kỹ điều khoản văn bản, kín kẽ kế hoạch và góp ý mang tính xây dựng',
+      'tai-dien': 'nhắc dè dặt với giao dịch gấp gáp và kiểm chứng kỹ thỏa thuận thanh toán',
+      'tinh-cam': 'nhắc tránh im lặng nghi ngờ hoặc nói nhanh hơn nghĩ lúc đang căng thẳng',
+      'theo-nam': 'nhắc cẩn trọng lời ăn tiếng nói, văn bản và cạnh tranh ngầm trong năm',
+    };
+    pushSat(bdkByDomain[id]);
+  }
+
+  const catHint =
+    catHints.length > 0
+      ? catHints.join(', đồng thời ')
+      : 'tạo thêm điểm tựa ổn định cho thế cung';
+  const satHint =
+    satHints.length > 0
+      ? satHints.join(', đồng thời ')
+      : 'nhắc giữ kỷ luật an toàn';
   return { catHint, satHint };
 }
 
@@ -5032,13 +5306,53 @@ function describeAuxiliaryBalance(
     }
   }
 
+  // Nam Phái & Toàn Thư: anchor seated Cát/Phụ/Sát tinh (`ngay tại <Palace> (<Chi>)`) and synthesize up to 4 actual stars
+  if (silo !== 'bac-phai-phi-tinh' && primary.palaceName !== 'Tật Ách') {
+    const seatedCat = extractResidentPhuTinh(primary, 'cat', silo);
+    const seatedSat = extractResidentPhuTinh(primary, 'sat', silo);
+    const seatedAll =
+      seatedSat.length === 0
+        ? seatedCat.slice(0, 4)
+        : seatedCat.length === 0
+          ? seatedSat.slice(0, 4)
+          : seatedSat.length === 1
+            ? [...seatedCat.slice(0, 3), seatedSat[0]!]
+            : [...seatedCat.slice(0, 2), ...seatedSat.slice(0, 2)].slice(0, 4);
+    if (seatedAll.length > 0) {
+      const leadStar = extractBaseStarName(seatedCat[0] ?? seatedSat[0]!);
+      const lifeSnippet = sanitizeConsumerProse(
+        describeAuxStarRealLife(leadStar, primary.palaceName) ?? '',
+      );
+      const seatedRole = summarizeAuxRoleHint(id, primary, seatedCat, seatedSat);
+      const traitClause =
+        seatedCat.length > 0 && seatedSat.length > 0
+          ? `${seatedRole.catHint}, song hành ${joinListVi(seatedSat.slice(0, 2))} ${seatedRole.satHint}`
+          : seatedCat.length > 0
+            ? (lifeSnippet ? `nổi bật nét ${lifeSnippet} và ${seatedRole.catHint}` : seatedRole.catHint)
+            : (lifeSnippet ? `cho thấy nét ${lifeSnippet}; đồng thời ${seatedRole.satHint}` : seatedRole.satHint);
+
+      const seatedBaseSet = new Set(seatedAll.map(extractBaseStarName));
+      const extraCat = pureCat.filter((c) => !seatedBaseSet.has(extractBaseStarName(c))).slice(0, 1);
+      const extraSat = pureSat.filter((s) => !seatedBaseSet.has(extractBaseStarName(s))).slice(0, 1);
+      const extraStars = [...extraCat, ...extraSat];
+      const extraClause =
+        extraStars.length > 0
+          ? `; trục hội chiếu thêm ${joinListVi(extraStars)}`
+          : '';
+      return trimClauseToWordBudget(
+        `Ngay tại ${primary.palaceName} (${primary.branchVi}) có ${joinListVi(seatedAll)} tọa thủ, ${traitClause}${extraClause}${sihuaTail}`,
+        40,
+      );
+    }
+  }
+
   if (pureCat.length > 0 && pureSat.length > 0) {
     const mixedFrames = [
       `Lớp phụ tinh tạo thế giằng co rõ nét: ${joinListVi(pureCat)} ${catHint}, trong khi ${joinListVi(pureSat)} ${satHint}${sihuaTail}`,
       `Trên trục ${primary.palaceName}, ${joinListVi(pureCat)} góp sức ${catHint}, đối trọng với lực cản từ ${joinListVi(pureSat)} (${satHint})${sihuaTail}`,
       `Cán cân phụ tinh ghi nhận lực trợ từ ${joinListVi(pureCat)} đi kèm sức ép ${joinListVi(pureSat)} — vừa mở cơ hội vừa ${satHint}${sihuaTail}`,
     ];
-    return trimClauseToWordBudget(mixedFrames[v]!, 44);
+    return trimClauseToWordBudget(mixedFrames[v]!, 46);
   }
   if (pureCat.length > 0) {
     const catFrames = [
@@ -5046,7 +5360,7 @@ function describeAuxiliaryBalance(
       `Cát tinh ${joinListVi(pureCat)} hội về ${primary.palaceName}, đóng vai trò ${catHint}${sihuaTail}`,
       `Điểm cộng sáng của trục ${primary.palaceName} nằm ở nhóm ${joinListVi(pureCat)} (${catHint})${sihuaTail}`,
     ];
-    return trimClauseToWordBudget(catFrames[v]!, 38);
+    return trimClauseToWordBudget(catFrames[v]!, 42);
   }
   if (pureSat.length > 0) {
     const satFrames = [
@@ -5054,7 +5368,7 @@ function describeAuxiliaryBalance(
       `Tam phương tụ nhóm sao tạo ma sát gồm ${joinListVi(pureSat)} (${satHint})${sihuaTail}`,
       `Cần lưu tâm lực va đập từ ${joinListVi(pureSat)} trên trục ${primary.palaceName}, vốn ${satHint}${sihuaTail}`,
     ];
-    return trimClauseToWordBudget(satFrames[v]!, 38);
+    return trimClauseToWordBudget(satFrames[v]!, 42);
   }
   if (sihuaLabels.length > 0) {
     return ensureSentence(
@@ -5163,6 +5477,22 @@ function buildInteractionsSection(params: {
             : `Trên trục đối chiếu nối ${primary.palaceName} với đối cung ${oppName}${triadPhrase}, điểm tạo chuyển nhịp năm ${targetYear ?? 'đang xét'} chủ yếu đến từ sự phối động của cung Lưu Niên cùng Tứ Hóa lưu động`,
       ),
     );
+    if (!isBacPhai) {
+      for (const ap of palaces) {
+        if (ap.palaceName === 'Tật Ách') continue;
+        const apCat = extractResidentPhuTinh(ap, 'cat', silo);
+        const apSat = extractResidentPhuTinh(ap, 'sat', silo);
+        const apAll = [...apCat.slice(0, 2), ...apSat.slice(0, 1)];
+        if (apAll.length > 0) {
+          sentences.push(
+            ensureSentence(
+              `Ngay tại ${ap.palaceName} (${ap.branchVi}) có ${joinListVi(apAll)} đồng cung, góp thêm sắc thái thực tế khi hạn đi qua`,
+            ),
+          );
+          break;
+        }
+      }
+    }
     if (dhAxisSihua.length > 0) {
       const dhBits = dhAxisSihua.map((t) =>
         `${formatSihuaHostLabel(t.starName, t.transformVi)} (${t.palaceName ?? t.branchVi ?? ''})`.replace(/\(\s*\)/, '').trim(),
@@ -5211,6 +5541,29 @@ function buildInteractionsSection(params: {
     const auxSentence = describeAuxiliaryBalance(id, primary, pureCat, pureSat, sihuaLabels, silo, bacPhaiContext);
     if (auxSentence) {
       sentences.push(auxSentence);
+    }
+    if (silo !== 'bac-phai-phi-tinh' && palaces.length > 1) {
+      const secPal = palaces.find(
+        (p, idx) =>
+          idx > 0 &&
+          p.palaceName !== 'Tật Ách' &&
+          (extractResidentPhuTinh(p, 'cat', silo).length > 0 || extractResidentPhuTinh(p, 'sat', silo).length > 0),
+      );
+      if (secPal) {
+        const secCat = extractResidentPhuTinh(secPal, 'cat', silo);
+        const secSat = extractResidentPhuTinh(secPal, 'sat', silo);
+        const secAll = [...secCat.slice(0, 2), ...secSat.slice(0, 1)];
+        const currentAuxText = auxSentence ?? '';
+        const secUnmentioned = secAll.filter((st) => !currentAuxText.includes(extractBaseStarName(st)));
+        if (secUnmentioned.length > 0) {
+          sentences.push(
+            trimClauseToWordBudget(
+              `Ngay tại ${secPal.palaceName} (${secPal.branchVi}) cũng có ${joinListVi(secUnmentioned)} tọa thủ bổ trợ thêm sắc thái thực tế`,
+              24,
+            ),
+          );
+        }
+      }
     }
 
     if (sihuaLabels.length > 0) {
@@ -5327,23 +5680,80 @@ function buildInteractionsSection(params: {
       bodyRuleIds.add(rule.ruleId);
       sentences.push(trimClauseToWordBudget(sent, 38));
     }
-    if (isBacPhai && id !== 'theo-nam' && (bodyRuleIds.size === 0 || id === 'tai-dien')) {
-      const phiLine = describeBacPhaiChapterPhiTinhSummary(
-        id,
-        palaces,
-        bacPhaiContext,
-        allPalaces,
-        spine,
-        chapterLedger,
-      );
-      if (
-        phiLine &&
-        !chapterLedger.emittedFingerprints.has(fingerprintText(phiLine)) &&
-        !hasAlreadyEmittedTuHoa(phiLine, chapterLedger)
-      ) {
-        chapterLedger.emittedFingerprints.add(fingerprintText(phiLine));
-        recordEmittedTuHoaKeys(phiLine, chapterLedger);
-        sentences.push(trimClauseToWordBudget(phiLine, 44));
+    const hasMissingLienHoanInBody = (() => {
+      if (!isBacPhai || id === 'theo-nam' || !bacPhaiContext) return false;
+      const lh = analyzeBacPhaiLienHoan(allPalaces, bacPhaiContext);
+      const focusB = new Set(palaces.map((p) => p.branchIndex));
+      const bodyJoined = sentences.join(' ');
+      const loopHit = lh.kyLoopHits.find((h) => focusB.has(h.fromBranchIndex));
+      if (loopHit && !bodyJoined.includes(loopHit.kind === 'phan_cung_ky' ? 'Phản Cung Kỵ' : 'Hồi Đầu Kỵ')) {
+        return true;
+      }
+      for (const b of focusB) {
+        if (lh.chuyenKyByBranch[b] && !bodyJoined.includes('Chuyển Kỵ')) return true;
+        const pts = lh.tuHoaPhaTuByBranch[b] ?? [];
+        if (pts.some((p) => p.kind === 'tu_hoa_pha_loc') && !bodyJoined.includes('Tự Hóa Phá Lộc')) return true;
+        if (pts.some((p) => p.kind === 'song_tu_hoa') && !bodyJoined.includes('Song Tự Hóa')) return true;
+      }
+      return false;
+    })();
+
+    if (isBacPhai && id !== 'theo-nam') {
+      if (bodyRuleIds.size === 0 || id === 'tai-dien') {
+        const phiLine = describeBacPhaiChapterPhiTinhSummary(
+          id,
+          palaces,
+          bacPhaiContext,
+          allPalaces,
+          spine,
+          chapterLedger,
+        );
+        if (
+          phiLine &&
+          !chapterLedger.emittedFingerprints.has(fingerprintText(phiLine)) &&
+          !hasAlreadyEmittedTuHoa(phiLine, chapterLedger)
+        ) {
+          chapterLedger.emittedFingerprints.add(fingerprintText(phiLine));
+          recordEmittedTuHoaKeys(phiLine, chapterLedger);
+          sentences.push(trimClauseToWordBudget(phiLine, 48));
+        }
+      } else if (hasMissingLienHoanInBody && bacPhaiContext) {
+        const lh = analyzeBacPhaiLienHoan(allPalaces, bacPhaiContext);
+        const focusB = new Set(palaces.map((p) => p.branchIndex));
+        const bodyJoined = sentences.join(' ');
+        const directAdditions: string[] = [];
+        const loopHit = lh.kyLoopHits.find((h) => focusB.has(h.fromBranchIndex));
+        if (loopHit && !bodyJoined.includes(loopHit.kind === 'phan_cung_ky' ? 'Phản Cung Kỵ' : 'Hồi Đầu Kỵ')) {
+          directAdditions.push(loopHit.summaryVi);
+        } else {
+          for (const b of focusB) {
+            const chHit = lh.chuyenKyByBranch[b];
+            if (chHit && !bodyJoined.includes('Chuyển Kỵ')) {
+              directAdditions.push(chHit.summaryVi);
+              break;
+            }
+          }
+        }
+        for (const b of focusB) {
+          for (const h of lh.tuHoaPhaTuByBranch[b] ?? []) {
+            if (
+              (h.kind === 'tu_hoa_pha_loc' && !bodyJoined.includes('Tự Hóa Phá Lộc')) ||
+              (h.kind === 'song_tu_hoa' && !bodyJoined.includes('Song Tự Hóa'))
+            ) {
+              if (!hasAlreadyEmittedTuHoa(h.summaryVi, chapterLedger)) {
+                directAdditions.push(h.summaryVi);
+              }
+            }
+          }
+        }
+        for (const add of directAdditions.slice(0, 2)) {
+          const cleanAdd = ensureSentence(add);
+          if (!chapterLedger.emittedFingerprints.has(fingerprintText(cleanAdd))) {
+            chapterLedger.emittedFingerprints.add(fingerprintText(cleanAdd));
+            recordEmittedTuHoaKeys(cleanAdd, chapterLedger);
+            sentences.push(cleanAdd);
+          }
+        }
       }
     }
     for (const rule of unusedSiloRules.filter((r) => !bodyRuleIds.has(r.ruleId))) {
@@ -5456,13 +5866,13 @@ function buildInteractionsSection(params: {
   }
 
   const interWordBudget = id === 'tai-dien'
-    ? (isBacPhai ? 94 : 112)
-    : (isBacPhai ? 82 : 96);
+    ? (isBacPhai ? 98 : 116)
+    : (isBacPhai ? 88 : 102);
   return {
     id: `${id}-interactions`,
     kind: 'interactions',
     headingVi: getInteractionsHeading(id, silo),
-    bodyVi: trimSentenceListToWordBudget(sentences, interWordBudget),
+    bodyVi: trimInteractionsPreservingAnchors(sentences, interWordBudget),
     ...(highlights.length > 0
       ? { highlightsVi: highlights.slice(0, 3).map((h) => trimClauseToWordBudget(h, isBacPhai ? 32 : 48)) }
       : {}),
@@ -5915,6 +6325,34 @@ function buildBacPhaiAnnualTheDungTraceVi(params: {
 
     const sentB = `Trên tầng Lưu Niên ${targetYear ?? ''}${lnStem ? ` (can ${lnStem})` : ''}, ${[lnLocText, lnKyText].filter(Boolean).join(', trong khi ')}`;
     out.push(ensureSentence(sentB));
+  }
+
+  // Sentence (C): 4-layer Liên Hoàn highlight (3-layer Điệp Lộc/Điệp Kỵ, or Phản Cung/Hồi Đầu/Chuyển Kỵ on active Đại Vận / Lưu Niên focus)
+  const lienHoan = analyzeBacPhaiLienHoan(allPalaces, bacPhaiContext, timing);
+  const existingText = out.join(' ');
+  const activeBranches = new Set<number>();
+  if (dhPalace) activeBranches.add(dhPalace.branchIndex);
+  if (lnLoc) activeBranches.add(lnLoc.branchIndex);
+  if (lnKy) activeBranches.add(lnKy.branchIndex);
+  if (dhKy) activeBranches.add(dhKy.branchIndex);
+
+  const lienHoanBits: string[] = [];
+  const multiDiep =
+    lienHoan.diepKyHits.find((h) => h.layers.length >= 3 || (h.kind === 'axis_xung' && !existingText.includes(h.palaceName))) ??
+    lienHoan.diepLocHits.find((h) => h.layers.length >= 3 || (h.kind === 'axis_xung' && !existingText.includes(h.palaceName)));
+  if (multiDiep && !existingText.toLowerCase().includes(multiDiep.kind === 'same_palace' ? 'điệp' : 'đồng trục')) {
+    lienHoanBits.push(multiDiep.summaryVi);
+  }
+  const activeLoop = lienHoan.kyLoopHits.find(
+    (h) => activeBranches.has(h.fromBranchIndex) || activeBranches.has(h.targetBranchIndex),
+  );
+  if (activeLoop) {
+    lienHoanBits.push(activeLoop.summaryVi);
+  } else if (dhPalace && lienHoan.chuyenKyByBranch[dhPalace.branchIndex]) {
+    lienHoanBits.push(lienHoan.chuyenKyByBranch[dhPalace.branchIndex]!.summaryVi);
+  }
+  if (lienHoanBits.length > 0) {
+    out.push(ensureSentence(sanitizeConsumerProse(lienHoanBits.slice(0, 2).join('; đồng thời '))));
   }
 
   return out;
@@ -6619,13 +7057,14 @@ const GROUNDED_STAR_CATALOG: readonly string[] = [
   'Kình Dương', 'Đà La', 'Hỏa Tinh', 'Linh Tinh', 'Địa Không', 'Địa Kiếp',
   'Thiên Hình', 'Kiếp Sát', 'Hóa Kỵ', 'Thiên Không', 'Tang Môn', 'Bạch Hổ',
   'Thiên Khốc', 'Thiên Hư', 'Đại Hao', 'Tiểu Hao', 'Cô Thần', 'Quả Tú',
-  'Phá Toái', 'Phục Binh', 'Quan Phủ', 'Lưu Hà', 'Thiên Riêu', 'Địa Võng',
+  'Phá Toái', 'Phục Binh', 'Quan Phủ', 'Lưu Hà', 'Thiên Riêu', 'Thiên Diêu', 'Địa Võng',
   'Thiên La', 'Đẩu Quân', 'Tử Phù', 'Trực Phù', 'Bệnh Phù', 'Điếu Khách',
   // Cát tinh / Tứ Hóa / Trợ tinh
   'Hóa Lộc', 'Hóa Quyền', 'Hóa Khoa', 'Lộc Tồn', 'Thiên Mã',
-  'Tả Phụ', 'Hữu Bật', 'Văn Xương', 'Văn Khúc', 'Thiên Khôi', 'Thiên Việt',
-  'Đào Hoa', 'Hồng Loan', 'Thiên Hỷ', 'Long Trì', 'Phượng Các', 'Tam Thai',
-  'Bát Tọa', 'Ân Quang', 'Thiên Quý', 'Thai Phụ', 'Phong Cáo', 'Quốc Ấn',
+  'Tả Phù', 'Tả Phụ', 'Hữu Bật', 'Văn Xương', 'Văn Khúc', 'Thiên Khôi', 'Thiên Việt',
+  'Đào Hoa', 'Hồng Loan', 'Thiên Hỷ', 'Thiên Hỉ', 'Long Trì', 'Phượng Các', 'Hoa Cái', 'Tam Thai',
+  'Bát Tọa', 'Ân Quang', 'Thiên Quý', 'Thai Phụ', 'Phong Cáo', 'Quốc Ấn', 'Đường Phù', 'Thanh Long',
+  'Thiên Đức', 'Nguyệt Đức',
   'Tướng Quân', 'Thiên Giải', 'Địa Giải', 'Giải Thần', 'Thiên Quan', 'Thiên Phúc',
   'Tuần Trung', 'Triệt Lộ', 'Tuần', 'Triệt',
 ];
@@ -6665,6 +7104,12 @@ function isStarIntroducedInSections(starName: string, sectionsText: string): boo
   if (starName === 'Triệt Lộ') return GROUNDED_STAR_RE_MAP.get('Triệt')!.test(sectionsText);
   if (starName === 'Tuần') return GROUNDED_STAR_RE_MAP.get('Tuần Trung')!.test(sectionsText);
   if (starName === 'Triệt') return GROUNDED_STAR_RE_MAP.get('Triệt Lộ')!.test(sectionsText);
+  if (starName === 'Tả Phù') return GROUNDED_STAR_RE_MAP.get('Tả Phụ')!.test(sectionsText);
+  if (starName === 'Tả Phụ') return GROUNDED_STAR_RE_MAP.get('Tả Phù')!.test(sectionsText);
+  if (starName === 'Thiên Hỉ') return GROUNDED_STAR_RE_MAP.get('Thiên Hỷ')!.test(sectionsText);
+  if (starName === 'Thiên Hỷ') return GROUNDED_STAR_RE_MAP.get('Thiên Hỉ')!.test(sectionsText);
+  if (starName === 'Thiên Diêu') return GROUNDED_STAR_RE_MAP.get('Thiên Riêu')!.test(sectionsText);
+  if (starName === 'Thiên Riêu') return GROUNDED_STAR_RE_MAP.get('Thiên Diêu')!.test(sectionsText);
   return false;
 }
 
@@ -7385,6 +7830,31 @@ export interface SiloMatchedRuleInput {
   readonly flipConditionVi: string;
 }
 
+export interface BacPhaiLaiNhanDungTargetInput {
+  readonly transform: string;
+  readonly starName: string;
+  readonly targetBranchIndex: number;
+  readonly targetBranchVi: string;
+  readonly targetPalaceName: string;
+  readonly targetPalaceGroup: 'LUC_NOI_CUNG' | 'LUC_NGOAI_CUNG' | string;
+  readonly oppositeBranchIndex: number;
+  readonly oppositePalaceName: string;
+  readonly isSelfTransform: boolean;
+  readonly isXungMenh: boolean;
+  readonly isXungDoiCung: boolean;
+  readonly isNhapKho: boolean;
+}
+
+export interface BacPhaiLaiNhanTheDungInput {
+  readonly thePalaceName: string;
+  readonly thePalaceGroup: 'LUC_NOI_CUNG' | 'LUC_NGOAI_CUNG' | string;
+  readonly theRoleVi: string;
+  readonly dungTargets: readonly BacPhaiLaiNhanDungTargetInput[];
+  readonly noiCungFlightCount: number;
+  readonly ngoaiCungFlightCount: number;
+  readonly summaryVi: string;
+}
+
 export interface BacPhaiLaiNhanInput {
   readonly primaryBranchIndex: number;
   readonly primaryBranchVi: string;
@@ -7394,6 +7864,7 @@ export interface BacPhaiLaiNhanInput {
   readonly noiCungFlightCount: number;
   readonly ngoaiCungFlightCount: number;
   readonly isTuHoaOnLaiNhan: boolean;
+  readonly theDung?: BacPhaiLaiNhanTheDungInput | undefined;
 }
 
 export interface BacPhaiPhiTinhFlightInput {
@@ -7413,6 +7884,49 @@ export interface BacPhaiPhiTinhFlightInput {
   readonly isKhoLeaking?: boolean | undefined;
 }
 
+export interface BacPhaiPhiCungPalaceEntryInput {
+  readonly fromBranchIndex: number;
+  readonly fromBranchVi: string;
+  readonly fromPalaceName: string;
+  readonly fromStemVi?: string | undefined;
+  readonly flights: readonly BacPhaiPhiTinhFlightInput[];
+}
+
+export interface BacPhaiDaiHanSihuaContextInput {
+  readonly palaceBranchIndex?: number | undefined;
+  readonly palaceBranchVi?: string | undefined;
+  readonly palaceName?: string | undefined;
+  readonly stemVi?: string | undefined;
+  readonly startAge?: number | undefined;
+  readonly endAge?: number | undefined;
+  readonly transforms: readonly ReadingSihuaTransformInput[];
+}
+
+export interface BacPhaiTuHoaItemInput {
+  readonly transform: string;
+  readonly starName?: string | undefined;
+  readonly kind?: string | undefined;
+  readonly targetBranchIndex?: number | undefined;
+  readonly targetBranchVi?: string | undefined;
+  readonly targetPalaceName?: string | undefined;
+  readonly sourceBranchIndex?: number | undefined;
+  readonly sourceBranchVi?: string | undefined;
+  readonly sourcePalaceName?: string | undefined;
+}
+
+export interface BacPhaiPalaceTuHoaEntryInput {
+  readonly branchIndex: number;
+  readonly branchVi: string;
+  readonly palaceName: string;
+  readonly stemVi?: string | undefined;
+  readonly selfTransforms: readonly BacPhaiTuHoaItemInput[];
+  readonly centripetalTransforms: readonly BacPhaiTuHoaItemInput[];
+  readonly oppositeOutwardTransforms: readonly BacPhaiTuHoaItemInput[];
+  readonly hasSongTuHoa: boolean;
+  readonly songTuHoaKind: string;
+  readonly tuHoaClass?: string | undefined;
+}
+
 export interface BacPhaiSelfTransformInput {
   readonly branchIndex: number;
   readonly branchVi: string;
@@ -7426,7 +7940,476 @@ export interface BacPhaiSelfTransformInput {
 export interface BacPhaiContextInput {
   readonly laiNhanCung?: BacPhaiLaiNhanInput | undefined;
   readonly outboundFlights?: readonly BacPhaiPhiTinhFlightInput[] | undefined;
+  readonly phiCungMatrix?: readonly BacPhaiPhiCungPalaceEntryInput[] | undefined;
   readonly selfTransforms?: readonly BacPhaiSelfTransformInput[] | undefined;
+  readonly tuHoaByBranch?: readonly BacPhaiPalaceTuHoaEntryInput[] | undefined;
+  readonly daiHanSihua?: BacPhaiDaiHanSihuaContextInput | undefined;
+  readonly luuNienSihua?: readonly ReadingSihuaTransformInput[] | undefined;
+  readonly banMenhSihua?: readonly ReadingSihuaTransformInput[] | undefined;
+}
+
+export interface BacPhaiDiepHoaHit {
+  readonly transform: 'Hóa Lộc' | 'Hóa Kỵ';
+  readonly kind: 'same_palace' | 'axis_xung';
+  readonly branchIndex: number;
+  readonly palaceName: string;
+  readonly branchVi: string;
+  readonly oppositePalaceName?: string | undefined;
+  readonly oppositeBranchVi?: string | undefined;
+  readonly layers: readonly ('Sinh Niên' | 'Đại Vận' | 'Lưu Niên')[];
+  readonly starNames: readonly string[];
+  readonly summaryVi: string;
+}
+
+export interface BacPhaiKyLoopHit {
+  readonly kind: 'phan_cung_ky' | 'hoi_dau_ky';
+  readonly fromBranchIndex: number;
+  readonly fromPalaceName: string;
+  readonly viaBranchIndex: number;
+  readonly viaPalaceName: string;
+  readonly targetBranchIndex: number;
+  readonly targetPalaceName: string;
+  readonly firstStarName: string;
+  readonly secondStarName: string;
+  readonly summaryVi: string;
+}
+
+export interface BacPhaiChuyenKyChain {
+  readonly fromBranchIndex: number;
+  readonly fromPalaceName: string;
+  readonly viaBranchIndex: number;
+  readonly viaPalaceName: string;
+  readonly toBranchIndex: number;
+  readonly toPalaceName: string;
+  readonly toBranchVi: string;
+  readonly oppositePalaceName?: string | undefined;
+  readonly oppositeBranchVi?: string | undefined;
+  readonly firstStarName: string;
+  readonly secondStarName: string;
+  readonly summaryVi: string;
+}
+
+export interface BacPhaiTuHoaPhaTuHit {
+  readonly branchIndex: number;
+  readonly branchVi: string;
+  readonly palaceName: string;
+  readonly kind: 'tu_hoa_pha_loc' | 'tu_hoa_xuat_ky' | 'tu_hoa_tu_huong_tam' | 'song_tu_hoa';
+  readonly hasSongTuHoa: boolean;
+  readonly songTuHoaKind: string;
+  readonly starNames: readonly string[];
+  readonly summaryVi: string;
+}
+
+export interface BacPhaiTheDungSummary {
+  readonly thePalaceName: string;
+  readonly theBranchVi: string;
+  readonly isNoiCung: boolean;
+  readonly noiCungFlightCount: number;
+  readonly ngoaiCungFlightCount: number;
+  readonly locTargetSummary?: string | undefined;
+  readonly kyTargetSummary?: string | undefined;
+  readonly summaryVi: string;
+}
+
+export interface BacPhaiLienHoanAnalysis {
+  readonly diepLocHits: readonly BacPhaiDiepHoaHit[];
+  readonly diepKyHits: readonly BacPhaiDiepHoaHit[];
+  readonly kyLoopHits: readonly BacPhaiKyLoopHit[];
+  readonly chuyenKyByBranch: Readonly<Record<number, BacPhaiChuyenKyChain>>;
+  readonly tuHoaPhaTuByBranch: Readonly<Record<number, readonly BacPhaiTuHoaPhaTuHit[]>>;
+  readonly theDung?: BacPhaiTheDungSummary | undefined;
+}
+
+const BAC_PHAI_CORE_18_CLEAN_SET = new Set<string>([
+  'Tử Vi', 'Thiên Cơ', 'Thái Dương', 'Vũ Khúc', 'Thiên Đồng', 'Liêm Trinh',
+  'Thiên Phủ', 'Thái Âm', 'Tham Lang', 'Cự Môn', 'Thiên Tướng', 'Thiên Lương',
+  'Thất Sát', 'Phá Quân', 'Văn Xương', 'Văn Khúc', 'Tả Phù', 'Tả Phụ', 'Hữu Bật',
+]);
+
+function normalizeBacPhaiStarForDisplay(rawStar: string | undefined): string {
+  const s = (rawStar ?? '').trim();
+  if (!s) return '';
+  return BAC_PHAI_CORE_18_CLEAN_SET.has(s) ? s : '';
+}
+
+function resolveTransformPalaceAndStar(
+  allPalaces: readonly TopicPalaceInput[],
+  item: ReadingSihuaTransformInput,
+): { branchIndex: number; palaceName: string; branchVi: string; starName: string } | undefined {
+  let pal =
+    item.branchIndex !== undefined ? findPalaceByBranch(allPalaces, item.branchIndex) : undefined;
+  if (!pal && item.palaceName) {
+    pal = allPalaces.find((p) => p.palaceName === item.palaceName);
+  }
+  if (!pal && item.starName) {
+    pal = allPalaces.find(
+      (p) =>
+        p.majorStars.some((s) => starNameMatchesBacPhai(s.name, item.starName!)) ||
+        p.minorStars.some((s) => starNameMatchesBacPhai(s.name, item.starName!)),
+    );
+  }
+  if (!pal) return undefined;
+  return {
+    branchIndex: pal.branchIndex,
+    palaceName: pal.palaceName,
+    branchVi: pal.branchVi,
+    starName: item.starName,
+  };
+}
+
+export function analyzeBacPhaiLienHoan(
+  allPalaces: readonly TopicPalaceInput[],
+  bacPhaiContext: BacPhaiContextInput | undefined,
+  timing?: ReadingTimingContextInput | undefined,
+): BacPhaiLienHoanAnalysis {
+  const empty: BacPhaiLienHoanAnalysis = {
+    diepLocHits: [],
+    diepKyHits: [],
+    kyLoopHits: [],
+    chuyenKyByBranch: {},
+    tuHoaPhaTuByBranch: {},
+  };
+  if (allPalaces.length === 0 || !bacPhaiContext) return empty;
+
+  type LayerTag = 'Sinh Niên' | 'Đại Vận' | 'Lưu Niên';
+  const bmList = (timing?.banMenhSihua?.length ? timing.banMenhSihua : bacPhaiContext.banMenhSihua) ?? [];
+  const dhList = (timing?.daiHanSihua?.length ? timing.daiHanSihua : bacPhaiContext.daiHanSihua?.transforms) ?? [];
+  const lnList = (timing?.luuNienSihua?.length ? timing.luuNienSihua : bacPhaiContext.luuNienSihua) ?? [];
+
+  const collectDiepHits = (transform: 'Hóa Lộc' | 'Hóa Kỵ'): BacPhaiDiepHoaHit[] => {
+    const layered: {
+      layer: LayerTag;
+      branchIndex: number;
+      palaceName: string;
+      branchVi: string;
+      starName: string;
+    }[] = [];
+    const pairs: readonly (readonly [LayerTag, readonly ReadingSihuaTransformInput[]])[] = [
+      ['Sinh Niên', bmList],
+      ['Đại Vận', dhList],
+      ['Lưu Niên', lnList],
+    ];
+    for (const [layer, list] of pairs) {
+      const hit = list.find((t) => t.transformVi === transform);
+      if (!hit) continue;
+      const resolved = resolveTransformPalaceAndStar(allPalaces, hit);
+      if (resolved) layered.push({ layer, ...resolved });
+    }
+    if (layered.length < 2) return [];
+
+    const out: BacPhaiDiepHoaHit[] = [];
+    const byBranch = new Map<number, typeof layered>();
+    for (const entry of layered) {
+      const bucket = byBranch.get(entry.branchIndex) ?? [];
+      bucket.push(entry);
+      byBranch.set(entry.branchIndex, bucket);
+    }
+
+    const coveredLayers = new Set<LayerTag>();
+    for (const [bIdx, bucket] of byBranch.entries()) {
+      if (bucket.length < 2) continue;
+      const pal = bucket[0]!;
+      const opp = findPalaceByBranch(allPalaces, getXungChieuIndex(bIdx));
+      const layers = bucket.map((x) => x.layer);
+      for (const l of layers) coveredLayers.add(l);
+      const stars = [...new Set(bucket.map((x) => x.starName).filter(Boolean))];
+      const summaryVi =
+        transform === 'Hóa Lộc'
+          ? `${layers.join(' + ')} cùng tụ Hóa Lộc (${stars.join('/')}) tại cung ${pal.palaceName} (${pal.branchVi}), tạo thế ${layers.length >= 3 ? 'Tam Trùng Lộc' : 'Điệp Lộc'} mở lực hanh thông rõ rệt`
+          : pal.palaceName === 'Tật Ách'
+            ? `${layers.join(' + ')} cùng dồn Hóa Kỵ (${stars.join('/')}) vào cung Tật Ách (${pal.branchVi})${opp ? ` xung ${opp.palaceName} (${opp.branchVi})` : ''}, tạo thế ${layers.length >= 3 ? 'Tam Trùng Kỵ' : 'Điệp Kỵ'} nhắc giữ nhịp sinh hoạt điều độ`
+            : `${layers.join(' + ')} cùng dồn Hóa Kỵ (${stars.join('/')}) tại cung ${pal.palaceName} (${pal.branchVi})${opp ? ` xung trực diện ${opp.palaceName} (${opp.branchVi})` : ''}, tạo thế ${layers.length >= 3 ? 'Tam Trùng Kỵ' : 'Điệp Kỵ'} cần rà soát kỹ ràng buộc`;
+      out.push({
+        transform,
+        kind: 'same_palace',
+        branchIndex: bIdx,
+        palaceName: pal.palaceName,
+        branchVi: pal.branchVi,
+        oppositePalaceName: opp?.palaceName,
+        oppositeBranchVi: opp?.branchVi,
+        layers,
+        starNames: stars,
+        summaryVi,
+      });
+    }
+
+    const seenAxis = new Set<number>();
+    for (const entry of layered) {
+      const oppIdx = getXungChieuIndex(entry.branchIndex);
+      const axisKey = Math.min(entry.branchIndex, oppIdx);
+      if (seenAxis.has(axisKey)) continue;
+      const oppEntries = byBranch.get(oppIdx);
+      if (!oppEntries || oppEntries.length === 0) continue;
+      seenAxis.add(axisKey);
+      const axisBucket = [...(byBranch.get(entry.branchIndex) ?? []), ...oppEntries];
+      const layers = axisBucket.map((x) => x.layer);
+      if (layers.every((l) => coveredLayers.has(l))) continue;
+      const oppPal = oppEntries[0]!;
+      const stars = [...new Set(axisBucket.map((x) => x.starName).filter(Boolean))];
+      out.push({
+        transform,
+        kind: 'axis_xung',
+        branchIndex: entry.branchIndex,
+        palaceName: entry.palaceName,
+        branchVi: entry.branchVi,
+        oppositePalaceName: oppPal.palaceName,
+        oppositeBranchVi: oppPal.branchVi,
+        layers,
+        starNames: stars,
+        summaryVi: `${layers.join(' + ')} đồng trục ${entry.palaceName} (${entry.branchVi}) – ${oppPal.palaceName} (${oppPal.branchVi}) cùng kích ${transform} (${stars.join('/')}), tạo lực đối ứng hai chiều trên trục`,
+      });
+    }
+
+    return out;
+  };
+
+  const diepLocHits = collectDiepHits('Hóa Lộc');
+  const diepKyHits = collectDiepHits('Hóa Kỵ');
+
+  // 2. Gather 12-palace Hóa Kỵ flights for Phản Cung Kỵ, Hồi Đầu Kỵ, and Chuyển Kỵ (A -> B -> C)
+  const kyFlightByFrom = new Map<number, BacPhaiPhiTinhFlightInput>();
+  for (const row of bacPhaiContext.phiCungMatrix ?? []) {
+    const ky = row.flights.find((f) => f.transform === 'Hóa Kỵ' && !f.isSelfTransform);
+    if (ky) kyFlightByFrom.set(row.fromBranchIndex, ky);
+  }
+  for (const f of bacPhaiContext.outboundFlights ?? []) {
+    if (f.transform === 'Hóa Kỵ' && !f.isSelfTransform && !kyFlightByFrom.has(f.fromBranchIndex)) {
+      kyFlightByFrom.set(f.fromBranchIndex, f);
+    }
+  }
+
+  const kyLoopHits: BacPhaiKyLoopHit[] = [];
+  const chuyenKyByBranch: Record<number, BacPhaiChuyenKyChain> = {};
+  const seenLoopKeys = new Set<string>();
+
+  for (const [aBranch, f1] of kyFlightByFrom.entries()) {
+    const f2 = kyFlightByFrom.get(f1.targetBranchIndex);
+    if (!f2 || f2.targetBranchIndex === f1.targetBranchIndex) continue;
+    const oppA = getXungChieuIndex(aBranch);
+    const oppC = findPalaceByBranch(allPalaces, getXungChieuIndex(f2.targetBranchIndex));
+
+    if (f2.targetBranchIndex === aBranch) {
+      const pairKey = `phan:${Math.min(aBranch, f1.targetBranchIndex)}:${Math.max(aBranch, f1.targetBranchIndex)}`;
+      if (!seenLoopKeys.has(pairKey)) {
+        seenLoopKeys.add(pairKey);
+        kyLoopHits.push({
+          kind: 'phan_cung_ky',
+          fromBranchIndex: aBranch,
+          fromPalaceName: f1.fromPalaceName,
+          viaBranchIndex: f1.targetBranchIndex,
+          viaPalaceName: f1.targetPalaceName,
+          targetBranchIndex: f2.targetBranchIndex,
+          targetPalaceName: f2.targetPalaceName,
+          firstStarName: f1.starName,
+          secondStarName: f2.starName,
+          summaryVi: `Cung ${f1.fromPalaceName} phi ${f1.starName} Hóa Kỵ sang ${f1.targetPalaceName}, rồi ${f1.targetPalaceName} phi ${f2.starName} Hóa Kỵ quay về ${f1.fromPalaceName} tạo thế Phản Cung Kỵ`,
+        });
+      }
+    } else if (f2.targetBranchIndex === oppA) {
+      const key = `hoi:${aBranch}:${f1.targetBranchIndex}:${f2.targetBranchIndex}`;
+      if (!seenLoopKeys.has(key)) {
+        seenLoopKeys.add(key);
+        kyLoopHits.push({
+          kind: 'hoi_dau_ky',
+          fromBranchIndex: aBranch,
+          fromPalaceName: f1.fromPalaceName,
+          viaBranchIndex: f1.targetBranchIndex,
+          viaPalaceName: f1.targetPalaceName,
+          targetBranchIndex: f2.targetBranchIndex,
+          targetPalaceName: f2.targetPalaceName,
+          firstStarName: f1.starName,
+          secondStarName: f2.starName,
+          summaryVi: `Cung ${f1.fromPalaceName} phi ${f1.starName} Hóa Kỵ sang ${f1.targetPalaceName}, từ đó ${f1.targetPalaceName} phi ${f2.starName} Hóa Kỵ nhập ${f2.targetPalaceName} (${f2.targetBranchVi}) xung thẳng về ${f1.fromPalaceName} tạo thế Hồi Đầu Kỵ`,
+        });
+      }
+    }
+
+    const chuyenSummary =
+      f2.targetPalaceName === 'Tật Ách'
+        ? `Mạch Chuyển Kỵ từ ${f1.fromPalaceName} phi ${f1.starName} Hóa Kỵ sang ${f1.targetPalaceName} rồi chuyển ${f2.starName} Hóa Kỵ vào Tật Ách (${f2.targetBranchVi})${oppC ? `, đối chiếu ${oppC.palaceName} (${oppC.branchVi})` : ''}, nhắc giữ nếp nghỉ ngơi cân bằng`
+        : `Mạch Chuyển Kỵ từ ${f1.fromPalaceName} phi ${f1.starName} Hóa Kỵ sang ${f1.targetPalaceName}, kế tiếp chuyển ${f2.starName} Hóa Kỵ tụ tại ${f2.targetPalaceName} (${f2.targetBranchVi})${oppC ? `, xung ${oppC.palaceName} (${oppC.branchVi})` : ''}`;
+
+    chuyenKyByBranch[aBranch] = {
+      fromBranchIndex: aBranch,
+      fromPalaceName: f1.fromPalaceName,
+      viaBranchIndex: f1.targetBranchIndex,
+      viaPalaceName: f1.targetPalaceName,
+      toBranchIndex: f2.targetBranchIndex,
+      toPalaceName: f2.targetPalaceName,
+      toBranchVi: f2.targetBranchVi,
+      oppositePalaceName: oppC?.palaceName,
+      oppositeBranchVi: oppC?.branchVi,
+      firstStarName: f1.starName,
+      secondStarName: f2.starName,
+      summaryVi: chuyenSummary,
+    };
+  }
+
+  // 3. Tự Hóa Phá/Tụ vs Tứ Hóa Sinh Niên
+  const bmLocBranches = new Set<number>();
+  const bmKyBranches = new Set<number>();
+  for (const t of bmList) {
+    const resolved = resolveTransformPalaceAndStar(allPalaces, t);
+    if (!resolved) continue;
+    if (t.transformVi === 'Hóa Lộc') bmLocBranches.add(resolved.branchIndex);
+    if (t.transformVi === 'Hóa Kỵ') bmKyBranches.add(resolved.branchIndex);
+  }
+
+  const tuHoaPhaTuByBranch: Record<number, readonly BacPhaiTuHoaPhaTuHit[]> = {};
+  const addPhaTuHit = (bIdx: number, hit: BacPhaiTuHoaPhaTuHit) => {
+    const list = tuHoaPhaTuByBranch[bIdx] ? [...tuHoaPhaTuByBranch[bIdx]!] : [];
+    list.push(hit);
+    tuHoaPhaTuByBranch[bIdx] = list;
+  };
+
+  if (bacPhaiContext.tuHoaByBranch && bacPhaiContext.tuHoaByBranch.length > 0) {
+    for (const entry of bacPhaiContext.tuHoaByBranch) {
+      const lyLoc = entry.selfTransforms.find((s) => /Lộc/i.test(s.transform));
+      const lyKy = entry.selfTransforms.find((s) => /Kỵ/i.test(s.transform));
+      const htFirst = entry.centripetalTransforms[0];
+
+      if (bmLocBranches.has(entry.branchIndex) && (lyLoc || lyKy)) {
+        const trigger = lyLoc ?? lyKy!;
+        const star = normalizeBacPhaiStarForDisplay(trigger.starName);
+        const hoaShort = trigger.transform.replace(/^Hóa\s+/i, '').trim() || 'Lộc';
+        addPhaTuHit(entry.branchIndex, {
+          branchIndex: entry.branchIndex,
+          branchVi: entry.branchVi,
+          palaceName: entry.palaceName,
+          kind: 'tu_hoa_pha_loc',
+          hasSongTuHoa: entry.hasSongTuHoa,
+          songTuHoaKind: entry.songTuHoaKind,
+          starNames: star ? [star] : [],
+          summaryVi: `Cung ${entry.palaceName} (${entry.branchVi}) có Hóa Lộc Sinh Niên gặp ${star ? `${star} ` : ''}Ly Tâm Tự Hóa ${hoaShort} (Tự Hóa Phá Lộc), dễ tán nhịp giữ lộc nếu thiếu khuôn khổ kiểm soát`,
+        });
+      } else if (lyKy) {
+        const star = normalizeBacPhaiStarForDisplay(lyKy.starName);
+        addPhaTuHit(entry.branchIndex, {
+          branchIndex: entry.branchIndex,
+          branchVi: entry.branchVi,
+          palaceName: entry.palaceName,
+          kind: 'tu_hoa_xuat_ky',
+          hasSongTuHoa: entry.hasSongTuHoa,
+          songTuHoaKind: entry.songTuHoaKind,
+          starNames: star ? [star] : [],
+          summaryVi: `Cung ${entry.palaceName} (${entry.branchVi}) mang ${star ? `${star} ` : ''}Ly Tâm Tự Hóa Kỵ (Tự Hóa Xuất Kỵ)${bmKyBranches.has(entry.branchIndex) ? ' cộng hưởng Hóa Kỵ Sinh Niên' : ''}, cần chủ động xả vướng mắc đúng kênh`,
+        });
+      }
+
+      if (htFirst) {
+        const star = normalizeBacPhaiStarForDisplay(htFirst.starName);
+        const hoaShort = htFirst.transform.replace(/^Hóa\s+/i, '').trim();
+        const oppPal = findPalaceByBranch(allPalaces, getXungChieuIndex(entry.branchIndex));
+        const oppStem = oppPal ? derivePalaceStemVi(oppPal.branchIndex, bacPhaiContext) : undefined;
+        const oppLabel = oppPal?.palaceName ?? htFirst.sourcePalaceName ?? 'đối cung';
+        const oppCanChi = oppPal ? ` (${oppStem ? `${oppStem} ${oppPal.branchVi}` : oppPal.branchVi})` : '';
+        addPhaTuHit(entry.branchIndex, {
+          branchIndex: entry.branchIndex,
+          branchVi: entry.branchVi,
+          palaceName: entry.palaceName,
+          kind: 'tu_hoa_tu_huong_tam',
+          hasSongTuHoa: entry.hasSongTuHoa,
+          songTuHoaKind: entry.songTuHoaKind,
+          starNames: star ? [star] : [],
+          summaryVi: `Cung ${entry.palaceName} (${entry.branchVi}) có ${star ? `${star} ` : ''}Hướng Tâm Tự Hóa ${hoaShort} — từ đối cung ${oppLabel}${oppCanChi} phi Hóa ${hoaShort} nhập ${entry.palaceName} (Tự Hóa Tụ)`,
+        });
+      }
+
+      if (entry.hasSongTuHoa) {
+        const allStars = [...entry.selfTransforms, ...entry.centripetalTransforms]
+          .map((x) => normalizeBacPhaiStarForDisplay(x.starName))
+          .filter(Boolean);
+        addPhaTuHit(entry.branchIndex, {
+          branchIndex: entry.branchIndex,
+          branchVi: entry.branchVi,
+          palaceName: entry.palaceName,
+          kind: 'song_tu_hoa',
+          hasSongTuHoa: true,
+          songTuHoaKind: entry.songTuHoaKind,
+          starNames: [...new Set(allStars)],
+          summaryVi: `Cung ${entry.palaceName} (${entry.branchVi}) hội cách Song Tự Hóa${entry.songTuHoaKind ? ` (${entry.songTuHoaKind})` : ''}, làm nhịp chuyển pha tại cung bật nhanh hơn bình thường`,
+        });
+      }
+    }
+  } else {
+    for (const st of bacPhaiContext.selfTransforms ?? []) {
+      const star = normalizeBacPhaiStarForDisplay(st.starName);
+      const hoaShort = st.transform.replace(/^Hóa\s+/i, '').trim();
+      if (st.kind === 'ly_tam' && bmLocBranches.has(st.branchIndex) && (/Lộc/i.test(st.transform) || /Kỵ/i.test(st.transform))) {
+        addPhaTuHit(st.branchIndex, {
+          branchIndex: st.branchIndex,
+          branchVi: st.branchVi,
+          palaceName: st.palaceName,
+          kind: 'tu_hoa_pha_loc',
+          hasSongTuHoa: false,
+          songTuHoaKind: '',
+          starNames: star ? [star] : [],
+          summaryVi: `Cung ${st.palaceName} (${st.branchVi}) có Hóa Lộc Sinh Niên gặp ${star ? `${star} ` : ''}Ly Tâm Tự Hóa ${hoaShort} (Tự Hóa Phá Lộc)`,
+        });
+      } else if (st.kind === 'ly_tam' && /Kỵ/i.test(st.transform)) {
+        addPhaTuHit(st.branchIndex, {
+          branchIndex: st.branchIndex,
+          branchVi: st.branchVi,
+          palaceName: st.palaceName,
+          kind: 'tu_hoa_xuat_ky',
+          hasSongTuHoa: false,
+          songTuHoaKind: '',
+          starNames: star ? [star] : [],
+          summaryVi: `Cung ${st.palaceName} (${st.branchVi}) mang ${star ? `${star} ` : ''}Ly Tâm Tự Hóa Kỵ (Tự Hóa Xuất Kỵ)`,
+        });
+      }
+    }
+  }
+
+  // 4. Thể–Dụng Lai Nhân Cung (respecting Lục Nội vs Lục Ngoại strictly)
+  let theDung: BacPhaiTheDungSummary | undefined;
+  const ln = bacPhaiContext.laiNhanCung;
+  if (ln) {
+    const isNoi = ln.palaceGroup === 'LUC_NOI_CUNG';
+    const rawTd = ln.theDung;
+    const noiCount = rawTd?.noiCungFlightCount ?? ln.noiCungFlightCount;
+    const ngoaiCount = rawTd?.ngoaiCungFlightCount ?? ln.ngoaiCungFlightCount;
+    const locTgt = rawTd?.dungTargets.find((d) => d.transform === 'Hóa Lộc');
+    const kyTgt = rawTd?.dungTargets.find((d) => d.transform === 'Hóa Kỵ');
+    const locSummary = locTgt
+      ? `${locTgt.starName} Hóa Lộc nhập ${locTgt.targetPalaceName} (${locTgt.targetBranchVi})`
+      : undefined;
+    const kySummary = kyTgt
+      ? `${kyTgt.starName} Hóa Kỵ nhập ${kyTgt.targetPalaceName} (${kyTgt.targetBranchVi})`
+      : undefined;
+    const targetPhrase = [
+      locSummary ? `Dụng Lộc quy về ${locSummary}` : '',
+      kySummary ? `Dụng Kỵ dừng ở ${kySummary}` : '',
+    ]
+      .filter(Boolean)
+      .join(', ');
+    const distributionClause =
+      noiCount >= 3 && ngoaiCount === 0
+        ? 'toàn bộ Tứ Hóa Sinh Niên đều quy tụ về Lục Nội Cung (4/0), hình thành thế Thể–Dụng nội sinh tự chủ cao'
+        : `phân bổ ${noiCount} Hóa nhập Lục Nội (Ngã Cung) và ${ngoaiCount} Hóa nhập Lục Ngoại (Tha Cung)`;
+    const summaryVi = sanitizeConsumerProse(
+      `Lai Nhân Cung đặt tại ${ln.primaryPalaceName} (${ln.primaryBranchVi}) thuộc ${isNoi ? 'Lục Nội Cung (Ngã Cung làm Thể)' : 'Lục Ngoại Cung (Tha Cung làm Thể)'}; ${distributionClause}${targetPhrase ? `, trong đó ${targetPhrase}` : ''}`,
+    );
+    theDung = {
+      thePalaceName: ln.primaryPalaceName,
+      theBranchVi: ln.primaryBranchVi,
+      isNoiCung: isNoi,
+      noiCungFlightCount: noiCount,
+      ngoaiCungFlightCount: ngoaiCount,
+      locTargetSummary: locSummary,
+      kyTargetSummary: kySummary,
+      summaryVi,
+    };
+  }
+
+  return {
+    diepLocHits,
+    diepKyHits,
+    kyLoopHits,
+    chuyenKyByBranch,
+    tuHoaPhaTuByBranch,
+    ...(theDung ? { theDung } : {}),
+  };
 }
 
 function mapSiloPolarityToDirection(
@@ -7902,6 +8885,43 @@ function deriveBacPhaiChapterDirection(
   return 'undetermined';
 }
 
+function deriveToanThuChapterDirection(
+  domainId: CoreChapterDomain,
+  siloRules: readonly SiloMatchedRuleInput[],
+  palaces: readonly TopicPalaceInput[],
+): 'steady' | 'friction' | 'undetermined' {
+  if (siloRules.length === 0 && palaces.length === 0) return 'undetermined';
+  let score = 0;
+  for (const r of siloRules) {
+    const w = r.stratum === 1 ? 1.5 : 1.0;
+    if (r.polarity === 'CAT') score += w;
+    else if (r.polarity === 'HUNG') score -= w;
+  }
+  const corePalaces = domainId === 'theo-nam' ? palaces : palaces.slice(0, 2);
+  for (const p of corePalaces) {
+    for (const s of p.majorStars) {
+      const br = formatBrightnessVi(s.brightness);
+      if (br === 'Miếu' || br === 'Vượng' || br === 'Đắc') score += 0.6;
+      else if (br === 'Hãm' || br === 'Bất đắc địa') score -= 0.6;
+      if (s.sihuaTransform === 'Hóa Lộc' || s.sihuaTransform === 'Hóa Khoa' || s.sihuaTransform === 'Hóa Quyền') {
+        score += 0.6;
+      } else if (s.sihuaTransform === 'Hóa Kỵ') {
+        score -= 0.8;
+      }
+    }
+    if (p.tuanTrung || p.trietLo) score -= 0.3;
+  }
+  if (score >= 0.4) return 'steady';
+  if (score <= -0.4) return 'friction';
+  if (siloRules.some((r) => r.polarity !== 'TRUNG')) {
+    if (score > 0) return 'steady';
+    if (score < 0) return 'friction';
+    const top = siloRules[0];
+    if (top && top.polarity !== 'TRUNG') return top.polarity === 'CAT' ? 'steady' : 'friction';
+  }
+  return 'undetermined';
+}
+
 function applySiloDirectionToBaziBlock(
   baseBlock: ChapterBaziBlockV2 | undefined,
   silo: 'toan-thu' | 'bac-phai-phi-tinh',
@@ -7925,8 +8945,11 @@ function applySiloDirectionToBaziBlock(
       opts.bacPhaiContext,
     );
   }
-  if (schoolDir === 'undetermined' && silo === 'toan-thu' && domainId === 'theo-nam' && opts?.spine) {
-    schoolDir = deriveBacPhaiChapterDirection(domainId, opts.palaces ?? [], opts.spine, undefined);
+  if (schoolDir === 'undetermined' && silo === 'toan-thu') {
+    schoolDir = deriveToanThuChapterDirection(domainId, scopedRules, opts?.palaces ?? []);
+    if (schoolDir === 'undetermined' && domainId === 'theo-nam' && opts?.spine) {
+      schoolDir = deriveBacPhaiChapterDirection(domainId, opts.palaces ?? [], opts.spine, undefined);
+    }
   }
   if (schoolDir === 'undetermined' || baseBlock.baziDirection === 'undetermined') {
     return baseBlock;
@@ -8139,6 +9162,7 @@ function describeBacPhaiChapterPhiTinhSummary(
   chapterLedger?: ClauseLedger,
 ): string | undefined {
   if (!bacPhaiContext) return undefined;
+  const lienHoan = analyzeBacPhaiLienHoan(allPalaces ?? palaces, bacPhaiContext);
   const parts: string[] = [];
   if ((id === 'ban-than' || id === 'tai-dien') && bacPhaiContext.laiNhanCung) {
     const ln = bacPhaiContext.laiNhanCung;
@@ -8150,8 +9174,21 @@ function describeBacPhaiChapterPhiTinhSummary(
       lnSelfNamed && !hasAlreadyEmittedTuHoa(lnSelfNamed, chapterLedger)
         ? `, đồng thời có ${lnSelfNamed} ngay trên trục Thể`
         : '';
+    const isAllNoi = ln.noiCungFlightCount >= 3 && ln.ngoaiCungFlightCount === 0;
+    const ngoaiLabel = isAllNoi
+      ? 'Lục Ngoại Cung (giữ mạch tự lực hoàn toàn)'
+      : 'Lục Ngoại Cung (Tha Cung)';
+    const dungTail =
+      lienHoan.theDung?.locTargetSummary || lienHoan.theDung?.kyTargetSummary
+        ? `; ${[
+            lienHoan.theDung.locTargetSummary ? `Dụng Lộc về ${lienHoan.theDung.locTargetSummary}` : '',
+            lienHoan.theDung.kyTargetSummary ? `Dụng Kỵ về ${lienHoan.theDung.kyTargetSummary}` : '',
+          ]
+            .filter(Boolean)
+            .join(', ')}`
+        : '';
     parts.push(
-      `Lai Nhân Cung đặt tại ${ln.primaryPalaceName} (${ln.primaryBranchVi}) thuộc ${isNoi ? 'Lục Nội Cung (thế tự thân chủ động cầm lái)' : 'Lục Ngoại Cung (thế mượn nhân duyên và môi trường bên ngoài làm đòn bẩy)'}, phân bổ ${ln.noiCungFlightCount} Hóa nhập Lục Nội và ${ln.ngoaiCungFlightCount} Hóa nhập Lục Ngoại${tuHoaTail}`,
+      `Lai Nhân Cung đặt tại ${ln.primaryPalaceName} (${ln.primaryBranchVi}) thuộc ${isNoi ? 'Lục Nội Cung (thế Ngã Cung tự thân chủ động cầm lái)' : 'Lục Ngoại Cung (thế Tha Cung mượn nhân duyên và môi trường bên ngoài làm đòn bẩy)'}, phân bổ ${ln.noiCungFlightCount} Hóa nhập Lục Nội (Ngã Cung) và ${ln.ngoaiCungFlightCount} Hóa nhập ${ngoaiLabel}${dungTail}${tuHoaTail}`,
     );
   }
   const focusBranches = new Set(palaces.map((p) => p.branchIndex));
@@ -8182,7 +9219,8 @@ function describeBacPhaiChapterPhiTinhSummary(
       flightBits.push(`${ky.fromPalaceName} phi ${ky.starName} Hóa Kỵ nhập ${ky.targetPalaceName}${clash}`);
     }
   }
-  // Named self-transforms on focus palaces when not already named in flights or already emitted in chapterLedger
+
+  // Named self-transforms on focus palaces (always keep Hướng Tâm direction canonical)
   const namedSelfs = (bacPhaiContext.selfTransforms ?? [])
     .filter((st) => focusBranches.has(st.branchIndex) && Boolean(st.starName) && Boolean(st.transform))
     .slice(0, 1);
@@ -8209,8 +9247,39 @@ function describeBacPhaiChapterPhiTinhSummary(
       flightBits.push(label);
     }
   }
+
+  // Liên Hoàn Phi Tinh focus hooks: Phản Cung/Hồi Đầu Kỵ -> Chuyển Kỵ -> Tự Hóa Phá/Tụ
+  const loopHit = lienHoan.kyLoopHits.find((h) => focusBranches.has(h.fromBranchIndex));
+  if (loopHit) {
+    flightBits.push(loopHit.summaryVi);
+  } else {
+    const focusBranch = palaces.find((p) => p.palaceName !== 'Tật Ách')?.branchIndex;
+    const chuyenHit = focusBranch !== undefined ? lienHoan.chuyenKyByBranch[focusBranch] : undefined;
+    if (chuyenHit && !flightBits.some((b) => b.includes(chuyenHit.toPalaceName) && b.includes('Chuyển Kỵ'))) {
+      flightBits.push(chuyenHit.summaryVi);
+    }
+  }
+  const primaryBranches = palaces.filter((p) => p.palaceName !== 'Tật Ách').map((p) => p.branchIndex);
+  for (const bIdx of primaryBranches) {
+    const phaTuHits = (lienHoan.tuHoaPhaTuByBranch[bIdx] ?? []).filter(
+      (h) => h.kind === 'tu_hoa_pha_loc' || h.kind === 'song_tu_hoa' || h.kind === 'tu_hoa_xuat_ky',
+    );
+    for (const phaTuHit of phaTuHits) {
+      if (
+        !hasAlreadyEmittedTuHoa(phaTuHit.summaryVi, chapterLedger) &&
+        !flightBits.some((b) =>
+          (phaTuHit.kind === 'tu_hoa_pha_loc' && b.includes('Tự Hóa Phá Lộc')) ||
+          (phaTuHit.kind === 'song_tu_hoa' && b.includes('Song Tự Hóa')) ||
+          (phaTuHit.kind === 'tu_hoa_xuat_ky' && b.includes('Tự Hóa Xuất Kỵ')),
+        )
+      ) {
+        flightBits.push(phaTuHit.summaryVi);
+      }
+    }
+  }
+
   if (flightBits.length > 0) {
-    parts.push(`Trên trục Phi Cung Tứ Hóa, ${flightBits.join('; đồng thời ')}`);
+    parts.push(`Trên trục Phi Cung Tứ Hóa, ${flightBits.slice(0, 3).join('; đồng thời ')}`);
   }
   if (parts.length === 0) return undefined;
   return ensureSentence(parts.join('. '));
@@ -8446,21 +9515,42 @@ export function composeChapterFromPacket(params: ComposeChapterParams): ChapterD
     silo,
     ...(bacPhaiContext ? { bacPhaiContext } : {}),
   });
+  const coreBudget =
+    silo === 'bac-phai-phi-tinh'
+      ? (domainId === 'tai-dien' ? 110 : domainId === 'ban-than' ? 88 : 80)
+      : domainId === 'tai-dien'
+        ? 126
+        : domainId === 'ban-than'
+          ? (trimForVeryLongBazi ? 94 : 100)
+          : domainId === 'theo-nam'
+            ? 84
+            : 88;
+  const trimCoreKeepingDienTrach = (rawBody: string, budget: number): string => {
+    const sents = rawBody.split(/(?<=[.!?])\s+/).map((s) => ensureSentence(s)).filter(Boolean);
+    if (domainId !== 'tai-dien') return trimSentenceListToWordBudget(sents, budget);
+    const mustKeep = new Set<number>([0]);
+    for (let i = 1; i < sents.length; i++) {
+      if (/Điền Trạch/i.test(sents[i]!)) {
+        mustKeep.add(i);
+        break;
+      }
+    }
+    const chosen = new Set<number>(mustKeep);
+    let words = 0;
+    for (const idx of chosen) words += countWordsVi(sents[idx]!);
+    for (let i = 1; i < sents.length; i++) {
+      if (chosen.has(i)) continue;
+      const w = countWordsVi(sents[i]!);
+      if (words + w > budget) break;
+      chosen.add(i);
+      words += w;
+    }
+    return [...chosen].sort((a, b) => a - b).map((i) => sents[i]!).join(' ');
+  };
   const coreSection: ChapterSubSectionV2 = trimForLongBazi
     ? {
         ...coreSectionRaw,
-        bodyVi: trimSentenceListToWordBudget(
-          coreSectionRaw.bodyVi.split(/(?<=[.!?])\s+/),
-          silo === 'bac-phai-phi-tinh'
-            ? (domainId === 'tai-dien' ? 110 : domainId === 'ban-than' ? 88 : 80)
-            : domainId === 'tai-dien'
-              ? 126
-              : domainId === 'ban-than'
-                ? (trimForVeryLongBazi ? 94 : 100)
-                : domainId === 'theo-nam'
-                  ? 84
-                  : 88,
-        ),
+        bodyVi: trimCoreKeepingDienTrach(coreSectionRaw.bodyVi, coreBudget),
       }
     : coreSectionRaw;
 
@@ -8483,13 +9573,13 @@ export function composeChapterFromPacket(params: ComposeChapterParams): ChapterD
   const interactionsSection: ChapterSubSectionV2 = trimForLongBazi
     ? {
         ...interactionsSectionRaw,
-        bodyVi: trimSentenceListToWordBudget(
+        bodyVi: trimInteractionsPreservingAnchors(
           interactionsSectionRaw.bodyVi.split(/(?<=[.!?])\s+/),
           silo === 'bac-phai-phi-tinh'
-            ? (domainId === 'tai-dien' ? 92 : 80)
+            ? (domainId === 'tai-dien' ? 96 : 86)
             : trimForVeryLongBazi && domainId === 'ban-than'
-              ? 84
-              : (domainId === 'tai-dien' ? 108 : 92),
+              ? 92
+              : (domainId === 'tai-dien' ? 112 : 98),
         ),
       }
     : interactionsSectionRaw;
@@ -8512,7 +9602,7 @@ export function composeChapterFromPacket(params: ComposeChapterParams): ChapterD
         ...timingSectionRaw,
         bodyVi: trimSentenceListToWordBudget(
           timingSectionRaw.bodyVi.split(/(?<=[.!?])\s+/),
-          domainId === 'theo-nam' ? (silo === 'bac-phai-phi-tinh' ? 165 : 145) : (silo === 'bac-phai-phi-tinh' ? 86 : 104),
+          domainId === 'theo-nam' ? (silo === 'bac-phai-phi-tinh' ? 165 : 145) : (silo === 'bac-phai-phi-tinh' ? 94 : 112),
         ),
       }
     : timingSectionRaw;
