@@ -2,9 +2,12 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   ArrowLeftRight,
   Briefcase,
+  Check,
   CheckCircle2,
+  Copy,
   Heart,
   Info,
+  Printer,
   RefreshCw,
   ShieldAlert,
   Sparkles,
@@ -14,6 +17,7 @@ import {
 } from 'lucide-react';
 import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 import { ApiClientError, convertCalendar, fetchHopBan, toBirthInputPayload } from '../lib/apiClient';
+import { copyTextWithFallback } from '../lib/clipboard';
 import { BRANCHES_VI, getCivilMonthDays } from '../lib/constants';
 import {
   hasExactClock,
@@ -144,6 +148,91 @@ const PHI_HOA_LAYER_LABELS: Record<HopBanPhiHoaLayer, string> = {
   CUNG_CHUYEN_TRACH: 'Cung Chuyên Trách',
   LAI_NHAN_CUNG: 'Lai Nhân Cung',
 };
+
+const SPECIAL_BAZI_RESONANCE_RE = /Thiên Hợp Địa Hợp|Song Hợp Trụ|Tam Hình/i;
+
+export function buildHopBanSummaryText(
+  report: ExtendedHopBanReport,
+  activeEval: ExtendedHopBanModeEvaluation,
+  modeLabel: string,
+): string {
+  const lines: string[] = [
+    `TÓM TẮT HỢP BÀN · ${modeLabel}`,
+    `${report.personA.label} (${report.personA.lunarYearCanChiVi}) ↔ ${report.personB.label} (${report.personB.lunarYearCanChiVi}) · Năm ${report.targetYear}`,
+    `Điểm tương hợp: ${activeEval.totalScore}/100 (${activeEval.ratingLabelVi} · ${activeEval.bondTypeLabelVi})`,
+  ];
+
+  if (activeEval.headlineVi) {
+    lines.push(activeEval.headlineVi);
+  }
+  if (report.precision === 'INVARIANT_3_PILLAR') {
+    lines.push(`Phạm vi: ${report.precisionNoticeVi || THREE_PILLAR_BANNER_DEFAULT}`);
+  }
+
+  const specialBaziNotes: string[] = [];
+  for (const pil of activeEval.pillars) {
+    for (const note of [...pil.highlightsVi, ...pil.cautionsVi]) {
+      if (SPECIAL_BAZI_RESONANCE_RE.test(note) && !specialBaziNotes.includes(note)) {
+        specialBaziNotes.push(note);
+      }
+    }
+  }
+  if (specialBaziNotes.length > 0) {
+    lines.push('', 'Tương tác Bát Tự nổi bật:');
+    for (const note of specialBaziNotes) {
+      lines.push(`- ${note}`);
+    }
+  }
+
+  const resonances: string[] = [];
+  if (report.palaceSuperposition && report.precision !== 'INVARIANT_3_PILLAR') {
+    resonances.push(
+      `Chồng bàn Mệnh – Thân: ${report.palaceSuperposition.menhBranchRelationVi} (Mệnh ${report.personA.label} tại ${report.palaceSuperposition.aMenhInBPalace}; Mệnh ${report.personB.label} tại ${report.palaceSuperposition.bMenhInAPalace}).`,
+    );
+  }
+  const sourceStrengths =
+    activeEval.strengthsVi.length > 0
+      ? activeEval.strengthsVi
+      : activeEval.pillars.flatMap((p) => p.highlightsVi);
+  for (const item of sourceStrengths) {
+    if (resonances.length >= 4) break;
+    if (!resonances.includes(item) && !specialBaziNotes.includes(item)) {
+      resonances.push(item);
+    }
+  }
+  if (resonances.length > 0) {
+    lines.push('', 'Điểm cộng hưởng chính:');
+    for (const item of resonances) {
+      lines.push(`- ${item}`);
+    }
+  }
+
+  const cautions = (
+    activeEval.frictionPointsVi.length > 0
+      ? activeEval.frictionPointsVi
+      : activeEval.pillars.flatMap((p) => p.cautionsVi)
+  )
+    .filter((item) => !specialBaziNotes.includes(item))
+    .slice(0, 3);
+  if (cautions.length > 0) {
+    lines.push('', 'Điểm cần lưu tâm:');
+    for (const item of cautions) {
+      lines.push(`- ${item}`);
+    }
+  }
+
+  if (activeEval.actionableAdviceVi.length > 0) {
+    lines.push('', 'Gợi ý đồng hành:');
+    for (const adv of activeEval.actionableAdviceVi) {
+      lines.push(`- ${adv}`);
+    }
+  }
+  if (activeEval.bestTimingHintVi) {
+    lines.push(`Thời điểm thuận lợi: ${activeEval.bestTimingHintVi}`);
+  }
+
+  return lines.join('\n');
+}
 
 const MODE_TAB_META: Record<ExtendedHopBanMode, { label: string }> = {
   HON_NHAN: { label: 'Hợp Hôn & Gia Đạo' },
@@ -561,10 +650,13 @@ export function HopBanModal({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [errorRetryable, setErrorRetryable] = useState(false);
   const [alertScrollSeq, setAlertScrollSeq] = useState(0);
+  const [copiedSummary, setCopiedSummary] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
   const seqRef = useRef(0);
   const alertRef = useRef<HTMLDivElement | null>(null);
   const reportRef = useRef<HTMLDivElement | null>(null);
+  const copyTimerRef = useRef<number | null>(null);
+  const isMountedRef = useRef(true);
 
   useEffect(() => {
     if (!errorMsg || alertScrollSeq === 0) return;
@@ -583,10 +675,20 @@ export function HopBanModal({
   }, [report, shouldReduceMotion]);
 
   useEffect(() => {
+    setCopiedSummary(false);
+  }, [modeTab]);
+
+  useEffect(() => {
+    isMountedRef.current = true;
     return () => {
+      isMountedRef.current = false;
       seqRef.current++;
       abortRef.current?.abort();
       abortRef.current = null;
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+        copyTimerRef.current = null;
+      }
     };
   }, []);
 
@@ -599,6 +701,7 @@ export function HopBanModal({
     setReport(null);
     setErrorMsg(null);
     setErrorRetryable(false);
+    setCopiedSummary(false);
     setSilo(currentProfile.activeSilo ?? 'nam-phai');
     setTargetYearDraft(String(currentProfile.targetYear || new Date().getFullYear()));
     setPersonA(profileToForm(currentProfile, 'Người thứ nhất (A)', currentProfile.gender));
@@ -616,7 +719,31 @@ export function HopBanModal({
     setReport(null);
     setErrorMsg(null);
     setErrorRetryable(false);
+    setCopiedSummary(false);
     setLoading(false);
+  }
+
+  async function handleCopySummary() {
+    if (!report || !activeEval) return;
+    const summaryText = buildHopBanSummaryText(report, activeEval, MODE_TAB_META[modeTab].label);
+    const ok = await copyTextWithFallback(summaryText);
+    if (!ok || !isMountedRef.current) return;
+    setCopiedSummary(true);
+    if (copyTimerRef.current !== null) {
+      window.clearTimeout(copyTimerRef.current);
+    }
+    copyTimerRef.current = window.setTimeout(() => {
+      copyTimerRef.current = null;
+      if (isMountedRef.current) {
+        setCopiedSummary(false);
+      }
+    }, 2200);
+  }
+
+  function handlePrintSummary() {
+    if (typeof window !== 'undefined' && typeof window.print === 'function') {
+      window.print();
+    }
   }
 
   function handleSwapAB() {
@@ -1408,9 +1535,36 @@ export function HopBanModal({
                     })}
                   </div>
 
-                  <span className="vm-badge vm-badge-gold max-w-full whitespace-normal text-left">
-                    {activeEval.bondTypeLabelVi}
-                  </span>
+                  <div
+                    data-testid="hopban-report-actions"
+                    className="flex flex-wrap items-center gap-2 min-w-0 max-w-full"
+                  >
+                    <span className="vm-badge vm-badge-gold max-w-full whitespace-normal text-left">
+                      {activeEval.bondTypeLabelVi}
+                    </span>
+                    <button
+                      type="button"
+                      data-testid="hopban-copy-summary-btn"
+                      className="vm-btn vm-btn-sm min-h-[44px] inline-flex items-center gap-1.5"
+                      onClick={() => void handleCopySummary()}
+                    >
+                      {copiedSummary ? (
+                        <Check size={14} strokeWidth={1.75} aria-hidden="true" />
+                      ) : (
+                        <Copy size={14} strokeWidth={1.75} aria-hidden="true" />
+                      )}
+                      <span>{copiedSummary ? 'Đã sao chép tóm tắt' : 'Sao chép tóm tắt Hợp Bàn'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      data-testid="hopban-print-summary-btn"
+                      className="vm-btn vm-btn-sm min-h-[44px] inline-flex items-center gap-1.5"
+                      onClick={handlePrintSummary}
+                    >
+                      <Printer size={14} strokeWidth={1.75} aria-hidden="true" />
+                      <span>In tóm tắt</span>
+                    </button>
+                  </div>
                 </div>
 
                 <div
