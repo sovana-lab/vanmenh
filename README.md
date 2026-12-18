@@ -6,6 +6,7 @@
   <a href="./TRADEMARK.md"><img src="https://img.shields.io/badge/trademark-V%E1%BA%ACN%20M%E1%BB%86NH%E2%84%A2-D9381E.svg" alt="Trademark Policy" /></a>
   <a href="https://www.npmjs.com/package/sovana-mcp"><img src="https://img.shields.io/npm/v/sovana-mcp?color=10B981&label=npm%20sovana-mcp" alt="npm sovana-mcp" /></a>
   <a href="https://github.com/sovana-lab/vanmenh/actions/workflows/ci.yml"><img src="https://github.com/sovana-lab/vanmenh/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
+  <a href="https://mcptry.com/servers/io.github.sovana-lab/vanmenh"><img src="https://mcptry.com/badge/io.github.sovana-lab/vanmenh" alt="mcptry" /></a>
 </p>
 
 > **Dự án Mã nguồn mở Cộng đồng 100% Miễn phí (AGPL-3.0-only · Trademark Protected)** — tác giả **Nguyễn Thanh Thế ([Sovana Lab](https://github.com/sovana-lab))**. Không quảng cáo, không paywall, không thu phí. Mọi bản fork hoặc dịch vụ SaaS phái sinh bắt buộc công khai mã nguồn theo [AGPL-3.0](./LICENSE) và tuân thủ [Chính sách Nhãn hiệu](./TRADEMARK.md) (hoặc xin cấp [Giấy phép Thương mại](./NOTICE)).
