@@ -7,7 +7,7 @@ VẬN MỆNH (`https://vanmenh-tuvi.vercel.app`) is an installable Offline-First
 ## Track 1 — Hosted Remote MCP (Recommended · Zero Install · Vận Mệnh Cloud)
 
 - **Endpoint:** `https://vanmenh-tuvi.vercel.app/api/mcp`
-- **Server:** `sovana-vanmenh-mcp` v`2.0.0` · **Transport:** `streamable-http` · **Protocol:** `2025-06-18` (supported: `2025-06-18`)
+- **Server:** `sovana-vanmenh-mcp` v`2.0.1` · **Transport:** `streamable-http` · **Protocol:** `2025-06-18` (supported: `2025-06-18`)
 - **Static Machine Discovery:** [/.well-known/mcp.json](https://vanmenh-tuvi.vercel.app/.well-known/mcp.json) · [OpenAPI 3.1 (/openapi.json)](https://vanmenh-tuvi.vercel.app/openapi.json)
 - **Compatible AI Clients:** Claude Code, Claude.ai Custom Connectors, ChatGPT Custom Connectors, Cursor, VS Code, Goose, Zed, Cline, Roo Code, Antigravity (see `/skill.md` for copy-paste config snippets).
 - **Stateless Semantics & Annotations:** Zero auth required (`20` req/min anonymous; `120` req/min with optional `X-API-Key` / `Authorization: Bearer`); every tool declares `readOnlyHint: true`, `destructiveHint: false`, `idempotentHint: true`, `openWorldHint: false`; `GET /api/mcp` returns `200` JSON discovery normally and `405 Method Not Allowed` when `Accept: text/event-stream` is requested; `HEAD /api/mcp` returns `200` header probe (`Allow: POST, GET, HEAD, DELETE, OPTIONS`); JSON-RPC batch arrays are rejected with `-32600` per `2025-06-18`; unified `BirthInputV2` input (`hourCertaintyMode: "EXACT_TIME" | "TIME_WINDOW" | "UNKNOWN"`, optional `time` for unknown-hour 3-pillar preservation, real `timeMode: "civil" | "true-solar"`, plus 3 legacy aliases).

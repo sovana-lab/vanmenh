@@ -80,7 +80,7 @@ describe('Remote Streamable HTTP MCP Endpoint (/api/mcp)', () => {
     };
     expect(initJson.result.protocolVersion).toBe('2025-06-18');
     expect(initJson.result.serverInfo.name).toBe('sovana-vanmenh-mcp');
-    expect(initJson.result.serverInfo.version).toBe('2.0.0');
+    expect(initJson.result.serverInfo.version).toBe('2.0.1');
 
     const notifRes = await mcpHandler.fetch(
       makeRpcRequest({ jsonrpc: '2.0', method: 'notifications/initialized' }),

@@ -12,7 +12,7 @@ export const MCP_ENDPOINT_URL = 'https://vanmenh-tuvi.vercel.app/api/mcp' as con
 
 export const MCP_SERVER_INFO = {
   name: 'sovana-vanmenh-mcp',
-  version: '2.0.0',
+  version: '2.0.1',
 } as const;
 
 export const MCP_INSTRUCTIONS =

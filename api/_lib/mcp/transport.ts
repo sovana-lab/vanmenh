@@ -668,6 +668,25 @@ export async function handleRemoteMcp(request: Request): Promise<Response> {
   }
 
   if (method === 'initialize') {
+    if (params.protocolVersion !== undefined && typeof params.protocolVersion !== 'string') {
+      emitMcpTelemetry({
+        requestId: telemetryRequestId,
+        protocolVersion: effectiveHeaderProto,
+        method: 'initialize',
+        tier: auth.tier,
+        status: 'error',
+        httpStatus: 200,
+        rpcErrorCode: -32602,
+        durationMs: Date.now() - startedAt,
+      });
+      return rpcError(
+        id,
+        -32602,
+        "Invalid params: 'protocolVersion' must be a string when provided.",
+        200,
+        buildHeaders(effectiveHeaderProto, echoRequestId, tierHeaders),
+      );
+    }
     const negotiated = negotiateInitProtocolVersion(
       params.protocolVersion ?? request.headers.get('mcp-protocol-version'),
     );

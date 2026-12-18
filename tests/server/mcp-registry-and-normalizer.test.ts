@@ -450,7 +450,7 @@ describe('Task 1: TypeScript MCP Registry, BirthInputV2 Normalizer & Bounded HMA
       expect(MCP_PROTOCOL_VERSION).toBe('2025-06-18');
       expect(MCP_SUPPORTED_PROTOCOL_VERSIONS).toEqual(['2025-06-18']);
       expect(MCP_ENDPOINT_URL).toBe('https://vanmenh-tuvi.vercel.app/api/mcp');
-      expect(MCP_SERVER_INFO).toEqual({ name: 'sovana-vanmenh-mcp', version: '2.0.0' });
+      expect(MCP_SERVER_INFO).toEqual({ name: 'sovana-vanmenh-mcp', version: '2.0.1' });
 
       expect(REMOTE_MCP_TOOLS).toHaveLength(17);
       expect(REMOTE_MCP_TOOLS.map((t) => t.name)).toEqual([...EXPECTED_17_TOOLS]);

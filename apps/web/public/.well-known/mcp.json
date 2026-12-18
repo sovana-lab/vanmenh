@@ -1,7 +1,7 @@
 {
   "schemaVersion": "2025-06-18",
   "name": "sovana-vanmenh-mcp",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "title": "Vận Mệnh × SOVANA Deterministic Astrology MCP",
   "description": "Free, stateless, zero-PII Remote MCP server (Streamable HTTP 2025-06-18) for deterministic Vietnamese Zi Wei Dou Shu (3 isolated schools), BaZi Four Pillars, 4-mode Hợp Bàn synastry (HON_NHAN, HOP_TAC, CHA_ME_CON_CAI, BAN_BE_DONG_NGHIEP), Chu Dịch Lục Hào, 11-intent Chai Bu Qi Men Dun Jia (including tinh-cam, tim-do, and non-medical suc-khoe), Trạch Nhật electional dates, Vietnam bi-temporal GIS & calendar, Western Astrology (JPL DE440s), and Vedic Jyotish.",
   "homepage": "https://vanmenh-tuvi.vercel.app",

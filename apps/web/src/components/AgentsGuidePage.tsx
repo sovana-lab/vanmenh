@@ -584,7 +584,7 @@ export function AgentsGuidePage({ onBack }: AgentsGuidePageProps) {
       {/* Hero + Track 1: Hosted Remote MCP (Recommended — Zero Install) */}
       <section className="rounded-xl border border-[var(--border-fine)] bg-[var(--bg-surface)] p-4 sm:p-6">
         <span className="inline-block rounded-md border border-[var(--astral-gold-border)] bg-[var(--astral-gold-soft)] px-2.5 py-1 text-xs font-semibold text-[var(--astral-gold-ink)]">
-          Remote MCP 2025-06-18 · sovana-vanmenh-mcp v2.0.0 · 17 Công Cụ · Zero Auth · Zero-PII
+          Remote MCP 2025-06-18 · sovana-vanmenh-mcp v2.0.1 · 17 Công Cụ · Zero Auth · Zero-PII
         </span>
         <h1
           id="agents-guide-heading"

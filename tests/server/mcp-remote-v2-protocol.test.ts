@@ -360,6 +360,17 @@ describe('Task 4: Streamable HTTP 2025-06-18 Transport Conformance & Telemetry',
     const initNewerJson = (await initNewerHeader.json()) as { result: { protocolVersion: string } };
     expect(initNewerJson.result.protocolVersion).toBe('2025-06-18');
 
+    // Non-string params.protocolVersion on initialize is rejected with -32602
+    const badInitProto = await mcpHandler.fetch(
+      makeMcpPost(
+        { jsonrpc: '2.0', id: 42, method: 'initialize', params: { protocolVersion: { nested: 1 } } },
+        { 'MCP-Protocol-Version': '2025-11-25' },
+      ),
+    );
+    expect(badInitProto.status).toBe(200);
+    const badInitProtoJson = (await badInitProto.json()) as { error?: { code: number } };
+    expect(badInitProtoJson.error?.code).toBe(-32602);
+
     // CWE-532: unknown toolName and client-supplied PII in X-Request-Id never leak into telemetry logs
     await mcpHandler.fetch(
       makeMcpPost(
