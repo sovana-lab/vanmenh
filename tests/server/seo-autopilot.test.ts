@@ -126,4 +126,34 @@ describe('Automated SEO, Static Prerender, GEO (llms-full.txt) & IndexNow Pipeli
     }
     expect(resolveHeaders('/api/mcp')['x-robots-tag']).toBe('noindex, nofollow');
   });
+
+  it('ships a valid zero-install Antigravity plugin bundle in plugins/vanmenh/', () => {
+    const pluginDir = path.join(REPO_ROOT, 'plugins', 'vanmenh');
+    const manifest = JSON.parse(fs.readFileSync(path.join(pluginDir, 'plugin.json'), 'utf8')) as {
+      name: string;
+      version: string;
+      logo: string;
+      suggestedPrompts: string[];
+      homepage: string;
+    };
+    expect(manifest.name).toBe('vanmenh');
+    expect(manifest.version).toMatch(/^\d+\.\d+\.\d+$/);
+    expect(manifest.suggestedPrompts.length).toBe(3);
+    expect(manifest.homepage).toBe(SITE_ORIGIN);
+    expect(fs.existsSync(path.join(pluginDir, manifest.logo))).toBe(true);
+
+    const mcpCfg = JSON.parse(fs.readFileSync(path.join(pluginDir, 'mcp_config.json'), 'utf8')) as {
+      mcpServers: Record<string, { serverUrl?: string }>;
+    };
+    expect(mcpCfg.mcpServers.vanmenh?.serverUrl).toBe(`${SITE_ORIGIN}/api/mcp`);
+
+    const skillMd = fs.readFileSync(path.join(pluginDir, 'skills', 'vanmenh', 'SKILL.md'), 'utf8');
+    expect(skillMd).toContain('name: vanmenh');
+    expect(skillMd).toContain('cast_ziwei_bazi_chart');
+    expect(skillMd).toContain('cast_vedic_chart');
+
+    const rulesMd = fs.readFileSync(path.join(pluginDir, 'rules', 'AGENTS.md'), 'utf8');
+    expect(rulesMd).not.toMatch(/^---/);
+    expect(rulesMd).toContain('vanmenh');
+  });
 });

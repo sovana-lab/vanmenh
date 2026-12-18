@@ -64,11 +64,12 @@ Vận Mệnh exposes both an HTTP JSON/Markdown oracle + Remote MCP endpoint for
 
 | Surface | URL / Command | Purpose |
 |---|---|---|
+| **Antigravity Plugin** | `agy plugin install https://github.com/sovana-lab/vanmenh/tree/main/plugins/vanmenh` | Official zero-install Antigravity plugin (`plugins/vanmenh/`) bundling the 17-tool Remote MCP server, skill workflow, and zero-hallucination rules (`agy plugin validate --strict` clean) |
+| **Remote MCP Endpoint** | `POST https://vanmenh-tuvi.vercel.app/api/mcp` | Stateless Streamable HTTP MCP (`2025-06-18`) exposing 17 deterministic tools via `sovana-vanmenh-mcp@2.0.0` (zero auth, zero PII retention; `server.json` ready for Official MCP Registry) |
 | **Agent Oracle API** | `GET /api/agent` · `POST https://vanmenh-tuvi.vercel.app/api/agent` | Zero-auth, stateless JSON (~3–5 KB) or Markdown (`format: "markdown"` / `Accept: text/markdown`) for `action` in `["chart", "synastry", "iching", "ask"]` (25 req/min per IP, SHA-256 verification digest) |
-| **Remote MCP Endpoint** | `POST https://vanmenh-tuvi.vercel.app/api/mcp` | Stateless MCP (`2025-03-26`) exposing 12 deterministic tools via `sovana-vanmenh-mcp@0.7.0` |
-| **Agent Skill Blueprint** | [`https://vanmenh-tuvi.vercel.app/skill.md`](./apps/web/public/skill.md) | Copy-paste YAML skill specification and `curl` schemas for autonomous agents |
-| **LLMs Directory** | [`https://vanmenh-tuvi.vercel.app/llms.txt`](./apps/web/public/llms.txt) | Machine-readable index of oracle capabilities, agent endpoints, and human web UI |
-| **Local MCP Server** | `npx -y sovana-mcp@0.7.0` | Zero-dependency stdio JSON-RPC 2.0 server from [`sovana-lab/sovana`](https://github.com/sovana-lab/sovana) |
+| **Agent Skill Blueprint** | [`https://vanmenh-tuvi.vercel.app/skill.md`](./apps/web/public/skill.md) | Copy-paste YAML skill specification and client configs for Claude, Cursor, VS Code, ChatGPT, and Antigravity |
+| **LLMs Directory & Full Context** | [`/llms.txt`](./apps/web/public/llms.txt) · `/llms-full.txt` | Machine-readable concise index & complete GEO markdown compendium for AI search engines and agents |
+| **Local MCP Server** | `npx -y sovana-mcp` | Zero-dependency stdio JSON-RPC 2.0 server (16 offline tools) from [`sovana-lab/sovana`](https://github.com/sovana-lab/sovana) |
 
 ### Serverless API Endpoints (`/api/*`)
 

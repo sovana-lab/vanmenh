@@ -1,4 +1,3 @@
-#!/usr/bin/env node
 /**
  * Automated Live SEO Audit & IndexNow Submission CLI.
  * - Audits every URL in live sitemap.xml for HTTP 200, X-Robots-Tag: index, follow,

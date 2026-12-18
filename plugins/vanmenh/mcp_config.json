@@ -1,0 +1,7 @@
+{
+  "mcpServers": {
+    "vanmenh": {
+      "serverUrl": "https://vanmenh-tuvi.vercel.app/api/mcp"
+    }
+  }
+}
