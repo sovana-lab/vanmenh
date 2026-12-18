@@ -14,7 +14,7 @@ Use the bundled `vanmenh` Remote MCP server (`https://vanmenh-tuvi.vercel.app/ap
 2. **Cast deterministic chart:** call `cast_ziwei_bazi_chart` with `school` strictly set to the user's requested school (`"nam-phai"`, `"toan-thu"`, or `"bac-phai-phi-tinh"`), `targetYear` (`1900..2100`), and `hourCertaintyMode` (`"EXACT_TIME"`, `"TIME_WINDOW"`, or `"UNKNOWN"`).
 3. **Drill down without guessing:**
    - Call `inspect_ziwei_detail` for full minor stars, all 10 Đại Hạn cycles, Bắc Phái Phi Tinh flights, or 3-school comparison.
-   - Call `get_grounded_reading` for un-truncated classical Vietnamese readings backed by `vanmenh://excerpts/{id}` and `vanmenh://rules/{id}`.
+   - Call `get_grounded_reading` (pass `compact: false` when requesting 3 or more topics) for un-truncated classical Vietnamese `explanationVi` readings backed by `vanmenh://excerpts/{id}` and `vanmenh://rules/{id}`.
    - Call `sweep_years` (up to 12 years per call) for multi-year Đại Hạn / Lưu Niên comparisons (e.g. 2026 vs 2027 Đinh Mùi).
    - Call `ask_ziwei_master` for focused single-question deterministic synthesis.
 4. **Unknown birth hour (`hourCertaintyMode: "UNKNOWN"`):**
