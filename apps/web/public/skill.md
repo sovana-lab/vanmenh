@@ -1,6 +1,6 @@
 ---
 name: vanmenh-oracle
-version: 2.0.0
+version: 2.0.1
 description: Free, zero-hallucination Remote MCP v2 (Streamable HTTP 2025-06-18, 17 tools, 2 resource templates, 6 prompts) and deterministic Zi Wei Dou Shu (3 schools), BaZi Four Pillars, Western Astrology (JPL DE440s < 0.37″, 19 bodies, 9 house systems), Vedic Jyotish, 4-Mode Synastry (Hợp Bàn), I Ching Liu Yao, 11-intent Qi Men Dun Jia, and personalized Trạch Nhật oracle on unified sovana@0.7.0.
 homepage: https://vanmenh-tuvi.vercel.app
 mcp_endpoint: https://vanmenh-tuvi.vercel.app/api/mcp
@@ -23,7 +23,7 @@ license: AGPL-3.0-only
 
 LLMs hallucinate lunar calendars, solar terms (*Tiết Khí*), pre-1975 Vietnamese timezones, and 12-palace star placements. **Vận Mệnh** (`https://vanmenh-tuvi.vercel.app`) gives AI agents two cleanly separated, zero-hallucination integration tracks backed by deterministic **NASA JPL DE440s** astronomy (`73,414` days `1900-01-01..2100-12-31`), **Meeus True Solar Time**, **bi-temporal `63 ↔ 34` Vietnam GIS** (`696` legacy districts under `Nghị quyết 202/2025/QH15`), **pre-1975 RVN/DRV historical timezones**, and clean-room Zi Wei Dou Shu (`105+9` stars in *Nam Phái* & *Toàn Thư*; `104+9` in *Bắc Phái Phi Tinh*), *Bát Tự* (*Cùng Thông Bảo Giám* + `dungThanSynthesis`), *Chu Dịch* (*Tăng San Bốc Dịch*), 11-intent *Kỳ Môn Độn Giáp* (Chai Bu · Ký Khôn 2), 4-mode *Hợp Bàn*, *Trạch Nhật*, Western Astrology (`SVNEPH02_JPL_DE440S` < 0.37″), and Vedic / Jyotish:
 
-1. **Track 1 (Recommended — Zero Install): Hosted Remote MCP (`https://vanmenh-tuvi.vercel.app/api/mcp`)** — Streamable HTTP `2025-06-18` (`sovana-vanmenh-mcp` v`2.0.0`), **17 tools**, **2 static zero-PII resource templates**, **6 canonical workflow prompts**, `outputSchema` + symmetric Markdown & `structuredContent`, zero login (`20` req/min anonymous; `120` req/min with optional `X-API-Key`).
+1. **Track 1 (Recommended — Zero Install): Hosted Remote MCP (`https://vanmenh-tuvi.vercel.app/api/mcp`)** — Streamable HTTP `2025-06-18` (`sovana-vanmenh-mcp` v`2.0.1`), **17 tools**, **2 static zero-PII resource templates**, **6 canonical workflow prompts**, `outputSchema` + symmetric Markdown & `structuredContent`, zero login (`20` req/min anonymous; `120` req/min with optional `X-API-Key`).
 2. **Track 2 (Offline — Unlimited Rate): Local Open-Source Kernel Stdio MCP (`github.com/sovana-lab/sovana` · `npx -y sovana-mcp`)** — zero-dependency local Node.js / native Rust binary exposing **16** offline calculation tools, multi-school `both`/`all` empirical forks, and opt-in local Destiny Memory (`manage_dossier` via `SOVANA_DOSSIER_DIR`).
 
 ### Clean Responsibility Separation: Hosted Vận Mệnh vs Local `sovana-lab/sovana`
@@ -40,7 +40,7 @@ LLMs hallucinate lunar calendars, solar terms (*Tiết Khí*), pre-1975 Vietname
 
 ## Track 1: Hosted Remote MCP (`https://vanmenh-tuvi.vercel.app/api/mcp` · `2025-06-18`)
 
-- **Server Identity:** `name: "sovana-vanmenh-mcp"`, `version: "2.0.0"`, `transport: "streamable-http"`
+- **Server Identity:** `name: "sovana-vanmenh-mcp"`, `version: "2.0.1"`, `transport: "streamable-http"`
 - **Protocol Negotiation:** `MCP-Protocol-Version: 2025-06-18`
 - **Static Discovery & Specs:** `https://vanmenh-tuvi.vercel.app/.well-known/mcp.json` · `https://vanmenh-tuvi.vercel.app/openapi.json` · `https://vanmenh-tuvi.vercel.app/agents`
 - **Uniform Tool Annotations:** Every tool declares `{ "readOnlyHint": true, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false }`.
@@ -145,7 +145,7 @@ extensions:
 **ChatGPT Custom Connectors / Claude.ai Web Connectors:**
 - Paste Server URL `https://vanmenh-tuvi.vercel.app/api/mcp`, select **No authentication**, and save.
 
-### All 17 Remote MCP Tools (`sovana-vanmenh-mcp` v`2.0.0`)
+### All 17 Remote MCP Tools (`sovana-vanmenh-mcp` v`2.0.1`)
 
 | # | Tool Name | Domain | Summary |
 |---|---|---|---|

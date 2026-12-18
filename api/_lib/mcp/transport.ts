@@ -589,8 +589,9 @@ export async function handleRemoteMcp(request: Request): Promise<Response> {
     );
   }
 
-  // Enforce strict HTTP MCP-Protocol-Version header when explicitly sent per 2025-06-18 spec
-  if (!protoHeader.ok) {
+  // Enforce strict HTTP MCP-Protocol-Version header on post-handshake requests per 2025-06-18 spec;
+  // allow initialize to negotiate version cleanly even when newer/older clients send a header.
+  if (!protoHeader.ok && method !== 'initialize') {
     emitMcpTelemetry({
       requestId: telemetryRequestId,
       protocolVersion: MCP_PROTOCOL_VERSION,
@@ -667,6 +668,25 @@ export async function handleRemoteMcp(request: Request): Promise<Response> {
   }
 
   if (method === 'initialize') {
+    if (params.protocolVersion !== undefined && typeof params.protocolVersion !== 'string') {
+      emitMcpTelemetry({
+        requestId: telemetryRequestId,
+        protocolVersion: effectiveHeaderProto,
+        method: 'initialize',
+        tier: auth.tier,
+        status: 'error',
+        httpStatus: 200,
+        rpcErrorCode: -32602,
+        durationMs: Date.now() - startedAt,
+      });
+      return rpcError(
+        id,
+        -32602,
+        "Invalid params: 'protocolVersion' must be a string when provided.",
+        200,
+        buildHeaders(effectiveHeaderProto, echoRequestId, tierHeaders),
+      );
+    }
     const negotiated = negotiateInitProtocolVersion(
       params.protocolVersion ?? request.headers.get('mcp-protocol-version'),
     );

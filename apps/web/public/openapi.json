@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Vận Mệnh × SOVANA Deterministic Astrology & Remote MCP API",
-    "version": "2.0.0",
+    "version": "2.0.1",
     "summary": "Stateless, zero-PII Remote MCP (Streamable HTTP 2025-06-18) and deterministic Eastern/Western/Vedic astrology HTTP endpoints.",
     "description": "Public API specification for Vận Mệnh covering the Streamable HTTP 2025-06-18 Remote MCP server (/api/mcp), stateless Agent Oracle (/api/agent), same-origin web UI Western & Vedic astrology endpoints (/api/west/*), 4-mode Hợp Bàn synastry (/api/hop-ban), and personalized Trạch Nhật electional dates (/api/trach-nhat). Zero server-side PII retention; SHA-256 verifiable.",
     "contact": {
@@ -23,7 +23,7 @@
   "tags": [
     {
       "name": "MCP",
-      "description": "Streamable HTTP 2025-06-18 Remote MCP endpoint (sovana-vanmenh-mcp v2.0.0)"
+      "description": "Streamable HTTP 2025-06-18 Remote MCP endpoint (sovana-vanmenh-mcp v2.0.1)"
     },
     {
       "name": "Agent Oracle",
@@ -450,7 +450,7 @@
     "schemas": {
       "McpToolName": {
         "type": "string",
-        "description": "Canonical 17 tools exposed by sovana-vanmenh-mcp v2.0.0 on /api/mcp",
+        "description": "Canonical 17 tools exposed by sovana-vanmenh-mcp v2.0.1 on /api/mcp",
         "enum": [
           "cast_ziwei_bazi_chart",
           "inspect_ziwei_detail",
@@ -528,7 +528,7 @@
             "type": "object",
             "properties": {
               "name": { "type": "string", "const": "sovana-vanmenh-mcp" },
-              "version": { "type": "string", "const": "2.0.0" }
+              "version": { "type": "string", "const": "2.0.1" }
             }
           },
           "protocolVersion": { "type": "string", "const": "2025-06-18" },

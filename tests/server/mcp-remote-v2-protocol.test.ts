@@ -333,7 +333,7 @@ describe('Task 4: Streamable HTTP 2025-06-18 Transport Conformance & Telemetry',
     const badArgsJson = (await badArgs.json()) as { error: { code: number } };
     expect(badArgsJson.error.code).toBe(-32602);
 
-    // Unsupported 2025-03-26 HTTP header is rejected with 400 / -32600 (strict 2025-06-18)
+    // Unsupported 2025-03-26 HTTP header on post-handshake request is rejected with 400 / -32600 (strict 2025-06-18)
     const unsupportedHeader = await mcpHandler.fetch(
       makeMcpPost({ jsonrpc: '2.0', id: 4, method: 'ping' }, {
         'MCP-Protocol-Version': '2025-03-26',
@@ -342,6 +342,34 @@ describe('Task 4: Streamable HTTP 2025-06-18 Transport Conformance & Telemetry',
     expect(unsupportedHeader.status).toBe(400);
     const unsupportedHeaderJson = (await unsupportedHeader.json()) as { error: { code: number } };
     expect(unsupportedHeaderJson.error.code).toBe(-32600);
+
+    // Handshake initialize with newer client MCP-Protocol-Version header negotiates down to 2025-06-18 cleanly
+    const initNewerHeader = await mcpHandler.fetch(
+      makeMcpPost(
+        {
+          jsonrpc: '2.0',
+          id: 41,
+          method: 'initialize',
+          params: { protocolVersion: '2025-11-25', capabilities: {}, clientInfo: { name: 'mcptry', version: '1.0' } },
+        },
+        { 'MCP-Protocol-Version': '2025-11-25' },
+      ),
+    );
+    expect(initNewerHeader.status).toBe(200);
+    expect(initNewerHeader.headers.get('MCP-Protocol-Version')).toBe('2025-06-18');
+    const initNewerJson = (await initNewerHeader.json()) as { result: { protocolVersion: string } };
+    expect(initNewerJson.result.protocolVersion).toBe('2025-06-18');
+
+    // Non-string params.protocolVersion on initialize is rejected with -32602
+    const badInitProto = await mcpHandler.fetch(
+      makeMcpPost(
+        { jsonrpc: '2.0', id: 42, method: 'initialize', params: { protocolVersion: { nested: 1 } } },
+        { 'MCP-Protocol-Version': '2025-11-25' },
+      ),
+    );
+    expect(badInitProto.status).toBe(200);
+    const badInitProtoJson = (await badInitProto.json()) as { error?: { code: number } };
+    expect(badInitProtoJson.error?.code).toBe(-32602);
 
     // CWE-532: unknown toolName and client-supplied PII in X-Request-Id never leak into telemetry logs
     await mcpHandler.fetch(

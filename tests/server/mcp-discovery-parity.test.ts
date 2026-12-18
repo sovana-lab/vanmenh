@@ -98,7 +98,7 @@ describe('Remote MCP v2 Static Discoverability, Exemptions & Registry Parity', (
     };
 
     expect(doc.name).toBe('sovana-vanmenh-mcp');
-    expect(doc.version).toBe('2.0.0');
+    expect(doc.version).toBe('2.0.1');
     expect(doc.endpoint).toBe('https://vanmenh-tuvi.vercel.app/api/mcp');
     expect(doc.transport).toBe('streamable-http');
     expect(doc.protocolVersion).toBe('2025-06-18');
