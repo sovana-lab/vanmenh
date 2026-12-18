@@ -467,6 +467,11 @@ describe('Task 1: TypeScript MCP Registry, BirthInputV2 Normalizer & Bounded HMA
         expect(tool.annotations.readOnlyHint).toBe(true);
         expect(tool.annotations.destructiveHint).toBe(false);
         expect(tool.inputSchema).toMatchObject({ type: 'object' });
+        const inputProps = (tool.inputSchema.properties ?? {}) as Record<string, { description?: unknown }>;
+        for (const [propName, propDef] of Object.entries(inputProps)) {
+          expect(typeof propDef.description, `${tool.name}.${propName} missing description`).toBe('string');
+          expect(String(propDef.description).trim().length, `${tool.name}.${propName} empty description`).toBeGreaterThan(2);
+        }
         expect(tool.outputSchema).toMatchObject({ type: 'object' });
         expect(Object.keys((tool.outputSchema.properties ?? {}) as Record<string, unknown>).length).toBeGreaterThan(0);
       }

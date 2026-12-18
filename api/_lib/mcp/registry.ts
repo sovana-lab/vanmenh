@@ -83,7 +83,7 @@ const BIRTH_INPUT_V2_PROPERTIES: Record<string, unknown> = {
     enum: ['EXACT_TIME', 'TIME_WINDOW', 'UNKNOWN'],
     description: 'Explicit certainty mode for birth hour.',
   },
-  gender: { type: 'string', enum: ['male', 'female'], default: 'male' },
+  gender: { type: 'string', enum: ['male', 'female'], default: 'male', description: 'Subject biological gender for Yin/Yang directional cycles (male or female).' },
   location: { type: 'string', description: 'Birthplace name (Vietnamese 63/34 provinces or global city).', default: 'Hà Nội' },
   latitude: { type: 'number', minimum: -90, maximum: 90, description: 'Optional WGS-84 latitude.' },
   longitude: { type: 'number', minimum: -180, maximum: 180, description: 'Optional WGS-84 longitude.' },
@@ -92,13 +92,20 @@ const BIRTH_INPUT_V2_PROPERTIES: Record<string, unknown> = {
     type: 'string',
     enum: ['VN_HISTORICAL', 'VN_UTC7', 'CN_UTC8'],
     default: 'VN_HISTORICAL',
+    description: 'Lunar calendar meridian convention: VN_HISTORICAL (historical Vietnam timezone), VN_UTC7 (UTC+7), or CN_UTC8 (Beijing UTC+8).',
   },
   leapMonthPolicy: {
     type: 'string',
     enum: ['keep', 'split-15', 'next-month', 'prev-month'],
     default: 'keep',
+    description: 'How Zi Wei Dou Shu maps a lunar leap month (keep, split-15, next-month, or prev-month).',
   },
-  lateZiPolicy: { type: 'string', enum: ['next-day', 'current-day'], default: 'next-day' },
+  lateZiPolicy: {
+    type: 'string',
+    enum: ['next-day', 'current-day'],
+    default: 'next-day',
+    description: 'Day-boundary rule for Late Zi hour (23:00–23:59): next-day or current-day.',
+  },
   timeMode: {
     type: 'string',
     enum: ['civil', 'true-solar'],
@@ -128,20 +135,21 @@ const BIRTH_INPUT_V2_PROPERTIES: Record<string, unknown> = {
 
 const WEST_BIRTH_OBJECT_SCHEMA: Record<string, unknown> = {
   type: 'object',
+  description: 'Natal birth input object (accepts BirthInputV2 date/time/location or utcIso + coordinates).',
   properties: {
-    name: { type: 'string' },
+    name: { type: 'string', description: 'Optional display label (never persisted on server).' },
     utcIso: { type: 'string', description: 'ISO-8601 UTC timestamp.' },
     date: { type: 'string', description: 'YYYY-MM-DD local date.' },
     time: { type: 'string', description: 'HH:MM or HH:MM:SS.' },
-    tzOffsetMinutes: { type: 'number', minimum: -720, maximum: 840 },
-    timezoneOffsetMinutes: { type: 'number', minimum: -720, maximum: 840 },
-    latitudeDeg: { type: 'number', minimum: -90, maximum: 90 },
-    longitudeDeg: { type: 'number', minimum: -180, maximum: 180 },
-    latitude: { type: 'number', minimum: -90, maximum: 90 },
-    longitude: { type: 'number', minimum: -180, maximum: 180 },
-    elevationMeters: { type: 'number' },
-    timezoneId: { type: 'string' },
-    location: { type: 'string' },
+    tzOffsetMinutes: { type: 'number', minimum: -720, maximum: 840, description: 'UTC offset in minutes.' },
+    timezoneOffsetMinutes: { type: 'number', minimum: -720, maximum: 840, description: 'UTC offset in minutes (alias for tzOffsetMinutes).' },
+    latitudeDeg: { type: 'number', minimum: -90, maximum: 90, description: 'WGS-84 latitude in degrees.' },
+    longitudeDeg: { type: 'number', minimum: -180, maximum: 180, description: 'WGS-84 longitude in degrees.' },
+    latitude: { type: 'number', minimum: -90, maximum: 90, description: 'WGS-84 latitude in degrees (alias for latitudeDeg).' },
+    longitude: { type: 'number', minimum: -180, maximum: 180, description: 'WGS-84 longitude in degrees (alias for longitudeDeg).' },
+    elevationMeters: { type: 'number', description: 'Optional observer elevation in meters above sea level.' },
+    timezoneId: { type: 'string', description: 'Optional IANA timezone identifier (e.g. Asia/Ho_Chi_Minh).' },
+    location: { type: 'string', description: 'Birthplace name (Vietnamese province or global city).' },
   },
   additionalProperties: true,
 };
@@ -320,31 +328,42 @@ export const REMOTE_MCP_TOOLS: readonly RemoteMcpToolDefinition[] = [
         rectToken: { type: 'string', description: 'HMAC-signed Zero-PII continuation token from prior step.' },
         answer: {
           type: 'object',
+          description: 'Single rectification answer selecting an optionId for the current questionId.',
           properties: {
-            questionId: { type: 'string' },
-            optionId: { type: 'string' },
+            questionId: { type: 'string', description: 'Question identifier returned in nextQuestion.' },
+            optionId: { type: 'string', description: 'Selected option identifier for questionId.' },
           },
           required: ['questionId', 'optionId'],
         },
         answers: {
           type: 'array',
-          items: {
-            type: 'object',
-            properties: { questionId: { type: 'string' }, optionId: { type: 'string' } },
-            required: ['questionId', 'optionId'],
-          },
-        },
-        skipQuestionId: { type: 'string' },
-        headToHeadChoice: { type: 'string', enum: ['A', 'B', 'UNSURE'] },
-        lifeEvents: {
-          type: 'array',
+          description: 'Batch of rectification answers submitted in one turn.',
           items: {
             type: 'object',
             properties: {
-              year: { type: 'integer', minimum: 1900, maximum: 2100 },
+              questionId: { type: 'string', description: 'Question identifier.' },
+              optionId: { type: 'string', description: 'Selected option identifier.' },
+            },
+            required: ['questionId', 'optionId'],
+          },
+        },
+        skipQuestionId: { type: 'string', description: 'Optional questionId to skip when the user is unsure.' },
+        headToHeadChoice: {
+          type: 'string',
+          enum: ['A', 'B', 'UNSURE'],
+          description: 'User choice in a tie-breaker head-to-head comparison between top two candidate hours (A, B, or UNSURE).',
+        },
+        lifeEvents: {
+          type: 'array',
+          description: 'Optional dated life events used to cross-check candidate birth hours against annual transits.',
+          items: {
+            type: 'object',
+            properties: {
+              year: { type: 'integer', minimum: 1900, maximum: 2100, description: 'Gregorian year of the life event.' },
               category: {
                 type: 'string',
                 enum: ['RELOCATION', 'CAREER_EXAM', 'FINANCE_LOSS', 'RELATIONSHIP', 'HEALTH_ACCIDENT'],
+                description: 'Event category for transit matching.',
               },
             },
             required: ['year', 'category'],
@@ -395,8 +414,8 @@ export const REMOTE_MCP_TOOLS: readonly RemoteMcpToolDefinition[] = [
       type: 'object',
       properties: {
         ...BIRTH_INPUT_V2_PROPERTIES,
-        startYear: { type: 'integer', minimum: 1900, maximum: 2100 },
-        endYear: { type: 'integer', minimum: 1900, maximum: 2100 },
+        startYear: { type: 'integer', minimum: 1900, maximum: 2100, description: 'First Gregorian year in the transit scan range (inclusive).' },
+        endYear: { type: 'integer', minimum: 1900, maximum: 2100, description: 'Last Gregorian year in the transit scan range (inclusive, max 12-year span).' },
         years: {
           type: 'array',
           items: { type: 'integer', minimum: 1900, maximum: 2100 },
@@ -435,7 +454,7 @@ export const REMOTE_MCP_TOOLS: readonly RemoteMcpToolDefinition[] = [
           description:
             'English alias (career | wealth | relationships | property | health | children | year) or Vietnamese topicId (cong-danh | tien-bac | tinh-duyen | nha-dat | suc-khoe | con-cai | nam-hien-tai). Health/suc-khoe returns non-medical traditional framing only.',
         },
-        question: { type: 'string', minLength: 3, maxLength: 240 },
+        question: { type: 'string', minLength: 3, maxLength: 240, description: 'User consultation question in Vietnamese or English (3–240 characters).' },
       },
       required: ['question'],
       additionalProperties: true,
@@ -472,20 +491,20 @@ export const REMOTE_MCP_TOOLS: readonly RemoteMcpToolDefinition[] = [
     inputSchema: {
       type: 'object',
       properties: {
-        personA: { type: 'object', properties: BIRTH_INPUT_V2_PROPERTIES, additionalProperties: true },
-        personB: { type: 'object', properties: BIRTH_INPUT_V2_PROPERTIES, additionalProperties: true },
+        personA: { type: 'object', description: 'First person birth input (BirthInputV2 with named location).', properties: BIRTH_INPUT_V2_PROPERTIES, additionalProperties: true },
+        personB: { type: 'object', description: 'Second person birth input (BirthInputV2 with named location).', properties: BIRTH_INPUT_V2_PROPERTIES, additionalProperties: true },
         agentA: { type: 'object', description: 'Legacy alias for personA.' },
         agentB: { type: 'object', description: 'Legacy alias for personB.' },
-        activeSilo: { type: 'string', enum: ['nam-phai', 'toan-thu', 'bac-phai-phi-tinh'], default: 'nam-phai' },
-        school: { type: 'string', enum: ['nam-phai', 'toan-thu', 'bac-phai-phi-tinh'] },
-        silo: { type: 'string', enum: ['nam-phai', 'toan-thu', 'bac-phai-phi-tinh'] },
+        activeSilo: { type: 'string', enum: ['nam-phai', 'toan-thu', 'bac-phai-phi-tinh'], default: 'nam-phai', description: 'Zi Wei Dou Shu school silo for synastry comparison.' },
+        school: { type: 'string', enum: ['nam-phai', 'toan-thu', 'bac-phai-phi-tinh'], description: 'Legacy alias for activeSilo.' },
+        silo: { type: 'string', enum: ['nam-phai', 'toan-thu', 'bac-phai-phi-tinh'], description: 'Legacy alias for activeSilo.' },
         mode: {
           type: 'string',
           enum: ['HON_NHAN', 'HOP_TAC', 'CHA_ME_CON_CAI', 'BAN_BE_DONG_NGHIEP'],
           description:
             'Optional focus mode: HON_NHAN (marriage), HOP_TAC (partnership), CHA_ME_CON_CAI (parent-child), or BAN_BE_DONG_NGHIEP (peer/colleague).',
         },
-        targetYear: { type: 'integer', minimum: 1900, maximum: 2100 },
+        targetYear: { type: 'integer', minimum: 1900, maximum: 2100, description: 'Optional Gregorian year for annual synastry transit overlay.' },
       },
       additionalProperties: true,
     },
@@ -518,8 +537,8 @@ export const REMOTE_MCP_TOOLS: readonly RemoteMcpToolDefinition[] = [
     inputSchema: {
       type: 'object',
       properties: {
-        question: { type: 'string', maxLength: 240 },
-        location: { type: 'string', default: 'Hà Nội' },
+        question: { type: 'string', maxLength: 240, description: 'Divination question or topic to frame the hexagram reading (max 240 characters).' },
+        location: { type: 'string', default: 'Hà Nội', description: 'Observer location for True Solar Time when casting by timestamp.' },
         timestamp: { oneOf: [{ type: 'string' }, { type: 'number' }], description: 'Optional ISO-8601 or epoch ms.' },
         coins: {
           type: 'array',
@@ -633,8 +652,8 @@ export const REMOTE_MCP_TOOLS: readonly RemoteMcpToolDefinition[] = [
       type: 'object',
       properties: {
         query: { type: 'string', description: 'Province, city, district, or historical alias.' },
-        lat: { type: 'number', minimum: -90, maximum: 90 },
-        lon: { type: 'number', minimum: -180, maximum: 180 },
+        lat: { type: 'number', minimum: -90, maximum: 90, description: 'Optional WGS-84 latitude for reverse-geocoding a Vietnam administrative unit.' },
+        lon: { type: 'number', minimum: -180, maximum: 180, description: 'Optional WGS-84 longitude for reverse-geocoding a Vietnam administrative unit.' },
       },
       additionalProperties: false,
     },
@@ -658,9 +677,9 @@ export const REMOTE_MCP_TOOLS: readonly RemoteMcpToolDefinition[] = [
     inputSchema: {
       type: 'object',
       properties: {
-        mode: { type: 'string', enum: ['solar_to_lunar', 'lunar_to_solar'], default: 'solar_to_lunar' },
+        mode: { type: 'string', enum: ['solar_to_lunar', 'lunar_to_solar'], default: 'solar_to_lunar', description: 'Conversion direction: solar_to_lunar or lunar_to_solar.' },
         ...BIRTH_INPUT_V2_PROPERTIES,
-        isLeapMonth: { type: 'boolean', default: false },
+        isLeapMonth: { type: 'boolean', default: false, description: 'Set true when converting a lunar leap month in lunar_to_solar mode.' },
       },
       additionalProperties: true,
     },
@@ -693,16 +712,16 @@ export const REMOTE_MCP_TOOLS: readonly RemoteMcpToolDefinition[] = [
           description:
             'Activity slug (canonical: tong-quat [general], khai-truong [opening/launch], ky-hop-dong [contract signing], cuoi-hoi [wedding], dong-tho [groundbreaking], nhap-trach [housewarming], xuat-hanh [travel], giao-dich [trade]; underscore aliases like khai_truong are also normalized).',
         },
-        location: { type: 'string', default: 'Hà Nội' },
-        calendarMode: { type: 'string', enum: ['VN_HISTORICAL', 'VN_UTC7', 'CN_UTC8'], default: 'VN_HISTORICAL' },
-        topN: { type: 'integer', minimum: 1, maximum: 31, default: 5 },
+        location: { type: 'string', default: 'Hà Nội', description: 'Location for local meridian solar term and auspicious day calculation.' },
+        calendarMode: { type: 'string', enum: ['VN_HISTORICAL', 'VN_UTC7', 'CN_UTC8'], default: 'VN_HISTORICAL', description: 'Lunar calendar meridian convention (VN_HISTORICAL, VN_UTC7, or CN_UTC8).' },
+        topN: { type: 'integer', minimum: 1, maximum: 31, default: 5, description: 'Number of top-ranked auspicious dates to return in topDays (1–31).' },
         includeAllDays: {
           type: 'boolean',
           default: false,
           description:
             'When false (default), returns compact topDays + rangeSummary without the full per-day array; set true to return every scored day in days.',
         },
-        birth: { type: 'object', properties: BIRTH_INPUT_V2_PROPERTIES, additionalProperties: true },
+        birth: { type: 'object', description: 'Optional personal birth chart input (BirthInputV2) to personalize auspicious date scoring.', properties: BIRTH_INPUT_V2_PROPERTIES, additionalProperties: true },
       },
       required: ['startDate'],
       additionalProperties: true,
@@ -760,7 +779,7 @@ export const REMOTE_MCP_TOOLS: readonly RemoteMcpToolDefinition[] = [
           default: 'placidus',
           description: 'House system (snake_case; polar fallback applies automatically at |lat| >= 66.55°).',
         },
-        zodiac: { type: 'string', enum: ['tropical', 'sidereal'] },
+        zodiac: { type: 'string', enum: ['tropical', 'sidereal'], description: 'Zodiac coordinate frame: tropical (default) or sidereal.' },
         includeAsteroids: {
           type: 'boolean',
           description: 'Include asteroids/minor points (default true); set false for the 14 core bodies.',
@@ -864,8 +883,8 @@ export const REMOTE_MCP_TOOLS: readonly RemoteMcpToolDefinition[] = [
     inputSchema: {
       type: 'object',
       properties: {
-        personA: WEST_BIRTH_OBJECT_SCHEMA,
-        personB: WEST_BIRTH_OBJECT_SCHEMA,
+        personA: { ...WEST_BIRTH_OBJECT_SCHEMA, description: 'First person natal birth input (BirthInputV2 or utcIso + coordinates).' },
+        personB: { ...WEST_BIRTH_OBJECT_SCHEMA, description: 'Second person natal birth input (BirthInputV2 or utcIso + coordinates).' },
         compact: {
           type: 'boolean',
           default: true,
@@ -977,6 +996,7 @@ export const REMOTE_MCP_TOOLS: readonly RemoteMcpToolDefinition[] = [
             'sidereal_true_citra',
           ],
           default: 'sidereal_lahiri',
+          description: 'Sidereal ayanamsa system (default: sidereal_lahiri).',
         },
         options: {
           type: 'object',

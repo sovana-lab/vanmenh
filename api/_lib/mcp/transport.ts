@@ -589,8 +589,9 @@ export async function handleRemoteMcp(request: Request): Promise<Response> {
     );
   }
 
-  // Enforce strict HTTP MCP-Protocol-Version header when explicitly sent per 2025-06-18 spec
-  if (!protoHeader.ok) {
+  // Enforce strict HTTP MCP-Protocol-Version header on post-handshake requests per 2025-06-18 spec;
+  // allow initialize to negotiate version cleanly even when newer/older clients send a header.
+  if (!protoHeader.ok && method !== 'initialize') {
     emitMcpTelemetry({
       requestId: telemetryRequestId,
       protocolVersion: MCP_PROTOCOL_VERSION,
