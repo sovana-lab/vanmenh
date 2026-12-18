@@ -14,7 +14,7 @@ on:
 permissions: {}
 
 concurrency:
-  group: publish-mcp-registry
+  group: publish-mcp-registry-${{ github.ref }}-${{ inputs.dry_run == true && 'dry-run' || 'publish' }}
   cancel-in-progress: false
 
 jobs:
