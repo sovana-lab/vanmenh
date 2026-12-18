@@ -1,4 +1,3 @@
-#!/usr/bin/env node
 /**
  * Build-time Automated SEO, Static Prerender & GEO (llms-full.txt) Generator.
  * Runs automatically as part of `pnpm --filter @vanmenh/web build`.

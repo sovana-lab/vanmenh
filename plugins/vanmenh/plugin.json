@@ -1,0 +1,18 @@
+{
+  "name": "vanmenh",
+  "displayName": "Vận Mệnh — Tử Vi, Bát Tự & Chiêm Tinh Tất Định",
+  "version": "1.0.0",
+  "description": "Zero-hallucination Vietnamese Zi Wei Dou Shu (3 isolated schools), BaZi Four Pillars, Western & Vedic Jyotish astrology, 4-mode Hợp Bàn synastry, I Ching, Qi Men, and electional dates via 17 deterministic NASA JPL DE440s Remote MCP tools.",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "Lập lá số Tử Vi Nam Phái và luận giải vận hạn năm 2027 Đinh Mùi cho nam sinh 15/06/1995 lúc 10:00 tại Hà Nội",
+    "So sánh lá số Tử Vi theo 3 phái (Nam Phái, Toàn Thư, Bắc Phái Phi Tinh) và đối chiếu Bát Tự Tứ Trụ",
+    "Cast a Western & Vedic Jyotish natal chart with current transits for 1995-06-15 10:00 in Hanoi"
+  ],
+  "author": {
+    "name": "Nguyễn Thanh Thế",
+    "url": "https://github.com/nguyenthanhthe"
+  },
+  "homepage": "https://vanmenh-tuvi.vercel.app",
+  "repository": "https://github.com/sovana-lab/vanmenh"
+}
