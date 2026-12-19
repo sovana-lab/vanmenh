@@ -79,3 +79,17 @@ kiểm tra `package_type` + `unlock[]` trong doc `horoscopes/{id}`. Không dùng
 - **Audio TTS**: nút "Đọc to" trong mỗi chương dùng Web Speech API (vi-VN), miễn phí, không mạng.
 - Khoảng trống còn lại: funnel onboarding/kể chuyện, app store wrapper, chat AI (hiện có
   `/api/agent` + `FloatingAiChatWidget`, đang nghèo ngữ cảnh hơn Thái Âm).
+
+### 6.1 Đính chính sau khi kiểm tra kỹ (cùng ngày)
+
+Kiểm tra lại đường đọc chính `apps/web/src/components/plain-reading/PlainReadingView.tsx`:
+bản luận giải dài và audio **đã có sẵn** ở đó dưới dạng `DeepChapterDocumentV2` + `ReadingAudioPlayer`
++ `lib/voiceTts.ts` (`ChunkedSpeechPlayer`, chọn giọng vi-VN, chia đoạn đọc, pause/resume).
+
+- Số đo thực tế (test ngân sách trong repo): **mỗi chương 480–850 từ** (Tật Ách 380–540), 6 chương →
+  **~3.000–4.500 từ** cho một lá số — không hề ngắn hơn Thái Âm.
+- TTS trong app đã là chunked player đầy đủ (không phải “chưa có”).
+
+⇒ `shared/longReading.ts` + `ChapterLongForm` (vừa thêm) là lớp bổ sung cho `ExpertHandbookTab`
+(studio inspector), không phải view đọc chính. Khoảng trống thật sự so với Thái Âm còn lại:
+**funnel onboarding / kể chuyện** và **độ sâu ngữ cảnh của AI chat**, chứ không phải luận giải dài hay audio.
