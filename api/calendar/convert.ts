@@ -23,6 +23,7 @@ import {
 } from '../_lib/http.js';
 import { checkRateLimitAsync } from '../_lib/rateLimit.js';
 import { validateCalendarConvertBody } from '../_lib/validation.js';
+import almanacHandler from '../_lib/almanacHandler.js';
 
 const OFFSET_VN_UTC7 = 25_200;
 const OFFSET_CN_UTC8 = 28_800;
@@ -152,6 +153,18 @@ function probeHistoricalLunarToSolar(
 
 export default {
   async fetch(request: Request): Promise<Response> {
+    if (request.method === 'GET') {
+      let probe: URL | null = null;
+      try {
+        probe = new URL(request.url, 'http://localhost');
+      } catch {
+        probe = null;
+      }
+      if (probe && (probe.pathname === '/api/almanac' || probe.searchParams.has('almanac'))) {
+        return almanacHandler.fetch(request);
+      }
+      return methodNotAllowed(['POST']);
+    }
     if (request.method !== 'POST') {
       return methodNotAllowed(['POST']);
     }

@@ -19,7 +19,13 @@
     },
     "./vanmenh_rules.json": "./vanmenh_rules.json",
     "./zhouyi_64.json": "./zhouyi_64.json",
-    "./chunks/*": "./chunks/*"
+    "./chunks/*": "./chunks/*",
+    "./almanac": {
+      "types": "./almanac/index.ts",
+      "import": "./almanac/index.ts",
+      "default": "./almanac/index.ts"
+    },
+    "./almanac/data/*": "./almanac/data/*"
   },
   "scripts": {
     "compile": "node ./compile_kb.mjs && node ./compile_zhouyi.mjs",

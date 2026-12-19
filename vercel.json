@@ -13,7 +13,7 @@
       "excludeFiles": "{apps/web/**}"
     },
     "api/**/*.ts": {
-      "includeFiles": "{node_modules/.pnpm/sovana-geo-time@*/node_modules/sovana-geo-time/data/**,node_modules/.pnpm/sovana-kernel@*/node_modules/sovana-kernel/data/*,node_modules/.pnpm/sovana-solver@*/node_modules/sovana-solver/data/*,kb/*.json,rectification-bank/*.json}",
+      "includeFiles": "{node_modules/.pnpm/sovana-geo-time@*/node_modules/sovana-geo-time/data/**,node_modules/.pnpm/sovana-kernel@*/node_modules/sovana-kernel/data/*,node_modules/.pnpm/sovana-solver@*/node_modules/sovana-solver/data/*,kb/*.json,rectification-bank/*.json,kb/almanac/data/**}",
       "excludeFiles": "{apps/web/**,api/_lib/wasm/**}"
     }
   },
@@ -25,6 +25,10 @@
     {
       "source": "/api/feedback",
       "destination": "/api/health?action=feedback"
+    },
+    {
+      "source": "/api/almanac",
+      "destination": "/api/calendar/convert?almanac=1"
     },
     {
       "source": "/api/mcp",

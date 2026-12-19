@@ -24,6 +24,7 @@
     "audit:live": "node ops/continuous-ux/audit-live.mjs",
     "benchmark:add-case": "node scripts/add-threads-case.mjs",
     "validate:data": "pnpm --filter @vanmenh/kb validate && pnpm --filter @vanmenh/rectification-bank validate",
+    "almanac:validate": "node kb/almanac/validate.mjs",
     "project:status": "python scripts/project-status.py status",
     "project:live": "python scripts/project-status.py serve",
     "project:snapshot": "python scripts/project-status.py snapshot",

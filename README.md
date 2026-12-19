@@ -136,6 +136,37 @@ Dùng Python ≥3.10; nếu lệnh là `python3`, gọi `python3 scripts/project
 
 ---
 
+## Lịch Vạn Niên 100 năm (`@vanmenh/kb/almanac` · `GET /api/almanac`)
+
+Bổ sung (2026-12): **kho lịch pháp dân gian 100 năm** trích xuất offline từ cơ sở dữ liệu của
+ứng dụng *Lịch Vạn Niên 2027* (`com.hdviet.lichvannien.tuvi209` v1.5.3.3) và đưa vào dùng
+chung cho toàn hệ sinh thái — miễn phí, không gate, không tài khoản:
+
+- **36.525 ngày** (`01/01/1930 → 31/12/2029`): âm lịch, can chi ngày/tháng/năm, hoàng đạo,
+  giờ hoàng/hắc đạo, hướng xuất hành, tuổi xung khắc, sao tốt/xấu, nên/không nên làm
+  (`kb/almanac/data/days/<năm>.json`, lazy theo năm).
+- **95 văn khấn** (11 nhóm lễ tiết), **16 ngày lễ âm lịch** kèm ý nghĩa, **120 tuổi** thơ
+  *Tử Vi trọn đời* + màu/số/hoa may mắn, **9 sao** mô tả/giải hạn, **16 hồ sơ MBTI** + 40/70
+  câu hỏi, **24 bói phương Đông** + **24 bói tay**, **4.035 danh ngôn**, 30 ngày kỷ niệm cố
+  định, 63 tỉnh/thành.
+- API mới, nhúng vào `api/calendar/convert.ts` (nhánh `GET`) nên **không tăng số serverless
+  function** (giữ ngân sách ≤ 12):
+
+| Truy vấn | Trả về |
+|---|---|
+| `GET /api/almanac?date=2026-02-17` | lịch ngày đầy đủ + lễ âm lịch/sự kiện dương lịch trùng ngày |
+| `GET /api/almanac?action=van-khan&id=LTND1` | thân bài văn khấn |
+| `GET /api/almanac?action=tuvi-tron-doi&year=1990&gender=1` | thơ tuổi + may mắn |
+| `GET /api/almanac?action=mbti&type=INTJ` | hồ sơ MBTI |
+| `GET /api/almanac?action=meta` | khoảng năm + danh sách action |
+
+Type + tra cứu thuần: `import { canChiForYear, findTuviTronDoi } from '@vanmenh/kb/almanac'`.
+Trích xuất lại: `python tools/lvn-extract/extract_lvn.py --apk <apk> --out kb/almanac/data`;
+kiểm tra: `pnpm run almanac:validate` + `tests/server/almanac.test.ts`.
+Chi tiết: [`kb/almanac/README.md`](./kb/almanac/README.md).
+
+---
+
 ## Community, Governance & Support
 
 - **Contributing Guide:** [CONTRIBUTING.md](./CONTRIBUTING.md)
