@@ -17,6 +17,7 @@ import type { WebExpertReportViewModel, WebFullBundle } from '../../types/viewMo
 import { GlossaryText } from '../ui/GlossaryText';
 import { StructuredPatternsPanel } from '../StructuredPatternsPanel';
 import { CitationAccordion } from './CitationAccordion';
+import { ChapterLongForm } from './ChapterLongForm';
 
 export interface ExpertHandbookTabProps {
   bundle: WebFullBundle;
@@ -173,6 +174,7 @@ export function ExpertHandbookTab({
           </div>
 
           <ReadingGuide report={report} bundle={bundle} chapter={ch} plain={isPlain} />
+          <ChapterLongForm chapter={ch} plain={isPlain} />
           {/* Chapter 6: Selected-Year Specific Focus Card (alongside decadal Đại Vận roadmap) */}
           {(ch.number === 6 || ch.id === 'van-han') && report.annualTransitSummary && (() => {
             const annual = report.annualTransitSummary;

@@ -69,3 +69,13 @@ luận giải dài (LLM + KB, có nguồn) và audio; còn lại giữ lợi th�
 `google_api_key` nằm trong `res/values/strings.xml`, Anonymous Auth đang bật, các callable
 `information_api`/`user_api` không đòi App Check; `unlock_palace` mở cung theo từng yêu cầu; client chỉ
 kiểm tra `package_type` + `unlock[]` trong doc `horoscopes/{id}`. Không dùng lại tài sản/nội dung của họ.*
+
+## 6. Cập nhật 2026-12-20
+
+- **Luận giải dài (long-form)**: `shared/longReading.ts` dựng 6 chương văn xuôi liền mạch từ dữ liệu
+  của chính chương (không bịa thêm dữ kiện), mỗi chương ≥ 5 đoạn, tổng 6 chương > 1.500 từ, hoàn
+  toàn offline / deterministic (không gọi LLM, không tốn tiền) → render bằng `ChapterLongForm`.
+  Tính ở client để **không** đội payload `/api/chart/bundle` (các test ngân sách 14KB gzip vẫn xanh).
+- **Audio TTS**: nút "Đọc to" trong mỗi chương dùng Web Speech API (vi-VN), miễn phí, không mạng.
+- Khoảng trống còn lại: funnel onboarding/kể chuyện, app store wrapper, chat AI (hiện có
+  `/api/agent` + `FloatingAiChatWidget`, đang nghèo ngữ cảnh hơn Thái Âm).
