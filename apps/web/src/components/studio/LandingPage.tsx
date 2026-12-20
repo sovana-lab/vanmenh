@@ -565,6 +565,73 @@ export function LandingPage({
         </div>
       </section>
 
+      {/* Onboarding story band: 3 steps + CTA + promises */}
+      <section
+        data-testid="landing-onboarding-story"
+        aria-labelledby="landing-story-heading"
+        className="vm-sanctuary-section"
+      >
+        <div className="vm-sanctuary-section-head">
+          <p className="vm-sanctuary-section-kicker">Hành trình 60 giây</p>
+          <h2 id="landing-story-heading" className="vm-sanctuary-section-title">
+            Ba bước từ ngày sinh đến bản đồ cuộc đời
+          </h2>
+          <p className="vm-sanctuary-section-subtitle">
+            Không cần tài khoản, không cần để lại số điện thoại. Bạn nhập ngày giờ sinh, hệ thống an
+            sao tại chỗ rồi mở ra bản luận giải có dẫn nguồn — đọc xong là tự kiểm chứng được.
+          </p>
+        </div>
+
+        <div className="vm-sanctuary-preview-grid items-stretch">
+          <article className="vm-sanctuary-preview-card flex flex-col h-full">
+            <div className="vm-sanctuary-card-index">Bước 1</div>
+            <h3 className="vm-sanctuary-card-title text-pretty">Nhập ngày – giờ sinh (khoảng 20 giây)</h3>
+            <p className="vm-sanctuary-card-body text-pretty">
+              Chọn giới tính, ngày sinh Dương lịch và giờ sinh —— hoặc chọn “chưa rõ giờ” để hệ
+              thống luận đủ 3 trụ Bát Tự mà không đoán mò. Địa danh lịch sử Việt Nam được tự quy đổi
+              múi giờ, kể cả giai đoạn <strong>1960–1975</strong> miền Nam <code>UTC+8</code>.
+            </p>
+          </article>
+
+          <article className="vm-sanctuary-preview-card flex flex-col h-full">
+            <div className="vm-sanctuary-card-index">Bước 2</div>
+            <h3 className="vm-sanctuary-card-title text-pretty">Đọc 6 chương luận giải, có dẫn nguồn</h3>
+            <p className="vm-sanctuary-card-body text-pretty">
+              Mỗi chương mở đủ <strong>12 cung</strong>, Tứ Hóa, Đại Vận và thế đối chiếu Tử Vi — Bát
+              Tự; những chỗ hai hệ cùng hướng hoặc khác hướng sẽ được tô rõ thay vì giấu đi.
+            </p>
+          </article>
+
+          <article className="vm-sanctuary-preview-card flex flex-col h-full">
+            <div className="vm-sanctuary-card-index">Bước 3</div>
+            <h3 className="vm-sanctuary-card-title text-pretty">So vận 10 Đại Vận &amp; chọn năm</h3>
+            <p className="vm-sanctuary-card-body text-pretty">
+              Kéo thanh thời gian 100 năm để xem từng đại vận, từng lưu niên và 12 tháng Âm lịch;
+              nút <strong>Đọc to</strong> cho phép nghe lại cả chương bằng giọng tiếng Việt ngay trên
+              máy.
+            </p>
+          </article>
+        </div>
+
+        <div className="vm-sanctuary-cta-row">
+          <button
+            type="button"
+            data-testid="landing-story-start-btn"
+            className="vm-sanctuary-cta-primary"
+            onClick={handleStartChart}
+          >
+            <span>Bắt đầu — nhập ngày sinh miễn phí</span>
+            <ArrowRight size={18} aria-hidden="true" />
+          </button>
+        </div>
+
+        <ul className="vm-sanctuary-trust-strip" aria-label="Cam kết hành trình">
+          <li>Miễn phí 100% · Không tài khoản · Không quảng cáo</li>
+          <li>Hồ sơ chỉ lưu trên máy bạn (localStorage)</li>
+          <li>Trích dẫn nguyên văn cổ thư · 1.863 quy tắc</li>
+        </ul>
+      </section>
+
       {/* Collapsible On-Demand Form Panel */}
       {!onStartNewChart && showInlineForm ? (
         <section

@@ -141,7 +141,19 @@ export function buildCompactChartSummary(
   if (report.headline?.oneMinuteVerdictVi) {
     lines.push(`Nhận định tất định: ${sanitizeLegacyTuViScoreText(report.headline.oneMinuteVerdictVi)}`);
   }
-  return lines.join('\n').slice(0, 5800);
+  const chapterDigest = (report.chapters ?? [])
+    .map((ch) => {
+      const hl = (ch.layer1Practical?.highlightsVi ?? []).slice(0, 2).join(' · ');
+      const bl = ch.layer1Practical?.bottomLineVi?.trim() ?? '';
+      const line = `${ch.number}. ${ch.shortTitleVi}: ${bl}${hl ? ` [${hl}]` : ''}`;
+      return line.length > 320 ? `${line.slice(0, 317)}…` : line;
+    })
+    .filter((l) => l.trim().length > 0);
+  if (chapterDigest.length > 0) {
+    lines.push('Tóm tắt 6 chương (để trả lời sâu hơn, bám đúng các ý này):');
+    lines.push(...chapterDigest);
+  }
+  return lines.join('\n').slice(0, 7000);
 }
 
 export function buildDeterministicEvidenceSummary(answer: WebExpertQaAnswer): string {
