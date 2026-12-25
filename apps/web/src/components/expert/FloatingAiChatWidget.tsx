@@ -283,6 +283,7 @@ export function FloatingAiChatWidget({
   const requestSeqRef = useRef(0);
   const isMountedRef = useRef(true);
   const prevChartShaRef = useRef(bundle.chartSha256);
+  const autoSendGuardRef = useRef<string | null>(null);
   const copyTimerRef = useRef<ReturnType<typeof globalThis.setTimeout> | null>(null);
 
   // Audio / TTS lifecycle refs
@@ -393,6 +394,18 @@ export function FloatingAiChatWidget({
       }
       if (detail.prefillQuestion?.trim()) {
         setInput(detail.prefillQuestion.trim());
+        if (detail.autoSend && !isBusy) {
+          const question = detail.prefillQuestion.trim();
+          const guardKey = `${detail.topicId ?? ''}:${question}`;
+          if (autoSendGuardRef.current !== guardKey) {
+            autoSendGuardRef.current = guardKey;
+            globalThis.setTimeout(() => {
+              if (isMountedRef.current && !activeAbortRef.current) {
+                void sendQuestion(question, detail.topicId);
+              }
+            }, 30);
+          }
+        }
       }
       globalThis.setTimeout(() => {
         if (isMountedRef.current) {

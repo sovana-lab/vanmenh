@@ -565,7 +565,8 @@ describe('Gen-8 Visual & Mobile Ergonomics Perfection Verification Suite', () =>
     it('applies flex flex-col h-full on all 3 preview cards and mt-auto with matched desktop height on preview boxes', () => {
       const { container } = render(<LandingPage {...makeLandingProps()} />);
 
-      const grid = container.querySelector('.vm-sanctuary-preview-grid') as HTMLElement;
+      const grid = Array.from(container.querySelectorAll<HTMLElement>('.vm-sanctuary-preview-grid'))
+        .find((candidate) => candidate.querySelector('.vm-sanctuary-excerpt-box')) as HTMLElement;
       expect(grid).not.toBeNull();
       expect(grid.className).toContain('items-stretch');
 
@@ -1038,9 +1039,9 @@ describe('Gen-8 Visual & Mobile Ergonomics Perfection Verification Suite', () =>
     it('Fix #2: LandingPage 3-column preview boxes enforce matched md:min-h-[92px], text-pretty, and orphan-free copy', () => {
       const { container } = render(<LandingPage {...makeLandingProps()} />);
 
-      const cards = Array.from(
-        container.querySelectorAll<HTMLElement>('.vm-sanctuary-preview-grid article.vm-sanctuary-preview-card'),
-      );
+      const grid = Array.from(container.querySelectorAll<HTMLElement>('.vm-sanctuary-preview-grid'))
+        .find((candidate) => candidate.querySelector('.vm-sanctuary-excerpt-box'))!;
+      const cards = Array.from(grid.querySelectorAll<HTMLElement>('article.vm-sanctuary-preview-card'));
       expect(cards).toHaveLength(3);
 
       for (const card of cards) {
@@ -1192,9 +1193,9 @@ describe('Gen-8 Visual & Mobile Ergonomics Perfection Verification Suite', () =>
     it('Target 1: Col 01 widgetBox preserves md:min-h-[92px] & justify-center and adds md:justify-between, md:py-[5px], gap-2.5 with lg:min-h-[144px] justify-between across all 3 cards', () => {
       const { container } = render(<LandingPage {...makeLandingProps()} />);
 
-      const cards = Array.from(
-        container.querySelectorAll<HTMLElement>('.vm-sanctuary-preview-grid article.vm-sanctuary-preview-card'),
-      );
+      const grid = Array.from(container.querySelectorAll<HTMLElement>('.vm-sanctuary-preview-grid'))
+        .find((candidate) => candidate.querySelector('.vm-sanctuary-excerpt-box'))!;
+      const cards = Array.from(grid.querySelectorAll<HTMLElement>('article.vm-sanctuary-preview-card'));
       expect(cards).toHaveLength(3);
 
       for (const card of cards) {

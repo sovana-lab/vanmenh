@@ -108,7 +108,7 @@ describe('PlainReadingView & ReadingAudioPlayer — Gen 2 Editorial Craft', () =
     expect(nav.querySelectorAll('a[href^="#"]')).toHaveLength(0);
     expect(within(nav).queryAllByRole('link')).toHaveLength(0);
 
-    const buttons = within(nav).getAllByRole('button');
+    const buttons = within(nav).getAllByRole('tab');
     expect(buttons).toHaveLength(6);
     for (const btn of buttons) {
       expect(btn.getAttribute('type')).toBe('button');
@@ -119,11 +119,11 @@ describe('PlainReadingView & ReadingAudioPlayer — Gen 2 Editorial Craft', () =
     );
     expect(normalizedLabels).toEqual([
       '01Bản thân',
-      '02Nghề',
-      '03Tài – Điền',
+      '02Học & Nghề',
+      '03Tiền & Nhà',
       '04Tình cảm',
-      '05Tật Ách',
-      '06Theo năm',
+      '05Dưỡng sinh',
+      '06Vận năm',
     ]);
 
     const progress = screen.getByTestId('reading-scroll-progress');
@@ -216,6 +216,7 @@ describe('PlainReadingView & ReadingAudioPlayer — Gen 2 Editorial Craft', () =
         onOpenRectification={vi.fn()}
       />,
     );
+    fireEvent.click(screen.getByTestId('reading-view-mode-toggle').querySelectorAll('button')[1]!);
 
     const scopeText = screen.getByTestId('chapter-cultural-scope-tat-ach').textContent ?? '';
     expect(scopeText).toBe(
@@ -303,6 +304,7 @@ describe('PlainReadingView & ReadingAudioPlayer — Gen 2 Editorial Craft', () =
         onOpenRectification={vi.fn()}
       />,
     );
+    fireEvent.click(screen.getByTestId('reading-view-mode-toggle').querySelectorAll('button')[1]!);
 
     const hero = screen.getByTestId('plain-hero-verdict');
     const audioBar = screen.getByTestId('reading-audio-full');

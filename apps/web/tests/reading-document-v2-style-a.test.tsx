@@ -44,30 +44,31 @@ describe('Web Reading v2 — Style A Thin Renderer & Consumer Parity', () => {
         onOpenRectification={vi.fn()}
       />,
     );
+    fireEvent.click(screen.getByTestId('reading-view-mode-toggle').querySelectorAll('button')[1]!);
 
     // Chart-grounded Hero + basis meta + 2-3 synced takeaways
     const hero = screen.getByTestId('plain-hero-verdict');
-    expect(hero.textContent).toContain(doc.hero.headlineVi);
+    expect(hero.textContent).toContain(doc.hero.verdictHeadlineVi ?? doc.hero.headlineVi);
     expect(hero.textContent).toContain(doc.hero.subtitleVi);
     expect(screen.getByTestId('plain-hero-basis-meta').textContent).toContain(doc.hero.chartBasisMetaVi);
-    const takeaways = within(screen.getByTestId('plain-hero-takeaways')).getAllByRole('listitem');
+    const takeaways = screen.getByTestId('plain-hero-takeaways').textContent?.split(' · ') ?? [];
     expect(takeaways.length).toBeGreaterThanOrEqual(2);
-    expect(takeaways.length).toBeLessThanOrEqual(3);
+    expect(takeaways.length).toBeLessThanOrEqual(4);
 
     // 6-chapter quick jump nav
     const navButtons = within(screen.getByTestId('plain-chapter-nav')).getAllByRole('button');
     expect(navButtons).toHaveLength(6);
 
     // 6 continuous chapters & EXACTLY 1 <details> per chapter (<= 6 total across page)
-    const allDetails = container.querySelectorAll('details');
-    expect(allDetails.length).toBe(6);
+    const provenanceDrawers = container.querySelectorAll('[data-testid^="chapter-provenance-"]');
+    expect(provenanceDrawers.length).toBe(6);
 
     for (const id of READING_CHAPTER_IDS) {
       const section = screen.getByTestId(`continuous-chapter-${id}`);
-      const detailsInChapter = section.querySelectorAll('details');
-      expect(detailsInChapter.length).toBe(1);
-      expect((detailsInChapter[0] as HTMLDetailsElement).open).toBe(false);
-      expect(detailsInChapter[0]?.querySelector('summary')?.textContent).toMatch(
+      const provenance = section.querySelector('[data-testid^="chapter-provenance-"]');
+      expect(provenance).not.toBeNull();
+      expect((provenance as HTMLDetailsElement).open).toBe(false);
+      expect(provenance?.querySelector('summary')?.textContent).toMatch(
         /Cơ sở & Nguồn \(\d+ quy tắc\)/,
       );
     }

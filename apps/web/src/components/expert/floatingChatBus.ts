@@ -5,6 +5,8 @@ export const OPEN_FLOATING_AI_CHAT_EVENT = 'vm:open-floating-ai-chat';
 export interface OpenFloatingAiChatDetail {
   prefillQuestion?: string;
   topicId?: WebExpertQaTopicId;
+  autoSend?: boolean;
+  chapterTitleVi?: string;
 }
 
 let activeFloatingChatListeners = 0;

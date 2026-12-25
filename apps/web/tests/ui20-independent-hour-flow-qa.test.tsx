@@ -219,7 +219,7 @@ describe('Independent Web Birth-Hour Flow QA (Offline WASM + jsdom)', () => {
         expect(screen.queryByTestId('plain-life-card-su-nghiep')).toBeNull();
         expect(screen.queryByTestId('plain-life-card-tinh-cam')).toBeNull();
 
-        fireEvent.click(screen.getByRole('button', { name: /Kiểm tra giờ sinh/i }));
+        fireEvent.click(screen.getByRole('button', { name: /Đối chiếu giờ sinh/i }));
         expect(onOpenRectification).toHaveBeenCalledOnce();
         fireEvent.click(screen.getByRole('button', { name: /Xem Bát Tự theo ngày sinh/i }));
         expect(onOpenBaziLiuyao).toHaveBeenCalledOnce();

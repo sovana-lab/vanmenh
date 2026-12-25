@@ -211,6 +211,7 @@ describe('Gen-4 Visual 48+ Micro-Polish Verification Suite', () => {
             onOpenRectification={vi.fn()}
           />,
         );
+        fireEvent.click(screen.getByTestId('reading-view-mode-toggle').querySelectorAll('button')[1]!);
 
         const nav = screen.getByTestId('plain-chapter-nav');
         const progress = screen.getByTestId('reading-scroll-progress');

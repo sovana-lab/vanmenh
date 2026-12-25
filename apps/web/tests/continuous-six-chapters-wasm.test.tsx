@@ -1,6 +1,6 @@
 /** @vitest-environment jsdom */
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { createElement } from 'react';
 import { PlainReadingView } from '../src/components/plain-reading/PlainReadingView';
 import { createBlankBirthProfile } from '../src/lib/urlState';
@@ -60,6 +60,7 @@ describe('continuous Style A six-chapter reading from synthetic WASM charts', ()
 
     expect(screen.getByTestId('plain-hero-verdict')).toBeTruthy();
     expect(screen.getByTestId('plain-chapter-nav')).toBeTruthy();
+    fireEvent.click(screen.getByTestId('reading-view-mode-toggle').querySelectorAll('button')[1]!);
     expect(screen.getAllByTestId(/^continuous-chapter-/).map((el) => el.getAttribute('data-testid'))).toEqual([
       'continuous-chapter-ban-than',
       'continuous-chapter-nghe',
@@ -69,10 +70,10 @@ describe('continuous Style A six-chapter reading from synthetic WASM charts', ()
       'continuous-chapter-theo-nam',
     ]);
     // Style A progressive disclosure: exact 1 closed <details> per chapter
-    const drawers = Array.from(container.querySelectorAll('details'));
+    const drawers = Array.from(container.querySelectorAll('[data-testid^="chapter-provenance-"]'));
     expect(drawers).toHaveLength(6);
     for (const d of drawers) {
-      expect(d.open).toBe(false);
+      expect((d as HTMLDetailsElement).open).toBe(false);
     }
     expect(screen.queryByText('Đọc theo chủ đề')).toBeNull();
 
@@ -105,6 +106,7 @@ describe('continuous Style A six-chapter reading from synthetic WASM charts', ()
     const bundle = chart(1995, 6, 15, 2);
     expect(bundle.readingDocument?.mode).toBe('full_6_chapters');
     show(bundle);
+    fireEvent.click(screen.getByTestId('reading-view-mode-toggle').querySelectorAll('button')[1]!);
 
     const relationship = screen.getByTestId('continuous-chapter-tinh-cam');
     expect(within(relationship).getByTestId('chapter-provenance-tinh-cam').textContent).toContain('14.3');
@@ -133,6 +135,7 @@ describe('continuous Style A six-chapter reading from synthetic WASM charts', ()
       },
     };
     show(mutated);
+    fireEvent.click(screen.getByTestId('reading-view-mode-toggle').querySelectorAll('button')[1]!);
 
     const annual = screen.getByTestId('continuous-chapter-theo-nam');
     expect(within(annual).getByTestId('chapter-abstention-theo-nam').textContent).toMatch(

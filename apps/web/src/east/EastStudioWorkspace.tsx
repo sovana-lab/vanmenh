@@ -595,6 +595,9 @@ export function EastStudioWorkspace({
                       bundle={bundle}
                       isInvariantBundle={isInvariantBundle}
                       feedbackChartContext={feedbackChartContext}
+                      report={bundle.expertReport}
+                      readingMode={readingMode}
+                      onReadingModeChange={onChangeReadingMode}
                       onOpenBoard={(branchIndex) => {
                         if (typeof branchIndex === 'number') {
                           onInspectPalace(branchIndex);
