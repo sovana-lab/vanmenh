@@ -1,4 +1,4 @@
-import { Pause, Play, Square, Volume2, VolumeX } from 'lucide-react';
+import { ChevronDown, Pause, Play, Square, Volume2, VolumeX } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactElement } from 'react';
 import type {
   ChapterDocumentV2,
@@ -122,7 +122,8 @@ export function buildChapterSpeechText(chapter: DeepChapterDocumentV2): string {
   const parts: string[] = [];
 
   pushText(parts, chapter.titleVi);
-  pushText(parts, chapter.leadParagraphVi);
+  pushText(parts, chapter.themeTitleVi);
+  pushText(parts, chapter.storyLeadVi ?? chapter.leadParagraphVi);
   pushText(parts, chapter.abstentionVi);
 
   if (chapter.sections && chapter.sections.length > 0) {
@@ -154,7 +155,7 @@ export function buildChapterSpeechText(chapter: DeepChapterDocumentV2): string {
 export function buildFullReadingSpeechText(doc: ReadingDocumentV2): string {
   const parts: string[] = [];
 
-  pushText(parts, doc.hero.headlineVi);
+  pushText(parts, doc.hero.verdictHeadlineVi ?? doc.hero.headlineVi);
   pushText(parts, doc.hero.subtitleVi);
   pushList(parts, doc.hero.keyTakeawaysVi);
 
@@ -197,6 +198,7 @@ export function ReadingAudioPlayer({
   const [progress, setProgress] = useState<SpeechProgress>(EMPTY_PROGRESS);
   const [voice, setVoice] = useState<VoicePreference>('nam-minh');
   const [rate, setRate] = useState<number>(1);
+  const [showSettings, setShowSettings] = useState<boolean>(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [allowRemoteVoice, setAllowRemoteVoice] = useState<boolean>(false);
   const [isOffline, setIsOffline] = useState<boolean>(readNavigatorOffline);
@@ -749,19 +751,37 @@ export function ReadingAudioPlayer({
             <span>{primaryText}</span>
           </button>
 
-          <button
-            type="button"
-            className={`vm-audio-btn vm-audio-btn-stop min-h-[44px] min-w-[44px] ${AUDIO_FOCUS_RING}`}
-            onClick={handleStop}
-            disabled={!isActive}
-            aria-label={`Dừng đọc — ${label}`}
-            data-testid={testId ? `${testId}-stop` : undefined}
-          >
-            <Square className="h-3 w-3 shrink-0" aria-hidden="true" />
-            <span>Dừng</span>
-          </button>
+          {isActive && (
+            <button
+              type="button"
+              className={`vm-audio-btn vm-audio-btn-stop min-h-[44px] min-w-[44px] ${AUDIO_FOCUS_RING}`}
+              onClick={handleStop}
+              aria-label={`Dừng đọc — ${label}`}
+              data-testid={testId ? `${testId}-stop` : undefined}
+            >
+              <Square className="h-3 w-3 shrink-0" aria-hidden="true" />
+              <span>Dừng</span>
+            </button>
+          )}
+
+          {!isActive && (
+            <button
+              type="button"
+              aria-expanded={showSettings}
+              className={`vm-audio-pill min-h-[44px] min-w-[44px] inline-flex items-center gap-1 px-2.5! ${AUDIO_FOCUS_RING}`}
+              onClick={() => setShowSettings((prev) => !prev)}
+              aria-label="Tùy chỉnh giọng và tốc độ đọc"
+            >
+              <span>Giọng</span>
+              <ChevronDown
+                className={`h-3.5 w-3.5 transition-transform ${showSettings ? 'rotate-180' : ''}`}
+                aria-hidden="true"
+              />
+            </button>
+          )}
         </div>
 
+        {(isActive || showSettings) && (
         <div className="vm-audio-controls w-full sm:w-auto flex flex-col sm:flex-row flex-wrap items-start! sm:items-center! gap-y-1 sm:gap-y-0.5 sm:gap-x-2">
           <div
             className="vm-audio-group vm-audio-voice-group w-full sm:w-auto basis-full sm:basis-auto flex flex-wrap items-center gap-1"
@@ -826,6 +846,7 @@ export function ReadingAudioPlayer({
             </span>
           )}
         </div>
+        )}
       </div>
 
       {isActive && progress.total > 0 && (

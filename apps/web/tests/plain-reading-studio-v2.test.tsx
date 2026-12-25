@@ -29,11 +29,12 @@ describe('Studio v2 — Style A Thin Renderer & 2-Tier Architecture', () => {
         onOpenRectification={vi.fn()}
       />,
     );
+    fireEvent.click(screen.getByTestId('reading-view-mode-toggle').querySelectorAll('button')[1]!);
 
     expect(screen.getByTestId('plain-hero-verdict').textContent).toContain(
       MOCK_BUNDLE.readingDocument!.hero.headlineVi,
     );
-    expect(container.querySelectorAll('details')).toHaveLength(6);
+    expect(container.querySelectorAll('[data-testid^="chapter-provenance-"]')).toHaveLength(6);
     expect(screen.getByTestId('continuous-chapter-tat-ach').textContent).toMatch(
       /không dùng để chẩn đoán/i,
     );

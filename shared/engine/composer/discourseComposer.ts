@@ -830,8 +830,8 @@ export function sanitizeConsumerProse(raw: string): string {
     .replace(/\s*\(\s*nam\s+mệnh\s*\)/giu, '')
     .replace(/(?<![\p{L}\p{N}])Ngưỡng(?![\p{L}\p{N}])/gu, 'Mốc')
     .replace(/(?<![\p{L}\p{N}])ngưỡng(?![\p{L}\p{N}])/gu, 'mốc')
-    .replace(/(?<![\p{L}\p{N}])Dữ kiện(?![\p{L}\p{N}])/gu, 'Điểm sao')
-    .replace(/(?<![\p{L}\p{N}])dữ kiện(?![\p{L}\p{N}])/gu, 'vị trí sao')
+    .replace(/(?<![\p{L}\p{N}])Dữ kiện(?![\p{L}\p{N}])/gu, 'Thông tin')
+    .replace(/(?<![\p{L}\p{N}])dữ kiện(?![\p{L}\p{N}])/gu, 'thông tin')
     .replace(/(?<![\p{L}\p{N}])Đầu việc(?![\p{L}\p{N}])/gu, 'Phần việc')
     .replace(/(?<![\p{L}\p{N}])đầu việc(?![\p{L}\p{N}])/gu, 'phần việc')
     .replace(/(?<![\p{L}\p{N}])Tách bạch(?![\p{L}\p{N}])/gu, 'Rạch ròi')
@@ -3792,7 +3792,7 @@ function getChapterLeadOpening(
       }
       const loveVariants = [
         `Cách giữ lửa tình cảm và chuẩn mực đồng hành dài lâu hiện rõ qua ${p1}.`,
-        `Nhịp sẻ chia trong đời sống đôi lứa và nền nếp gia đạo định sắc từ ${p1}.`,
+        `Nhịp sẻ chia trong đời sống đôi lứa và nền nếp gia đạo rõ nét qua ${p1}.`,
         `Bức tranh hôn nhân và ngưỡng kỳ vọng giữa hai phía đặt trụ tại ${p1}.`,
         `Độ bền gắn kết tình cảm cùng cách hóa giải khác biệt trong gia đạo khởi từ ${p1}.`,
       ];

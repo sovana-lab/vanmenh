@@ -283,6 +283,7 @@ export function FloatingAiChatWidget({
   const requestSeqRef = useRef(0);
   const isMountedRef = useRef(true);
   const prevChartShaRef = useRef(bundle.chartSha256);
+  const autoSendGuardRef = useRef<string | null>(null);
   const copyTimerRef = useRef<ReturnType<typeof globalThis.setTimeout> | null>(null);
 
   // Audio / TTS lifecycle refs
@@ -384,15 +385,39 @@ export function FloatingAiChatWidget({
 
   useDialogA11y(isOpen, handleClose, panelRef, { lockScroll: lockBodyScroll });
 
+  const sendQuestionRef = useRef<
+    ((rawQuestion: string, explicitTopicId?: WebExpertQaTopicId) => Promise<void>) | null
+  >(null);
+  const isBusyRef = useRef(isBusy);
+  const autoSendTimerRef = useRef<ReturnType<typeof globalThis.setTimeout> | null>(null);
+  isBusyRef.current = isBusy;
+
   // Subscribe to openFloatingAiChat() bus events (from ExpertQaTab or palace drawers)
   useEffect(() => {
-    return subscribeFloatingAiChat((detail) => {
+    const unsub = subscribeFloatingAiChat((detail) => {
       setIsOpen(true);
       if (detail.topicId) {
         pendingTopicRef.current = detail.topicId;
       }
       if (detail.prefillQuestion?.trim()) {
-        setInput(detail.prefillQuestion.trim());
+        const question = detail.prefillQuestion.trim();
+        setInput(question);
+        if (detail.autoSend && !isBusyRef.current) {
+          const guardKey = `${detail.topicId ?? ''}:${question}`;
+          if (autoSendGuardRef.current !== guardKey) {
+            autoSendGuardRef.current = guardKey;
+            if (autoSendTimerRef.current !== null) {
+              globalThis.clearTimeout(autoSendTimerRef.current);
+            }
+            autoSendTimerRef.current = globalThis.setTimeout(() => {
+              autoSendTimerRef.current = null;
+              autoSendGuardRef.current = null;
+              if (isMountedRef.current && !activeAbortRef.current && !isBusyRef.current) {
+                void sendQuestionRef.current?.(question, detail.topicId);
+              }
+            }, 30);
+          }
+        }
       }
       globalThis.setTimeout(() => {
         if (isMountedRef.current) {
@@ -400,6 +425,13 @@ export function FloatingAiChatWidget({
         }
       }, 0);
     });
+    return () => {
+      unsub();
+      if (autoSendTimerRef.current !== null) {
+        globalThis.clearTimeout(autoSendTimerRef.current);
+        autoSendTimerRef.current = null;
+      }
+    };
   }, []);
 
   // Auto-grow composer textarea cleanly up to 120px
@@ -828,6 +860,7 @@ export function FloatingAiChatWidget({
     },
     [profile, rectAnswers, rectStatus, bundle, report, readingMode, isInvariantMode],
   );
+  sendQuestionRef.current = sendQuestion;
 
   const handleComposerKeyDown = (e: ReactKeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
@@ -853,7 +886,7 @@ export function FloatingAiChatWidget({
           ref={fabRef}
           type="button"
           data-testid="floating-ai-chat-fab"
-          aria-label="Mở Trợ lý AI Vận Mệnh"
+          aria-label="Hỏi AI — Mở Trợ lý Vận Mệnh"
           aria-haspopup="dialog"
           aria-expanded={false}
           onClick={() => {
@@ -862,7 +895,7 @@ export function FloatingAiChatWidget({
               if (isMountedRef.current) inputRef.current?.focus();
             }, 0);
           }}
-          className="vm-print-hide print:hidden fixed bottom-[76px] right-4 sm:bottom-6 sm:right-6 z-40 inline-flex min-h-[48px] min-w-[48px] items-center justify-center gap-2 rounded-full bg-[var(--vermilion-anchor)] px-4 py-2.5 text-sm font-semibold text-[var(--vermilion-cta-text)] shadow-lg ring-1 ring-black/10 transition-colors hover:bg-[var(--vermilion-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring-ink)] cursor-pointer"
+          className="vm-print-hide print:hidden fixed bottom-[70px] right-3 sm:bottom-6 sm:right-6 z-40 inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-2 rounded-full bg-[var(--vermilion-anchor)]/92 px-3 py-2.5 sm:px-4 text-sm font-semibold text-[var(--vermilion-cta-text)] shadow-md ring-1 ring-black/10 transition-colors hover:bg-[var(--vermilion-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring-ink)] cursor-pointer"
         >
           <MessageSquare size={18} aria-hidden="true" />
           <span className="hidden sm:inline">Hỏi AI</span>

@@ -606,7 +606,7 @@ describe('FloatingAiChatWidget — ChatGPT-Style Floating AI Agent', () => {
     expect(crlfResult?.ok).toBe(true);
     expect(crlfResult?.replyMarkdown).toBe('Bám Cung Quan Lộc.');
 
-    // 2. Truncated SSE without event: done -> returns null
+    // 2. Truncated SSE without event: done -> typed network error
     vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
       makeSseResponse(['event: delta\ndata: {"delta":"Cung Mệnh bị cắt ng"}\n\n']),
     );
@@ -615,7 +615,7 @@ describe('FloatingAiChatWidget — ChatGPT-Style Floating AI Agent', () => {
       messages: [{ role: 'user', content: 'Hỏi thử' }],
       readingMode: 'plain',
     });
-    expect(truncatedResult).toBeNull();
+    expect(truncatedResult).toEqual({ ok: false, status: 'network_error' });
 
     // 3. event: error mid-stream -> discards partial text and triggers FloatingAiChatWidget deterministic fallback
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {

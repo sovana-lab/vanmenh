@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ExpertHandbookTab } from '../src/components/expert/ExpertHandbookTab';
 import { ExpertOverviewTab } from '../src/components/expert/ExpertOverviewTab';
@@ -355,8 +355,8 @@ describe('Mobile-First Expert Reading UI Suite', () => {
       />,
     );
 
-    expect(screen.getByText(/Chương 1 · Nội dung chuyên sâu/)).toBeTruthy();
-    expect(screen.getByText(/Chương 6 · Nội dung chuyên sâu/)).toBeTruthy();
+    expect(screen.getByRole('heading', { name: /Chương 1 · Nội dung chuyên sâu/ })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: /Chương 6 · Nội dung chuyên sâu/ })).toBeTruthy();
     expect(screen.getByText(/ĐANG ĐI QUA/)).toBeTruthy();
 
     // Global source expand toggle reveals Layer 2 classical sources
@@ -574,7 +574,7 @@ describe('Mobile-First Expert Reading UI Suite', () => {
         onGoToRectification={vi.fn()}
       />,
     );
-    const daiVanBtn = screen.queryByRole('button', { name: /Đại Vận/i });
+    const daiVanBtn = within(hbContainer).queryAllByRole('button', { name: /Đại Vận/i })[0];
     if (daiVanBtn) fireEvent.click(daiVanBtn);
     expect(hbContainer.innerHTML).not.toMatch(/rgb\(22,\s*101,\s*52\)|rgb\(153,\s*27,\s*27\)|#166534|#991B1B/i);
 

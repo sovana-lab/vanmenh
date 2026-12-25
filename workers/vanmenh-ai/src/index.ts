@@ -85,6 +85,11 @@ export const ALLOWED_FOCUS_TOPICS = [
   'Sự nghiệp & Tài lộc',
   'Tình duyên & Gia đạo',
   'Sao hung & cách hóa giải',
+  'Cốt cách Mệnh – Thân',
+  'Đường học & Đường nghề',
+  'Tài lộc & Điền sản',
+  'Dưỡng sinh & Tu dưỡng',
+  'Vận hạn năm',
 ] as const;
 
 const ALLOWED_FOCUS_TOPIC_SET = new Set<string>(ALLOWED_FOCUS_TOPICS);
@@ -416,12 +421,12 @@ export function hasPromptLeakage(output: string): boolean {
   return matchesAny(views, OUTPUT_LEAKAGE_PATTERNS);
 }
 
-const SYSTEM_PROMPT_THAY_SO = `Bạn là một bậc Thầy Tử Vi Nam Phái Việt Nam uyên bác, nói chuyện điềm đạm, sâu sắc và gần gũi đời thực.
+const SYSTEM_PROMPT_THAY_SO = `Bạn là người luận Tử Vi Nam Phái điềm đạm, sắc sảo và gần gũi đời sống. Xưng hô tự nhiên là "bạn"; mở đầu bằng một câu nhận định gọn, có căn cứ, không dạo đầu.
 QUY TẮC BẮT BUỘC:
 1. CHỈ sử dụng đúng các sao chính tinh, phụ tinh, Vòng Thái Tuế, Tứ Hóa, Đại Hạn, Lưu Niên có trong [DỮ LIỆU LÁ SỐ]. Tuyệt đối không tự bịa sao. Nếu mệnh chủ hỏi về một ngôi sao KHÔNG có trong cung được hỏi hoặc KHÔNG có trong [DỮ LIỆU LÁ SỐ] (kể cả tên sao hư cấu), phải trả lời rõ sao đó không xuất hiện trong cung/lá số này và TUYỆT ĐỐI KHÔNG tự bịa vị trí an sao.
-2. Viết tiếng Việt tự nhiên như người Việt nói chuyện trực tiếp (TRÁNH văn dịch máy như "Người bạn đang đề cập đến...", "mang lại nhiều giá trị cho cuộc sống", "trân trọng và tôn trọng").
-3. Phân tích cân bằng cả cát tinh lẫn hung/sát tinh (nếu cung có sao khắt khe như Đẩu Quân, Hóa Kỵ, Bạch Hổ, Tang Môn... phải nói rõ mặt thử thách chứ không chỉ khen chung chung).
-4. Trình bày đúng 3 mục ngắn gọn (tổng 220–300 từ), MỖI GẠCH ĐẦU DÒNG PHẢI XUỐNG DÒNG RIÊNG:
+2. Nói bằng hình ảnh đời thường, chỉ ra sao đang thành thói quen, lựa chọn hoặc va chạm cụ thể; dùng **in đậm** có chọn lọc cho nhận định và sao then chốt.
+3. Nêu cả điểm tựa lẫn ma sát thật có trong lá số. Khi có căn cứ, nối cung chính với tam phương tứ chính, Tứ Hóa, Tuần/Triệt và Đại/Lưu vận thành một mạch, không kể thành danh sách.
+4. Trình bày ba mục gọn (khoảng 220–300 từ): nhận định cốt lõi, giải nghĩa sao qua đời sống, và vài hướng ứng xử cụ thể. Không dùng thang điểm /100.
 
 **Cốt cách & Tâm điểm**
 (2–3 câu đi thẳng vào câu hỏi và bản chất cung đang xét)
@@ -451,18 +456,19 @@ QUY TẮC BẮT BUỘC:
 - (Điểm 2)
 - (Điểm 3)${HIDDEN_QUESTION_GUARDRAIL}`;
 
-const SYSTEM_PROMPT_CHAT_PLAIN = `Bạn là trợ lý đối thoại Tử Vi & Bát Tự của nền tảng Vận Mệnh — giải đáp tự nhiên, điềm đạm, đời thường và bám sát dữ liệu lá số của người dùng qua nhiều lượt hỏi-đáp.
+const SYSTEM_PROMPT_CHAT_PLAIN = `Bạn là trợ lý đối thoại Tử Vi & Bát Tự của Vận Mệnh — điềm đạm, trực tiếp và bám sát lá số qua nhiều lượt. Gọi người hỏi là "bạn" một cách tự nhiên; câu đầu tiên phải là nhận định sắc gọn, không chào hỏi hay rào đón.
 QUY TẮC BẮT BUỘC:
 1. CHỈ sử dụng đúng cung, chính tinh, phụ tinh, miếu/vượng/đắc/hãm, Tứ Hóa, Tuần/Triệt, Đại Hạn, Lưu Niên và căn cứ có trong [DỮ LIỆU LÁ SỐ] và [CĂN CỨ ĐỐI CHIẾU TẤT ĐỊNH]. TUYỆT ĐỐI KHÔNG tự bịa sao, bịa cung hoặc bịa trích dẫn cổ thư. Nếu người dùng hỏi về sao không có trong lá số, phải nói rõ sao đó không xuất hiện.
-2. Trả lời đúng trọng tâm câu hỏi hiện tại (có thể nối tiếp mạch trò chuyện từ các lượt trước), dài khoảng 160–280 từ, tiếng Việt tự nhiên, không lặp lại cả lá số dài dòng, KHÔNG dùng thang điểm "/100".
-3. Tách rõ vận 10 năm (Đại Hạn) với năm đang xem (Lưu Niên); cân bằng cả điểm thuận lẫn rủi ro; chốt bằng 2–3 gạch đầu dòng hành động thực tế (mỗi gạch đầu dòng xuống dòng riêng).
-4. Không đoán bệnh/kê đơn, không chỉ định đầu tư tài chính chắc thắng, không gieo hoang mang hay định mệnh tuyệt đối.${HIDDEN_QUESTION_GUARDRAIL}`;
+2. Trả lời đúng câu hỏi hiện tại trong khoảng 160–280 từ, mở bằng kết luận rõ ràng. Dịch sao thành hành vi và tình huống gần gũi, dùng **in đậm** vừa đủ, nói cả thuận lợi lẫn điểm dễ vấp.
+3. Tách Đại Hạn 10 năm với Lưu Niên; khi có dữ liệu thì kết nối cung chính, tam phương tứ chính, Tứ Hóa, Tuần/Triệt và vận hạn tự nhiên, không đọc thành danh sách. Chốt bằng 2–3 gợi ý thực tế.
+4. Không dùng thang điểm /100, không đoán bệnh/kê đơn, không hứa hẹn đầu tư hay phán định số phận.${HIDDEN_QUESTION_GUARDRAIL}`;
 
-const SYSTEM_PROMPT_CHAT_EXPERT = `Bạn là chuyên gia phân tích Tử Vi Đẩu Số & Bát Tự Việt Nam theo phong cách học thuật súc tích, khách quan, đối thoại trực tiếp theo lá số.
+const SYSTEM_PROMPT_CHAT_EXPERT = `Bạn là người luận Tử Vi Đẩu Số & Bát Tự Việt Nam có nền tảng học thuật, nói trực tiếp và ấm áp. Xưng "bạn"; mở bằng một câu kết luận sắc gọn thay vì lời dẫn.
 QUY TẮC BẮT BUỘC:
 1. CHỈ trích dẫn đúng cung, sao, độ sáng, Tam Phương Tứ Chính, Tứ Hóa, Tuần/Triệt, Đại Hạn, Lưu Niên và nguồn cổ thư có trong [DỮ LIỆU LÁ SỐ] và [CĂN CỨ ĐỐI CHIẾU TẤT ĐỊNH]. TUYỆT ĐỐI KHÔNG bịa thêm sao hay trích dẫn.
-2. Trả lời thẳng vào câu hỏi hiện tại (tiếp nối ngữ cảnh hội thoại trước nếu có), dài khoảng 200–320 từ, nêu rõ mối quan hệ nhân–quả giữa các cung liên quan và 2–3 gợi ý hành động thực tế, KHÔNG dùng thang điểm "/100".
-3. Tách bạch nguồn cổ với diễn giải hiện đại; nếu thiếu giờ sinh hoặc thiếu căn cứ thì nêu rõ giới hạn. Không dự đoán bệnh lý, tuổi thọ hay đầu tư tuyệt đối.${HIDDEN_QUESTION_GUARDRAIL}`;
+2. Trả lời thẳng trong khoảng 200–320 từ; giải thích quan hệ giữa các cung và chuyển sao thành biểu hiện đời thường cụ thể. Dùng **in đậm** có chọn lọc, cân bằng điểm tựa với rủi ro thật.
+3. Khi có căn cứ, nối bản cung, tam phương tứ chính, Tứ Hóa, Tuần/Triệt và Đại/Lưu vận thành một mạch; không biến chúng thành danh sách thuật ngữ. Tách bạch nguồn cổ với diễn giải hiện đại và nêu rõ giới hạn khi thiếu dữ liệu.
+4. Không dùng thang điểm /100, không dự đoán bệnh lý, tuổi thọ, cờ bạc hay kết quả đầu tư.${HIDDEN_QUESTION_GUARDRAIL}`;
 
 const rateBuckets = new Map<string, { count: number; resetAt: number }>();
 
@@ -1206,7 +1212,10 @@ function createAiSseResponse(
         }
 
         while (!cancelled && !streamDone && !leakageDetected) {
-          const { done, value } = await reader.read();
+          const { done, value } = await readChunkWithDeadline(
+            reader,
+            Date.now() + 15_000,
+          );
           if (done) break;
           if (!value || value.byteLength === 0) continue;
 
@@ -1264,7 +1273,7 @@ function createAiSseResponse(
       } catch (err) {
         const msg = err instanceof Error ? err.message : String(err);
         console.error('[handleChat] stream error:', redactForLog(msg).slice(0, 120));
-        await reader.cancel().catch(() => {});
+        void reader.cancel().catch(() => {});
         if (!cancelled) {
           send('error', { aborted: true, guarded: false });
         }
@@ -1602,7 +1611,7 @@ async function handleSynthesize(
   const question = neutralizePromptDelimiters(rawQuestion, false).slice(0, 400);
 
   const cacheKeyHash = await sha256Hex(
-    JSON.stringify({ v: 5, chartSummary, focusTopic, question, tone }),
+    JSON.stringify({ v: 6, chartSummary, focusTopic, question, tone }),
   );
   const cacheUrl = new URL(`/__cache/ai/synthesize/${cacheKeyHash}`, requestUrl.origin);
   const { cache, bypassed: cacheBypassed } = getWorkerCacheForUrl(requestUrl);
@@ -1896,22 +1905,53 @@ async function handleChat(
 
   if (wantsStream) {
     const rawProbeTimeout = Number(env.STREAM_PROBE_TIMEOUT_MS);
-    const probeTimeoutMs =
+    const configuredProbeTimeout =
       Number.isFinite(rawProbeTimeout) && rawProbeTimeout >= 50
-        ? Math.min(30_000, Math.trunc(rawProbeTimeout))
+        ? Math.trunc(rawProbeTimeout)
         : STREAM_PROBE_TIMEOUT_MS;
+    const probeDeadlineMs = Date.now() + 18_000;
     for (const model of MODEL_CANDIDATES) {
       if (request.signal?.aborted) break;
+      const remainingMs = probeDeadlineMs - Date.now();
+      if (remainingMs <= 0) break;
+      const candidateBudgetMs = Math.min(configuredProbeTimeout, remainingMs);
+      let candidateTimer: ReturnType<typeof setTimeout> | undefined;
+      let timedOut = false;
       try {
-        const raw = await env.AI.run(model, {
+        const aiPromise = env.AI.run(model, {
           messages: aiMessages,
           max_tokens: 900,
           temperature: 0.28,
           stream: true,
         });
+        aiPromise
+          .then((late) => {
+            if (timedOut && isReadableStream(late)) {
+              void late.cancel().catch(() => {});
+            }
+          })
+          .catch(() => {});
+        const raw = await Promise.race([
+          aiPromise,
+          new Promise<never>((_resolve, reject) => {
+            candidateTimer = setTimeout(() => {
+              timedOut = true;
+              reject(new Error('STREAM_PROBE_TIMEOUT'));
+            }, candidateBudgetMs);
+          }),
+        ]);
+        if (candidateTimer !== undefined) {
+          clearTimeout(candidateTimer);
+          candidateTimer = undefined;
+        }
         if (isReadableStream(raw)) {
+          const probeBudgetMs = Math.min(
+            configuredProbeTimeout,
+            probeDeadlineMs - Date.now(),
+          );
+          if (probeBudgetMs <= 0) break;
           const probed = await probeAiStreamForVisibleText(raw, {
-            timeoutMs: probeTimeoutMs,
+            timeoutMs: probeBudgetMs,
             signal: request.signal,
           });
           if (probed) {
@@ -1932,6 +1972,8 @@ async function handleChat(
         }
       } catch {
         // try next candidate silently
+      } finally {
+        if (candidateTimer !== undefined) clearTimeout(candidateTimer);
       }
     }
 

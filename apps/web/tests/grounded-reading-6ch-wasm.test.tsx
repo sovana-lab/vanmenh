@@ -1,5 +1,5 @@
 /** @vitest-environment jsdom */
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type {
   GroundedReadingTopic,
@@ -197,6 +197,7 @@ describe('Style A Web WASM/DOM: Seamless 6-Chapter ReadingDocumentV2 via /api/ch
     expect(bundle.groundedReadings?.['theo-nam']?.mode).toBe('agent_verified');
 
     const { container } = renderReading(bundle, makeProfile(1990, 5, 5, 0));
+    fireEvent.click(screen.getByTestId('reading-view-mode-toggle').querySelectorAll('button')[1]!);
 
     // Exact 6 ordered Style A chapters & 6 closed provenance drawers
     expect(screen.getAllByTestId(/^continuous-chapter-/).map((el) => el.getAttribute('data-testid'))).toEqual([
@@ -207,7 +208,7 @@ describe('Style A Web WASM/DOM: Seamless 6-Chapter ReadingDocumentV2 via /api/ch
       'continuous-chapter-tat-ach',
       'continuous-chapter-theo-nam',
     ]);
-    expect(container.querySelectorAll('details')).toHaveLength(6);
+    expect(container.querySelectorAll('[data-testid^="chapter-provenance-"]')).toHaveLength(6);
     const buttons = screen.getAllByRole('button').map((b) => b.textContent ?? '');
     expect(buttons.some((txt) => /đọc sâu/i.test(txt))).toBe(false);
 
@@ -236,6 +237,7 @@ describe('Style A Web WASM/DOM: Seamless 6-Chapter ReadingDocumentV2 via /api/ch
     );
     const tdBundle = (await tdRes.json()) as WebFullBundle;
     renderReading(tdBundle, makeProfile(1990, 5, 25, 0));
+    fireEvent.click(screen.getByTestId('reading-view-mode-toggle').querySelectorAll('button')[1]!);
     const taiDien = screen.getByTestId('continuous-chapter-tai-dien');
     expect(taiDien.textContent ?? '').toMatch(/Đẩu Quân/);
   });
@@ -277,6 +279,7 @@ describe('Style A Web WASM/DOM: Seamless 6-Chapter ReadingDocumentV2 via /api/ch
     expect(bundle.readingDocument?.mode).toBe('full_6_chapters');
 
     renderReading(bundle, makeProfile(1990, 5, 25, 0));
+    fireEvent.click(screen.getByTestId('reading-view-mode-toggle').querySelectorAll('button')[1]!);
     expect(screen.getByTestId('continuous-chapter-tai-dien').textContent ?? '').toMatch(/Đẩu Quân/);
     expect(screen.getByTestId('continuous-chapter-theo-nam')).toBeTruthy();
   });
@@ -287,6 +290,7 @@ describe('Style A Web WASM/DOM: Seamless 6-Chapter ReadingDocumentV2 via /api/ch
     );
     const bundle = (await res.json()) as WebFullBundle;
     renderReading(bundle, makeProfile(1991, 9, 27, 12));
+    fireEvent.click(screen.getByTestId('reading-view-mode-toggle').querySelectorAll('button')[1]!);
 
     const loveSection = screen.getByTestId('continuous-chapter-tinh-cam');
     expect(within(loveSection).getByRole('heading', { level: 2 }).textContent).toMatch(/Tình cảm/i);

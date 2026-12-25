@@ -28,6 +28,38 @@ export type ReadingSiloId = 'nam-phai' | 'toan-thu' | 'bac-phai-phi-tinh';
 
 export type ReadingDocumentMode = 'full_6_chapters' | 'date_only';
 
+export type ReadingQaTopicId =
+  | 'cong-danh'
+  | 'tien-bac'
+  | 'tinh-duyen'
+  | 'nha-dat'
+  | 'suc-khoe'
+  | 'con-cai'
+  | 'nam-hien-tai';
+
+export const READING_CHAPTER_FOCUS_TOPICS: Readonly<Record<ReadingChapterId, string>> = {
+  'ban-than': 'Cốt cách Mệnh – Thân',
+  nghe: 'Đường học & Đường nghề',
+  'tai-dien': 'Tài lộc & Điền sản',
+  'tinh-cam': 'Tình duyên & Gia đạo',
+  'tat-ach': 'Dưỡng sinh & Tu dưỡng',
+  'theo-nam': 'Vận hạn năm',
+};
+
+export const READING_CHAPTER_QA_TOPIC_IDS: Readonly<Record<ReadingChapterId, ReadingQaTopicId>> = {
+  'ban-than': 'cong-danh',
+  nghe: 'cong-danh',
+  'tai-dien': 'tien-bac',
+  'tinh-cam': 'tinh-duyen',
+  'tat-ach': 'suc-khoe',
+  'theo-nam': 'nam-hien-tai',
+};
+
+export interface QuickFactChipV2 {
+  readonly labelVi: string;
+  readonly valueVi: string;
+}
+
 export interface HeroSummaryV2 {
   readonly headlineVi: string;
   readonly subtitleVi: string;
@@ -37,6 +69,8 @@ export interface HeroSummaryV2 {
   readonly thanSummaryVi?: string | undefined;
   readonly menhCucRelationVi?: string | undefined;
   readonly seasonMetaVi?: string | undefined;
+  readonly verdictHeadlineVi?: string | undefined;
+  readonly quickFacts?: readonly QuickFactChipV2[] | undefined;
 }
 
 export interface ChapterBaziBlockV2 {
@@ -112,6 +146,9 @@ export interface ChapterDocumentV2 {
   readonly packetHash?: string | undefined;
   readonly wordCount: number;
   readonly readingMinutes?: number | undefined;
+  readonly themeTitleVi?: string | undefined;
+  readonly storyLeadVi?: string | undefined;
+  readonly followUpQuestionsVi?: readonly string[] | undefined;
 }
 
 export interface TanBienBirthContextItemV2 {

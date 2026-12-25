@@ -684,6 +684,7 @@ describe('ChapterAiEnhancementPanel', () => {
       />,
     );
 
+    fireEvent.click(screen.getByTestId('reading-view-mode-toggle').querySelectorAll('button')[1]!);
     const careerSection = screen.getByTestId('continuous-chapter-nghe');
     const healthSection = screen.getByTestId('continuous-chapter-tat-ach');
     expect(within(healthSection).queryByRole('button', { name: /Diễn giải sâu bằng AI/i })).toBeNull();

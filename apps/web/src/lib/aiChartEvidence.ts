@@ -6,6 +6,10 @@ import type {
   WebExpertReportViewModel,
   WebFullBundle,
 } from '../types/viewModels';
+import {
+  READING_CHAPTER_FOCUS_TOPICS,
+  type ReadingChapterId,
+} from '../../../../shared/contracts/index.js';
 
 export const DEFAULT_AI_WORKER_URL = 'https://vanmenh-ai.toanhinh1977.workers.dev';
 
@@ -202,6 +206,30 @@ export interface WorkerAiChatStreamCallbacks {
   readonly onDelta?: (accumulatedText: string) => void;
 }
 
+export type WorkerAiChatStreamStatus =
+  | '403'
+  | '429'
+  | '503'
+  | 'aborted'
+  | 'network_error';
+
+export type WorkerAiChatStreamResult =
+  | (WorkerAiChatResponse & { readonly status?: undefined })
+  | {
+      readonly ok: false;
+      readonly status: WorkerAiChatStreamStatus;
+      readonly replyMarkdown?: undefined;
+    };
+
+export interface ChapterDeepReadingParams {
+  readonly chartHash?: string;
+  readonly bundle?: WebFullBundle;
+  readonly report?: WebExpertReportViewModel;
+  readonly chapterId: ReadingChapterId;
+  readonly chapterContext?: string;
+  readonly readingMode: ReadingModeId;
+}
+
 const MIN_TARGET_YEAR = 1900;
 const MAX_TARGET_YEAR = 2100;
 
@@ -289,6 +317,7 @@ export async function requestWorkerAiChat(
   signal?: AbortSignal,
 ): Promise<WorkerAiChatResponse | null> {
   const baseUrl = getAiWorkerBaseUrl().replace(/\/+$/, '');
+  const turnstileToken = await getTurnstileToken('ai_chat').catch(() => undefined);
   const timeoutController = new AbortController();
   const timeoutId = window.setTimeout(() => timeoutController.abort(), 16_000);
 
@@ -302,7 +331,6 @@ export async function requestWorkerAiChat(
   }
 
   try {
-    const turnstileToken = await getTurnstileToken('ai_chat').catch(() => undefined);
     const resp = await fetch(`${baseUrl}/ai/chat`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -346,6 +374,63 @@ export async function requestWorkerAiChat(
   }
 }
 
+const CHAPTER_DEEP_READING_CACHE = new Map<string, string>();
+const CHAPTER_DEEP_READING_CACHE_MAX = 40;
+
+function readChartHash(params: ChapterDeepReadingParams): string | null {
+  if (params.chartHash?.trim()) return params.chartHash.trim();
+  if (params.bundle?.chartSha256?.trim()) return params.bundle.chartSha256.trim();
+  return null;
+}
+
+export async function streamChapterDeepReading(
+  params: ChapterDeepReadingParams,
+  callbacks: WorkerAiChatStreamCallbacks = {},
+  signal?: AbortSignal,
+): Promise<WorkerAiChatStreamResult> {
+  const chartHash = readChartHash(params);
+  const cacheKey = chartHash ? `${chartHash}|${params.chapterId}|${params.readingMode}` : null;
+  const cached = cacheKey ? CHAPTER_DEEP_READING_CACHE.get(cacheKey) : undefined;
+  if (cached) {
+    callbacks.onDelta?.(cached);
+    return { ok: true, replyMarkdown: cached };
+  }
+
+  const chapterTopic = READING_CHAPTER_FOCUS_TOPICS[params.chapterId];
+  const chartEvidence =
+    params.bundle && params.report
+      ? buildCompactChartSummary(params.bundle, params.report, params.readingMode)
+      : `Mã lá số: ${readChartHash(params)} | Chương: ${params.chapterId}`;
+  const deterministicContext = params.chapterContext?.trim()
+    ? params.chapterContext.trim().slice(0, 500)
+    : `Chương đọc sâu: ${chapterTopic}. Giữ nội dung ngắn gọn, đúng căn cứ lá số.`;
+  const prompt =
+    `${params.readingMode === 'expert' ? 'Phân tích chuyên sâu' : 'Giải thích dễ hiểu'} ` +
+    `cho chương "${chapterTopic}". Chỉ dựa trên ngữ cảnh chương và căn cứ lá số đã cho; ` +
+    'không khẳng định quá mức, không đưa chẩn đoán y tế hay lời tiên đoán chết chóc.';
+
+  const result = await streamWorkerAiChat(
+    {
+      chartEvidence,
+      deterministicContext,
+      messages: [{ role: 'user', content: prompt }],
+      readingMode: params.readingMode,
+      tone: params.readingMode === 'expert' ? 'chuyen-gia' : 'thay-so',
+    },
+    callbacks,
+    signal,
+  );
+
+  if (cacheKey && result.ok && result.replyMarkdown.trim()) {
+    if (CHAPTER_DEEP_READING_CACHE.size >= CHAPTER_DEEP_READING_CACHE_MAX) {
+      const oldestKey = CHAPTER_DEEP_READING_CACHE.keys().next().value as string | undefined;
+      if (oldestKey) CHAPTER_DEEP_READING_CACHE.delete(oldestKey);
+    }
+    CHAPTER_DEEP_READING_CACHE.set(cacheKey, result.replyMarkdown);
+  }
+  return result;
+}
+
 export async function streamWorkerAiChat(
   params: {
     chartEvidence: string;
@@ -356,27 +441,24 @@ export async function streamWorkerAiChat(
   },
   callbacks: WorkerAiChatStreamCallbacks = {},
   signal?: AbortSignal,
-): Promise<WorkerAiChatResponse | null> {
+): Promise<WorkerAiChatStreamResult> {
   const baseUrl = getAiWorkerBaseUrl().replace(/\/+$/, '');
+  if (signal?.aborted) return { ok: false, status: 'aborted' };
+
+  let turnstileToken: string | undefined;
+  try {
+    turnstileToken = (await getTurnstileToken('ai_chat')) ?? undefined;
+  } catch {
+    turnstileToken = undefined;
+  }
+  if (signal?.aborted) return { ok: false, status: 'aborted' };
+
   const timeoutController = new AbortController();
   const timeoutId = globalThis.setTimeout(() => timeoutController.abort(), 22_000);
-
   const onExternalAbort = () => timeoutController.abort();
-  if (signal) {
-    if (signal.aborted) {
-      globalThis.clearTimeout(timeoutId);
-      return null;
-    }
-    signal.addEventListener('abort', onExternalAbort, { once: true });
-  }
-
+  if (signal) signal.addEventListener('abort', onExternalAbort, { once: true });
   let reader: ReadableStreamDefaultReader<Uint8Array> | null = null;
   try {
-    const turnstileToken = await getTurnstileToken('ai_chat', timeoutController.signal).catch(
-      () => undefined,
-    );
-    if (timeoutController.signal.aborted) return null;
-
     const resp = await fetch(`${baseUrl}/ai/chat`, {
       method: 'POST',
       headers: {
@@ -394,7 +476,10 @@ export async function streamWorkerAiChat(
       }),
       signal: timeoutController.signal,
     });
-    if (!resp.ok) return null;
+    if (resp.status === 403) return { ok: false, status: '403' };
+    if (resp.status === 429) return { ok: false, status: '429' };
+    if (resp.status === 503) return { ok: false, status: '503' };
+    if (!resp.ok) return { ok: false, status: 'network_error' };
 
     const contentType = (resp.headers.get('Content-Type') ?? '').toLowerCase();
     if (contentType.includes('application/json') || !resp.body) {
@@ -406,10 +491,10 @@ export async function streamWorkerAiChat(
         guardCategory?: unknown;
       };
       if (data?.ok !== true || typeof data.replyMarkdown !== 'string' || !data.replyMarkdown.trim()) {
-        return null;
+        return { ok: false, status: 'network_error' };
       }
       const safe = sanitizeStreamingText(data.replyMarkdown).trim();
-      if (!safe) return null;
+      if (!safe) return { ok: false, status: 'network_error' };
       callbacks.onDelta?.(safe);
       return {
         ok: true,
@@ -522,7 +607,8 @@ export async function streamWorkerAiChat(
     };
 
     while (true) {
-      if (timeoutController.signal.aborted || receivedError) return null;
+      if (timeoutController.signal.aborted) return { ok: false, status: 'aborted' };
+      if (receivedError) return { ok: false, status: 'network_error' };
       const { value, done } = await reader.read();
       if (done) break;
       if (value) {
@@ -537,7 +623,7 @@ export async function streamWorkerAiChat(
           rest = rest.slice(boundaryIdx + 2);
           if (block.trim()) {
             processEventBlock(block);
-            if (receivedError) return null;
+            if (receivedError) return { ok: false, status: 'network_error' };
           }
         }
         buffer = trailingCr ? `${rest}\r` : rest;
@@ -550,14 +636,15 @@ export async function streamWorkerAiChat(
       for (const block of tailNormalized.split('\n\n')) {
         if (block.trim()) {
           processEventBlock(block);
-          if (receivedError) return null;
+          if (receivedError) return { ok: false, status: 'network_error' };
         }
       }
     }
 
-    if (timeoutController.signal.aborted || receivedError || !receivedDone) return null;
+    if (timeoutController.signal.aborted) return { ok: false, status: 'aborted' };
+    if (receivedError || !receivedDone) return { ok: false, status: 'network_error' };
     const finalReply = sanitizeStreamingText(rawAccumulated).trim();
-    if (!finalReply) return null;
+    if (!finalReply) return { ok: false, status: 'network_error' };
     if (finalReply !== lastEmittedSafe) {
       callbacks.onDelta?.(finalReply);
     }
@@ -569,8 +656,12 @@ export async function streamWorkerAiChat(
       guarded,
       guardCategory,
     };
-  } catch {
-    return null;
+  } catch (error) {
+    if (signal?.aborted || timeoutController.signal.aborted) {
+      return { ok: false, status: 'aborted' };
+    }
+    if (error instanceof TypeError) return { ok: false, status: 'network_error' };
+    return { ok: false, status: 'network_error' };
   } finally {
     if (reader) {
       void reader.cancel().catch(() => undefined);

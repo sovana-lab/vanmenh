@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { BookOpen, ChevronDown } from 'lucide-react';
 import type {
   GroundedReadingTopic,
@@ -6,7 +6,15 @@ import type {
   ReadingFallbackReason,
 } from '../../../../../shared/contracts/index.js';
 import { requestChapterAiEnhancement } from '../../lib/apiClient';
-import type { HydratedReadingEnhancementViewModel } from '../../types/viewModels';
+import { streamChapterDeepReading } from '../../lib/aiChartEvidence';
+import type { ReadingModeId } from '../../lib/readingPrefs';
+import type {
+  HydratedReadingEnhancementViewModel,
+  WebExpertReportViewModel,
+  WebFullBundle,
+} from '../../types/viewModels';
+import type { ReadingChapterId } from '../../../../../shared/contracts/index.js';
+import { GlossaryText } from '../ui/GlossaryText';
 
 export interface ChapterAiEnhancementPanelProps {
   topic: GroundedReadingTopic;
@@ -14,6 +22,60 @@ export interface ChapterAiEnhancementPanelProps {
   reading?: GroundedTopicReading;
   enhanceToken?: string;
   aiEnhancementAvailable?: boolean;
+  bundle?: WebFullBundle;
+  report?: WebExpertReportViewModel;
+  chapterId?: ReadingChapterId;
+  readingMode?: ReadingModeId;
+}
+
+function renderStreamInlineBold(text: string): ReactNode {
+  return text.split(/(\*\*[^*]+\*\*)/g).map((part, index) => {
+    if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+      return (
+        <strong key={index}>
+          <GlossaryText text={part.slice(2, -2)} enabled />
+        </strong>
+      );
+    }
+    return <GlossaryText key={index} text={part.replace(/\*/g, '')} enabled />;
+  });
+}
+
+function renderStreamMarkdownBlocks(markdown: string): ReactNode {
+  const lines = markdown.split(/\n+/).map((l) => l.trim()).filter(Boolean);
+  const blocks: ReactNode[] = [];
+  let bullets: string[] = [];
+  const flush = (key: string) => {
+    if (!bullets.length) return;
+    blocks.push(
+      <ul key={key} className="my-1.5 list-disc space-y-1 pl-5">
+        {bullets.map((b, i) => (
+          <li key={i}>{renderStreamInlineBold(b)}</li>
+        ))}
+      </ul>,
+    );
+    bullets = [];
+  };
+  lines.forEach((line, idx) => {
+    const bullet = /^[-•*]\s+(.+)$/.exec(line);
+    if (bullet?.[1]) {
+      bullets.push(bullet[1]);
+      return;
+    }
+    flush(`ul-${idx}`);
+    const heading = /^#{1,4}\s+(.+)$/.exec(line);
+    if (heading?.[1]) {
+      blocks.push(
+        <p key={`h-${idx}`} className="font-semibold text-[var(--ink-deep)]">
+          {renderStreamInlineBold(heading[1])}
+        </p>,
+      );
+      return;
+    }
+    blocks.push(<p key={`p-${idx}`}>{renderStreamInlineBold(line)}</p>);
+  });
+  flush('ul-end');
+  return blocks;
 }
 
 function describeFallbackStatusVi(reason?: ReadingFallbackReason): string {
@@ -38,6 +100,10 @@ export function ChapterAiEnhancementPanel({
   reading,
   enhanceToken,
   aiEnhancementAvailable,
+  bundle,
+  report,
+  chapterId,
+  readingMode = 'plain',
 }: ChapterAiEnhancementPanelProps) {
   const uniqueId = useId().replace(/:/g, '');
   const panelId = `chapter-ai-enhance-panel-${topic}-${uniqueId}`;
@@ -48,9 +114,12 @@ export function ChapterAiEnhancementPanel({
   const [enhancement, setEnhancement] = useState<HydratedReadingEnhancementViewModel | null>(null);
   const [visibleStatus, setVisibleStatus] = useState<string | null>(null);
   const [srStatus, setSrStatus] = useState<string>('');
+  const [streamedText, setStreamedText] = useState('');
+  const [streamFailed, setStreamFailed] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
 
   const packet = reading?.packet;
+  const chartHash = bundle?.chartSha256 ?? '';
 
   useEffect(() => {
     abortRef.current?.abort();
@@ -60,13 +129,16 @@ export function ChapterAiEnhancementPanel({
     setEnhancement(null);
     setVisibleStatus(null);
     setSrStatus('');
+    setStreamedText('');
+    setStreamFailed(false);
     return () => {
       abortRef.current?.abort();
       abortRef.current = null;
     };
-  }, [topic, enhanceToken, packet]);
+  }, [topic, enhanceToken, packet, chartHash, chapterId, readingMode]);
 
-  if (!aiEnhancementAvailable || !enhanceToken || !packet) {
+  const hasNewStreamMode = Boolean(bundle && report && chapterId);
+  if (!hasNewStreamMode && (!aiEnhancementAvailable || !enhanceToken || !packet)) {
     return null;
   }
 
@@ -75,6 +147,69 @@ export function ChapterAiEnhancementPanel({
 
     if (enhancement) {
       setIsExpanded((prev) => !prev);
+      return;
+    }
+    if (streamedText && !streamFailed) {
+      setIsExpanded((prev) => !prev);
+      return;
+    }
+
+    if (hasNewStreamMode && bundle && report && chapterId) {
+      abortRef.current?.abort();
+      const controller = new AbortController();
+      abortRef.current = controller;
+      setIsLoading(true);
+      setIsExpanded(true);
+      setStreamedText('');
+      setStreamFailed(false);
+      setVisibleStatus('Đang phân tích sâu hơn bằng AI...');
+      setSrStatus('Đang phân tích sâu hơn bằng AI...');
+      try {
+        const result = await streamChapterDeepReading(
+          {
+            bundle,
+            report,
+            chapterId,
+            readingMode,
+            chapterContext: chapterLabelVi ? `Chương ${chapterLabelVi}` : undefined,
+          },
+          { onDelta: (text) => setStreamedText(text) },
+          controller.signal,
+        );
+        if (controller.signal.aborted) return;
+        if (result.ok) {
+          setStreamedText(result.replyMarkdown);
+          setStreamFailed(false);
+          setVisibleStatus(null);
+          setSrStatus('Đã hoàn tất phân tích sâu bằng AI.');
+        } else {
+          setStreamFailed(true);
+          const fallback =
+            result.status === '403'
+              ? 'Xác minh Turnstile chưa được duyệt. Bản luận giải chuẩn phía trên vẫn được giữ nguyên.'
+              : result.status === '429'
+                ? 'Chương này đang vượt hạn mức diễn giải AI tạm thời. Bản luận giải chuẩn phía trên vẫn được giữ nguyên.'
+                : result.status === '503'
+                  ? 'Dịch vụ AI đang tạm gián đoạn. Bản luận giải chuẩn phía trên vẫn được giữ nguyên.'
+                  : result.status === 'aborted'
+                    ? 'Phản hồi AI đã hết thời gian chờ. Bản luận giải chuẩn phía trên vẫn được giữ nguyên.'
+                    : 'Không thể kết nối AI lúc này. Bản luận giải chuẩn phía trên vẫn được giữ nguyên.';
+          setVisibleStatus(fallback);
+          setSrStatus(fallback);
+        }
+      } catch {
+        const fallback =
+          'Không thể kết nối AI lúc này. Bản luận giải chuẩn phía trên vẫn được giữ nguyên.';
+        setVisibleStatus(fallback);
+        setSrStatus(fallback);
+      } finally {
+        if (abortRef.current === controller) abortRef.current = null;
+        if (!controller.signal.aborted) setIsLoading(false);
+      }
+      return;
+    }
+
+    if (!enhanceToken || !packet) {
       return;
     }
 
@@ -133,11 +268,13 @@ export function ChapterAiEnhancementPanel({
 
   const buttonLabel = isLoading
     ? 'Đang tạo bản diễn giải AI...'
-    : enhancement
+    : enhancement || streamedText
       ? isExpanded
         ? 'Thu gọn diễn giải sâu bằng AI'
         : 'Mở lại diễn giải sâu bằng AI'
-      : 'Diễn giải sâu bằng AI';
+      : hasNewStreamMode
+        ? 'Phân tích sâu hơn bằng AI'
+        : 'Diễn giải sâu bằng AI';
 
   return (
     <div
@@ -148,7 +285,7 @@ export function ChapterAiEnhancementPanel({
         type="button"
         data-testid={`chapter-ai-enhance-btn-${topic}`}
         className="vm-ai-enhance-trigger"
-        aria-expanded={Boolean(enhancement && isExpanded)}
+        aria-expanded={Boolean((enhancement || streamedText) && isExpanded)}
         aria-controls={panelId}
         aria-busy={isLoading ? 'true' : undefined}
         aria-disabled={isLoading ? 'true' : undefined}
@@ -178,10 +315,20 @@ export function ChapterAiEnhancementPanel({
       <section
         id={panelId}
         data-testid={`chapter-ai-enhance-panel-${topic}`}
-        aria-labelledby={enhancement ? headingId : undefined}
+        aria-labelledby={enhancement || streamedText ? headingId : undefined}
         className="vm-ai-enhance-panel"
-        hidden={!enhancement || !isExpanded}
+        hidden={(!enhancement && !streamedText) || !isExpanded}
       >
+        {streamedText && !enhancement && (
+          <>
+            <h3 id={headingId} className="vm-ai-enhance-heading">
+              Phân tích sâu hơn bằng AI
+            </h3>
+            <div className="vm-plain-prose vm-ai-enhance-body">
+              {renderStreamMarkdownBlocks(streamedText)}
+            </div>
+          </>
+        )}
         {enhancement && (
           <>
             <h3 id={headingId} className="vm-ai-enhance-heading">
