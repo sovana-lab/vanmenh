@@ -1613,7 +1613,7 @@ function buildDateReadingV2(
   const dayOnlyBaziNotesVi: string[] = dayOnlyReport
     ? dayOnlyReport.observations.map((obs) => sanitizeConsumerProse(`${obs.titleVi}: ${obs.textVi}`))
     : [
-        'Chưa có đủ dữ kiện ba trụ Năm–Tháng–Ngày hợp lệ để tổng hợp quan sát Bát Tự.',
+        'Chưa có đủ thông tin ba trụ Năm–Tháng–Ngày hợp lệ để tổng hợp quan sát Bát Tự.',
       ];
 
   const dieuHau = evaluateCungThongDieuHau(input.bazi, { hourKnown: false });
@@ -5875,11 +5875,11 @@ function buildChapterNarrativeFields(
     );
   }
   if (chapter.baziBlock && chapter.id !== 'tat-ach') {
-    secondParts.push(
-      chapter.baziBlock.verdict === 'cung_huong'
-        ? 'Bát Tự **củng cố** chiều này.'
-        : 'Bát Tự **gợi góc khác**, đi chắc từng bước.',
-    );
+    if (chapter.baziBlock.verdict === 'cung_huong') {
+      secondParts.push('Bát Tự **củng cố** chiều này.');
+    } else if (chapter.baziBlock.verdict === 'khac_huong') {
+      secondParts.push('Bát Tự **gợi góc khác**, đi chắc từng bước.');
+    }
   }
   const secondParagraph =
     secondParts.length > 0
@@ -5941,7 +5941,10 @@ function buildChartGroundedHero(
       const borrowed = menh.borrowedMajorStars
         .map((s) => formatLocalizedStarLabel(s, input.silo))
         .join(' – ');
-      menhSummaryVi = `Mệnh Vô Chính Diệu tại ${menh.branchVi}${menhMarkTag}, mượn đối cung ${borrowed} (tham khảo chiếu)`;
+      menhSummaryVi =
+        input.silo === 'bac-phai-phi-tinh'
+          ? `Mệnh Vô Chính Diệu tại ${menh.branchVi}${menhMarkTag}, đối cung xung chiếu ${borrowed}`
+          : `Mệnh Vô Chính Diệu tại ${menh.branchVi}${menhMarkTag}, mượn đối cung ${borrowed} (tham khảo chiếu)`;
     } else {
       menhSummaryVi = `Mệnh Vô Chính Diệu tại ${menh.branchVi}${menhMarkTag}`;
     }
@@ -6034,16 +6037,18 @@ function buildChartGroundedHero(
       ? `${verdictLine} Đầu chặng hơi chậm nhịp.`
       : verdictLine;
   const quickFacts = [
-    ...(chartMeta.napAmVi || input.bazi?.dayMasterStemVi
-      ? [{
-          labelVi: 'Bản mệnh',
-          valueVi: chartMeta.napAmVi ?? `${input.bazi!.dayMasterStemVi}${input.bazi!.dayMasterElement ? ` ${input.bazi!.dayMasterElement}` : ''}`,
-        }]
-      : []),
+    ...(chartMeta.napAmVi
+      ? [{ labelVi: 'Bản mệnh', valueVi: chartMeta.napAmVi }]
+      : input.bazi?.dayMasterStemVi
+        ? [{
+            labelVi: 'Nhật chủ',
+            valueVi: `${input.bazi.dayMasterStemVi}${input.bazi.dayMasterElement ? ` ${input.bazi.dayMasterElement}` : ''}`,
+          }]
+        : []),
     ...(timing?.daiHanStartAge !== undefined && timing.daiHanEndAge !== undefined
       ? [{
-          labelVi: '10 năm',
-          valueVi: `${timing.daiHanStartAge}–${timing.daiHanEndAge}`,
+          labelVi: input.silo === 'toan-thu' ? 'Đại Hạn' : 'Đại Vận',
+          valueVi: `${timing.daiHanStartAge}–${timing.daiHanEndAge} tuổi`,
         }]
       : []),
     { labelVi: 'Năm xem', valueVi: String(input.targetYear) },

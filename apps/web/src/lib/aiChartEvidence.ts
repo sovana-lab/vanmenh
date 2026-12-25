@@ -317,6 +317,7 @@ export async function requestWorkerAiChat(
   signal?: AbortSignal,
 ): Promise<WorkerAiChatResponse | null> {
   const baseUrl = getAiWorkerBaseUrl().replace(/\/+$/, '');
+  const turnstileToken = await getTurnstileToken('ai_chat').catch(() => undefined);
   const timeoutController = new AbortController();
   const timeoutId = window.setTimeout(() => timeoutController.abort(), 16_000);
 
@@ -330,7 +331,6 @@ export async function requestWorkerAiChat(
   }
 
   try {
-    const turnstileToken = await getTurnstileToken('ai_chat').catch(() => undefined);
     const resp = await fetch(`${baseUrl}/ai/chat`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -377,10 +377,10 @@ export async function requestWorkerAiChat(
 const CHAPTER_DEEP_READING_CACHE = new Map<string, string>();
 const CHAPTER_DEEP_READING_CACHE_MAX = 40;
 
-function readChartHash(params: ChapterDeepReadingParams): string {
+function readChartHash(params: ChapterDeepReadingParams): string | null {
   if (params.chartHash?.trim()) return params.chartHash.trim();
   if (params.bundle?.chartSha256?.trim()) return params.bundle.chartSha256.trim();
-  return 'unknown-chart';
+  return null;
 }
 
 export async function streamChapterDeepReading(
@@ -388,8 +388,9 @@ export async function streamChapterDeepReading(
   callbacks: WorkerAiChatStreamCallbacks = {},
   signal?: AbortSignal,
 ): Promise<WorkerAiChatStreamResult> {
-  const cacheKey = `${readChartHash(params)}|${params.chapterId}|${params.readingMode}`;
-  const cached = CHAPTER_DEEP_READING_CACHE.get(cacheKey);
+  const chartHash = readChartHash(params);
+  const cacheKey = chartHash ? `${chartHash}|${params.chapterId}|${params.readingMode}` : null;
+  const cached = cacheKey ? CHAPTER_DEEP_READING_CACHE.get(cacheKey) : undefined;
   if (cached) {
     callbacks.onDelta?.(cached);
     return { ok: true, replyMarkdown: cached };
@@ -420,7 +421,7 @@ export async function streamChapterDeepReading(
     signal,
   );
 
-  if (result.ok && result.replyMarkdown.trim()) {
+  if (cacheKey && result.ok && result.replyMarkdown.trim()) {
     if (CHAPTER_DEEP_READING_CACHE.size >= CHAPTER_DEEP_READING_CACHE_MAX) {
       const oldestKey = CHAPTER_DEEP_READING_CACHE.keys().next().value as string | undefined;
       if (oldestKey) CHAPTER_DEEP_READING_CACHE.delete(oldestKey);

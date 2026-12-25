@@ -1914,21 +1914,30 @@ async function handleChat(
       if (request.signal?.aborted) break;
       const remainingMs = probeDeadlineMs - Date.now();
       if (remainingMs <= 0) break;
-      const candidateBudgetMs = Math.min(8_000, remainingMs);
+      const candidateBudgetMs = Math.min(configuredProbeTimeout, remainingMs);
       let candidateTimer: ReturnType<typeof setTimeout> | undefined;
+      let timedOut = false;
       try {
+        const aiPromise = env.AI.run(model, {
+          messages: aiMessages,
+          max_tokens: 900,
+          temperature: 0.28,
+          stream: true,
+        });
+        aiPromise
+          .then((late) => {
+            if (timedOut && isReadableStream(late)) {
+              void late.cancel().catch(() => {});
+            }
+          })
+          .catch(() => {});
         const raw = await Promise.race([
-          env.AI.run(model, {
-            messages: aiMessages,
-            max_tokens: 900,
-            temperature: 0.28,
-            stream: true,
-          }),
+          aiPromise,
           new Promise<never>((_resolve, reject) => {
-            candidateTimer = setTimeout(
-              () => reject(new Error('STREAM_PROBE_TIMEOUT')),
-              candidateBudgetMs,
-            );
+            candidateTimer = setTimeout(() => {
+              timedOut = true;
+              reject(new Error('STREAM_PROBE_TIMEOUT'));
+            }, candidateBudgetMs);
           }),
         ]);
         if (candidateTimer !== undefined) {
@@ -1937,7 +1946,6 @@ async function handleChat(
         }
         if (isReadableStream(raw)) {
           const probeBudgetMs = Math.min(
-            8_000,
             configuredProbeTimeout,
             probeDeadlineMs - Date.now(),
           );

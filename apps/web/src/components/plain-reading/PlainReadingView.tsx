@@ -1342,6 +1342,7 @@ export function PlainReadingView(props: PlainReadingViewProps) {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className={`m-0 ${EYEBROW_CLASS}`}>LUẬN LÁ SỐ</p>
             <div
+              role="group"
               className="vm-reading-mode-toggle"
               aria-label="Chế độ giọng đọc"
             >
@@ -1394,9 +1395,13 @@ export function PlainReadingView(props: PlainReadingViewProps) {
           <h1 className="vm-plain-heading">
             {renderInlineBold(doc.hero.verdictHeadlineVi ?? doc.hero.headlineVi)}
           </h1>
-          {doc.hero.subtitleVi && (
-            <p className="m-0 vm-plain-prose text-[var(--ink-secondary)]">{doc.hero.subtitleVi}</p>
-          )}
+          {doc.hero.subtitleVi &&
+            (readingMode === 'expert' ||
+              !(doc.hero.quickFacts && doc.hero.quickFacts.length > 0)) && (
+              <p className="m-0 vm-plain-prose text-[var(--ink-secondary)]">
+                {doc.hero.subtitleVi}
+              </p>
+            )}
           {showBasisMeta && (
             <p data-testid="plain-hero-basis-meta" className="vm-hero-basis-meta">
               {doc.hero.chartBasisMetaVi}
@@ -1416,6 +1421,7 @@ export function PlainReadingView(props: PlainReadingViewProps) {
         />
 
         <div
+          role="group"
           data-testid="reading-view-mode-toggle"
           className="vm-view-mode-toggle"
           aria-label="Chế độ xem chương"
@@ -1508,9 +1514,12 @@ export function PlainReadingView(props: PlainReadingViewProps) {
           data-testid="plain-chapter-nav"
           aria-label="Mục lục 6 chương"
           className="vm-chapter-nav"
-          role={viewMode === 'focused' ? 'tablist' : 'navigation'}
         >
-          <div className="vm-chapter-nav-track">
+          <div
+            className="vm-chapter-nav-track"
+            role={viewMode === 'focused' ? 'tablist' : undefined}
+            aria-label={viewMode === 'focused' ? 'Chọn chương luận giải' : undefined}
+          >
             {doc.chapters.map((chapter, idx) => {
               const isActive = activeChapterId === chapter.id;
               const shortLabel = CHAPTER_NAV_SHORT_LABELS[chapter.id] ?? chapter.titleVi;
@@ -1519,12 +1528,31 @@ export function PlainReadingView(props: PlainReadingViewProps) {
                   key={chapter.id}
                   type="button"
                   data-testid={`chapter-jump-${chapter.id}`}
-                  aria-current={isActive ? 'location' : undefined}
+                  aria-current={viewMode === 'continuous' && isActive ? 'location' : undefined}
                   role={viewMode === 'focused' ? 'tab' : undefined}
                   aria-selected={viewMode === 'focused' ? isActive : undefined}
+                  aria-controls={viewMode === 'focused' ? `chapter-${chapter.id}` : undefined}
+                  tabIndex={viewMode === 'focused' ? (isActive ? 0 : -1) : undefined}
                   title={chapter.titleVi}
                   className={`vm-chapter-jump-btn${isActive ? ' is-active' : ''}`}
                   onClick={() => handleJumpToChapter(chapter.id, idx)}
+                  onKeyDown={(e) => {
+                    if (viewMode !== 'focused') return;
+                    const count = doc.chapters.length;
+                    let nextIdx: number | null = null;
+                    if (e.key === 'ArrowRight') nextIdx = (idx + 1) % count;
+                    else if (e.key === 'ArrowLeft') nextIdx = (idx - 1 + count) % count;
+                    else if (e.key === 'Home') nextIdx = 0;
+                    else if (e.key === 'End') nextIdx = count - 1;
+                    if (nextIdx !== null) {
+                      e.preventDefault();
+                      const nextChapter = doc.chapters[nextIdx]!;
+                      handleJumpToChapter(nextChapter.id, nextIdx);
+                      document
+                        .querySelector<HTMLButtonElement>(`[data-testid="chapter-jump-${nextChapter.id}"]`)
+                        ?.focus();
+                    }
+                  }}
                 >
                   <span aria-hidden="true" className="vm-chapter-jump-index mono">
                     0{idx + 1}

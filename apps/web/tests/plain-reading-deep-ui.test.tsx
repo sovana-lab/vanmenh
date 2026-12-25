@@ -178,7 +178,7 @@ describe('PlainReadingView — Deep Editorial UI, Hash-Safe Navigation & Audio I
     const navButtons = within(nav).getAllByRole('tab');
     expect(navButtons).toHaveLength(6);
     expect(within(nav).queryAllByRole('link')).toHaveLength(0);
-    expect(screen.getByTestId('chapter-jump-ban-than').getAttribute('aria-current')).toBe('location');
+    expect(screen.getByTestId('chapter-jump-ban-than').getAttribute('aria-selected')).toBe('true');
 
     for (const id of READING_CHAPTER_IDS) {
       scrollSpy.mockClear();
@@ -189,12 +189,12 @@ describe('PlainReadingView — Deep Editorial UI, Hash-Safe Navigation & Audio I
       await waitFor(() => {
         expect(scrollSpy).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' });
       });
-      expect(jumpBtn.getAttribute('aria-current')).toBe('location');
+      expect(jumpBtn.getAttribute('aria-selected')).toBe('true');
       expect(document.activeElement?.id).toBe(`continuous-chapter-heading-${id}`);
 
       for (const otherId of READING_CHAPTER_IDS) {
         if (otherId !== id) {
-          expect(screen.getByTestId(`chapter-jump-${otherId}`).getAttribute('aria-current')).toBeNull();
+          expect(screen.getByTestId(`chapter-jump-${otherId}`).getAttribute('aria-selected')).toBe('false');
         }
       }
     }

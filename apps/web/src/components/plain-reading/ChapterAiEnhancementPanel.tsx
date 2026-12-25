@@ -37,8 +37,45 @@ function renderStreamInlineBold(text: string): ReactNode {
         </strong>
       );
     }
-    return <GlossaryText key={index} text={part} enabled />;
+    return <GlossaryText key={index} text={part.replace(/\*/g, '')} enabled />;
   });
+}
+
+function renderStreamMarkdownBlocks(markdown: string): ReactNode {
+  const lines = markdown.split(/\n+/).map((l) => l.trim()).filter(Boolean);
+  const blocks: ReactNode[] = [];
+  let bullets: string[] = [];
+  const flush = (key: string) => {
+    if (!bullets.length) return;
+    blocks.push(
+      <ul key={key} className="my-1.5 list-disc space-y-1 pl-5">
+        {bullets.map((b, i) => (
+          <li key={i}>{renderStreamInlineBold(b)}</li>
+        ))}
+      </ul>,
+    );
+    bullets = [];
+  };
+  lines.forEach((line, idx) => {
+    const bullet = /^[-•*]\s+(.+)$/.exec(line);
+    if (bullet?.[1]) {
+      bullets.push(bullet[1]);
+      return;
+    }
+    flush(`ul-${idx}`);
+    const heading = /^#{1,4}\s+(.+)$/.exec(line);
+    if (heading?.[1]) {
+      blocks.push(
+        <p key={`h-${idx}`} className="font-semibold text-[var(--ink-deep)]">
+          {renderStreamInlineBold(heading[1])}
+        </p>,
+      );
+      return;
+    }
+    blocks.push(<p key={`p-${idx}`}>{renderStreamInlineBold(line)}</p>);
+  });
+  flush('ul-end');
+  return blocks;
 }
 
 function describeFallbackStatusVi(reason?: ReadingFallbackReason): string {
@@ -78,9 +115,11 @@ export function ChapterAiEnhancementPanel({
   const [visibleStatus, setVisibleStatus] = useState<string | null>(null);
   const [srStatus, setSrStatus] = useState<string>('');
   const [streamedText, setStreamedText] = useState('');
+  const [streamFailed, setStreamFailed] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
 
   const packet = reading?.packet;
+  const chartHash = bundle?.chartSha256 ?? '';
 
   useEffect(() => {
     abortRef.current?.abort();
@@ -91,11 +130,12 @@ export function ChapterAiEnhancementPanel({
     setVisibleStatus(null);
     setSrStatus('');
     setStreamedText('');
+    setStreamFailed(false);
     return () => {
       abortRef.current?.abort();
       abortRef.current = null;
     };
-  }, [topic, enhanceToken, packet]);
+  }, [topic, enhanceToken, packet, chartHash, chapterId, readingMode]);
 
   const hasNewStreamMode = Boolean(bundle && report && chapterId);
   if (!hasNewStreamMode && (!aiEnhancementAvailable || !enhanceToken || !packet)) {
@@ -109,7 +149,7 @@ export function ChapterAiEnhancementPanel({
       setIsExpanded((prev) => !prev);
       return;
     }
-    if (streamedText) {
+    if (streamedText && !streamFailed) {
       setIsExpanded((prev) => !prev);
       return;
     }
@@ -120,6 +160,8 @@ export function ChapterAiEnhancementPanel({
       abortRef.current = controller;
       setIsLoading(true);
       setIsExpanded(true);
+      setStreamedText('');
+      setStreamFailed(false);
       setVisibleStatus('Đang phân tích sâu hơn bằng AI...');
       setSrStatus('Đang phân tích sâu hơn bằng AI...');
       try {
@@ -137,9 +179,11 @@ export function ChapterAiEnhancementPanel({
         if (controller.signal.aborted) return;
         if (result.ok) {
           setStreamedText(result.replyMarkdown);
+          setStreamFailed(false);
           setVisibleStatus(null);
           setSrStatus('Đã hoàn tất phân tích sâu bằng AI.');
         } else {
+          setStreamFailed(true);
           const fallback =
             result.status === '403'
               ? 'Xác minh Turnstile chưa được duyệt. Bản luận giải chuẩn phía trên vẫn được giữ nguyên.'
@@ -271,19 +315,17 @@ export function ChapterAiEnhancementPanel({
       <section
         id={panelId}
         data-testid={`chapter-ai-enhance-panel-${topic}`}
-        aria-labelledby={enhancement ? headingId : undefined}
+        aria-labelledby={enhancement || streamedText ? headingId : undefined}
         className="vm-ai-enhance-panel"
         hidden={(!enhancement && !streamedText) || !isExpanded}
       >
-        {streamedText && (
+        {streamedText && !enhancement && (
           <>
             <h3 id={headingId} className="vm-ai-enhance-heading">
               Phân tích sâu hơn bằng AI
             </h3>
             <div className="vm-plain-prose vm-ai-enhance-body">
-              {streamedText.split(/\n+/).filter(Boolean).map((line, index) => (
-                <p key={index}>{renderStreamInlineBold(line)}</p>
-              ))}
+              {renderStreamMarkdownBlocks(streamedText)}
             </div>
           </>
         )}

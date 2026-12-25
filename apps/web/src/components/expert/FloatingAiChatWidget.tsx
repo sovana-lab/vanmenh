@@ -385,23 +385,35 @@ export function FloatingAiChatWidget({
 
   useDialogA11y(isOpen, handleClose, panelRef, { lockScroll: lockBodyScroll });
 
+  const sendQuestionRef = useRef<
+    ((rawQuestion: string, explicitTopicId?: WebExpertQaTopicId) => Promise<void>) | null
+  >(null);
+  const isBusyRef = useRef(isBusy);
+  const autoSendTimerRef = useRef<ReturnType<typeof globalThis.setTimeout> | null>(null);
+  isBusyRef.current = isBusy;
+
   // Subscribe to openFloatingAiChat() bus events (from ExpertQaTab or palace drawers)
   useEffect(() => {
-    return subscribeFloatingAiChat((detail) => {
+    const unsub = subscribeFloatingAiChat((detail) => {
       setIsOpen(true);
       if (detail.topicId) {
         pendingTopicRef.current = detail.topicId;
       }
       if (detail.prefillQuestion?.trim()) {
-        setInput(detail.prefillQuestion.trim());
-        if (detail.autoSend && !isBusy) {
-          const question = detail.prefillQuestion.trim();
+        const question = detail.prefillQuestion.trim();
+        setInput(question);
+        if (detail.autoSend && !isBusyRef.current) {
           const guardKey = `${detail.topicId ?? ''}:${question}`;
           if (autoSendGuardRef.current !== guardKey) {
             autoSendGuardRef.current = guardKey;
-            globalThis.setTimeout(() => {
-              if (isMountedRef.current && !activeAbortRef.current) {
-                void sendQuestion(question, detail.topicId);
+            if (autoSendTimerRef.current !== null) {
+              globalThis.clearTimeout(autoSendTimerRef.current);
+            }
+            autoSendTimerRef.current = globalThis.setTimeout(() => {
+              autoSendTimerRef.current = null;
+              autoSendGuardRef.current = null;
+              if (isMountedRef.current && !activeAbortRef.current && !isBusyRef.current) {
+                void sendQuestionRef.current?.(question, detail.topicId);
               }
             }, 30);
           }
@@ -413,6 +425,13 @@ export function FloatingAiChatWidget({
         }
       }, 0);
     });
+    return () => {
+      unsub();
+      if (autoSendTimerRef.current !== null) {
+        globalThis.clearTimeout(autoSendTimerRef.current);
+        autoSendTimerRef.current = null;
+      }
+    };
   }, []);
 
   // Auto-grow composer textarea cleanly up to 120px
@@ -841,6 +860,7 @@ export function FloatingAiChatWidget({
     },
     [profile, rectAnswers, rectStatus, bundle, report, readingMode, isInvariantMode],
   );
+  sendQuestionRef.current = sendQuestion;
 
   const handleComposerKeyDown = (e: ReactKeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
