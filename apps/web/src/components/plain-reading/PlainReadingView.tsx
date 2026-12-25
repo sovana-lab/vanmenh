@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { BookOpen, Clock, Compass, Grid2X2, Layers } from 'lucide-react';
+import { BookOpen, ChevronDown, Clock, Compass, Grid2X2, Layers } from 'lucide-react';
 import type {
   ChapterBaziBlockV2,
   DateReadingV2,
@@ -40,7 +40,7 @@ export interface PlainReadingViewProps {
 }
 
 const COLUMN_CLASS =
-  'mx-auto w-full max-w-[760px] space-y-5 px-4 pt-4 pb-10 sm:px-6 sm:pt-6 sm:pb-12 text-[var(--ink-deep)] [overflow-wrap:anywhere]';
+  'mx-auto w-full max-w-[760px] space-y-4 px-4 pt-3 pb-24 sm:px-6 sm:pt-5 sm:pb-12 text-[var(--ink-deep)] [overflow-wrap:anywhere]';
 const EYEBROW_CLASS =
   'text-[13px] font-semibold uppercase tracking-[0.1em] text-[var(--astral-gold-ink)]';
 
@@ -476,7 +476,10 @@ function DateReading({
               ))}
             </ul>
           )}
-          {dateReading.dieuHauNoteVi && (
+          {dateReading.dieuHauNoteVi &&
+            !dateReading.dayOnlyBaziNotesVi.some((n) =>
+              n.includes(dateReading.dieuHauNoteVi!),
+            ) && (
             <p className="m-0 vm-plain-prose text-[var(--ink-secondary)]">
               <span className="font-semibold text-[var(--ink-deep)]">
                 Cân bằng khí hậu ngũ hành:{' '}
@@ -656,8 +659,9 @@ function ChapterSection({
           data-testid={`chapter-scholarly-details-${chapter.id}`}
           className="vm-chapter-scholarly-details"
         >
-          <summary className="vm-plain-link">
-            Xem lý giải chi tiết theo từng cung &amp; Bát Tự
+          <summary className="vm-plain-link vm-scholarly-fold-summary">
+            <span>Xem lý giải chi tiết theo từng cung &amp; Bát Tự</span>
+            <ChevronDown size={16} aria-hidden="true" className="vm-scholarly-fold-chevron shrink-0" />
           </summary>
           <div data-testid={`chapter-sections-${chapter.id}`} className="vm-chapter-subsections">
           {deepSections.map((sub) => {
@@ -816,7 +820,9 @@ function ChapterSection({
       >
         <summary className="vm-plain-link">
           <BookOpen size={15} aria-hidden="true" className="shrink-0" />
-          <span>Cơ sở &amp; Nguồn ({provenance.ruleCount} quy tắc)</span>
+          <span>
+            Cơ sở &amp; Nguồn{provenance.ruleCount > 0 ? ` (${provenance.ruleCount} quy tắc)` : ''}
+          </span>
         </summary>
         <div className="space-y-3 pt-2 pb-1 text-sm leading-relaxed text-[var(--ink-secondary)]">
           {provenance.rules.length > 0 && (
@@ -938,7 +944,7 @@ function ChapterSection({
                   })
                 }
               >
-                {renderInlineBold(question)}
+                {question.replace(/\*\*/g, '')}
               </button>
             ))}
           </div>
@@ -1448,7 +1454,7 @@ export function PlainReadingView(props: PlainReadingViewProps) {
           <section
             data-testid="plain-summary-card"
             aria-label="Điểm nổi bật"
-            className="vm-quick-facts vm-summary-card border-l-2 border-l-[var(--vermilion-anchor)]"
+            className="vm-quick-facts"
           >
             <div data-testid="plain-hero-takeaways" className="contents">
               {doc.hero.quickFacts.slice(0, 4).map((fact) => (
@@ -1472,7 +1478,7 @@ export function PlainReadingView(props: PlainReadingViewProps) {
 
         <div
           data-testid="plain-summary-actions"
-          className="vm-summary-actions mt-4 flex flex-wrap items-center gap-x-5 gap-y-2"
+          className="vm-summary-actions mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 pr-16 sm:pr-0"
         >
           <button
             type="button"
@@ -1562,13 +1568,15 @@ export function PlainReadingView(props: PlainReadingViewProps) {
               );
             })}
           </div>
-          <div
-            ref={readingProgressRef}
-            aria-hidden="true"
-            data-testid="reading-scroll-progress"
-            className="vm-reading-progress-bar"
-            style={{ width: '0%', opacity: 0 }}
-          />
+          {viewMode === 'continuous' && (
+            <div
+              ref={readingProgressRef}
+              aria-hidden="true"
+              data-testid="reading-scroll-progress"
+              className="vm-reading-progress-bar"
+              style={{ width: '0%', opacity: 0 }}
+            />
+          )}
         </nav>
       )}
 

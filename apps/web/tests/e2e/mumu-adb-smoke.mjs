@@ -77,6 +77,10 @@ async function runAt(page, cdp, url, width, height) {
   // Native Android configuration stays portrait through soft keyboard resize.
   adb('shell', 'wm', 'size', (width * 2) + 'x' + (height * 2));
   await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 20_000 });
+  const landingCta = page.getByRole('button', { name: 'Lập lá số của bạn', exact: true }).first();
+  if (await landingCta.isVisible({ timeout: 4_000 }).catch(() => false)) {
+    await landingCta.click();
+  }
   await page.locator(testId('birth-profile-onboarding-card')).waitFor({ timeout: 15_000 });
   await page.waitForFunction(w => innerWidth === w && innerHeight > w, width, { timeout: 10_000 });
   assert.ok(await page.evaluate(() => navigator.maxTouchPoints > 0), 'Expected Android touch input');
@@ -218,6 +222,11 @@ async function runAt(page, cdp, url, width, height) {
   await gate('six-lines');
 
   await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 20_000 });
+  const landingCta2 = page.getByRole('button', { name: 'Lập lá số của bạn', exact: true }).first();
+  if (await landingCta2.isVisible({ timeout: 4_000 }).catch(() => false)) {
+    await landingCta2.click();
+  }
+  await page.locator(testId('birth-profile-onboarding-card')).waitFor({ timeout: 15_000 });
   for (const [key, val] of [['year', 1995], ['month', 8], ['day', 15]]) {
     await fillInput(page, '#vm-' + key, String(val));
   }

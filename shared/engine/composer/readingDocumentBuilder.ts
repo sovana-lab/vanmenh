@@ -5881,12 +5881,18 @@ function buildChapterNarrativeFields(
       secondParts.push('Bát Tự **gợi góc khác**, đi chắc từng bước.');
     }
   }
+  const chapterFallbackLine: Record<ReadingChapterId, string> = {
+    'ban-than': 'Giữ nhịp rõ ràng, càng đi càng vững.',
+    nghe: 'Chọn đúng việc chính để đỡ hao sức.',
+    'tai-dien': 'Tích lũy đều sẽ bền hơn nóng vội.',
+    'tinh-cam': 'Nói thẳng, nghe kỹ thì dễ đồng điệu.',
+    'tat-ach': 'Ăn ngủ đều; không thay bác sĩ.',
+    'theo-nam': 'Đi chắc từng mốc, cuối năm nhẹ vai.',
+  };
   const secondParagraph =
     secondParts.length > 0
       ? secondParts.join(' ')
-      : chapter.id === 'tat-ach'
-        ? 'Ăn ngủ đều, nghỉ đủ; không thay thế bác sĩ.'
-        : 'Rõ ưu tiên và ranh giới thì mạch này nhẹ hơn.';
+      : chapterFallbackLine[chapter.id];
   const storyLeadVi = sanitizeConsumerProse(`${opening}\n\n${secondParagraph}`);
 
   const anchor = palace?.voChinhDieu ? 'Vô Chính Diệu' : starName ?? palaceName;
@@ -6033,7 +6039,11 @@ function buildChartGroundedHero(
       ? STAR_VERDICT_VI[verdictStar.name]!
       : 'Bạn đi lên bằng **thực lực và sự lựa chọn đúng môi trường**, càng vững hướng càng dễ tụ thành quả.';
   const verdictHeadlineVi =
-    !menh?.voChinhDieu && menh && input.silo !== 'bac-phai-phi-tinh' && (menh.tuanTrung || menh.trietLo)
+    !menh?.voChinhDieu &&
+    menh &&
+    input.silo !== 'bac-phai-phi-tinh' &&
+    (menh.tuanTrung || menh.trietLo) &&
+    !/chậm|sàng lọc/i.test(verdictLine)
       ? `${verdictLine} Đầu chặng hơi chậm nhịp.`
       : verdictLine;
   const quickFacts = [

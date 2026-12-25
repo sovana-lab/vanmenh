@@ -3792,7 +3792,7 @@ function getChapterLeadOpening(
       }
       const loveVariants = [
         `Cách giữ lửa tình cảm và chuẩn mực đồng hành dài lâu hiện rõ qua ${p1}.`,
-        `Nhịp sẻ chia trong đời sống đôi lứa và nền nếp gia đạo định sắc từ ${p1}.`,
+        `Nhịp sẻ chia trong đời sống đôi lứa và nền nếp gia đạo rõ nét qua ${p1}.`,
         `Bức tranh hôn nhân và ngưỡng kỳ vọng giữa hai phía đặt trụ tại ${p1}.`,
         `Độ bền gắn kết tình cảm cùng cách hóa giải khác biệt trong gia đạo khởi từ ${p1}.`,
       ];
