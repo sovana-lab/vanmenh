@@ -97,7 +97,7 @@ export function ChapterAiEnhancementPanel({
     };
   }, [topic, enhanceToken, packet]);
 
-  const hasNewStreamMode = Boolean(bundle && chapterId);
+  const hasNewStreamMode = Boolean(bundle && report && chapterId);
   if (!hasNewStreamMode && (!aiEnhancementAvailable || !enhanceToken || !packet)) {
     return null;
   }
@@ -114,7 +114,7 @@ export function ChapterAiEnhancementPanel({
       return;
     }
 
-    if (hasNewStreamMode && bundle && chapterId) {
+    if (hasNewStreamMode && bundle && report && chapterId) {
       abortRef.current?.abort();
       const controller = new AbortController();
       abortRef.current = controller;

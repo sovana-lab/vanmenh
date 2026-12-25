@@ -5,6 +5,7 @@ import { PlainReadingView } from '../src/components/plain-reading/PlainReadingVi
 import { ChapterAiEnhancementPanel } from '../src/components/plain-reading/ChapterAiEnhancementPanel';
 import { openFloatingAiChat } from '../src/components/expert/floatingChatBus';
 import { createBlankBirthProfile, type BirthProfileState } from '../src/lib/urlState';
+import type { WebExpertReportViewModel } from '../src/types/viewModels';
 import { createMockBundle } from './fixtures/mockBundle';
 
 vi.mock('../src/components/expert/floatingChatBus', async () => {
@@ -78,6 +79,39 @@ function baseProps() {
   };
 }
 
+function makeReport(): WebExpertReportViewModel {
+  return {
+    schemaVersion: 'vanmenh.expert.v1',
+    mode: 'FULL',
+    targetYear: 2026,
+    nominalAge: 34,
+    headline: {
+      archetypeTitleVi: 'Tử Vi tại Dần',
+      oneMinuteVerdictVi: 'Bản mệnh ổn định.',
+      cucMenhPlainVi: 'Thổ Ngũ Cục nâng đỡ.',
+      activeDaiHanSummaryVi: 'Đại hạn ổn định.',
+      tuHuyetAlert: {
+        palaceName: 'Quan Lộc',
+        branchVi: 'Ngọ',
+        branchIndex: 6,
+        score: 72,
+        riskPercent: 20,
+        headlineVi: 'Giữ nhịp đều',
+        plainReasonVi: 'Tránh vội vàng.',
+        remedyVi: 'Ưu tiên từng việc.',
+        sourceVi: 'Nam Phái',
+      },
+    },
+    sixAspects: [],
+    pastYears: [],
+    palaceScores: [],
+    monthlyWave: [],
+    chapters: [],
+    daiHanRoadmap: [],
+    qaPresets: { topics: [], suggestedQuestions: [] },
+  };
+}
+
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
@@ -147,7 +181,7 @@ describe('Focused Chapter Reader v3', () => {
         chapterId="ban-than"
         readingMode="plain"
         bundle={props.bundle}
-        report={props.bundle.expertReport}
+        report={makeReport()}
         chapterLabelVi="Bản thân"
       />,
     );

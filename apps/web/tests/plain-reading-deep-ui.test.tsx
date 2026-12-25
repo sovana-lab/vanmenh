@@ -1,5 +1,5 @@
 /** @vitest-environment jsdom */
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { READING_CHAPTER_IDS } from '../../../shared/contracts/index.js';
 import { PlainReadingView } from '../src/components/plain-reading/PlainReadingView';
@@ -152,7 +152,7 @@ afterEach(() => {
 });
 
 describe('PlainReadingView — Deep Editorial UI, Hash-Safe Navigation & Audio Integration', () => {
-  it('clicks every 01..06 chapter jump button without mutating window.location.hash, scrolls smoothly, focuses heading, and updates aria-current', () => {
+  it('clicks every 01..06 chapter jump button without mutating window.location.hash, scrolls smoothly, focuses heading, and updates aria-current', async () => {
     installMockSpeechSynthesis();
     const initialHash = '#g=male&y=1968&m=5&d=15&h=1&min=15';
     window.history.replaceState(null, '', `/vi/east${initialHash}`);
@@ -175,7 +175,7 @@ describe('PlainReadingView — Deep Editorial UI, Hash-Safe Navigation & Audio I
     );
 
     const nav = screen.getByTestId('plain-chapter-nav');
-    const navButtons = within(nav).getAllByRole('button');
+    const navButtons = within(nav).getAllByRole('tab');
     expect(navButtons).toHaveLength(6);
     expect(within(nav).queryAllByRole('link')).toHaveLength(0);
     expect(screen.getByTestId('chapter-jump-ban-than').getAttribute('aria-current')).toBe('location');
@@ -186,7 +186,9 @@ describe('PlainReadingView — Deep Editorial UI, Hash-Safe Navigation & Audio I
       fireEvent.click(jumpBtn);
 
       expect(window.location.hash).toBe(initialHash);
-      expect(scrollSpy).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' });
+      await waitFor(() => {
+        expect(scrollSpy).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' });
+      });
       expect(jumpBtn.getAttribute('aria-current')).toBe('location');
       expect(document.activeElement?.id).toBe(`continuous-chapter-heading-${id}`);
 
@@ -269,6 +271,7 @@ describe('PlainReadingView — Deep Editorial UI, Hash-Safe Navigation & Audio I
         onOpenRectification={vi.fn()}
       />,
     );
+    fireEvent.click(screen.getByTestId('reading-view-mode-toggle').querySelectorAll('button')[1]!);
 
     // 4 + 3*5 = 19 minutes total
     expect(screen.getByTestId('plain-reading-time-badge').textContent).toContain('~19 phút đọc · 6 chương sâu');
@@ -301,7 +304,7 @@ describe('PlainReadingView — Deep Editorial UI, Hash-Safe Navigation & Audio I
     expect(guidanceBullets[1]?.textContent).toContain('Dành 15 phút cuối tuần');
 
     // Exactly 1 provenance drawer per chapter preserved
-    expect(container.querySelectorAll('details')).toHaveLength(6);
+    expect(container.querySelectorAll('[data-testid^="chapter-provenance-"]')).toHaveLength(6);
   });
 
   it('falls back cleanly on legacy chapters without sections, guidanceBulletsVi, or readingMinutes', () => {
@@ -318,6 +321,7 @@ describe('PlainReadingView — Deep Editorial UI, Hash-Safe Navigation & Audio I
         onOpenRectification={vi.fn()}
       />,
     );
+    fireEvent.click(screen.getByTestId('reading-view-mode-toggle').querySelectorAll('button')[1]!);
 
     // Fallback minutes: 6 chapters * ~1 min = 6 min
     expect(screen.getByTestId('plain-reading-time-badge').textContent).toContain('~6 phút đọc · 6 chương sâu');
@@ -352,6 +356,7 @@ describe('PlainReadingView — Deep Editorial UI, Hash-Safe Navigation & Audio I
         onOpenRectification={vi.fn()}
       />,
     );
+    fireEvent.click(screen.getByTestId('reading-view-mode-toggle').querySelectorAll('button')[1]!);
 
     const fullBar = screen.getByTestId('reading-audio-full');
     const ch1Audio = screen.getByTestId('reading-audio-chapter-ban-than');

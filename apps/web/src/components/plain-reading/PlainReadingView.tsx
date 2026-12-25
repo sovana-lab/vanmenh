@@ -900,7 +900,8 @@ function ChapterSection({
         </div>
       </details>
 
-      {chapter.topic && (groundedReading || bundle) && (
+      {chapter.topic &&
+        ((bundle && report) || (aiEnhancementAvailable && groundedReading)) && (
         <ChapterAiEnhancementPanel
           key={`${chapter.topic}:${enhanceToken ?? ''}`}
           topic={chapter.topic}
@@ -1174,6 +1175,7 @@ export function PlainReadingView(props: PlainReadingViewProps) {
 
   useEffect(() => {
     if (isDateOnly || !doc || doc.chapters.length === 0) return;
+    if (viewMode !== 'continuous') return;
     if (typeof IntersectionObserver === 'undefined') return;
 
     const chapterIds = doc.chapters.map((chapter) => chapter.id);
@@ -1214,7 +1216,7 @@ export function PlainReadingView(props: PlainReadingViewProps) {
     return () => {
       observer.disconnect();
     };
-  }, [isDateOnly, doc]);
+  }, [isDateOnly, doc, viewMode]);
 
   const fullReadingSpeechText = useMemo(
     () => (!isDateOnly && doc ? buildFullReadingSpeechText(doc) : ''),
@@ -1440,7 +1442,7 @@ export function PlainReadingView(props: PlainReadingViewProps) {
           <section
             data-testid="plain-summary-card"
             aria-label="Điểm nổi bật"
-            className="vm-quick-facts"
+            className="vm-quick-facts vm-summary-card border-l-2 border-l-[var(--vermilion-anchor)]"
           >
             <div data-testid="plain-hero-takeaways" className="contents">
               {doc.hero.quickFacts.slice(0, 4).map((fact) => (
@@ -1454,7 +1456,7 @@ export function PlainReadingView(props: PlainReadingViewProps) {
         ) : takeaways.length > 0 ? (
           <section
             data-testid="plain-summary-card"
-            className="vm-summary-card"
+            className="vm-summary-card border-l-2 border-l-[var(--vermilion-anchor)]"
           >
             <p data-testid="plain-hero-takeaways" className="m-0 text-[13px] leading-relaxed text-[var(--ink-secondary)]">
               {takeaways.join(' · ')}
@@ -1506,8 +1508,7 @@ export function PlainReadingView(props: PlainReadingViewProps) {
           data-testid="plain-chapter-nav"
           aria-label="Mục lục 6 chương"
           className="vm-chapter-nav"
-          hidden={viewMode === 'continuous'}
-          role={viewMode === 'focused' ? 'tablist' : undefined}
+          role={viewMode === 'focused' ? 'tablist' : 'navigation'}
         >
           <div className="vm-chapter-nav-track">
             {doc.chapters.map((chapter, idx) => {
@@ -1519,8 +1520,8 @@ export function PlainReadingView(props: PlainReadingViewProps) {
                   type="button"
                   data-testid={`chapter-jump-${chapter.id}`}
                   aria-current={isActive ? 'location' : undefined}
-                  role="tab"
-                  aria-selected={isActive}
+                  role={viewMode === 'focused' ? 'tab' : undefined}
+                  aria-selected={viewMode === 'focused' ? isActive : undefined}
                   title={chapter.titleVi}
                   className={`vm-chapter-jump-btn${isActive ? ' is-active' : ''}`}
                   onClick={() => handleJumpToChapter(chapter.id, idx)}

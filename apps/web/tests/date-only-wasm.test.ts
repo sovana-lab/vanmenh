@@ -42,7 +42,7 @@ describe('date-only references through WASM to DOM', () => {
       expect(screen.getByText(/12 giờ làm mốc tính tham khảo/)).toBeTruthy();
       expect(screen.getByText(/chuyển tiết khí/)).toBeTruthy();
       expect(screen.getByText(/gần 23 giờ/)).toBeTruthy();
-      expect(screen.getByRole('button',{name:'Kiểm tra giờ sinh'})).toBeTruthy();
+      expect(screen.getByRole('button',{name:'Đối chiếu giờ sinh'})).toBeTruthy();
       expect(screen.getByRole('button',{name:'Xem Bát Tự theo ngày sinh'})).toBeTruthy();
       expect(screen.queryByTestId('plain-life-card-su-nghiep')).toBeNull();
       expect(screen.queryByTestId('menh-than-reading')).toBeNull();
