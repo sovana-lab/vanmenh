@@ -5733,30 +5733,65 @@ function buildExecutiveHeroTakeaways(params: {
   return picked.filter(Boolean).slice(0, 3);
 }
 
-const STAR_SHORT_LIVED_MEANINGS_VI: Readonly<Record<string, string>> = {
-  'Tử Vi': 'cần cầm lái',
-  'Thiên Cơ': 'nghĩ trước',
-  'Thái Dương': 'muốn rõ ràng',
-  'Vũ Khúc': 'trọng kết quả',
-  'Thiên Đồng': 'cần chỗ mềm',
-  'Liêm Trinh': 'giữ ranh giới',
-  'Thiên Phủ': 'biết giữ của',
-  'Thái Âm': 'quan sát kỹ rồi mới tin',
-  'Tham Lang': 'ham điều mới',
-  'Cự Môn': 'hay hỏi đến gốc',
-  'Thiên Tướng': 'hay thu xếp',
-  'Thiên Lương': 'trọng nguyên tắc',
-  'Thất Sát': 'ưa tự quyết',
-  'Phá Quân': 'muốn phá khuôn',
+const STAR_VERDICT_VI: Readonly<Record<string, string>> = {
+  'Tử Vi': 'Bạn muốn cầm lái chủ động, nhưng **càng cần lắng nghe** trước khi chốt.',
+  'Thiên Cơ': 'Đầu óc xoay nhanh, hay tính trước; **tránh nghĩ mãi chuyện chưa rõ**.',
+  'Thái Dương': 'Bạn sống thẳng, thích sáng rõ, nhưng **dễ hao sức vì gánh thay người**.',
+  'Vũ Khúc': 'Bạn trọng kết quả và thực lực, chỉ cần **bớt cứng với mình lẫn người thân**.',
+  'Thiên Đồng': 'Bạn trọng cảm xúc, hợp chỗ dễ thở; **càng bị thúc càng dễ thu mình**.',
+  'Liêm Trinh': 'Ngoài giữ lễ, trong rất tự tôn; **càng qua va chạm càng sắc nét**.',
+  'Thiên Phủ': 'Bạn giỏi giữ nền và tính đường dài, **hợp tích chắc hơn đánh cược vội**.',
+  'Thái Âm': 'Bạn quan sát kỹ, sâu bên trong; **đầu chặng chậm mà càng chín càng sáng**.',
+  'Tham Lang': 'Bạn ưa trải nghiệm và xoay linh hoạt, **cần trục chính kẻo dàn trải**.',
+  'Cự Môn': 'Bạn hay hỏi đến gốc trước khi tin; **nói mềm một nhịp sẽ đỡ va**.',
+  'Thiên Tướng': 'Bạn hay đứng ra thu xếp, **cần giữ lập trường kẻo bị cuốn theo**.',
+  'Thiên Lương': 'Bạn trọng nguyên tắc, nghĩ cho người; **nhớ chừa khoảng thở cho mình**.',
+  'Thất Sát': 'Bạn hợp việc khó và ưa tự quyết; **bớt ôm hết một mình sẽ bền hơn**.',
+  'Phá Quân': 'Bạn không hợp khuôn cũ lặp lại; **xây bằng thực lực bền hơn phá vội**.',
+  'Vô Chính Diệu': 'Mệnh **Vô Chính Diệu** linh hoạt — **chọn đúng người, đúng nơi sẽ bật nhanh**.',
 };
 
-const CHAPTER_LIVED_FOCUSES_VI: Readonly<Record<ReadingChapterId, string>> = {
-  'ban-than': 'giữ hướng',
-  nghe: 'chọn việc',
-  'tai-dien': 'giữ tiền',
-  'tinh-cam': 'gắn bó',
-  'tat-ach': 'giữ nhịp',
-  'theo-nam': 'đặt trọng tâm',
+const STAR_SHORT_LIVED_MEANINGS_VI: Readonly<Record<string, string>> = {
+  'Tử Vi': 'muốn cầm lái, tự chịu trách nhiệm',
+  'Thiên Cơ': 'nhạy, hay tính trước vài nước',
+  'Thái Dương': 'thẳng tính, thích sáng rõ',
+  'Vũ Khúc': 'thực tế, trọng kết quả',
+  'Thiên Đồng': 'mềm mỏng, cần chỗ dễ thở',
+  'Liêm Trinh': 'giữ ranh giới, ngoài hiền trong nóng',
+  'Thiên Phủ': 'giỏi giữ nền, tính đường dài',
+  'Thái Âm': 'tinh ý, quan sát kỹ mới tin',
+  'Tham Lang': 'ưa điều mới, dễ hào hứng',
+  'Cự Môn': 'hay hỏi đến gốc mới gật đầu',
+  'Thiên Tướng': 'hay thu xếp cho yên việc',
+  'Thiên Lương': 'trọng lẽ phải và chuẩn mực',
+  'Thất Sát': 'dứt khoát, ưa tự chủ việc khó',
+  'Phá Quân': 'không hợp lối mòn cũ',
+};
+
+const STAR_THEME_BY_STAR_VI: Readonly<Record<string, string>> = {
+  'Tử Vi': 'Muốn cầm lái, học cách lắng nghe',
+  'Thiên Cơ': 'Nghĩ xa nhiều bước, chớ quá tải',
+  'Thái Dương': 'Sống rõ ràng, dễ gánh thay người',
+  'Vũ Khúc': 'Đi bằng thực lực, bớt cứng nhắc',
+  'Thiên Đồng': 'Trọng cảm xúc, hợp nhịp mềm dẻo',
+  'Liêm Trinh': 'Ngoài mềm trong nóng, rèn kỹ thành nét',
+  'Thiên Phủ': 'Giữ nền chắc tay, tính đường dài',
+  'Thái Âm': 'Sâu bên trong, càng chín càng sáng',
+  'Tham Lang': 'Ham điều mới, giữ trục kẻo loãng',
+  'Cự Môn': 'Hỏi đến gốc, nói mềm sẽ thuận',
+  'Thiên Tướng': 'Hay thu xếp, giữ lập trường riêng',
+  'Thiên Lương': 'Trọng nguyên tắc, chừa khoảng thở',
+  'Thất Sát': 'Ưa tự quyết, bớt gánh một mình',
+  'Phá Quân': 'Không hợp rập khuôn, xây mới chắc tay',
+};
+
+const CHAPTER_FALLBACK_THEMES_VI: Readonly<Record<ReadingChapterId, string>> = {
+  'ban-than': 'Nét riêng càng mài càng rõ',
+  nghe: 'Rõ vai trò thì sức đi mới bền',
+  'tai-dien': 'Giữ chắc nền trước khi mở rộng',
+  'tinh-cam': 'Bền nhờ nói thẳng và giữ nhịp mềm',
+  'tat-ach': 'Giữ nhịp sinh hoạt đều để nhẹ đầu',
+  'theo-nam': 'Gom sức vào trọng tâm của năm',
 };
 
 function buildChapterNarrativeFields(
@@ -5768,7 +5803,7 @@ function buildChapterNarrativeFields(
   const firstStar = palace?.majorStars[0] ?? palace?.borrowedMajorStars[0];
   const starName = firstStar?.name;
   const starLabel = firstStar ? formatLocalizedStarLabel(firstStar, input.silo) : undefined;
-  const palaceName = palace?.palaceName ?? 'trục chính của chương';
+  const palaceName = palace?.palaceName ?? 'trục chính';
   const tuanTriet = palace?.tuanTrung && palace.trietLo
     ? 'Tuần – Triệt'
     : palace?.tuanTrung
@@ -5776,86 +5811,93 @@ function buildChapterNarrativeFields(
       : palace?.trietLo
         ? 'Triệt Lộ'
         : undefined;
-  const chapterThemeEnding: Readonly<Record<ReadingChapterId, string>> = {
-    'ban-than': 'gốc',
-    nghe: 'nghề',
-    'tai-dien': 'tài',
-    'tinh-cam': 'tình',
-    'tat-ach': 'dưỡng',
-    'theo-nam': 'năm',
-  };
-  const themeAnchor = palace?.voChinhDieu
-    ? 'Vô Chính Diệu'
-    : starName
-      ? starName
-      : tuanTriet
-        ? tuanTriet
-        : palaceName;
-  const themeTitleVi = `${themeAnchor} ${chapterThemeEnding[chapter.id]}`;
-
-  const focus = CHAPTER_LIVED_FOCUSES_VI[chapter.id];
   const annualTerm =
     input.silo === 'toan-thu'
       ? 'Đại Hạn'
       : input.silo === 'bac-phai-phi-tinh'
         ? 'Đại Vận'
         : 'Đại hạn';
-  let opening: string;
-  if (chapter.id === 'tat-ach') {
-    opening = 'Tật Ách chỉ nói về biểu tượng văn hóa, không mang tính y khoa.';
-  } else if (chapter.id === 'theo-nam') {
-    const annualAnchor = palace?.voChinhDieu
-      ? 'Vô Chính Diệu'
-      : starLabel
-        ? `**${starName}** là tâm điểm`
-        : 'là tâm điểm';
-    opening = `Năm ${input.targetYear}, ${annualTerm}: ${palaceName}, ${annualAnchor}.`;
+
+  let themeTitleVi: string;
+  if (chapter.id === 'theo-nam') {
+    themeTitleVi = `Năm ${input.targetYear}: dồn sức ở ${palaceName}`;
+  } else if (chapter.id === 'tat-ach') {
+    themeTitleVi = CHAPTER_FALLBACK_THEMES_VI['tat-ach'];
   } else if (palace?.voChinhDieu) {
-    opening = `Vô Chính Diệu tại ${palaceName}: cần điểm tựa.`;
-  } else if (starLabel) {
-    const livedMeaning = STAR_SHORT_LIVED_MEANINGS_VI[starName ?? ''] ?? 'có nhịp riêng';
-    opening = `**${starName}** ở ${palaceName}: ${livedMeaning}.`;
+    themeTitleVi = 'Linh hoạt đổi nhịp, nhờ môi trường định hình';
+  } else if (starName && STAR_THEME_BY_STAR_VI[starName]) {
+    themeTitleVi = STAR_THEME_BY_STAR_VI[starName]!;
   } else {
-    opening = `${palaceName} là điểm tựa để ${focus}.`;
+    themeTitleVi = CHAPTER_FALLBACK_THEMES_VI[chapter.id];
   }
 
-  const borrowedStarLabels = palace?.borrowedMajorStars
-    .slice(0, 2)
-    .map((star) => star.name) ?? [];
-  const borrowedStarText = borrowedStarLabels
-    .map((label, index) => index === 0 ? `**${label}**` : label)
-    .join(' – ');
-  const borrowed = palace?.voChinhDieu && borrowedStarText
-    ? input.silo === 'bac-phai-phi-tinh'
-      ? `Đối cung xung chiếu ${borrowedStarText}.`
-      : `Đối cung: ${borrowedStarText}.`
-    : undefined;
-  const markNote = tuanTriet ? 'Tuần – Triệt: nhịp chậm.' : '';
-  const schoolContext =
-    chapter.id === 'ban-than' && input.silo === 'bac-phai-phi-tinh' && input.bacPhaiContext?.laiNhanCung
-      ? `Lai Nhân Cung: ${input.bacPhaiContext.laiNhanCung.primaryPalaceName}.`
-      : '';
-  const baziBridge = chapter.baziBlock
-    ? chapter.baziBlock.verdict === 'cung_huong'
-      ? 'Bát Tự củng cố.'
-      : 'Bát Tự thêm góc nhìn.'
-    : '';
-  const secondParagraph = [
-    borrowed,
-    schoolContext,
-    markNote,
-    baziBridge,
-  ]
-    .filter(Boolean)
-    .join('; ') || 'Giữ nhịp vừa sức.';
+  let opening: string;
+  if (chapter.id === 'tat-ach') {
+    opening =
+      'Góc **Dưỡng sinh** chỉ tham khảo văn hóa, không mang tính y khoa.';
+  } else if (chapter.id === 'theo-nam') {
+    const annualAnchor = palace?.voChinhDieu
+      ? '**Vô Chính Diệu**, dễ đổi nhịp'
+      : starName
+        ? `**${starName}** làm tâm điểm`
+        : 'cần gom việc chính';
+    opening = `Năm ${input.targetYear} (${annualTerm}): **${palaceName}** nổi bật với ${annualAnchor}.`;
+  } else if (palace?.voChinhDieu) {
+    const borrowedNames = palace.borrowedMajorStars
+      .slice(0, 2)
+      .map((s) => s.name)
+      .join(' – ');
+    opening = borrowedNames
+      ? input.silo === 'bac-phai-phi-tinh'
+        ? `${palaceName} **Vô Chính Diệu**, đối cung xung chiếu **${borrowedNames}**.`
+        : `${palaceName} **Vô Chính Diệu**, mượn **${borrowedNames}** đối cung.`
+      : `${palaceName} **Vô Chính Diệu**, cần đúng môi trường.`;
+  } else if (starLabel && starName) {
+    const livedMeaning = STAR_SHORT_LIVED_MEANINGS_VI[starName] ?? 'có nhịp riêng';
+    opening = `**${starName}** ở ${palaceName}: bạn ${livedMeaning}.`;
+  } else {
+    opening = `${palaceName} giữ nhịp đều, chọn đúng việc chính.`;
+  }
+
+  const secondParts: string[] = [];
+  if (
+    chapter.id === 'ban-than' &&
+    input.silo === 'bac-phai-phi-tinh' &&
+    input.bacPhaiContext?.laiNhanCung
+  ) {
+    secondParts.push(
+      `**Lai Nhân Cung** ở ${input.bacPhaiContext.laiNhanCung.primaryPalaceName} mở mạch chuyển.`,
+    );
+  }
+  if (tuanTriet && chapter.id !== 'tat-ach') {
+    secondParts.push(
+      `**${tuanTriet}** làm nhịp đầu chậm để sàng lọc kỹ.`,
+    );
+  }
+  if (chapter.baziBlock && chapter.id !== 'tat-ach') {
+    secondParts.push(
+      chapter.baziBlock.verdict === 'cung_huong'
+        ? 'Bát Tự **củng cố** chiều này.'
+        : 'Bát Tự **gợi góc khác**, đi chắc từng bước.',
+    );
+  }
+  const secondParagraph =
+    secondParts.length > 0
+      ? secondParts.join(' ')
+      : chapter.id === 'tat-ach'
+        ? 'Ăn ngủ đều, nghỉ đủ; không thay thế bác sĩ.'
+        : 'Rõ ưu tiên và ranh giới thì mạch này nhẹ hơn.';
   const storyLeadVi = sanitizeConsumerProse(`${opening}\n\n${secondParagraph}`);
 
   const anchor = palace?.voChinhDieu ? 'Vô Chính Diệu' : starName ?? palaceName;
-  const palaceQuestion = `${palaceName}: ${anchor}?`;
+  const palaceQuestion =
+    chapter.id === 'theo-nam'
+      ? `${input.targetYear}: ${palaceName} lưu ý gì?`
+      : `${palaceName} (${anchor}) ảnh hưởng gì?`;
   const yearQuestion =
     chapter.id === 'theo-nam'
-      ? `${input.targetYear}: gì trước?`
-      : `${input.targetYear}: ưu tiên?`;
+      ? `Cuối ${input.targetYear} giữ nhịp hay tăng tốc?`
+      : `${input.targetYear} ưu tiên gì trước?`;
 
   return {
     themeTitleVi: sanitizeConsumerProse(themeTitleVi),
@@ -5982,14 +6024,15 @@ function buildChartGroundedHero(
   ].filter(Boolean);
 
   const verdictStar = menh?.majorStars[0];
-  const verdictTrait = verdictStar
-    ? STAR_SHORT_LIVED_MEANINGS_VI[verdictStar.name]
-    : undefined;
-  const verdictHeadlineVi = menh?.voChinhDieu
-    ? '**Vô Chính Diệu**: bạn tự chọn điểm tựa.'
-    : verdictTrait
-      ? `**${verdictStar?.name}**: bạn ${verdictTrait}.`
-      : 'Chọn môi trường hợp, giữ hướng đi.';
+  const verdictLine = menh?.voChinhDieu
+    ? STAR_VERDICT_VI['Vô Chính Diệu']!
+    : verdictStar && STAR_VERDICT_VI[verdictStar.name]
+      ? STAR_VERDICT_VI[verdictStar.name]!
+      : 'Bạn đi lên bằng **thực lực và sự lựa chọn đúng môi trường**, càng vững hướng càng dễ tụ thành quả.';
+  const verdictHeadlineVi =
+    !menh?.voChinhDieu && menh && input.silo !== 'bac-phai-phi-tinh' && (menh.tuanTrung || menh.trietLo)
+      ? `${verdictLine} Đầu chặng hơi chậm nhịp.`
+      : verdictLine;
   const quickFacts = [
     ...(chartMeta.napAmVi || input.bazi?.dayMasterStemVi
       ? [{

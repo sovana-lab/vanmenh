@@ -126,7 +126,7 @@ describe('Reading narrative v3', () => {
         expect(chapter.followUpQuestionsVi?.length).toBeGreaterThanOrEqual(2);
         expect(chapter.followUpQuestionsVi?.length).toBeLessThanOrEqual(3);
         expect(chapter.storyLeadVi).not.toMatch(/\b(?:nên làm|nên tránh)\b/i);
-        expect(chapter.followUpQuestionsVi?.[0]).toMatch(/: .+\?$/);
+        expect(chapter.followUpQuestionsVi?.[0]).toMatch(/\?$/);
         expect(chapter.followUpQuestionsVi?.[1]).toContain(String(doc.targetYear));
         const paragraphs = chapter.storyLeadVi!.split(/\n\n+/);
         expect(paragraphs.length).toBeGreaterThanOrEqual(2);
