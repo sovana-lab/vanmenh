@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PlainReadingView } from '../src/components/plain-reading';
 import { createBlankBirthProfile } from '../src/lib/urlState';
@@ -20,8 +20,10 @@ describe('continuous Style A reading (ReadingDocumentV2)', () => {
     const { container } = render(<PlainReadingView {...props()} />);
     expect(screen.getByTestId('plain-hero-verdict')).toBeTruthy();
     expect(screen.getByTestId('plain-chapter-nav')).toBeTruthy();
+    expect(screen.getAllByTestId(/^continuous-chapter-/)).toHaveLength(1);
+    fireEvent.click(screen.getByTestId('reading-view-mode-toggle').querySelectorAll('button')[1]!);
     expect(screen.getAllByTestId(/^continuous-chapter-/)).toHaveLength(6);
-    expect(container.querySelectorAll('details')).toHaveLength(6);
+    expect(container.querySelectorAll('[data-testid^="chapter-provenance-"]')).toHaveLength(6);
     expect(screen.queryByText(/6 chương chuyên sâu|đọc 6 chương/i)).toBeNull();
   });
 
@@ -46,6 +48,7 @@ describe('continuous Style A reading (ReadingDocumentV2)', () => {
     };
 
     render(<PlainReadingView {...p} />);
+    fireEvent.click(screen.getByTestId('reading-view-mode-toggle').querySelectorAll('button')[1]!);
     expect(screen.getAllByTestId(/^continuous-chapter-/).map((el) => el.getAttribute('data-testid'))).toEqual([
       'continuous-chapter-ban-than',
       'continuous-chapter-nghe',

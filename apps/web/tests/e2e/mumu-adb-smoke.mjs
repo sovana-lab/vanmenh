@@ -137,12 +137,25 @@ async function runAt(page, cdp, url, width, height) {
   await at('plain-hero-verdict').waitFor({ state: 'visible', timeout: 20_000 });
   report[width + 'ReadingMs'] = Math.round(performance.now() - start);
   await gate('plain-reading');
-  await tap(at('plain-life-cards-grid').getByRole('button').first());
-  const life = at('life-card-sheet');
-  await life.waitFor({ state: 'visible', timeout: 12_000 });
-  await gate('life-card');
-  await tap(life.getByRole('button', { name: /đóng/i }).first());
-  await life.waitFor({ state: 'hidden', timeout: 12_000 });
+  const chapterNav = at('plain-chapter-nav');
+  await chapterNav.waitFor({ state: 'visible', timeout: 12_000 });
+  assert.equal(await at('plain-life-cards-grid').getByTestId(/^continuous-chapter-/).count(), 1);
+  await tap(chapterNav.getByRole('tab', { name: /Học & Nghề|Nghề/ }).first());
+  await at('continuous-chapter-nghe').waitFor({ state: 'visible', timeout: 12_000 });
+  await tap(at('plain-reading-view').getByRole('button', { name: 'Chương tiếp →', exact: true }));
+  await at('continuous-chapter-tai-dien').waitFor({ state: 'visible', timeout: 12_000 });
+  await tap(at('plain-reading-view').getByRole('button', { name: 'Chuyên sâu', exact: true }));
+  await at('chapter-scholarly-details-tai-dien').waitFor({ state: 'visible', timeout: 12_000 });
+  await tap(at('plain-reading-view').getByRole('button', { name: 'Dễ hiểu', exact: true }));
+  await tap(at('reading-view-mode-toggle').getByRole('button', { name: 'Cuộn liền mạch', exact: true }));
+  assert.equal(await at('plain-life-cards-grid').getByTestId(/^continuous-chapter-/).count(), 6);
+  const followUps = at('chapter-follow-ups-ban-than');
+  await followUps.waitFor({ state: 'visible', timeout: 12_000 });
+  await tap(followUps.getByRole('button').first());
+  await at('floating-ai-chat-panel').waitFor({ state: 'visible', timeout: 12_000 });
+  await tap(at('floating-chat-close-btn'));
+  await at('floating-ai-chat-panel').waitFor({ state: 'hidden', timeout: 12_000 });
+  await gate('focused-reader');
   await tap(at('studio-mobile-nav').getByRole('tab', { name: '12 Cung', exact: true }));
   const grid = at('astrolabe-grid');
   await grid.waitFor({ state: 'visible', timeout: 12_000 });
@@ -213,7 +226,7 @@ async function runAt(page, cdp, url, width, height) {
   await tap(page.getByRole('button', { name: 'Xem kết quả theo ngày sinh', exact: true }));
   const dateReading = page.getByTestId('plain-reading-view');
   await dateReading.getByTestId('plain-three-pillars').waitFor({ state: 'visible' });
-  await tap(dateReading.getByRole('button', { name: 'Thử tìm giờ sinh', exact: true }));
+  await tap(dateReading.getByRole('button', { name: 'Đối chiếu giờ sinh', exact: true }));
   const questions = page.locator('section[aria-labelledby="step2-question-heading"]');
   for (let turn = 1; turn <= 3; turn++) {
     await questions.getByRole('status').filter({ hasText: new RegExp('^Câu ' + turn + ' / 3$') })

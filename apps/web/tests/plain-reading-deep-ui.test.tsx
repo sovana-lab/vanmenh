@@ -230,6 +230,7 @@ describe('PlainReadingView — Deep Editorial UI, Hash-Safe Navigation & Audio I
         onOpenRectification={vi.fn()}
       />,
     );
+    fireEvent.click(screen.getByTestId('reading-view-mode-toggle').querySelectorAll('button')[1]!);
 
     expect(observeSpy).toHaveBeenCalledTimes(6);
     const taiDienSection = screen.getByTestId('continuous-chapter-tai-dien');

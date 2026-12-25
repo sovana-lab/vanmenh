@@ -122,7 +122,8 @@ export function buildChapterSpeechText(chapter: DeepChapterDocumentV2): string {
   const parts: string[] = [];
 
   pushText(parts, chapter.titleVi);
-  pushText(parts, chapter.leadParagraphVi);
+  pushText(parts, chapter.themeTitleVi);
+  pushText(parts, chapter.storyLeadVi ?? chapter.leadParagraphVi);
   pushText(parts, chapter.abstentionVi);
 
   if (chapter.sections && chapter.sections.length > 0) {
@@ -154,7 +155,7 @@ export function buildChapterSpeechText(chapter: DeepChapterDocumentV2): string {
 export function buildFullReadingSpeechText(doc: ReadingDocumentV2): string {
   const parts: string[] = [];
 
-  pushText(parts, doc.hero.headlineVi);
+  pushText(parts, doc.hero.verdictHeadlineVi ?? doc.hero.headlineVi);
   pushText(parts, doc.hero.subtitleVi);
   pushList(parts, doc.hero.keyTakeawaysVi);
 
