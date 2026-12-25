@@ -215,6 +215,11 @@ describe('vanmenh-ai Worker Guardrails & Hardening', () => {
         'Sự nghiệp & Tài lộc',
         'Tình duyên & Gia đạo',
         'Sao hung & cách hóa giải',
+        'Cốt cách Mệnh – Thân',
+        'Đường học & Đường nghề',
+        'Tài lộc & Điền sản',
+        'Dưỡng sinh & Tu dưỡng',
+        'Vận hạn năm',
       ]);
 
       for (const topic of [...ALLOWED_FOCUS_TOPICS, undefined, '', '   ']) {
