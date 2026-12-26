@@ -1568,15 +1568,17 @@ export function PlainReadingView(props: PlainReadingViewProps) {
               );
             })}
           </div>
-          {viewMode === 'continuous' && (
-            <div
-              ref={readingProgressRef}
-              aria-hidden="true"
-              data-testid="reading-scroll-progress"
-              className="vm-reading-progress-bar"
-              style={{ width: '0%', opacity: 0 }}
-            />
-          )}
+          <div
+            ref={readingProgressRef}
+            aria-hidden="true"
+            data-testid="reading-scroll-progress"
+            className="vm-reading-progress-bar"
+            style={{
+              width: '0%',
+              opacity: 0,
+              visibility: viewMode === 'continuous' ? 'visible' : 'hidden',
+            }}
+          />
         </nav>
       )}
 

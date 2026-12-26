@@ -281,6 +281,50 @@ export function getRelativePalaceShortName(anchorBranch: number, branchIndex: nu
   return PALACE_SHORT_NAMES_CCW[ccwIdx] ?? '';
 }
 
+export function getPalacePolarityElementVi(branchIndex: number): string {
+  const norm = ((branchIndex % 12) + 12) % 12;
+  const polarity = norm % 2 === 0 ? '+' : '-';
+  const elem = BRANCH_ELEMENTS[norm] ?? 'Thổ';
+  return `${polarity}${elem}`;
+}
+
+export function formatBrightnessShortVi(brightness: string | null | undefined): string {
+  if (!brightness) return '';
+  const norm = brightness.normalize('NFC').trim().toLowerCase();
+  if (norm === 'm' || norm === 'miếu' || norm.startsWith('miếu ')) return 'M';
+  if (norm === 'v' || norm === 'vượng' || norm.startsWith('vượng ')) return 'V';
+  if (norm === 'đ' || norm === 'đắc' || norm.startsWith('đắc ')) return 'Đ';
+  if (norm === 'b' || norm === 'bình' || norm.startsWith('bình ')) return 'B';
+  if (norm === 'h' || norm === 'hãm' || norm.startsWith('hãm ')) return 'H';
+  return brightness.trim();
+}
+
+export interface ClassifiedLuuDongStar {
+  label: string;
+  elementVi: FiveElementVi;
+}
+
+export function classifyLuuDongTinhStars(
+  palace: Pick<WebPalaceViewModel, 'branchIndex' | 'luuDongTinh'>,
+): { cat: ClassifiedLuuDongStar[]; hung: ClassifiedLuuDongStar[] } {
+  const cat: ClassifiedLuuDongStar[] = [];
+  const hung: ClassifiedLuuDongStar[] = [];
+  for (const raw of palace.luuDongTinh ?? []) {
+    const clean = raw.normalize('NFC').trim();
+    if (!clean) continue;
+    const baseName = clean.replace(/^(Lưu\s+|L\.)/i, '').trim();
+    const label = clean.startsWith('L.') ? clean : `L.${baseName}`;
+    const elementVi = getStarElement(baseName, palace.branchIndex);
+    const item: ClassifiedLuuDongStar = { label, elementVi };
+    if (SHA_STAR_NAMES.has(baseName) || baseName === 'Hóa Kỵ') {
+      hung.push(item);
+    } else {
+      cat.push(item);
+    }
+  }
+  return { cat, hung };
+}
+
 export function getStarElement(starName: string, branchFallback = 0): FiveElementVi {
   return STAR_ELEMENT_MAP[starName] ?? BRANCH_ELEMENTS[branchFallback % 12] ?? 'Thổ';
 }

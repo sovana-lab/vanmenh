@@ -1,6 +1,15 @@
 import type { ChapterDocumentV2 } from '../../../../shared/contracts/index.js';
 import { sanitizeLegacyTuViScoreText } from '../lib/classicalPulseLabels';
-import { collectDisplayMinorStars, getStarElement, SHA_STAR_NAMES } from '../lib/starMetadata';
+import {
+  BRANCH_ELEMENTS,
+  classifyLuuDongTinhStars,
+  collectDisplayMinorStars,
+  formatBrightnessShortVi,
+  getPalacePolarityElementVi,
+  getRelativePalaceShortName,
+  getStarElement,
+  SHA_STAR_NAMES,
+} from '../lib/starMetadata';
 import {
   classifyThanSatAnchorNotesUi,
   detectBaziPhucNgamPhanNgamUi,
@@ -178,11 +187,16 @@ function renderPrintPalace(
   sameTuanTriet: boolean,
   tuanBridgeAnchor: { hostBranch: number; style: React.CSSProperties },
   trietBridgeAnchor: { hostBranch: number; style: React.CSSProperties },
+  activeDaiHanBranch: number | null,
+  luuNienBranch: number,
+  isPhiTinh: boolean,
 ) {
   const [col, row] = GRID_POS_BY_BRANCH[palace.branchIndex] ?? [1, 1];
   const oppositeBranch = (palace.branchIndex + 6) % 12;
+  const branchElem = BRANCH_ELEMENTS[palace.branchIndex] ?? 'Thổ';
+  const polarityElem = getPalacePolarityElementVi(palace.branchIndex);
   // ponytail: print border seam bridges already render TUẦN/TRIỆT stamps, so strip all variants from minor stars
-  const visibleMinorStars = collectDisplayMinorStars(palace, false).filter(
+  const visibleMinorStars = collectDisplayMinorStars(palace, isPhiTinh).filter(
     (s) => !isTuanTrietVariant(s.name),
   );
   const catStars = visibleMinorStars.filter(
@@ -191,6 +205,12 @@ function renderPrintPalace(
   const hungStars = visibleMinorStars.filter(
     (s) => SHA_STAR_NAMES.has(s.name) || s.sihuaTransform === 'Hóa Kỵ',
   );
+  const luuDong = isPhiTinh ? { cat: [], hung: [] } : classifyLuuDongTinhStars(palace);
+  const dvShort =
+    activeDaiHanBranch !== null
+      ? getRelativePalaceShortName(activeDaiHanBranch, palace.branchIndex)
+      : '';
+  const lnShort = getRelativePalaceShortName(luuNienBranch, palace.branchIndex);
 
   return (
     <div
@@ -201,7 +221,10 @@ function renderPrintPalace(
       <div className="vm-print-palace-body">
         <div className="laso-palace-head">
           <span className="laso-canchi">
-            {palace.stemVi[0]}.{palace.branchVi}
+            {palace.stemVi[0]}.{palace.branchVi}{' '}
+            <span className={`elem-${branchElem}`} style={{ fontWeight: 700 }}>
+              {polarityElem}
+            </span>
           </span>
           <span className={`laso-palace-name ${palace.isMenh ? 'is-menh' : ''}`}>
             {palace.palaceName}
@@ -214,11 +237,12 @@ function renderPrintPalace(
           {palace.majorStars.length > 0 ? (
             palace.majorStars.map((st) => {
               const elem = resolvePrintStarElement(st.name, palace.branchIndex, st.elementVi);
+              const br = formatBrightnessShortVi(st.brightness);
               return (
                 <div key={st.name} className="vm-print-major-star">
                   <strong className={`elem-${elem}`}>
                     {st.name}
-                    {st.brightness ? <span className="vm-print-bright"> ({st.brightness})</span> : ''}
+                    {br ? <span className="vm-print-bright"> ({br})</span> : ''}
                   </strong>
                   {st.sihuaTransform ? (
                     <span className={`vm-print-sihua ${printSihuaClass(st.sihuaTransform)}`}>
@@ -231,17 +255,18 @@ function renderPrintPalace(
           ) : (
             <div className="vm-print-vcd">
               <em>Vô Chính Diệu</em>
-              {palace.borrowedMajorStars.length > 0 ? (
+              {!isPhiTinh && palace.borrowedMajorStars.length > 0 ? (
                 <div className="vm-print-borrowed">
                   Mượn:{' '}
                   {palace.borrowedMajorStars.map((st, idx) => {
                     const elem = resolvePrintStarElement(st.name, oppositeBranch, st.elementVi);
+                    const br = formatBrightnessShortVi(st.brightness);
                     return (
                       <span key={st.name}>
                         {idx > 0 ? ', ' : ''}
                         <span className={`elem-${elem}`} style={{ fontWeight: 600 }}>
                           {st.name}
-                          {st.brightness ? ` (${st.brightness})` : ''}
+                          {br ? ` (${br})` : ''}
                         </span>
                       </span>
                     );
@@ -252,15 +277,16 @@ function renderPrintPalace(
           )}
         </div>
 
-        {(catStars.length > 0 || hungStars.length > 0) && (
+        {(catStars.length > 0 || hungStars.length > 0 || luuDong.cat.length > 0 || luuDong.hung.length > 0) && (
           <div className="vm-print-minor-grid">
             <div className="vm-print-minor-col vm-print-minor-cat">
               {catStars.map((s, idx) => {
                 const elem = resolvePrintStarElement(s.name, palace.branchIndex, s.elementVi);
+                const br = formatBrightnessShortVi(s.brightness);
                 return (
                   <span key={`${s.name}-${idx}`} className={`vm-print-minor-item elem-${elem}`}>
                     {s.name}
-                    {s.brightness ? <span className="vm-print-bright"> ({s.brightness})</span> : null}
+                    {br ? <span className="vm-print-bright"> ({br})</span> : null}
                     {s.sihuaTransform ? (
                       <span className={`vm-print-sihua ${printSihuaClass(s.sihuaTransform)}`}>
                         {s.sihuaTransform.replace('Hóa ', '')}
@@ -269,14 +295,20 @@ function renderPrintPalace(
                   </span>
                 );
               })}
+              {luuDong.cat.map((s, idx) => (
+                <span key={`ld-c-${s.label}-${idx}`} className={`vm-print-minor-item elem-${s.elementVi}`} style={{ fontStyle: 'italic' }}>
+                  {s.label}
+                </span>
+              ))}
             </div>
             <div className="vm-print-minor-col vm-print-minor-hung">
               {hungStars.map((s, idx) => {
                 const elem = resolvePrintStarElement(s.name, palace.branchIndex, s.elementVi);
+                const br = formatBrightnessShortVi(s.brightness);
                 return (
                   <span key={`${s.name}-${idx}`} className={`vm-print-minor-item elem-${elem}`}>
                     {s.name}
-                    {s.brightness ? <span className="vm-print-bright"> ({s.brightness})</span> : null}
+                    {br ? <span className="vm-print-bright"> ({br})</span> : null}
                     {s.sihuaTransform ? (
                       <span className={`vm-print-sihua ${printSihuaClass(s.sihuaTransform)}`}>
                         {s.sihuaTransform.replace('Hóa ', '')}
@@ -285,18 +317,22 @@ function renderPrintPalace(
                   </span>
                 );
               })}
+              {luuDong.hung.map((s, idx) => (
+                <span key={`ld-h-${s.label}-${idx}`} className={`vm-print-minor-item elem-${s.elementVi}`} style={{ fontStyle: 'italic', fontWeight: 700 }}>
+                  {s.label}
+                </span>
+              ))}
             </div>
           </div>
         )}
       </div>
 
       <div className="laso-palace-foot">
-        <span className={`elem-${resolvePrintStarElement(palace.thaiTueLabel, palace.branchIndex)}`}>
-          {palace.thaiTueLabel}
-        </span>
-        <span className={`elem-${resolvePrintStarElement(palace.trangSinhLabel, palace.branchIndex)}`}>
+        <span className="vm-print-foot-role">{dvShort ? `ĐV.${dvShort}` : ''}</span>
+        <span className={`elem-${resolvePrintStarElement(palace.trangSinhLabel, palace.branchIndex)}`} style={{ fontWeight: 700 }}>
           {palace.trangSinhLabel}
         </span>
+        <span className="vm-print-foot-role">{lnShort ? `LN.${lnShort}` : ''}</span>
       </div>
 
       {sameTuanTriet && tuanBridgeAnchor.hostBranch === palace.branchIndex && (
@@ -549,6 +585,17 @@ export function PrintFullDossier({ profile, bundle }: PrintFullDossierProps) {
           const [t1x, t1y] = branchInnerAnchorCoords((mBranch + 4) % 12);
           const [t2x, t2y] = branchInnerAnchorCoords((mBranch + 8) % 12);
           const [xx, xy] = branchInnerAnchorCoords((mBranch + 6) % 12);
+          const printIsPhiTinh = sheet.silo === 'bac-phai-phi-tinh';
+          const printLuuNienBranch =
+            sheet.luuNienSummary?.luuNienPalaceBranch ?? (((profile.targetYear - 4) % 12) + 12) % 12;
+          const printDaiHanBranch =
+            sheet.luuNienSummary?.activeDaiHanPalaceBranch ??
+            sheet.palacesByBranch.find(
+              (p) =>
+                (sheet.luuNienSummary?.nominalAge ?? 0) >= p.daiHanStartAge &&
+                (sheet.luuNienSummary?.nominalAge ?? 0) <= p.daiHanEndAge,
+            )?.branchIndex ??
+            null;
 
           return (
             <>
@@ -569,6 +616,9 @@ export function PrintFullDossier({ profile, bundle }: PrintFullDossierProps) {
                     sameTuanTriet,
                     tuanBridgeAnchor,
                     trietBridgeAnchor,
+                    printDaiHanBranch,
+                    printLuuNienBranch,
+                    printIsPhiTinh,
                   ),
                 )}
 
@@ -645,7 +695,7 @@ export function PrintFullDossier({ profile, bundle }: PrintFullDossierProps) {
 
               <footer className="vm-print-legend">
                 <span>
-                  Ngũ Hành:{' '}
+                  M: Miếu · V: Vượng · Đ: Đắc · B: Bình hòa · H: Hãm ·{' '}
                   <strong className="elem-Kim">Kim</strong> ·{' '}
                   <strong className="elem-Mộc">Mộc</strong> ·{' '}
                   <strong className="elem-Thủy">Thủy</strong> ·{' '}
