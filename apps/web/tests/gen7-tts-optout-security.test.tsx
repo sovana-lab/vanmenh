@@ -376,10 +376,12 @@ describe('Gen-7 TTS Live Remote Opt-Out Propagation & Voice-Switch Ownership Sec
 
       const root = screen.getByTestId('gen7-vs');
       const playBtn = screen.getByTestId('gen7-vs-toggle');
-      const hoaiMyBtn = screen.getByTestId('gen7-vs-voice-hoai-my');
 
+      // Keep voice/speed panel open so aria-pressed remains inspectable after stopping playback
+      fireEvent.click(screen.getByRole('button', { name: 'Tùy chỉnh giọng và tốc độ đọc' }));
       // Start playing with local Nam Minh
       fireEvent.click(playBtn);
+      const hoaiMyBtn = screen.getByTestId('gen7-vs-voice-hoai-my');
       expect(root.getAttribute('data-audio-state')).toBe('playing');
       expect(utterances).toHaveLength(1);
       expect(utterances[0].voice?.name).toContain('NamMinh');
@@ -444,11 +446,11 @@ describe('Gen-7 TTS Live Remote Opt-Out Propagation & Voice-Switch Ownership Sec
       render(<Harness />);
 
       const playBtn = screen.getByTestId('gen7-ps-toggle');
-      const hoaiMyBtn = screen.getByTestId('gen7-ps-voice-hoai-my');
 
-      // Play then pause
+      // Play then pause (reveals voice/speed controls automatically)
       fireEvent.click(playBtn);
       fireEvent.click(playBtn);
+      const hoaiMyBtn = screen.getByTestId('gen7-ps-voice-hoai-my');
       expect(screen.getByTestId('gen7-ps').getAttribute('data-audio-state')).toBe('paused');
 
       callOrder.length = 0;

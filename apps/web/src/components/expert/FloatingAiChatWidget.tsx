@@ -895,7 +895,7 @@ export function FloatingAiChatWidget({
               if (isMountedRef.current) inputRef.current?.focus();
             }, 0);
           }}
-          className="vm-print-hide print:hidden fixed bottom-[70px] right-3 sm:bottom-6 sm:right-6 z-40 inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-2 rounded-full bg-[var(--vermilion-anchor)]/92 px-3 py-2.5 sm:px-4 text-sm font-semibold text-[var(--vermilion-cta-text)] shadow-md ring-1 ring-black/10 transition-colors hover:bg-[var(--vermilion-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring-ink)] cursor-pointer"
+          className="vm-print-hide print:hidden fixed bottom-[76px] right-3 sm:bottom-6 sm:right-6 z-40 inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-2 rounded-full bg-[var(--vermilion-anchor)]/92 px-3 py-2.5 sm:px-4 text-sm font-semibold text-[var(--vermilion-cta-text)] shadow-md ring-1 ring-black/10 transition-colors hover:bg-[var(--vermilion-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring-ink)] cursor-pointer"
         >
           <MessageSquare size={18} aria-hidden="true" />
           <span className="hidden sm:inline">Hỏi AI</span>

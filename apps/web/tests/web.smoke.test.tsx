@@ -143,7 +143,7 @@ describe('VẬN MỆNH Web Client Smoke, API Client & Decoupled UI Suite', () =>
       layout: 'traditional',
       maskIdentity: false,
     });
-    expect(posterSvg).toContain('VẬN MỆNH — LÁ SỐ TỬ VI &amp; TỨ TRỤ CÁ NHÂN');
+    expect(posterSvg).toContain('M: Miếu · V: Vượng · Đ: Đắc · B: Bình hòa · H: Hãm');
     expect(posterSvg).toContain('LÁ SỐ TỬ VI 12 CUNG');
     expect(posterSvg).toContain(profile.fullName);
 
@@ -151,7 +151,7 @@ describe('VẬN MỆNH Web Client Smoke, API Client & Decoupled UI Suite', () =>
       layout: 'topographic',
       maskIdentity: true,
     });
-    expect(maskedTopographicSvg).toContain('BIỂU ĐỒ 12 CUNG &amp; TỨ TRỤ');
+    expect(maskedTopographicSvg).toContain('BẢN ĐỒ ĐỊA HÌNH 12 CUNG &amp; TỨ TRỤ');
     expect(maskedTopographicSvg).toContain('Hồ Sơ Ẩn Danh');
     expect(maskedTopographicSvg).toContain('Đã ẩn theo chế độ riêng tư');
     expect(maskedTopographicSvg).not.toContain(profile.fullName);

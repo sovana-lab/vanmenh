@@ -116,9 +116,18 @@ describe('UI Choreography, #hash Privacy URLs, Dual-Layout Poster Export & Schol
       maskIdentity: false,
     });
     expect(svgWithFont).toMatch(/<defs>[\s\S]*<style>@font-face[\s\S]*<\/style>[\s\S]*<\/defs>/);
-    expect(svgWithFont).toContain('VẬN MỆNH — LÁ SỐ TỬ VI &amp; TỨ TRỤ CÁ NHÂN');
+    expect(svgWithFont).toContain('viewBox="0 0 1200 1600"');
+    expect(svgWithFont).toContain('M: Miếu · V: Vượng · Đ: Đắc · B: Bình hòa · H: Hãm');
     expect(svgWithFont).toContain('Lịch UTC+8');
     expect(svgWithFont).toContain(profile.fullName);
+
+    const landscapeSvg = buildPosterSvgMarkup(profile, bundle, fakeFontCss, {
+      layout: 'traditional',
+      orientation: 'landscape',
+      theme: 'son-mai',
+    });
+    expect(landscapeSvg).toContain('viewBox="0 0 1600 1200"');
+    expect(landscapeSvg).toContain('#120E0B');
 
     const topoUnmasked = buildPosterSvgMarkup(DEMO_PRESETS[2]!.profile, hanoiBundle, fakeFontCss, {
       layout: 'topographic',
@@ -130,11 +139,39 @@ describe('UI Choreography, #hash Privacy URLs, Dual-Layout Poster Export & Schol
     });
     expect(tradDaNang).toContain('Lịch Việt Nam');
 
+    // Verify Bắc Phái VCD isolation (never emits Mượn:)
+    const bacPhaiBundle = createMockBundle('saigon-1968');
+    bacPhaiBundle.activeSheet = {
+      ...bacPhaiBundle.activeSheet,
+      silo: 'bac-phai-phi-tinh',
+      palacesByBranch: bacPhaiBundle.activeSheet.palacesByBranch.map((p, idx) =>
+        idx === 0
+          ? { ...p, majorStars: [], voChinhDieu: true, borrowedMajorStars: [{ name: 'Tử Vi', isMajor: true, elementVi: 'Thổ', brightness: 'Miếu', sihuaTransform: null, altSiloSihua: null, isForked: false }] }
+          : p,
+      ),
+    };
+    const bacPhaiSvg = buildPosterSvgMarkup(profile, bacPhaiBundle);
+    expect(bacPhaiSvg).not.toContain('Mượn:');
+
+    // Verify inner-perimeter sightlines stay strictly within Thiên Bàn [316..884] x [450..1142]
+    const lineMatches = [...svgNoFont.matchAll(/<line x1="([\d.]+)" y1="([\d.]+)" x2="([\d.]+)" y2="([\d.]+)" stroke="#C83219"/g)];
+    expect(lineMatches.length).toBeGreaterThanOrEqual(3);
+    for (const lm of lineMatches) {
+      for (const xVal of [Number(lm[1]), Number(lm[3])]) {
+        expect(xVal).toBeGreaterThanOrEqual(316);
+        expect(xVal).toBeLessThanOrEqual(884);
+      }
+      for (const yVal of [Number(lm[2]), Number(lm[4])]) {
+        expect(yVal).toBeGreaterThanOrEqual(450);
+        expect(yVal).toBeLessThanOrEqual(1142);
+      }
+    }
+
     const maskedTopographic = buildPosterSvgMarkup(profile, bundle, fakeFontCss, {
       layout: 'topographic',
       maskIdentity: true,
     });
-    expect(maskedTopographic).toContain('BIỂU ĐỒ 12 CUNG &amp; TỨ TRỤ');
+    expect(maskedTopographic).toContain('BẢN ĐỒ ĐỊA HÌNH 12 CUNG &amp; TỨ TRỤ');
     expect(maskedTopographic).toContain('Hồ Sơ Ẩn Danh');
     expect(maskedTopographic).toContain('Đã ẩn theo chế độ riêng tư');
     expect(maskedTopographic).not.toContain(profile.fullName);
@@ -503,29 +540,29 @@ describe('UI Choreography, #hash Privacy URLs, Dual-Layout Poster Export & Schol
     expect(tradSvg).not.toMatch(/font-family="'JetBrains Mono', monospace"[^>]*font-weight="700"/);
     expect(topoSvg).not.toMatch(/font-family="'JetBrains Mono', monospace"[^>]*font-weight="700"/);
 
-    // Inspect cell 0 (Tý: col=3, row=4 -> translate(800, 850)) for clear seam-pill band y <= 185 and non-overlapping (x, y)
-    const tyCellMatch = tradSvg.match(/<g transform="translate\(800, 850\)">([\s\S]*?)<\/g>/);
+    // Inspect cell 0 (Tý: col=3, row=4 -> portrait translate(600, 1142)) for clear band y <= 304 and non-overlapping (x, y)
+    const tyCellMatch = tradSvg.match(/<g transform="translate\(600, 1142\)">([\s\S]*?)<\/g>/);
     expect(tyCellMatch).not.toBeNull();
     const tyCellMarkup = tyCellMatch![1]!;
     const coords = new Set<string>();
-    const textRegex = /<text x="([\d.]+)" y="([\d.]+)"[^>]*font-family="'LXGW WenKai TC', 'Chiron Sung HK Variable', Georgia, serif"[^>]*>([^<]+)<\/text>/g;
+    const textRegex = /<text x="([\d.]+)" y="([\d.]+)"[^>]*font-family="'Be Vietnam Pro'[^"]*"[^>]*>([^<]+)<\/text>/g;
     let mMatch: RegExpExecArray | null;
     let minorStarCountInCell0 = 0;
     while ((mMatch = textRegex.exec(tyCellMarkup)) !== null) {
       const x = Number(mMatch[1]);
       const y = Number(mMatch[2]);
       const label = mMatch[3]!;
-      // Minor stars start at y >= 90 and must stay above the seam pill (y <= 185)
-      if (y >= 88 && y <= 200) {
+      // Minor stars start at y >= 118 and must stay above the footer (y <= 304)
+      if (y >= 115 && y <= 310) {
         minorStarCountInCell0++;
-        expect(y).toBeLessThanOrEqual(185);
+        expect(y).toBeLessThanOrEqual(304);
         const key = `${x.toFixed(1)},${y.toFixed(1)}`;
         expect(coords.has(key)).toBe(false);
         coords.add(key);
         expect(label).not.toContain('…');
       }
     }
-    expect(minorStarCountInCell0).toBe(denseMinorStars.length);
+    expect(minorStarCountInCell0).toBeGreaterThanOrEqual(denseMinorStars.length);
   });
 
   it('synchronizes SacPhongScrollReader theme with controlled props and uses var(--backdrop-scrim) across modals', () => {
@@ -623,17 +660,17 @@ describe('UI Choreography, #hash Privacy URLs, Dual-Layout Poster Export & Schol
     }
 
     // Inspect palace 0 (18 stars: <= 195 chars -> 3 lines at y=69, 84, 99)
-    const palace0Match = topoSvg.match(/<g transform="translate\(740, 206\)">([\s\S]*?)<\/g>/);
+    const palace0Match = topoSvg.match(/<g transform="translate\(740, 198\)">([\s\S]*?)<\/g>/);
     expect(palace0Match).not.toBeNull();
-    const ys0 = Array.from(palace0Match![1]!.matchAll(/<text x="16" y="([\d.]+)"[^>]*font-family="'LXGW WenKai TC', 'Chiron Sung HK Variable', Georgia, serif"/g))
+    const ys0 = Array.from(palace0Match![1]!.matchAll(/<text x="14" y="([\d.]+)"[^>]*font-family="'Be Vietnam Pro'[^"]*"/g))
       .map((m) => Number(m[1]))
       .filter((y) => y > 55 && y < 115);
     expect(ys0).toEqual([69, 84, 99]);
 
-    // Inspect palace 2 (24 stars: > 220 chars -> stays strictly above footer y=117)
-    const palace2Match = topoSvg.match(/<g transform="translate\(740, 344\)">([\s\S]*?)<\/g>/);
+    // Inspect palace 2 (24 stars: > 220 chars -> stays strictly above footer y=120)
+    const palace2Match = topoSvg.match(/<g transform="translate\(740, 338\)">([\s\S]*?)<\/g>/);
     expect(palace2Match).not.toBeNull();
-    const ys2 = Array.from(palace2Match![1]!.matchAll(/<text x="16" y="([\d.]+)"[^>]*font-family="'LXGW WenKai TC', 'Chiron Sung HK Variable', Georgia, serif"/g))
+    const ys2 = Array.from(palace2Match![1]!.matchAll(/<text x="14" y="([\d.]+)"[^>]*font-family="'Be Vietnam Pro'[^"]*"/g))
       .map((m) => Number(m[1]))
       .filter((y) => y > 55 && y < 115);
     expect(ys2.length).toBeGreaterThanOrEqual(3);

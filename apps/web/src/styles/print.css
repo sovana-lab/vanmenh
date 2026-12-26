@@ -83,17 +83,17 @@
     --jade-soft: #ecfdf3;
     --jade-border: #86c79c;
 
-    /* Five Elements Star & Pill Colors (all >= 6.29:1 on both white & pill bg) */
-    --elem-kim: #3e4654;
-    --elem-kim-bg: #eceff3;
-    --elem-moc: #166534;
-    --elem-moc-bg: #e6f4ec;
-    --elem-thuy: #154573;
-    --elem-thuy-bg: #e5eff9;
-    --elem-hoa: #8f1d0c;
-    --elem-hoa-bg: #fceaea;
-    --elem-tho: #6b480c;
-    --elem-tho-bg: #f8eed8;
+    /* Five Elements Star & Pill Colors (synchronized high-contrast print palette) */
+    --elem-kim: #4f5866;
+    --elem-kim-bg: #eceef1;
+    --elem-moc: #1a663b;
+    --elem-moc-bg: #e6f3ec;
+    --elem-thuy: #15294a;
+    --elem-thuy-bg: #e7eef6;
+    --elem-hoa: #9b1e10;
+    --elem-hoa-bg: #fbeae7;
+    --elem-tho: #704500;
+    --elem-tho-bg: #f9f0dc;
 
     /* Neutralize dark shadows & glows on paper */
     --shadow-card: none;
@@ -316,13 +316,20 @@
   }
 
   .vm-print-major-star {
-    font-size: 7.8pt;
-    line-height: 1.22;
+    font-size: 8.2pt;
+    line-height: 1.24;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     flex-wrap: wrap;
     gap: 2pt;
+  }
+
+  .vm-print-foot-role {
+    font-size: 6.5pt;
+    font-weight: 700;
+    color: #554b3e !important;
+    white-space: nowrap;
   }
 
   .vm-print-bright {

@@ -1,7 +1,9 @@
 import { memo } from 'react';
 import { ArrowLeftRight } from 'lucide-react';
 import {
+  BRANCH_ELEMENTS,
   collectDisplayMinorStars,
+  getPalacePolarityElementVi,
   getRelativePalaceShortName,
   SHA_STAR_NAMES,
 } from '../../lib/starMetadata';
@@ -405,6 +407,13 @@ export const PalaceCell = memo(function PalaceCell({
           <div className="laso-palace-head pt-[2px]">
             <span className={`laso-canchi laso-canchi-desktop ${isPhiTinh ? 'is-phi-stem' : ''}`}>
               {isPhiTinh ? `${palace.stemVi} ${palace.branchVi}` : `${palace.stemVi[0]}.${palace.branchVi}`}
+              <span
+                className={`elem-${BRANCH_ELEMENTS[palace.branchIndex] ?? 'Thổ'}`}
+                style={{ marginLeft: '3px', fontSize: '0.88em', fontWeight: 700 }}
+                aria-hidden="true"
+              >
+                {getPalacePolarityElementVi(palace.branchIndex)}
+              </span>
             </span>
             <span className={`laso-palace-name leading-[1.38] ${palace.isMenh ? 'is-menh' : ''}`}>
               {palace.palaceName}

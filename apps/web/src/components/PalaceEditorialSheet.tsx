@@ -1010,7 +1010,7 @@ export function PalaceEditorialSheet({
 
       {/* Ngũ Hành 5-Element Legend + quiet 10 Đại Vận toggle */}
       <div
-        className="vm-ngu-hanh-legend flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between"
+        className="vm-ngu-hanh-legend flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between sm:pr-[132px]"
         data-testid="ngu-hanh-legend"
         aria-label="Chú giải màu Ngũ Hành các sao"
       >
@@ -1041,6 +1041,12 @@ export function PalaceEditorialSheet({
               <span>{el}</span>
             </span>
           ))}
+          <span
+            className="hidden sm:inline text-[11px] font-medium text-[var(--ink-muted)] ml-1"
+            aria-label="Chú giải miếu vượng đắc bình hãm"
+          >
+            M: Miếu · V: Vượng · Đ: Đắc · B: Bình hòa · H: Hãm
+          </span>
         </div>
       </div>
 

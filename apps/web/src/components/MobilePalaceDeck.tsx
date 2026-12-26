@@ -354,7 +354,7 @@ function PalaceMobileCard({
                   <span key={`${s.name}-${idx}`}>
                     {idx > 0 ? ', ' : ''}
                     <span
-                      className={`elem-${resolveStarElement(s.name, palace.branchIndex, s.elementVi)}`}
+                      className={`elem-${resolveStarElement(s.name, palace.branchIndex, s.elementVi)} whitespace-nowrap`}
                       style={{ fontWeight: s.sihuaTransform ? 700 : 500 }}
                     >
                       {s.name}
@@ -383,7 +383,7 @@ function PalaceMobileCard({
                     <span key={`${s.name}-${idx}`}>
                       {idx > 0 ? ', ' : ''}
                       <span
-                        className={`elem-${resolveStarElement(s.name, palace.branchIndex, s.elementVi)}`}
+                        className={`elem-${resolveStarElement(s.name, palace.branchIndex, s.elementVi)} whitespace-nowrap`}
                         style={{ fontWeight: 600 }}
                       >
                         {s.name}

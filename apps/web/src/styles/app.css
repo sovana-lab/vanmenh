@@ -186,16 +186,16 @@
   --sihua-ky-border: rgba(110, 26, 17, 0.38);
 
   /* Ngũ Hành 5-Element Colors (WCAG AA/AAA on Warm Dó Paper) */
-  --elem-kim: #4A443C;
-  --elem-kim-bg: rgba(74, 68, 60, 0.09);
-  --elem-moc: #1E6342;
-  --elem-moc-bg: rgba(30, 99, 66, 0.10);
-  --elem-thuy: #1B4E8C;
-  --elem-thuy-bg: rgba(27, 78, 140, 0.10);
-  --elem-hoa: #931E10;
-  --elem-hoa-bg: rgba(147, 30, 16, 0.10);
-  --elem-tho: #7A4B14;
-  --elem-tho-bg: rgba(122, 75, 20, 0.11);
+  --elem-kim: #4F5866;
+  --elem-kim-bg: rgba(79, 88, 102, 0.09);
+  --elem-moc: #1A663B;
+  --elem-moc-bg: rgba(26, 102, 59, 0.10);
+  --elem-thuy: #15294A;
+  --elem-thuy-bg: rgba(21, 41, 74, 0.10);
+  --elem-hoa: #9B1E10;
+  --elem-hoa-bg: rgba(155, 30, 16, 0.10);
+  --elem-tho: #704500;
+  --elem-tho-bg: rgba(112, 69, 0, 0.11);
 
   /* Gen-4 Astrolabe Sightline Contrast Tokens (Hoàng Giấy Daylight) */
   --sightline-tamhop-stroke: var(--vermilion-anchor);
@@ -3259,7 +3259,7 @@ pre {
 
   .vm-studio-sheet-root .vm-ngu-hanh-legend {
     margin-top: 0;
-    padding: 5px 2px 2px;
+    padding: 5px 148px 2px 2px;
     font-size: 0.72rem;
     background: transparent;
     border: none;

@@ -670,6 +670,7 @@ describe('XQC Track VM-4 — 12-Palace Astrolabe, Mobile Deck, Toolbar & Sacred 
     expect(screen.getByTestId('xqc-tts-offline-offline-notice').textContent).toContain('ngoại tuyến');
     const toggleBtn = screen.getByTestId('xqc-tts-offline-toggle');
     expect(toggleBtn.className).toContain('focus-visible:outline-2');
+    fireEvent.click(screen.getByRole('button', { name: 'Tùy chỉnh giọng và tốc độ đọc' }));
     expect(screen.getByTestId('xqc-tts-offline-voice-nam-minh').className).toContain('focus-visible:outline-2');
     expect(screen.getByTestId('xqc-tts-offline-speed-1.0x').className).toContain('focus-visible:outline-2');
 

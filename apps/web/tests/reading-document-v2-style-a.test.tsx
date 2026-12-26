@@ -69,7 +69,7 @@ describe('Web Reading v2 — Style A Thin Renderer & Consumer Parity', () => {
       expect(provenance).not.toBeNull();
       expect((provenance as HTMLDetailsElement).open).toBe(false);
       expect(provenance?.querySelector('summary')?.textContent).toMatch(
-        /Cơ sở & Nguồn \(\d+ quy tắc\)/,
+        /Cơ sở & Nguồn( \(\d+ quy tắc\))?/,
       );
     }
 

@@ -4,18 +4,18 @@
  * - SACRED_COLORS: Primary dark-lacquer, Ngọc Lũ bronze, imperial gold foil & Hoàng Giấy scroll palette
  */
 export const ARCHIVAL_COLORS = {
-  bgCanvas: '#F3F2F0',
-  bgSurface: '#FCFBF8',
+  bgCanvas: '#F6F2E8',
+  bgSurface: '#FDFBF7',
   bgRecessed: '#EDE8DD',
   bgElevated: '#FFFFFF',
 
-  inkDeep: '#15181E',
-  inkSecondary: '#3F4652',
-  inkMuted: '#5C6470',
+  inkDeep: '#14171D',
+  inkSecondary: '#3A404B',
+  inkMuted: '#565E6A',
 
-  borderFine: '#DED7C8',
-  borderStrong: '#BFB5A2',
-  inkFrame: '#1E232B',
+  borderFine: '#D8CFBE',
+  borderStrong: '#B4A791',
+  inkFrame: '#1C2027',
 
   vermilionAnchor: '#C83219',
   vermilionInk: '#A62813',
@@ -24,16 +24,50 @@ export const ARCHIVAL_COLORS = {
   astralGold: '#B68F22',
   astralGoldInk: '#75590C',
 
-  elemKim: '#5A6270',
+  elemKim: '#4F5866',
   elemKimBg: '#ECEEF1',
-  elemMoc: '#1F6A4A',
+  elemMoc: '#1A663B',
   elemMocBg: '#E6F3EC',
-  elemThuy: '#1B4D7E',
-  elemThuyBg: '#E7F0F8',
-  elemHoa: '#B82D18',
+  elemThuy: '#15294A',
+  elemThuyBg: '#E7EEF6',
+  elemHoa: '#9B1E10',
   elemHoaBg: '#FBEAE7',
-  elemTho: '#825B11',
+  elemTho: '#704500',
   elemThoBg: '#F9F0DC',
+} as const;
+
+/** Sơn Mài dark lacquer archival palette for optional dark PNG/SVG poster export. */
+export const ARCHIVAL_DARK_COLORS = {
+  bgCanvas: '#120E0B',
+  bgSurface: '#1A1410',
+  bgRecessed: '#241C16',
+  bgElevated: '#2C221B',
+
+  inkDeep: '#F2E8D5',
+  inkSecondary: '#D0C3AC',
+  inkMuted: '#A99B84',
+
+  borderFine: '#3A2E23',
+  borderStrong: '#6B5334',
+  inkFrame: '#6B5334',
+
+  vermilionAnchor: '#E5735E',
+  vermilionInk: '#F68D7E',
+  vermilionSoft: '#2E1A16',
+
+  astralGold: '#E8B85B',
+  astralGoldInk: '#F0CF85',
+
+  elemKim: '#E2E7F0',
+  elemKimBg: '#272420',
+  elemMoc: '#74E8AA',
+  elemMocBg: '#192920',
+  elemThuy: '#82C4FC',
+  elemThuyBg: '#182430',
+  elemHoa: '#F68D7E',
+  elemHoaBg: '#2E1B18',
+  elemTho: '#ECC66F',
+  elemThoBg: '#2B2316',
 } as const;
 
 export const SACRED_COLORS = {

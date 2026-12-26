@@ -419,6 +419,8 @@ describe('Gen-8 Visual & Mobile Ergonomics Perfection Verification Suite', () =>
         />,
       );
 
+      // Start playback to reveal Dừng and voice/speed strips (collapsed while idle for compact Hero)
+      fireEvent.click(screen.getByTestId('gen8-audio-toggle'));
       const controls = container.querySelector('.vm-audio-controls') as HTMLElement;
       expect(controls).not.toBeNull();
       expect(controls.className).toContain('flex-col');

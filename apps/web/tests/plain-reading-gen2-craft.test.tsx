@@ -319,15 +319,16 @@ describe('PlainReadingView & ReadingAudioPlayer — Gen 2 Editorial Craft', () =
     ).toBeTruthy();
 
     const toggle = screen.getByTestId('reading-audio-full-toggle');
-    const stop = screen.getByTestId('reading-audio-full-stop') as HTMLButtonElement;
+    expect(screen.queryByTestId('reading-audio-full-stop')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Tùy chỉnh giọng và tốc độ đọc' }));
     const hoaiMy = screen.getByTestId('reading-audio-full-voice-hoai-my');
     const speed115 = screen.getByTestId('reading-audio-full-speed-1.15x');
 
-    expect(stop.disabled).toBe(true);
     fireEvent.click(hoaiMy);
     fireEvent.click(speed115);
     fireEvent.click(toggle);
 
+    const stop = screen.getByTestId('reading-audio-full-stop') as HTMLButtonElement;
     expect(audioBar.getAttribute('data-audio-state')).toBe('playing');
     expect(stop.disabled).toBe(false);
     expect(hoaiMy.getAttribute('aria-pressed')).toBe('true');
@@ -341,7 +342,7 @@ describe('PlainReadingView & ReadingAudioPlayer — Gen 2 Editorial Craft', () =
 
     fireEvent.click(stop);
     expect(audioBar.getAttribute('data-audio-state')).toBe('idle');
-    expect(stop.disabled).toBe(true);
+    expect(screen.queryByTestId('reading-audio-full-stop')).toBeNull();
   });
 
   it('updates reading-scroll-progress deterministically on passive scroll/resize, anchors inside .vm-chapter-nav, hides at scrollY<=40, clamps >=14% when scrolled, honors prefers-reduced-motion, and cleans up on unmount', () => {

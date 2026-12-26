@@ -248,13 +248,13 @@ describe('ReadingAudioPlayer & Speech Text Builders', () => {
     render(<StatefulBarHarness />);
 
     const toggleBtn = screen.getByTestId('reading-audio-full-toggle');
-    const stopBtn = screen.getByTestId('reading-audio-full-stop') as HTMLButtonElement;
 
     expect(toggleBtn.textContent).toContain('Nghe');
-    expect(stopBtn.disabled).toBe(true);
+    expect(screen.queryByTestId('reading-audio-full-stop')).toBeNull();
 
     // Play
     fireEvent.click(toggleBtn);
+    const stopBtn = screen.getByTestId('reading-audio-full-stop') as HTMLButtonElement;
     expect(onActiveChange).toHaveBeenCalledWith('full-reading');
     expect(toggleBtn.textContent).toContain('Tạm dừng');
     expect(stopBtn.disabled).toBe(false);
@@ -290,7 +290,7 @@ describe('ReadingAudioPlayer & Speech Text Builders', () => {
     fireEvent.click(stopBtn);
     expect(mockSynth.cancel).toHaveBeenCalled();
     expect(toggleBtn.textContent).toContain('Nghe');
-    expect(stopBtn.disabled).toBe(true);
+    expect(screen.queryByTestId('reading-audio-full-stop')).toBeNull();
     expect(sacredAudio.isDucked()).toBe(false);
     expect(onActiveChange).toHaveBeenLastCalledWith(null);
     expect(screen.queryByTestId('reading-audio-full-progress')).toBeNull();
@@ -314,6 +314,7 @@ describe('ReadingAudioPlayer & Speech Text Builders', () => {
 
     render(<Harness />);
 
+    fireEvent.click(screen.getByRole('button', { name: 'Tùy chỉnh giọng và tốc độ đọc' }));
     const namMinhBtn = screen.getByTestId('reading-audio-full-voice-nam-minh');
     const hoaiMyBtn = screen.getByTestId('reading-audio-full-voice-hoai-my');
     const speed09 = screen.getByTestId('reading-audio-full-speed-0.9x');
@@ -729,7 +730,6 @@ describe('ReadingAudioPlayer & Speech Text Builders', () => {
     render(<PausedSwitchHarness />);
 
     const fullToggle = screen.getByTestId('paused-full-toggle');
-    const fullStop = screen.getByTestId('paused-full-stop');
     const chapterToggle = screen.getByTestId('paused-chapter-toggle');
 
     // 1. Play full reading -> Pause -> Switch to chapter
@@ -776,7 +776,7 @@ describe('ReadingAudioPlayer & Speech Text Builders', () => {
     fireEvent.click(fullToggle); // pause full
     expect(mockSynth.paused).toBe(true);
     callLog.length = 0;
-    fireEvent.click(fullStop);
+    fireEvent.click(screen.getByTestId('paused-full-stop'));
     fireEvent.click(fullToggle);
 
     const lastCancelIdx3 = callLog.map((e) => e.type).lastIndexOf('cancel');
