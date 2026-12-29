@@ -10,10 +10,13 @@ import type {
 } from '../../../../../shared/contracts/index.js';
 import { READING_CHAPTER_QA_TOPIC_IDS } from '../../../../../shared/contracts/index.js';
 import { describeBirthHour } from '../../lib/textDossier';
-import type { BirthProfileState } from '../../lib/urlState';
+import { sacredAudio } from '../../lib/sacredAudio';
+import type { ActiveSiloMode, BirthProfileState } from '../../lib/urlState';
 import type { ReadingModeId } from '../../lib/readingPrefs';
 import type { WebExpertReportViewModel, WebFullBundle } from '../../types/viewModels';
+import { emitTienSinhMood, type TienSinhMood } from '../companion/tienSinhBus';
 import { InlineStarRatingBar, type FeedbackChartContext } from '../FeedbackWidget';
+import { SchoolSwitcherBar } from '../studio/SchoolSwitcherBar';
 import { GlossaryText } from '../ui/GlossaryText';
 import { openFloatingAiChat } from '../expert/floatingChatBus';
 import { ChapterAiEnhancementPanel } from './ChapterAiEnhancementPanel';
@@ -37,6 +40,10 @@ export interface PlainReadingViewProps {
   report?: WebExpertReportViewModel;
   readingMode?: ReadingModeId;
   onReadingModeChange?: (mode: ReadingModeId) => void;
+  onChangeSilo?: (silo: ActiveSiloMode) => void;
+  onOpenSchoolCompare?: () => void;
+  initialChapterId?: ReadingChapterId | null;
+  onConsumeInitialChapter?: () => void;
 }
 
 const COLUMN_CLASS =
@@ -52,6 +59,39 @@ const CHAPTER_NAV_SHORT_LABELS: Readonly<Record<ReadingChapterId, string>> = {
   'tat-ach': 'Dưỡng sinh',
   'theo-nam': 'Vận năm',
 };
+
+const CHAPTER_COMPANION_HINTS: Readonly<
+  Record<ReadingChapterId, { mood: TienSinhMood; message: string }>
+> = {
+  'ban-than': {
+    mood: 'explaining',
+    message: 'Bản thân: nắm rõ thế mạnh tự nhiên trước khi chọn nhịp đi.',
+  },
+  nghe: {
+    mood: 'auspicious',
+    message: 'Học & Nghề: chọn môi trường hợp khí chất giúp bạn đi đường dài vững hơn.',
+  },
+  'tai-dien': {
+    mood: 'explaining',
+    message: 'Tiền & Nhà: giữ nhịp tích lũy đều tay quan trọng hơn những cú bứt tốc vội.',
+  },
+  'tinh-cam': {
+    mood: 'explaining',
+    message: 'Tình cảm: lắng nghe nhịp đối thoại giúp hai người dễ đồng hành lâu bền.',
+  },
+  'tat-ach': {
+    mood: 'caution',
+    message: 'Dưỡng sinh: chú ý giấc ngủ và nhịp nghỉ sớm để giữ nền năng lượng bền.',
+  },
+  'theo-nam': {
+    mood: 'auspicious',
+    message: 'Vận năm: xem như dự báo thời tiết để chủ động chuẩn bị trước mỗi chặng.',
+  },
+};
+
+function playPaperTurnSafe(): void {
+  sacredAudio.playPaperTurn();
+}
 
 const FNV1A_OFFSET_BASIS = 0x811c9dc5;
 const FNV1A_PRIME = 0x01000193;
@@ -522,7 +562,19 @@ function DateReading({
           <Compass size={17} aria-hidden="true" />
           <span>Đối chiếu giờ sinh</span>
         </button>
-        <button type="button" onClick={onOpenBaziLiuyao} className="vm-plain-link">
+        <button
+          type="button"
+          onClick={() => {
+            playPaperTurnSafe();
+            emitTienSinhMood(
+              'explaining',
+              'Đối chiếu thêm Bát Tự 3 trụ từ ngày sinh để xem ngũ hành cân bằng.',
+              6000,
+            );
+            onOpenBaziLiuyao();
+          }}
+          className="vm-plain-link"
+        >
           <Layers size={16} aria-hidden="true" />
           <span>Xem Bát Tự theo ngày sinh</span>
         </button>
@@ -966,6 +1018,10 @@ export function PlainReadingView(props: PlainReadingViewProps) {
     report,
     readingMode: readingModeProp,
     onReadingModeChange,
+    onChangeSilo,
+    onOpenSchoolCompare,
+    initialChapterId,
+    onConsumeInitialChapter,
   } = props;
   const [readingMode, setReadingMode] = useState<ReadingModeId>(readingModeProp ?? 'plain');
   const [viewMode, setViewMode] = useState<'focused' | 'continuous'>('focused');
@@ -975,6 +1031,7 @@ export function PlainReadingView(props: PlainReadingViewProps) {
   }, [readingModeProp]);
 
   const doc = bundle.readingDocument;
+  const activeSchoolLens = report?.schoolLens ?? bundle.schoolLens ?? null;
   const isDateOnly =
     isInvariantBundle ||
     bundle.activeSheet.isInvariantMasked ||
@@ -1237,8 +1294,22 @@ export function PlainReadingView(props: PlainReadingViewProps) {
     );
   }, [isDateOnly, doc]);
 
+  useEffect(() => {
+    if (!initialChapterId || isDateOnly || !doc || doc.chapters.length === 0) return;
+    const exists = doc.chapters.some((c) => c.id === initialChapterId);
+    if (exists) {
+      setActiveChapterId(initialChapterId);
+    }
+    onConsumeInitialChapter?.();
+  }, [initialChapterId, isDateOnly, doc, onConsumeInitialChapter]);
+
   const handleJumpToChapter = (chapterId: ReadingChapterId, chapterIndex: number) => {
     setActiveChapterId(chapterId);
+    playPaperTurnSafe();
+    const hint = CHAPTER_COMPANION_HINTS[chapterId];
+    if (hint) {
+      emitTienSinhMood(hint.mood, hint.message, 6000);
+    }
     const scrollToChapter = () => {
       const sectionEl = document.getElementById(`chapter-${chapterId}`);
       if (!sectionEl) return;
@@ -1316,11 +1387,35 @@ export function PlainReadingView(props: PlainReadingViewProps) {
           </section>
         )}
         <div className="flex flex-wrap gap-4">
-          <button type="button" onClick={() => onOpenBoard()} className="vm-plain-link">
+          <button
+            type="button"
+            onClick={() => {
+              playPaperTurnSafe();
+              emitTienSinhMood(
+                'explaining',
+                'Chạm vào từng cung trên bàn 12 cung để xem ý nghĩa đời thường.',
+                6000,
+              );
+              onOpenBoard();
+            }}
+            className="vm-plain-link"
+          >
             <Grid2X2 size={16} aria-hidden="true" />
             <span>Mở Toàn bàn 12 cung</span>
           </button>
-          <button type="button" onClick={onOpenBaziLiuyao} className="vm-plain-link">
+          <button
+            type="button"
+            onClick={() => {
+              playPaperTurnSafe();
+              emitTienSinhMood(
+                'explaining',
+                'Đối chiếu thêm bốn trụ Bát Tự để xem ngũ hành cân bằng.',
+                6000,
+              );
+              onOpenBaziLiuyao();
+            }}
+            className="vm-plain-link"
+          >
             <Layers size={16} aria-hidden="true" />
             <span>Xem Bát Tự</span>
           </button>
@@ -1357,6 +1452,7 @@ export function PlainReadingView(props: PlainReadingViewProps) {
                 aria-pressed={readingMode === 'plain'}
                 className={`min-h-[44px] ${readingMode === 'plain' ? 'is-active' : ''}`}
                 onClick={() => {
+                  playPaperTurnSafe();
                   setReadingMode('plain');
                   onReadingModeChange?.('plain');
                 }}
@@ -1368,6 +1464,7 @@ export function PlainReadingView(props: PlainReadingViewProps) {
                 aria-pressed={readingMode === 'expert'}
                 className={`min-h-[44px] ${readingMode === 'expert' ? 'is-active' : ''}`}
                 onClick={() => {
+                  playPaperTurnSafe();
                   setReadingMode('expert');
                   onReadingModeChange?.('expert');
                 }}
@@ -1436,7 +1533,10 @@ export function PlainReadingView(props: PlainReadingViewProps) {
             type="button"
             aria-pressed={viewMode === 'focused'}
             className={`min-h-[44px] ${viewMode === 'focused' ? 'is-active' : ''}`}
-            onClick={() => setViewMode('focused')}
+            onClick={() => {
+              playPaperTurnSafe();
+              setViewMode('focused');
+            }}
           >
             Từng chương
           </button>
@@ -1444,7 +1544,10 @@ export function PlainReadingView(props: PlainReadingViewProps) {
             type="button"
             aria-pressed={viewMode === 'continuous'}
             className={`min-h-[44px] ${viewMode === 'continuous' ? 'is-active' : ''}`}
-            onClick={() => setViewMode('continuous')}
+            onClick={() => {
+              playPaperTurnSafe();
+              setViewMode('continuous');
+            }}
           >
             Cuộn liền mạch
           </button>
@@ -1482,7 +1585,15 @@ export function PlainReadingView(props: PlainReadingViewProps) {
         >
           <button
             type="button"
-            onClick={() => onOpenBoard()}
+            onClick={() => {
+              playPaperTurnSafe();
+              emitTienSinhMood(
+                'explaining',
+                'Chạm vào từng cung trên bàn 12 cung để xem ý nghĩa đời thường.',
+                6000,
+              );
+              onOpenBoard();
+            }}
             className="vm-plain-link min-h-[44px] min-w-[44px]"
           >
             <Grid2X2 size={16} aria-hidden="true" />
@@ -1490,13 +1601,31 @@ export function PlainReadingView(props: PlainReadingViewProps) {
           </button>
           <button
             type="button"
-            onClick={onOpenBaziLiuyao}
+            onClick={() => {
+              playPaperTurnSafe();
+              emitTienSinhMood(
+                'explaining',
+                'Đối chiếu thêm bốn trụ Bát Tự để xem ngũ hành cân bằng.',
+                6000,
+              );
+              onOpenBaziLiuyao();
+            }}
             className="vm-plain-link min-h-[44px] min-w-[44px]"
           >
             <Layers size={16} aria-hidden="true" />
             <span>Xem Bát Tự</span>
           </button>
         </div>
+
+        {onChangeSilo && (
+          <SchoolSwitcherBar
+            activeSilo={bundle.activeSheet.silo}
+            schoolLens={activeSchoolLens}
+            onChangeSilo={onChangeSilo}
+            onOpenComparison={onOpenSchoolCompare}
+            defaultLensOpen={Boolean(activeSchoolLens)}
+          />
+        )}
       </div>
 
       {(doc.siloBoundaryNoteVi || doc.silo !== 'nam-phai') && (

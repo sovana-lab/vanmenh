@@ -345,7 +345,7 @@ export const PalaceCell = memo(function PalaceCell({
         paddingTop: hasSeamTop ? '22px' : undefined,
         paddingBottom: hasSeamBottom ? '18px' : undefined,
       }}
-      className={`laso-palace min-h-[44px] min-w-[44px] ${isSelected ? 'selected' : ''} ${sightlineRole === 'tam-hop' ? 'is-tam-phuong' : ''} ${sightlineRole === 'xung-chieu' ? 'is-xung-chieu' : ''} ${palace.isMenh ? 'menh-palace' : ''} ${isActiveDaiHan && showDvMenhOverlay ? 'is-active-daihan' : ''} ${hasSeamBottom ? 'has-seam-bottom' : ''} ${hasSeamTop ? 'has-seam-top' : ''} ${hasSeamRight ? 'has-seam-right' : ''} ${hasSeamLeft ? 'has-seam-left' : ''}`}
+      className={`laso-palace vm-tactile-cell min-h-[44px] min-w-[44px] ${isSelected ? 'selected' : ''} ${sightlineRole === 'tam-hop' ? 'is-tam-phuong' : ''} ${sightlineRole === 'xung-chieu' ? 'is-xung-chieu' : ''} ${palace.isMenh ? 'menh-palace' : ''} ${isActiveDaiHan && showDvMenhOverlay ? 'is-active-daihan' : ''} ${hasSeamBottom ? 'has-seam-bottom' : ''} ${hasSeamTop ? 'has-seam-top' : ''} ${hasSeamRight ? 'has-seam-right' : ''} ${hasSeamLeft ? 'has-seam-left' : ''}`}
       tabIndex={effectiveIsTabStop ? 0 : -1}
       role="button"
       aria-label={ariaLabel}

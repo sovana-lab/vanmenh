@@ -70,10 +70,11 @@ describe('Milestone B: Legacy Layout Removal, Back/Return Flow & Lazy WestApp', 
     await waitFor(() => {
       expect(window.location.pathname).toBe('/');
     });
-    const returnBtn = await screen.findByRole('button', { name: /Quay lại lá số/i });
+    const returnBtn = await screen.findByTestId('landing-continue-chart-btn');
+    expect(returnBtn.textContent).toContain('Tiếp tục xem lá số hiện tại');
     expect(screen.queryByRole('navigation', { name: 'Điều hướng luận giải lá số' })).toBeNull();
 
-    // Clicking "Quay lại lá số" must return cleanly into StudioShell at /vi/east (NEVER legacy tabs!)
+    // Clicking "Tiếp tục xem lá số hiện tại" must return cleanly into StudioShell at /vi/east (NEVER legacy tabs!)
     fireEvent.click(returnBtn);
     await waitFor(() => {
       expect(window.location.pathname).toBe('/vi/east');

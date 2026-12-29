@@ -43,6 +43,8 @@ function makeShellProps(overrides: Partial<EastLandingShellProps> = {}): EastLan
     onOpenTrachNhat: vi.fn(),
     onOpenAskExpert: vi.fn(),
     onStartNewChart: vi.fn(),
+    onOpenScanChart: vi.fn(),
+    onReplayIntro: vi.fn(),
     onUpdateProfile: vi.fn(),
     onSelectPreset: vi.fn(),
     onResetBlank: vi.fn(),
@@ -123,15 +125,25 @@ describe('EastLandingShell — Ceremonial Header & Landing Prop Forwarding', () 
     expect(githubLink.getAttribute('href')).toBe('https://github.com/sovana-lab');
   });
 
-  it('forwards tool, onboarding, and saved-profile props into LandingPage', () => {
+  it('forwards tool, onboarding, scan, replay, and saved-profile props into LandingPage', () => {
     const props = makeShellProps({ savedProfilesCount: 3 });
     render(<EastLandingShell {...props} />);
+
+    // Single-portal anti-duplication invariant
+    expect(screen.queryByTestId('landing-story-start-btn')).toBeNull();
+    expect(screen.queryByTestId('landing-tool-chart')).toBeNull();
 
     fireEvent.click(screen.getByTestId('landing-start-chart-btn'));
     expect(props.onStartNewChart).toHaveBeenCalledTimes(1);
 
+    fireEvent.click(screen.getByTestId('landing-scan-chart-btn'));
+    expect(props.onOpenScanChart).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByTestId('footer-replay-intro-btn'));
+    expect(props.onReplayIntro).toHaveBeenCalledTimes(1);
+
     const savedShortcut = screen.getByTestId('landing-saved-profiles-btn');
-    expect(savedShortcut.textContent).toContain('Mở lại hồ sơ đã lưu (3)');
+    expect(savedShortcut.textContent).toContain('(3)');
     fireEvent.click(savedShortcut);
     expect(props.onOpenSavedProfiles).toHaveBeenCalledTimes(1);
 

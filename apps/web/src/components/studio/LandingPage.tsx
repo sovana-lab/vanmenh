@@ -5,12 +5,13 @@ import {
   Calendar,
   Check,
   Coins,
-  Compass,
   Copy,
   FolderHeart,
   Globe,
   LayoutGrid,
   MessageSquare,
+  PenLine,
+  ScanLine,
   Terminal,
   Users,
   X,
@@ -22,7 +23,12 @@ import { sacredAudio } from '../../lib/sacredAudio';
 import { getPreferredScrollBehavior } from '../../lib/scroll';
 import type { BirthProfileState } from '../../lib/urlState';
 import type { WebTemporalViewModel } from '../../types/viewModels';
+import { TienSinhCompanion } from '../companion/TienSinhCompanion';
+import { Astrolabe3DStage } from './Astrolabe3DStage';
+import { InteractiveAstrolabePreview } from './InteractiveAstrolabePreview';
 import { LazyBirthProfileForm } from './LazyBirthProfileForm';
+import { ThreeSchoolsShowcase } from './ThreeSchoolsShowcase';
+import { Tilt3DCard } from './Tilt3DCard';
 
 export interface LandingPageProps {
   profile: BirthProfileState;
@@ -38,6 +44,7 @@ export interface LandingPageProps {
   onOpenStudio: (demo?: boolean) => void;
   onOpenAgents: () => void;
   onStartNewChart?: () => void;
+  onOpenScanChart?: () => void;
   onOpenGieoQue?: () => void;
   onOpenTrachNhat?: () => void;
   onOpenQimen?: () => void;
@@ -47,21 +54,6 @@ export interface LandingPageProps {
   onOpenSavedProfiles?: () => void;
   savedProfilesCount?: number;
 }
-
-const MINI_PALACE_CELLS = [
-  { label: 'Tỵ', role: 'none' },
-  { label: 'Ngọ', role: 'tam-phuong' },
-  { label: 'Mùi', role: 'none' },
-  { label: 'Thân', role: 'tam-phuong' },
-  { label: 'Thìn', role: 'none' },
-  { label: 'Dậu', role: 'none' },
-  { label: 'Mão', role: 'none' },
-  { label: 'Tuất', role: 'tam-phuong' },
-  { label: 'Dần', role: 'menh' },
-  { label: 'Sửu', role: 'none' },
-  { label: 'Tý', role: 'none' },
-  { label: 'Hợi', role: 'none' },
-] as const;
 
 const PILLAR_SPECIMEN = [
   { label: 'Năm', value: 'Giáp Tý', optional: false },
@@ -84,6 +76,7 @@ export function LandingPage({
   onOpenStudio,
   onOpenAgents,
   onStartNewChart,
+  onOpenScanChart,
   onOpenGieoQue,
   onOpenTrachNhat,
   onOpenQimen,
@@ -94,6 +87,8 @@ export function LandingPage({
   savedProfilesCount,
 }: LandingPageProps) {
   const [showInlineForm, setShowInlineForm] = useState(false);
+  const [showCastEditForm, setShowCastEditForm] = useState(false);
+  const [scanHint, setScanHint] = useState(false);
   const [copiedMcp, setCopiedMcp] = useState(false);
 
   const entryRef = useRef<HTMLElement>(null);
@@ -150,6 +145,7 @@ export function LandingPage({
 
   const handleStartChart = (e?: ReactMouseEvent<HTMLButtonElement>) => {
     sacredAudio.playWoodblockTap();
+    setScanHint(false);
     if (onStartNewChart) {
       onStartNewChart();
       return;
@@ -172,6 +168,15 @@ export function LandingPage({
       return;
     }
     setShowInlineForm(true);
+  };
+
+  const handleScanChart = () => {
+    sacredAudio.playWoodblockTap();
+    if (onOpenScanChart) {
+      onOpenScanChart();
+      return;
+    }
+    setScanHint(true);
   };
 
   const handleCollapseForm = () => {
@@ -270,7 +275,7 @@ export function LandingPage({
         <section
           data-testid="landing-resume-chart-bar"
           aria-label="Lá số đang mở và công cụ nhanh"
-          className="mb-4 flex flex-col gap-3 rounded-lg border border-[var(--astral-gold-border)] bg-[var(--bg-surface)] p-4 sm:p-5"
+          className="mb-4 flex flex-col gap-3 rounded-xl border border-[var(--astral-gold-border)] bg-[var(--bg-surface)] p-4 sm:p-5"
         >
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0">
@@ -304,6 +309,39 @@ export function LandingPage({
             </button>
           </div>
 
+          {/* Quick chart switch actions — form stays collapsed by default to eliminate duplicate clutter */}
+          <div className="flex flex-wrap gap-2 border-t border-[var(--border-fine)] pt-3">
+            {onOpenScanChart && (
+              <button
+                type="button"
+                data-testid="landing-scan-chart-btn"
+                onClick={handleScanChart}
+                className="vm-entry-portal-secondary vm-entry-portal-secondary--compact"
+              >
+                <ScanLine size={16} aria-hidden="true" />
+                <span>Quét ảnh lá số khác</span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              data-testid="landing-new-chart-toggle-btn"
+              aria-expanded={showCastEditForm}
+              onClick={() => {
+                sacredAudio.playWoodblockTap();
+                if (onStartNewChart) {
+                  onStartNewChart();
+                } else {
+                  setShowCastEditForm((prev) => !prev);
+                }
+              }}
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-recessed)] px-3.5 text-sm font-semibold text-[var(--ink-deep)] transition-colors hover:border-[var(--astral-gold-border)] hover:bg-[var(--bg-elevated)] cursor-pointer"
+            >
+              <PenLine size={15} aria-hidden="true" className="shrink-0 text-[var(--astral-gold-ink)]" />
+              <span>{showCastEditForm ? 'Thu gọn biểu mẫu' : 'Nhập lá số mới'}</span>
+            </button>
+          </div>
+
           {castShortcuts.length > 0 && (
             <nav
               data-testid="landing-cast-quick-tools"
@@ -329,39 +367,49 @@ export function LandingPage({
           )}
         </section>
 
-        <section
-          ref={entryRef}
-          id="landing-profile"
-          data-testid="landing-inline-form-panel"
-          aria-label="Chỉnh sửa ngày giờ sinh"
-          className="vm-sanctuary-form-drawer"
-        >
-          <LazyBirthProfileForm
-            variant="onboarding"
-            title="Chỉnh sửa ngày giờ sinh"
-            profile={profile}
-            temporal={temporal}
-            isLunarDivergentVnCn={isLunarDivergentVnCn}
-            onCloseTray={onCloseTray}
-            onUpdateProfile={onUpdateProfile}
-            onSelectPreset={onSelectPreset}
-            onResetBlank={onResetBlank}
-            onProceedStep2={onProceedStep2}
-            onSkipToStep3={onSkipToStep3}
-          />
-        </section>
+        {showCastEditForm && (
+          <section
+            ref={entryRef}
+            id="landing-profile"
+            data-testid="landing-inline-form-panel"
+            aria-label="Chỉnh sửa ngày giờ sinh"
+            className="vm-sanctuary-form-drawer"
+          >
+            <div className="vm-sanctuary-form-header">
+              <h2>Nhập lá số mới</h2>
+              <button
+                type="button"
+                className="vm-sanctuary-form-collapse-btn"
+                onClick={() => {
+                  sacredAudio.playWoodblockTap();
+                  setShowCastEditForm(false);
+                }}
+              >
+                <X size={16} aria-hidden="true" />
+                <span>Thu gọn</span>
+              </button>
+            </div>
+            <LazyBirthProfileForm
+              variant="onboarding"
+              title="Nhập lá số mới"
+              profile={profile}
+              temporal={temporal}
+              isLunarDivergentVnCn={isLunarDivergentVnCn}
+              onCloseTray={() => setShowCastEditForm(false)}
+              onUpdateProfile={onUpdateProfile}
+              onSelectPreset={onSelectPreset}
+              onResetBlank={onResetBlank}
+              onProceedStep2={onProceedStep2}
+              onSkipToStep3={onSkipToStep3}
+            />
+          </section>
+        )}
       </div>
     );
   }
 
+  // Strictly complementary tools — NO duplicate "Luận giải & Toàn bàn 12 cung" card
   const tools = [
-    {
-      id: 'landing-tool-chart',
-      title: 'Luận giải & Toàn bàn 12 cung',
-      desc: 'Lập lá số Tử Vi & Bát Tự đối chiếu song hành, xem 6 chương phân tích và Đại Vận.',
-      icon: Compass,
-      onClick: handleStartChart,
-    },
     {
       id: 'landing-tool-expert',
       title: 'Hỏi Chuyên Gia theo lá số',
@@ -446,62 +494,90 @@ export function LandingPage({
 
           <p className="vm-sanctuary-lead">
             Luận giải 6 chương chuyên sâu đối chiếu <em>Tử Vi Đẩu Số Tân Biên</em> &amp;{' '}
-            <em>Tử Bình Chân Thuyên</em>, phân biệt rõ sao cư với sao mượn. Nếu chưa rõ giờ sinh,
-            bạn vẫn đọc được ngay 3 trụ theo ngày mà không bị ép đoán mò.
+            <em>Tử Bình Chân Thuyên</em>, phân biệt rõ sao cư với sao mượn. Chưa rõ giờ sinh vẫn
+            đọc được ngay 3 trụ theo ngày mà không bị ép đoán mò.
           </p>
 
-          <div className="vm-sanctuary-cta-row">
-            <button
-              ref={startBtnRef}
-              type="button"
-              data-testid="landing-start-chart-btn"
-              className="vm-sanctuary-cta-primary"
-              aria-expanded={onStartNewChart ? undefined : showInlineForm}
-              aria-controls={onStartNewChart ? undefined : 'landing-profile'}
-              onClick={handleStartChart}
-            >
-              <span>Lập lá số của bạn</span>
-              <ArrowRight size={18} aria-hidden="true" />
-            </button>
+          {/* SINGLE Unified Entry Portal — Dual Mode: Manual Entry OR Chart Image Scan */}
+          <div
+            className="vm-entry-portal"
+            data-testid="landing-unified-entry-portal"
+            role="region"
+            aria-label="Cổng lập lá số duy nhất"
+          >
+            <div className="vm-entry-portal-buttons">
+              <button
+                ref={startBtnRef}
+                type="button"
+                data-testid="landing-start-chart-btn"
+                className="vm-sanctuary-cta-primary vm-entry-portal-btn"
+                aria-expanded={onStartNewChart ? undefined : showInlineForm}
+                aria-controls={onStartNewChart ? undefined : 'landing-profile'}
+                onClick={handleStartChart}
+              >
+                <PenLine size={17} aria-hidden="true" />
+                <span>Nhập ngày giờ sinh</span>
+                <ArrowRight size={17} aria-hidden="true" />
+              </button>
 
-            <a
-              href="/vi/east?demo=1"
-              data-testid="landing-demo-chart-btn"
-              className="vm-sanctuary-cta-secondary"
-              onClick={(e) => {
-                if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
-                  return;
-                }
-                e.preventDefault();
-                sacredAudio.playWoodblockTap();
-                onOpenStudio(true);
-              }}
-            >
-              <BookOpenCheck size={17} aria-hidden="true" />
-              <span>Xem thử lá số mẫu</span>
-            </a>
+              <button
+                type="button"
+                data-testid="landing-scan-chart-btn"
+                className="vm-entry-portal-secondary vm-entry-portal-btn"
+                onClick={handleScanChart}
+              >
+                <ScanLine size={17} aria-hidden="true" />
+                <span>Quét ảnh lá số</span>
+              </button>
+            </div>
+
+            {scanHint && !onOpenScanChart && (
+              <p role="status" className="vm-entry-portal-hint">
+                Tính năng quét ảnh sẽ khả dụng khi mở từ ứng dụng đầy đủ. Bạn có thể chọn
+                &ldquo;Nhập ngày giờ sinh&rdquo; để lập lá số ngay.
+              </p>
+            )}
+
+            <div className="vm-entry-portal-foot">
+              <a
+                href="/vi/east?demo=1"
+                data-testid="landing-demo-chart-btn"
+                className="vm-entry-demo-link"
+                onClick={(e) => {
+                  if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
+                    return;
+                  }
+                  e.preventDefault();
+                  sacredAudio.playWoodblockTap();
+                  onOpenStudio(true);
+                }}
+              >
+                <BookOpenCheck size={16} aria-hidden="true" />
+                <span>Xem thử lá số mẫu</span>
+              </a>
+
+              {(savedProfilesCount ?? 0) > 0 && onOpenSavedProfiles ? (
+                <button
+                  type="button"
+                  data-testid="landing-saved-profiles-btn"
+                  className="vm-sanctuary-saved-link"
+                  onClick={() => {
+                    sacredAudio.playWoodblockTap();
+                    onOpenSavedProfiles();
+                  }}
+                >
+                  <FolderHeart size={16} aria-hidden="true" />
+                  <span>Hồ sơ đã lưu ({savedProfilesCount})</span>
+                </button>
+              ) : null}
+            </div>
           </div>
 
           <ul className="vm-sanctuary-trust-strip" aria-label="Cam kết công cụ">
-            <li>Miễn phí · Hồ sơ chỉ lưu trên máy bạn</li>
+            <li>Miễn phí · Chỉ lưu trên máy bạn</li>
             <li>Đọc theo ngày nếu chưa rõ giờ</li>
-            <li>Chuẩn MCP 2025-06-18 cho AI Agents</li>
+            <li>Chuẩn MCP 2025-06-18</li>
           </ul>
-
-          {(savedProfilesCount ?? 0) > 0 && onOpenSavedProfiles ? (
-            <button
-              type="button"
-              data-testid="landing-saved-profiles-btn"
-              className="vm-sanctuary-saved-link"
-              onClick={() => {
-                sacredAudio.playWoodblockTap();
-                onOpenSavedProfiles();
-              }}
-            >
-              <FolderHeart size={16} aria-hidden="true" />
-              <span>Mở lại hồ sơ đã lưu ({savedProfilesCount})</span>
-            </button>
-          ) : null}
         </div>
 
         <div className="vm-sanctuary-art-col">
@@ -512,19 +588,28 @@ export function LandingPage({
             <div className="vm-hero-mountain-frame flex-1">
               <div className="vm-hero-mountain-mat">
                 <picture className="vm-hero-mountain-picture">
-                  <source srcSet="/brand/son-thuy-hero.webp" type="image/webp" />
                   <img
-                    src="/brand/son-thuy-hero.jpg"
-                    alt="Tranh sơn thủy thủy mặc núi non mây phủ trên giấy dó"
+                    src="/brand/hero-sanctuary-v5.webp"
+                    alt="Khâm Thiên Giám Tĩnh Thất với thiên bàn Tử Vi vàng son và ánh đèn dầu ấm áp"
                     className="vm-hero-mountain-img"
-                    width={1152}
-                    height={864}
+                    width={1200}
+                    height={800}
                     decoding="async"
                     {...({ fetchpriority: 'high' } as Record<string, string>)}
                   />
                 </picture>
                 <div aria-hidden="true" className="vm-hero-mountain-fade" />
+                <Astrolabe3DStage />
               </div>
+            </div>
+
+            <div className="vm-hero-companion-band">
+              <TienSinhCompanion
+                mode="inline"
+                mood="greeting"
+                size="sm"
+                message="Chào hữu duyên. Nhập ngày sinh hoặc quét ảnh lá số để khởi mở."
+              />
             </div>
 
             <aside
@@ -565,74 +650,7 @@ export function LandingPage({
         </div>
       </section>
 
-      {/* Onboarding story band: 3 steps + CTA + promises */}
-      <section
-        data-testid="landing-onboarding-story"
-        aria-labelledby="landing-story-heading"
-        className="vm-sanctuary-section"
-      >
-        <div className="vm-sanctuary-section-head">
-          <p className="vm-sanctuary-section-kicker">Hành trình 60 giây</p>
-          <h2 id="landing-story-heading" className="vm-sanctuary-section-title">
-            Ba bước từ ngày sinh đến bản đồ cuộc đời
-          </h2>
-          <p className="vm-sanctuary-section-subtitle">
-            Không cần tài khoản, không cần để lại số điện thoại. Bạn nhập ngày giờ sinh, hệ thống an
-            sao tại chỗ rồi mở ra bản luận giải có dẫn nguồn — đọc xong là tự kiểm chứng được.
-          </p>
-        </div>
-
-        <div className="vm-sanctuary-preview-grid items-stretch">
-          <article className="vm-sanctuary-preview-card flex flex-col h-full">
-            <div className="vm-sanctuary-card-index">Bước 1</div>
-            <h3 className="vm-sanctuary-card-title text-pretty">Nhập ngày – giờ sinh (khoảng 20 giây)</h3>
-            <p className="vm-sanctuary-card-body text-pretty">
-              Chọn giới tính, ngày sinh Dương lịch và giờ sinh —— hoặc chọn “chưa rõ giờ” để hệ
-              thống luận đủ 3 trụ Bát Tự mà không đoán mò. Địa danh lịch sử Việt Nam được tự quy đổi
-              múi giờ, kể cả giai đoạn <strong>1960–1975</strong> miền Nam <code>UTC+8</code>.
-            </p>
-          </article>
-
-          <article className="vm-sanctuary-preview-card flex flex-col h-full">
-            <div className="vm-sanctuary-card-index">Bước 2</div>
-            <h3 className="vm-sanctuary-card-title text-pretty">Đọc 6 chương luận giải, có dẫn nguồn</h3>
-            <p className="vm-sanctuary-card-body text-pretty">
-              Mỗi chương mở đủ <strong>12 cung</strong>, Tứ Hóa, Đại Vận và thế đối chiếu Tử Vi — Bát
-              Tự; những chỗ hai hệ cùng hướng hoặc khác hướng sẽ được tô rõ thay vì giấu đi.
-            </p>
-          </article>
-
-          <article className="vm-sanctuary-preview-card flex flex-col h-full">
-            <div className="vm-sanctuary-card-index">Bước 3</div>
-            <h3 className="vm-sanctuary-card-title text-pretty">So vận 10 Đại Vận &amp; chọn năm</h3>
-            <p className="vm-sanctuary-card-body text-pretty">
-              Kéo thanh thời gian 100 năm để xem từng đại vận, từng lưu niên và 12 tháng Âm lịch;
-              nút <strong>Đọc to</strong> cho phép nghe lại cả chương bằng giọng tiếng Việt ngay trên
-              máy.
-            </p>
-          </article>
-        </div>
-
-        <div className="vm-sanctuary-cta-row">
-          <button
-            type="button"
-            data-testid="landing-story-start-btn"
-            className="vm-sanctuary-cta-primary"
-            onClick={handleStartChart}
-          >
-            <span>Bắt đầu — nhập ngày sinh miễn phí</span>
-            <ArrowRight size={18} aria-hidden="true" />
-          </button>
-        </div>
-
-        <ul className="vm-sanctuary-trust-strip" aria-label="Cam kết hành trình">
-          <li>Miễn phí 100% · Không tài khoản · Không quảng cáo</li>
-          <li>Hồ sơ chỉ lưu trên máy bạn (localStorage)</li>
-          <li>Trích dẫn nguyên văn cổ thư · 1.863 quy tắc</li>
-        </ul>
-      </section>
-
-      {/* Collapsible On-Demand Form Panel */}
+      {/* Collapsible On-Demand Form Panel (appears when user picks "Nhập ngày giờ sinh") */}
       {!onStartNewChart && showInlineForm ? (
         <section
           ref={entryRef}
@@ -670,7 +688,65 @@ export function LandingPage({
         </section>
       ) : null}
 
-      {/* Section 2: Trải Nghiệm Bên Trong Một Lá Số */}
+      {/* Onboarding story band: concise 3 steps — NO duplicate CTA button or duplicate trust strip */}
+      <section
+        data-testid="landing-onboarding-story"
+        aria-labelledby="landing-story-heading"
+        className="vm-sanctuary-section"
+      >
+        <div className="vm-sanctuary-section-head">
+          <p className="vm-sanctuary-section-kicker">Hành trình 60 giây</p>
+          <h2 id="landing-story-heading" className="vm-sanctuary-section-title">
+            Ba bước từ ngày sinh đến bản đồ cuộc đời
+          </h2>
+          <p className="vm-sanctuary-section-subtitle">
+            Không cần tài khoản, không cần để lại số điện thoại. Nhập ngày giờ sinh hoặc quét ảnh
+            lá số sẵn có — hệ thống an sao tại chỗ và dẫn nguồn rõ ràng.
+          </p>
+        </div>
+
+        <div className="vm-sanctuary-preview-grid items-stretch">
+          <Tilt3DCard className="h-full rounded-xl" maxTiltDeg={4.5}>
+            <article className="vm-sanctuary-preview-card flex flex-col h-full">
+              <div className="vm-sanctuary-card-index">Bước 1</div>
+              <h3 className="vm-sanctuary-card-title text-pretty">Nhập ngày sinh hoặc quét ảnh lá số</h3>
+              <p className="vm-sanctuary-card-body text-pretty">
+                Gõ nhanh ngày sinh Dương/Âm lịch hoặc tải ảnh lá số để AI đọc giúp. Chưa rõ giờ sinh
+                vẫn đọc đủ 3 trụ Bát Tự mà không đoán mò; múi giờ lịch sử <strong>1960–1975</strong>{' '}
+                được tự quy đổi chính xác.
+              </p>
+            </article>
+          </Tilt3DCard>
+
+          <Tilt3DCard className="h-full rounded-xl" maxTiltDeg={4.5}>
+            <article className="vm-sanctuary-preview-card flex flex-col h-full">
+              <div className="vm-sanctuary-card-index">Bước 2</div>
+              <h3 className="vm-sanctuary-card-title text-pretty">Đọc dễ hiểu trước, học thuật sau</h3>
+              <p className="vm-sanctuary-card-body text-pretty">
+                Mặc định mở chế độ đọc đời thường gọn gàng với 4 thẻ Sự nghiệp · Tiền bạc · Tình cảm ·
+                Sức khỏe. Khi cần kiểm chứng, bật 1 chạm sang <strong>Toàn bàn 12 cung</strong> và dẫn
+                nguồn cổ thư.
+              </p>
+            </article>
+          </Tilt3DCard>
+
+          <Tilt3DCard className="h-full rounded-xl" maxTiltDeg={4.5}>
+            <article className="vm-sanctuary-preview-card flex flex-col h-full">
+              <div className="vm-sanctuary-card-index">Bước 3</div>
+              <h3 className="vm-sanctuary-card-title text-pretty">So vận 10 Đại Vận &amp; chọn năm</h3>
+              <p className="vm-sanctuary-card-body text-pretty">
+                Kéo thanh thời gian 100 năm để xem từng đại vận, lưu niên và 12 tháng Âm lịch; nghe
+                lại cả chương bằng giọng đọc tiếng Việt ngay trong Tĩnh Thất.
+              </p>
+            </article>
+          </Tilt3DCard>
+        </div>
+      </section>
+
+      {/* Three Independent Classical Zi Wei Schools Showcase */}
+      <ThreeSchoolsShowcase className="px-0 sm:px-0" />
+
+      {/* Section 2: Interactive 12-Palace Preview + Editorial Proof */}
       <section
         data-testid="landing-preview-section"
         aria-labelledby="landing-preview-heading"
@@ -682,68 +758,45 @@ export function LandingPage({
             Trải nghiệm bên trong một lá số
           </h2>
           <p className="vm-sanctuary-section-subtitle">
-            Mỗi nhận định đều chỉ rõ gốc sao, cung vị, thế đối chiếu Bát Tự và nguồn cổ thư để bạn
-            tự kiểm chứng thay vì đọc lời phán mơ hồ.
+            Chạm thử bất kỳ cung nào trên bàn 12 cung mẫu bên dưới để thấy trục Tam Phương Tứ Chính
+            và cách diễn giải đời thường — minh bạch căn cứ thay vì phán mơ hồ.
           </p>
         </div>
 
-        <div className="vm-sanctuary-preview-grid items-stretch">
-          <article className="vm-sanctuary-preview-card flex flex-col h-full">
-            <div className="vm-sanctuary-card-index">01</div>
-            <h3 className="vm-sanctuary-card-title text-pretty">Luận giải 6 chương sâu có dẫn nguồn</h3>
-            <p className="vm-sanctuary-card-body text-pretty">
-              Tách rõ điểm <strong>Cùng hướng</strong> và <strong>Khác hướng</strong> giữa Tử Vi với
-              Bát Tự, phân biệt rõ sao tọa thủ với sao xung chiếu.
-            </p>
-            <div className="vm-sanctuary-excerpt-box mt-auto lg:min-h-[144px] justify-between">
-              <div className="flex flex-col justify-center gap-2.5 md:min-h-[92px] md:justify-between md:py-[5px]">
+        {/* Interactive 4×4 Classical Astrolabe Preview */}
+        <InteractiveAstrolabePreview />
+
+        {/* Two complementary editorial proof columns */}
+        <div className="vm-sanctuary-proof-pair">
+          <Tilt3DCard className="h-full rounded-xl" maxTiltDeg={4.5}>
+            <article className="vm-sanctuary-preview-card flex flex-col h-full">
+              <div className="vm-sanctuary-card-index">01</div>
+              <h3 className="vm-sanctuary-card-title text-pretty">Luận giải 6 chương sâu có dẫn nguồn</h3>
+              <p className="vm-sanctuary-card-body text-pretty">
+                Tách rõ điểm <strong>Cùng hướng</strong> và <strong>Khác hướng</strong> giữa Tử Vi với
+                Bát Tự, phân biệt rõ sao tọa thủ với sao xung chiếu.
+              </p>
+              <div className="vm-sanctuary-excerpt-box mt-auto">
                 <p className="vm-sanctuary-excerpt-meta text-pretty">
                   Cách cục chính: Cơ Nguyệt Đồng Lương · Sao cư Mệnh tách bạch sao mượn
                 </p>
                 <span className="vm-sanctuary-alignment-badge">Cùng hướng · Nhật chủ căn vượng</span>
+                <p className="vm-sanctuary-excerpt-cite text-pretty">
+                  Tử Vi Đẩu Số Tân Biên · Tử Bình Chân Thuyên
+                </p>
               </div>
-              <p className="vm-sanctuary-excerpt-cite text-pretty">
-                Tử Vi Đẩu Số Tân Biên · Tử Bình Chân Thuyên
-              </p>
-            </div>
-          </article>
+            </article>
+          </Tilt3DCard>
 
-          <article className="vm-sanctuary-preview-card flex flex-col h-full">
-            <div className="vm-sanctuary-card-index">02</div>
-            <h3 className="vm-sanctuary-card-title text-pretty">Toàn bàn 12 cung, Tứ Hóa &amp; Đại Vận</h3>
-            <p className="vm-sanctuary-card-body text-pretty">
-              Hiển thị trực quan Tam Phương Tứ Chính, chuyển nhanh 3 hệ phái (Nam Phái · Toàn Thư ·
-              Phi Tinh) và soi Lưu Niên theo năm.
-            </p>
-            <div className="vm-sanctuary-excerpt-box mt-auto lg:min-h-[144px] justify-between">
-              <div className="flex flex-col justify-center md:min-h-[92px]">
-                <div className="vm-sanctuary-mini-palace-grid" aria-hidden="true">
-                  {MINI_PALACE_CELLS.map((cell) => (
-                    <span
-                      key={cell.label}
-                      data-menh={cell.role === 'menh' ? 'true' : undefined}
-                      data-tam-phuong={cell.role === 'tam-phuong' ? 'true' : undefined}
-                    >
-                      {cell.label}
-                    </span>
-                  ))}
-                </div>
-              </div>
-              <p className="vm-sanctuary-excerpt-cite text-pretty">
-                Tam Phương Tứ Chính · Nam Phái · Toàn Thư · Phi Tinh
+          <Tilt3DCard className="h-full rounded-xl" maxTiltDeg={4.5}>
+            <article className="vm-sanctuary-preview-card flex flex-col h-full">
+              <div className="vm-sanctuary-card-index">02</div>
+              <h3 className="vm-sanctuary-card-title text-pretty">Khảo giờ sinh, giữ chuẩn không bịa</h3>
+              <p className="vm-sanctuary-card-body text-pretty">
+                Chưa rõ giờ sinh, hệ thống vẫn luận đủ 3 trụ Năm · Tháng · Ngày và đối chiếu biến cố
+                để thu hẹp khung giờ, không ép đoán mò.
               </p>
-            </div>
-          </article>
-
-          <article className="vm-sanctuary-preview-card flex flex-col h-full">
-            <div className="vm-sanctuary-card-index">03</div>
-            <h3 className="vm-sanctuary-card-title text-pretty">Khảo giờ sinh, giữ chuẩn không bịa</h3>
-            <p className="vm-sanctuary-card-body text-pretty">
-              Chưa rõ giờ sinh, hệ thống vẫn luận đủ 3 trụ Năm · Tháng · Ngày và đối chiếu biến cố
-              để thu hẹp khung giờ, không ép đoán mò.
-            </p>
-            <div className="vm-sanctuary-excerpt-box mt-auto lg:min-h-[144px] justify-between">
-              <div className="flex flex-col justify-center md:min-h-[92px]">
+              <div className="vm-sanctuary-excerpt-box mt-auto">
                 <div className="vm-sanctuary-pillar-row" aria-hidden="true">
                   {PILLAR_SPECIMEN.map((pillar) => (
                     <div
@@ -755,16 +808,16 @@ export function LandingPage({
                     </div>
                   ))}
                 </div>
+                <p className="vm-sanctuary-excerpt-cite text-pretty">
+                  Khảo giờ kiểm chứng · Không suy diễn vô căn cứ
+                </p>
               </div>
-              <p className="vm-sanctuary-excerpt-cite text-pretty">
-                Khảo giờ kiểm chứng · Không suy diễn vô căn cứ
-              </p>
-            </div>
-          </article>
+            </article>
+          </Tilt3DCard>
         </div>
       </section>
 
-      {/* Section 3: Không Gian Công Cụ Đông Phương */}
+      {/* Section 3: Không Gian Công Cụ Đông Phương (5 Complementary Tools — Balanced Bento) */}
       <section
         data-testid="landing-tools-section"
         aria-labelledby="landing-tools-heading"
@@ -773,7 +826,7 @@ export function LandingPage({
         <div className="vm-sanctuary-section-head">
           <p className="vm-sanctuary-section-kicker">Hệ sinh thái Khâm Thiên Giám</p>
           <h2 id="landing-tools-heading" className="vm-sanctuary-section-title">
-            Không gian công cụ Đông Phương
+            Công cụ bổ trợ theo cùng hồ sơ
           </h2>
           <p className="vm-sanctuary-section-subtitle">
             Mở nhanh từng công cụ chỉ với một chạm — dùng chung hồ sơ ngày sinh lưu cục bộ trên máy
@@ -781,28 +834,29 @@ export function LandingPage({
           </p>
         </div>
 
-        <nav aria-label="Công cụ Đông Phương" className="vm-sanctuary-tools-grid">
+        <nav aria-label="Công cụ Đông Phương" className="vm-sanctuary-tools-grid vm-sanctuary-tools-grid--five">
           {tools.map((tool) => {
             const Icon = tool.icon;
             return (
-              <button
-                key={tool.id}
-                type="button"
-                data-testid={tool.id}
-                className="vm-sanctuary-tool-card"
-                onClick={tool.onClick}
-              >
-                <span className="vm-sanctuary-tool-head">
-                  <span className="vm-sanctuary-tool-icon" aria-hidden="true">
-                    <Icon size={18} />
+              <Tilt3DCard key={tool.id} className="h-full rounded-[8px]">
+                <button
+                  type="button"
+                  data-testid={tool.id}
+                  className="vm-sanctuary-tool-card h-full"
+                  onClick={tool.onClick}
+                >
+                  <span className="vm-sanctuary-tool-head">
+                    <span className="vm-sanctuary-tool-icon" aria-hidden="true">
+                      <Icon size={18} />
+                    </span>
+                    <span className="vm-sanctuary-tool-arrow" aria-hidden="true">
+                      <ArrowRight size={16} />
+                    </span>
                   </span>
-                  <span className="vm-sanctuary-tool-arrow" aria-hidden="true">
-                    <ArrowRight size={16} />
-                  </span>
-                </span>
-                <span className="vm-sanctuary-tool-title">{tool.title}</span>
-                <span className="vm-sanctuary-tool-desc">{tool.desc}</span>
-              </button>
+                  <span className="vm-sanctuary-tool-title">{tool.title}</span>
+                  <span className="vm-sanctuary-tool-desc">{tool.desc}</span>
+                </button>
+              </Tilt3DCard>
             );
           })}
         </nav>

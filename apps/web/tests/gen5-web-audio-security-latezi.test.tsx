@@ -561,9 +561,9 @@ describe('Gen-5 Web Audio Security, UX Correctness, Visual Polish & Late Zi Poli
       try {
         render(<LandingPage {...makeLandingProps()} />);
 
-        // Trigger inline form from the tool card trigger to prove focus returns to exact opener
-        const toolChartTrigger = screen.getByTestId('landing-tool-chart');
-        fireEvent.click(toolChartTrigger);
+        // Trigger inline form from the single unified entry portal CTA to prove focus returns to exact opener
+        const startChartTrigger = screen.getByTestId('landing-start-chart-btn');
+        fireEvent.click(startChartTrigger);
 
         expect(screen.getByTestId('landing-inline-form-panel')).toBeTruthy();
         expect(scrollIntoViewMock).toHaveBeenCalledWith({
@@ -576,7 +576,7 @@ describe('Gen-5 Web Audio Security, UX Correctness, Visual Polish & Late Zi Poli
 
         await waitFor(() => {
           expect(screen.queryByTestId('landing-inline-form-panel')).toBeNull();
-          expect(document.activeElement).toBe(toolChartTrigger);
+          expect(document.activeElement).toBe(startChartTrigger);
         });
       } finally {
         Element.prototype.scrollIntoView = origScrollIntoView;

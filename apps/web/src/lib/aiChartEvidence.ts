@@ -5,6 +5,9 @@ import type {
   WebExpertQaAnswer,
   WebExpertReportViewModel,
   WebFullBundle,
+  WebSchoolLensViewModel,
+  WebSharpSignal,
+  ZiweiSchoolId,
 } from '../types/viewModels';
 import {
   READING_CHAPTER_FOCUS_TOPICS,
@@ -13,28 +16,170 @@ import {
 
 export const DEFAULT_AI_WORKER_URL = 'https://vanmenh-ai.toanhinh1977.workers.dev';
 
+const BAC_PHAI_AUX_STARS = new Set(['Tả Phụ', 'Tả Phù', 'Hữu Bật', 'Văn Xương', 'Văn Khúc']);
+
 export function getAiWorkerBaseUrl(): string {
   const fromEnv = (import.meta as unknown as { env?: Record<string, string> }).env
     ?.VITE_AI_WORKER_URL;
   return (fromEnv && fromEnv.trim()) || DEFAULT_AI_WORKER_URL;
 }
 
-export function buildReadingModeDirective(readingMode: ReadingModeId): string {
+function inferSchoolFromEvidence(evidence: string): ZiweiSchoolId | undefined {
+  if (/\[HỆ PHÁI:\s*bac-phai-phi-tinh\]|Bắc Phái Phi Tinh/i.test(evidence)) {
+    return 'bac-phai-phi-tinh';
+  }
+  if (/\[HỆ PHÁI:\s*toan-thu\]|Đẩu Số Toàn Thư/i.test(evidence)) {
+    return 'toan-thu';
+  }
+  if (/\[HỆ PHÁI:\s*nam-phai\]|Nam Phái/i.test(evidence)) {
+    return 'nam-phai';
+  }
+  return undefined;
+}
+
+export function buildReadingModeDirective(
+  readingMode: ReadingModeId,
+  activeSilo: ZiweiSchoolId = 'nam-phai',
+): string {
+  if (activeSilo === 'bac-phai-phi-tinh') {
+    const schoolGuard = [
+      '[HỆ PHÁI: bac-phai-phi-tinh — BẮC PHÁI PHI TINH TỨ HÓA (KHÂM THIÊN / LƯƠNG NHƯỢC DU)]',
+      'CHỈ dùng đúng 18 tinh diệu thuần khiết (14 Chính tinh + Tả Phụ, Hữu Bật, Văn Xương, Văn Khúc), Sinh Niên Tứ Hóa A/B/C/D (Lộc/Quyền/Khoa/Kỵ), Lai Nhân Cung, Cung Can Phi Hóa (Ngã Cung vs Tha Cung), Tự Hóa Ly tâm (→) / Hướng tâm (←), và Thể–Dụng Tam Tài (Bản Mệnh → Đại Vận → Lưu Niên).',
+      'TUYỆT ĐỐI KHÔNG nhắc tạp tinh, Miếu/Vượng/Đắc/Hãm, Tuần Trung, Triệt Lộ, Vòng Thái Tuế, Vòng Tràng Sinh, Lục Sát hay cách cục Nam Phái/Toàn Thư.',
+    ].join(' ');
+
+    if (readingMode === 'expert') {
+      return [
+        schoolGuard,
+        '[CHẾ ĐỘ ĐỌC: CHUYÊN SÂU — CẤU TRÚC PHI TINH 4 PHẦN]',
+        'Trình bày đúng 4 mục rõ ràng:',
+        '1. Lai Nhân Cung & Sinh Niên Tứ Hóa A/B/C/D (Thể tiên thiên trên 18 sao);',
+        '2. Cung Can Phi Hóa (Ngã Cung vs Tha Cung) & Tự Hóa Ly tâm (→) / Hướng tâm (←);',
+        '3. Thể–Dụng Tam Tài (Bản Mệnh → Đại Vận → Lưu Niên kích hoạt);',
+        '4. Định hướng hành động & điểm hóa giải thực tế.',
+      ].join(' ');
+    }
+    return [
+      schoolGuard,
+      '[CHẾ ĐỘ ĐỌC: DỄ HIỂU — CHỐNG LAN MAN]',
+      'Trả lời tối đa 4 gạch đầu dòng súc tích bằng tiếng Việt đời thường, bám đúng dòng chảy Lộc (A) – Quyền (B) – Khoa (C) – Kỵ (D) và việc nên làm ngay.',
+      'Giải thích ngắn gọn ký hiệu A/B/C/D hoặc mũi tên → / ← nếu có nhắc.',
+    ].join(' ');
+  }
+
+  if (activeSilo === 'toan-thu') {
+    const schoolGuard = [
+      '[HỆ PHÁI: toan-thu — TỬ VI ĐẨU SỐ TOÀN THƯ (TRẦN ĐOÀN / LA HỒNG TIÊN)]',
+      'Luận theo Cổ Cách Cục (kiểm tra đủ điều kiện thành cách lẫn phá cách), Phú Cổ Hán-Việt xác thực (Thái Vi Phú, Đẩu Số Cốt Tủy Phú, Hình Tính Phú), Chính tinh nhập miếu/thất hãm và Sinh Niên Tứ Hóa cổ điển (ghi chú minh bạch dị bản Canh/Nhâm theo đúng dữ liệu lá số).',
+      'KHÔNG trộn Vòng Thái Tuế 4 nhóm Nam Phái Việt Nam và KHÔNG dùng Phi Hóa cung can, Tự Hóa →/← hay ký hiệu A/B/C/D của Bắc Phái.',
+    ].join(' ');
+
+    if (readingMode === 'expert') {
+      return [
+        schoolGuard,
+        '[CHẾ ĐỘ ĐỌC: CHUYÊN SÂU — CẤU TRÚC TOÀN THƯ 4 PHẦN]',
+        'Trình bày đúng 4 mục rõ ràng:',
+        '1. Định Cách Cục cổ điển (nhập cách / phá cách) & độ sáng Chính tinh;',
+        '2. Tam Phương Đối Cung & Sinh Niên Tứ Hóa, Lục Cát / Tứ Sát;',
+        '3. Phú Cổ Toàn Thư xác thực (chỉ trích câu phú khớp đúng sao đã an);',
+        '4. Định hướng hành động & cách giữ cân bằng thực tế.',
+      ].join(' ');
+    }
+    return [
+      schoolGuard,
+      '[CHẾ ĐỘ ĐỌC: DỄ HIỂU — CHỐNG LAN MAN]',
+      'Trả lời tối đa 4 gạch đầu dòng súc tích bằng tiếng Việt đời thường, dịch rõ ý nghĩa Cổ Cách Cục và Phú Cổ sang hành động thực tế.',
+      'TUYỆT ĐỐI KHÔNG ném thuật ngữ Hán-Việt chưa giải thích hay phán định mệnh.',
+    ].join(' ');
+  }
+
+  const namPhaiGuard = [
+    '[HỆ PHÁI: nam-phai — NAM PHÁI TÂN BIÊN (VÂN ĐẰNG THÁI THỨ LANG)]',
+    'Luận theo tinh hệ tổng hợp Nam Phái: Mệnh–Thân, Cục–Mệnh, 5 bậc độ sáng (Miếu/Vượng/Đắc/Bình/Hãm), Vòng Thái Tuế (Tuế–Hổ–Phù / Tang–Tuế–Điếu / Đào–Không–Sát / Âm–Long–Trực), Tuần Trung – Triệt Lộ, Tam Phương Tứ Chính và Tứ Hóa năm sinh/lưu hạn.',
+    'KHÔNG dùng Phi Hóa cung can, Tự Hóa ly/hướng tâm (→/←) hay ký hiệu A/B/C/D của Bắc Phái.',
+  ].join(' ');
+
   if (readingMode === 'expert') {
     return [
-      '[CHẾ ĐỘ ĐỌC: CHUYÊN SÂU — CẤU TRÚC HỌC THUẬT 4 PHẦN]',
+      namPhaiGuard,
+      '[CHẾ ĐỘ ĐỌC: CHUYÊN SÂU — CẤU TRÚC NAM PHÁI 4 PHẦN]',
       'Trình bày đúng 4 mục rõ ràng:',
-      '1. Cách cục & Miếu/Vượng/Đắc/Hãm của Chính tinh/Phụ tinh chủ chốt;',
-      '2. Tam Phương Tứ Chính & Tứ Hóa 4 tầng (Bản Mệnh / Đại Hạn / Lưu Niên / Lưu Nguyệt) cùng Tuần-Triệt;',
-      '3. Căn cứ cổ thư (Tử Vi Đẩu Số Toàn Thư / Tam Hợp Phái / Đẩu Số Tuyên Vi) — chỉ trích dẫn nguyên lý phù hợp sao đã an;',
+      '1. Bản Mệnh – Cục, Chính tinh Miếu/Vượng/Đắc/Bình/Hãm & Vòng Thái Tuế;',
+      '2. Tam Phương Tứ Chính, Tứ Hóa (Bản Mệnh / Đại Hạn / Lưu Niên) & Tuần–Triệt;',
+      '3. Căn cứ Tử Vi Đẩu Số Tân Biên — chỉ trích nguyên lý khớp đúng sao đã an;',
       '4. Định hướng hành động & cách hóa giải thực tế.',
     ].join(' ');
   }
   return [
+    namPhaiGuard,
     '[CHẾ ĐỘ ĐỌC: DỄ HIỂU — CHỐNG LAN MAN]',
     'Trả lời tối đa 4 gạch đầu dòng súc tích bằng tiếng Việt đời thường, thẳng vào ý chính và việc nên làm ngay.',
     'TUYỆT ĐỐI KHÔNG liệt kê danh sách sao dài dòng hay dùng thuật ngữ Hán-Việt chưa giải thích (nếu bắt buộc nhắc, dịch ngay sang ý nghĩa thực tế).',
   ].join(' ');
+}
+
+function appendSchoolLensLines(
+  lines: string[],
+  silo: ZiweiSchoolId,
+  schoolLens?: WebSchoolLensViewModel,
+): void {
+  if (!schoolLens || schoolLens.school !== silo) return;
+  lines.push(
+    `Lăng kính ${schoolLens.labelVi} (${schoolLens.lineageVi}): ${schoolLens.corePrincipleVi}`,
+  );
+  if (schoolLens.tuHoaNoteVi?.trim()) {
+    lines.push(`Ghi chú Tứ Hóa: ${schoolLens.tuHoaNoteVi.trim()}`);
+  }
+  if (silo === 'nam-phai' && schoolLens.namPhaiThaiTueGroup) {
+    const tt = schoolLens.namPhaiThaiTueGroup;
+    lines.push(
+      `Vòng Thái Tuế Nam Phái: ${tt.groupNameVi} (${tt.menhRoleVi}) — ${tt.plainMeaningVi}`,
+    );
+  }
+  if (silo === 'toan-thu' && schoolLens.quotes && schoolLens.quotes.length > 0) {
+    const quoteLines = schoolLens.quotes
+      .slice(0, 2)
+      .map(
+        (q) =>
+          `- ${q.titleVi} (${q.sourceVi}): ${q.hanViet ? `"${q.hanViet}" — ` : ''}${q.meaningVi}`,
+      );
+    lines.push('Phú Cổ Toàn Thư đối chiếu:', ...quoteLines);
+  }
+  if (silo === 'bac-phai-phi-tinh') {
+    if (schoolLens.bacPhaiSinhNien && schoolLens.bacPhaiSinhNien.length > 0) {
+      const sn = schoolLens.bacPhaiSinhNien
+        .map((item) => `${item.code}(${item.transform}): ${item.starName} @ ${item.palaceNameVi}`)
+        .join('; ');
+      lines.push(`Sinh Niên Tứ Hóa A/B/C/D: ${sn}`);
+    }
+    if (schoolLens.bacPhaiFlights && schoolLens.bacPhaiFlights.length > 0) {
+      const flights = schoolLens.bacPhaiFlights
+        .slice(0, 6)
+        .map(
+          (f) =>
+            `${f.fromPalaceVi}[${f.fromStemVi}] → ${f.toPalaceVi} · ${f.transform}(${f.code}) ${f.starName} [${f.targetKind === 'nga-cung' ? 'Ngã Cung' : 'Tha Cung'}]`,
+        )
+        .join('; ');
+      lines.push(`Cung Can Phi Hóa: ${flights}`);
+    }
+    if (schoolLens.bacPhaiSelfTransforms && schoolLens.bacPhaiSelfTransforms.length > 0) {
+      const selfs = schoolLens.bacPhaiSelfTransforms
+        .slice(0, 6)
+        .map((s) => `${s.palaceNameVi} ${s.arrow} ${s.transform}(${s.code}) ${s.starName}`)
+        .join('; ');
+      lines.push(`Tự Hóa (→ Ly tâm / ← Hướng tâm): ${selfs}`);
+    }
+    if (schoolLens.tamTaiNoteVi?.trim()) {
+      lines.push(`Thể–Dụng Tam Tài: ${schoolLens.tamTaiNoteVi.trim()}`);
+    }
+  }
+  if (schoolLens.highlights.length > 0) {
+    const hl = schoolLens.highlights
+      .slice(0, 4)
+      .map((h) => `${h.labelVi}: ${h.valueVi} (${h.detailVi})`)
+      .join(' | ');
+    lines.push(`Trọng điểm hệ phái: ${hl}`);
+  }
 }
 
 /**
@@ -70,10 +215,12 @@ export function buildCompactChartSummary(
   }
 
   lines.push(
-    buildReadingModeDirective(readingMode),
+    buildReadingModeDirective(readingMode, sheet.silo),
     `Phái: ${sheet.siloLabelVi} | ${sheet.yinYangLabelVi ?? ''} | ${sheet.napAmVi} | ${sheet.cucNameVi}`,
     yearCanChi ? `Năm Âm lịch: ${lunar.lunarYear} (${yearCanChi})` : `Năm Âm lịch: ${lunar.lunarYear}`,
   );
+
+  appendSchoolLensLines(lines, sheet.silo, report.schoolLens ?? bundle.schoolLens);
 
   if (!isInvariantMode) {
     if (!isCrossYear) {
@@ -122,6 +269,7 @@ export function buildCompactChartSummary(
       'Điền Trạch',
       'Tật Ách',
     ];
+    const isBacPhai = sheet.silo === 'bac-phai-phi-tinh';
     for (const p of sheet.palacesByBranch) {
       if (!keyPalaces.includes(p.palaceName) && !p.isMenh && !p.isThan) continue;
       const majors =
@@ -129,17 +277,26 @@ export function buildCompactChartSummary(
           ? p.majorStars
               .map(
                 (s) =>
-                  `${s.name}${s.brightness ? `(${s.brightness})` : ''}${s.sihuaTransform ? `[${s.sihuaTransform}]` : ''}`,
+                  `${s.name}${!isBacPhai && s.brightness ? `(${s.brightness})` : ''}${s.sihuaTransform ? `[${s.sihuaTransform}]` : ''}`,
               )
               .join(', ')
           : `Vô Chính Diệu (mượn ${p.borrowedMajorStars.map((s) => s.name).join(', ')})`;
-      const minors = p.minorStars
+      const minors = (
+        isBacPhai
+          ? p.minorStars.filter((s) => BAC_PHAI_AUX_STARS.has(s.name))
+          : p.minorStars.slice(0, 14)
+      )
         .map((s) => `${s.name}${s.sihuaTransform ? `[${s.sihuaTransform}]` : ''}`)
-        .slice(0, 14)
         .join(', ');
-      lines.push(
-        `Cung ${p.palaceName}${p.isThan ? ' (Thân)' : ''} [${p.stemVi} ${p.branchVi}, ĐH ${p.daiHanStartAge}-${p.daiHanEndAge}]: Chính=${majors}; Phụ=${minors}; Vòng=${p.thaiTueLabel}/${p.trangSinhLabel}${p.tuanTrung ? '/Tuần' : ''}${p.trietLo ? '/Triệt' : ''}.`,
-      );
+      if (isBacPhai) {
+        lines.push(
+          `Cung ${p.palaceName}${p.isThan ? ' (Thân)' : ''} [${p.stemVi} ${p.branchVi}, ĐH ${p.daiHanStartAge}-${p.daiHanEndAge}]: Chính=${majors}${minors ? `; 4 Phụ=${minors}` : ''}.`,
+        );
+      } else {
+        lines.push(
+          `Cung ${p.palaceName}${p.isThan ? ' (Thân)' : ''} [${p.stemVi} ${p.branchVi}, ĐH ${p.daiHanStartAge}-${p.daiHanEndAge}]: Chính=${majors}; Phụ=${minors}; Vòng=${p.thaiTueLabel}/${p.trangSinhLabel}${p.tuanTrung ? '/Tuần' : ''}${p.trietLo ? '/Triệt' : ''}.`,
+        );
+      }
     }
   }
   if (report.headline?.oneMinuteVerdictVi) {
@@ -313,10 +470,12 @@ export async function requestWorkerAiChat(
     deterministicContext?: string;
     messages: readonly WorkerAiChatMessage[];
     readingMode: ReadingModeId;
+    activeSilo?: ZiweiSchoolId;
   },
   signal?: AbortSignal,
 ): Promise<WorkerAiChatResponse | null> {
   const baseUrl = getAiWorkerBaseUrl().replace(/\/+$/, '');
+  const resolvedSilo = params.activeSilo ?? inferSchoolFromEvidence(params.chartEvidence);
   const turnstileToken = await getTurnstileToken('ai_chat').catch(() => undefined);
   const timeoutController = new AbortController();
   const timeoutId = window.setTimeout(() => timeoutController.abort(), 16_000);
@@ -340,6 +499,7 @@ export async function requestWorkerAiChat(
         messages: params.messages,
         readingMode: params.readingMode,
         tone: params.readingMode === 'expert' ? 'chuyen-gia' : 'thay-so',
+        ...(resolvedSilo ? { activeSilo: resolvedSilo } : {}),
         ...(turnstileToken ? { turnstileToken } : {}),
       }),
       signal: timeoutController.signal,
@@ -389,7 +549,10 @@ export async function streamChapterDeepReading(
   signal?: AbortSignal,
 ): Promise<WorkerAiChatStreamResult> {
   const chartHash = readChartHash(params);
-  const cacheKey = chartHash ? `${chartHash}|${params.chapterId}|${params.readingMode}` : null;
+  const activeSilo = params.bundle?.activeSheet.silo;
+  const cacheKey = chartHash
+    ? `${chartHash}|${activeSilo ?? 'nam-phai'}|${params.chapterId}|${params.readingMode}`
+    : null;
   const cached = cacheKey ? CHAPTER_DEEP_READING_CACHE.get(cacheKey) : undefined;
   if (cached) {
     callbacks.onDelta?.(cached);
@@ -416,6 +579,7 @@ export async function streamChapterDeepReading(
       messages: [{ role: 'user', content: prompt }],
       readingMode: params.readingMode,
       tone: params.readingMode === 'expert' ? 'chuyen-gia' : 'thay-so',
+      activeSilo,
     },
     callbacks,
     signal,
@@ -438,11 +602,13 @@ export async function streamWorkerAiChat(
     messages: readonly WorkerAiChatMessage[];
     readingMode: ReadingModeId;
     tone?: 'thay-so' | 'chuyen-gia';
+    activeSilo?: ZiweiSchoolId;
   },
   callbacks: WorkerAiChatStreamCallbacks = {},
   signal?: AbortSignal,
 ): Promise<WorkerAiChatStreamResult> {
   const baseUrl = getAiWorkerBaseUrl().replace(/\/+$/, '');
+  const resolvedSilo = params.activeSilo ?? inferSchoolFromEvidence(params.chartEvidence);
   if (signal?.aborted) return { ok: false, status: 'aborted' };
 
   let turnstileToken: string | undefined;
@@ -471,6 +637,7 @@ export async function streamWorkerAiChat(
         messages: params.messages,
         readingMode: params.readingMode,
         tone: params.tone ?? (params.readingMode === 'expert' ? 'chuyen-gia' : 'thay-so'),
+        ...(resolvedSilo ? { activeSilo: resolvedSilo } : {}),
         stream: true,
         ...(turnstileToken ? { turnstileToken } : {}),
       }),
@@ -666,6 +833,135 @@ export async function streamWorkerAiChat(
     if (reader) {
       void reader.cancel().catch(() => undefined);
     }
+    globalThis.clearTimeout(timeoutId);
+    if (signal) {
+      signal.removeEventListener('abort', onExternalAbort);
+    }
+  }
+}
+
+export interface SharpBriefPoint {
+  readonly titleVi: string;
+  readonly insightVi: string;
+  readonly anchorTagVi: string;
+  readonly recommendedChapterId: ReadingChapterId;
+}
+
+export interface SharpBriefResponse {
+  readonly ok: true;
+  readonly headlineVi: string;
+  readonly points: readonly SharpBriefPoint[];
+  readonly model?: string;
+}
+
+export interface SharpBriefRequestParams {
+  readonly activeSilo?: ZiweiSchoolId;
+  readonly sharpSignals: readonly WebSharpSignal[];
+  readonly chartSummary: string;
+  readonly scanVisualCues?: readonly string[];
+}
+
+const VALID_SHARP_CHAPTER_IDS = new Set<ReadingChapterId>([
+  'ban-than',
+  'nghe',
+  'tai-dien',
+  'tinh-cam',
+  'tat-ach',
+  'theo-nam',
+]);
+
+/**
+ * Calls Cloudflare Worker `POST /ai/sharp-brief` to refine deterministic sharp signals
+ * into razor-sharp plain Vietnamese in the active school's voice.
+ * Always returns `null` on timeout, network failure, or malformed payload so UI stays on deterministic hooks.
+ */
+export async function requestSharpBrief(
+  params: SharpBriefRequestParams,
+  signal?: AbortSignal,
+): Promise<SharpBriefResponse | null> {
+  if (!params.sharpSignals || params.sharpSignals.length === 0) return null;
+  if (signal?.aborted) return null;
+
+  const baseUrl = getAiWorkerBaseUrl().replace(/\/+$/, '');
+  const turnstileToken = await getTurnstileToken('ai_synthesize', signal).catch(() => undefined);
+  if (signal?.aborted) return null;
+
+  const timeoutController = new AbortController();
+  const timeoutId = globalThis.setTimeout(() => timeoutController.abort(), 9_000);
+  const onExternalAbort = () => timeoutController.abort();
+  if (signal) signal.addEventListener('abort', onExternalAbort, { once: true });
+
+  try {
+    const resp = await fetch(`${baseUrl}/ai/sharp-brief`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify({
+        ...(params.activeSilo ? { activeSilo: params.activeSilo } : {}),
+        sharpSignals: params.sharpSignals.slice(0, 4),
+        chartSummary: params.chartSummary.slice(0, 3200),
+        ...(params.scanVisualCues && params.scanVisualCues.length > 0
+          ? { scanVisualCues: params.scanVisualCues.slice(0, 6) }
+          : {}),
+        ...(turnstileToken ? { turnstileToken } : {}),
+      }),
+      signal: timeoutController.signal,
+    });
+    if (!resp.ok) return null;
+
+    const data = (await resp.json()) as {
+      ok?: unknown;
+      headlineVi?: unknown;
+      points?: unknown;
+      model?: unknown;
+    };
+    if (
+      data?.ok !== true ||
+      typeof data.headlineVi !== 'string' ||
+      !data.headlineVi.trim() ||
+      !Array.isArray(data.points) ||
+      data.points.length === 0
+    ) {
+      return null;
+    }
+
+    const points: SharpBriefPoint[] = [];
+    for (const raw of data.points.slice(0, 4)) {
+      if (!raw || typeof raw !== 'object') continue;
+      const item = raw as Record<string, unknown>;
+      const titleVi =
+        typeof item.titleVi === 'string' ? sanitizeLegacyTuViScoreText(item.titleVi).trim() : '';
+      const insightVi =
+        typeof item.insightVi === 'string'
+          ? sanitizeLegacyTuViScoreText(item.insightVi).trim()
+          : '';
+      const anchorTagVi =
+        typeof item.anchorTagVi === 'string' ? item.anchorTagVi.trim() : '';
+      const chapterRaw =
+        typeof item.recommendedChapterId === 'string'
+          ? (item.recommendedChapterId as ReadingChapterId)
+          : 'ban-than';
+      const recommendedChapterId = VALID_SHARP_CHAPTER_IDS.has(chapterRaw)
+        ? chapterRaw
+        : 'ban-than';
+      if (titleVi && insightVi) {
+        points.push({ titleVi, insightVi, anchorTagVi, recommendedChapterId });
+      }
+    }
+
+    if (points.length === 0) return null;
+
+    return {
+      ok: true,
+      headlineVi: sanitizeLegacyTuViScoreText(data.headlineVi).trim(),
+      points,
+      model: typeof data.model === 'string' ? data.model : undefined,
+    };
+  } catch {
+    return null;
+  } finally {
     globalThis.clearTimeout(timeoutId);
     if (signal) {
       signal.removeEventListener('abort', onExternalAbort);

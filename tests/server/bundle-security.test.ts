@@ -19,7 +19,6 @@ const FORBIDDEN_CHUNK_PATTERNS = [
   /sovana-engine/i,
   /vn_bi_temporal_geo/i,
   /vn_tz_regimes/i,
-  /(?:^|[-_/])three(?:[-_.]|$)/i,
   /react-three/i,
 ];
 
@@ -101,12 +100,25 @@ describe('Client Bundle Decoupling & Zero-Leak Security Verification', () => {
     const wasmFiles = distFiles.filter((f) => f.endsWith('.wasm'));
     expect(wasmFiles).toEqual([]);
 
+    const indexHtml = fs.readFileSync(path.join(DIST_DIR, 'index.html'), 'utf8');
+    expect(indexHtml, 'three-vendor must remain strictly lazy (no modulepreload in index.html)').not.toMatch(
+      /three-vendor|Astrolabe3DCanvas/i,
+    );
+
     const assetEntries = fs.readdirSync(ASSETS_DIR);
     const indexChunks = assetEntries.filter((f) => /^index-.*\.js$/i.test(f));
     expect(indexChunks.length).toBeGreaterThanOrEqual(1);
     for (const idxFile of indexChunks) {
-      const size = fs.statSync(path.join(ASSETS_DIR, idxFile)).size;
+      const idxPath = path.join(ASSETS_DIR, idxFile);
+      const size = fs.statSync(idxPath).size;
       expect(size).toBeLessThan(280_000);
+      const idxContent = fs.readFileSync(idxPath, 'utf8');
+      expect(idxContent, `${idxFile} must not eagerly bundle Three.js classes`).not.toMatch(
+        /WebGLRenderer|TorusGeometry|CanvasTexture/,
+      );
+      expect(idxContent, `${idxFile} must not statically import three-vendor`).not.toMatch(
+        /\bfrom\s*["']\.\/three-vendor-[^"']+["']/,
+      );
     }
 
     for (const file of distFiles) {

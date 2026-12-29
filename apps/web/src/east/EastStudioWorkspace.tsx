@@ -1,4 +1,5 @@
 import { Suspense, useEffect, useState } from 'react';
+import type { ReadingChapterId } from '../../../../shared/contracts/index.js';
 import { describeBirthHour } from '../lib/textDossier';
 import { lazyWithRetry } from '../lib/lazyWithRetry';
 import { Compass, Edit3, PlusCircle, User, X } from 'lucide-react';
@@ -46,6 +47,9 @@ const ExtendedToolsTab = lazyWithRetry(() =>
 );
 const Step2Rectification = lazyWithRetry(() =>
   import('../components/Step2Rectification').then((m) => ({ default: m.Step2Rectification })),
+);
+const SharpBriefCard = lazyWithRetry(() =>
+  import('../components/studio/SharpBriefCard').then((m) => ({ default: m.SharpBriefCard })),
 );
 
 export interface EastStudioWorkspaceProps {
@@ -122,6 +126,13 @@ export interface EastStudioWorkspaceProps {
   onInspectPalace: (branchIndex: number) => void;
   onGoToRectification: () => void;
   onToggleSilo: (silo: ActiveSiloMode) => void;
+  onOpenSchoolCompare?: () => void;
+  showSharpBrief?: boolean;
+  scanVisualCues?: readonly string[];
+  pendingChapterId?: ReadingChapterId | null;
+  onDismissSharpBrief?: () => void;
+  onSharpBriefJumpChapter?: (chapterId: ReadingChapterId) => void;
+  onConsumePendingChapter?: () => void;
   onChangeTargetYear: (year: number) => void;
   onChangeReadingMode: (mode: ReadingModeId) => void;
   onOpenGlossary: () => void;
@@ -199,6 +210,13 @@ export function EastStudioWorkspace({
   onInspectPalace,
   onGoToRectification,
   onToggleSilo,
+  onOpenSchoolCompare,
+  showSharpBrief = false,
+  scanVisualCues,
+  pendingChapterId = null,
+  onDismissSharpBrief,
+  onSharpBriefJumpChapter,
+  onConsumePendingChapter,
   onChangeTargetYear,
   onChangeReadingMode,
   onOpenHopBan,
@@ -590,6 +608,19 @@ export function EastStudioWorkspace({
                       </div>
                     }
                   >
+                    {showSharpBrief && !isInvariantBundle && !isDemoChart && (
+                      <SharpBriefCard
+                        bundle={bundle}
+                        activeSilo={profile.activeSilo}
+                        scanVisualCues={scanVisualCues}
+                        onJumpChapter={(chapterId) => {
+                          onSharpBriefJumpChapter?.(chapterId);
+                        }}
+                        onSkip={() => {
+                          onDismissSharpBrief?.();
+                        }}
+                      />
+                    )}
                     <PlainReadingView
                       profile={profile}
                       bundle={bundle}
@@ -598,6 +629,10 @@ export function EastStudioWorkspace({
                       report={bundle.expertReport}
                       readingMode={readingMode}
                       onReadingModeChange={onChangeReadingMode}
+                      onChangeSilo={onToggleSilo}
+                      onOpenSchoolCompare={onOpenSchoolCompare}
+                      initialChapterId={pendingChapterId}
+                      onConsumeInitialChapter={onConsumePendingChapter}
                       onOpenBoard={(branchIndex) => {
                         if (typeof branchIndex === 'number') {
                           onInspectPalace(branchIndex);
@@ -714,7 +749,9 @@ export function EastStudioWorkspace({
                       toolbarMode={workspacePrefs.toolbarMode === 'hidden' ? 'compact' : workspacePrefs.toolbarMode}
                       inspectorOpen={false}
                       defaultShowDaiVanScrubber={workspacePrefs.showDaiVanBar}
+                      schoolLens={bundle.expertReport?.schoolLens ?? bundle.schoolLens}
                       onToggleSilo={onToggleSilo}
+                      onOpenSchoolCompare={onOpenSchoolCompare}
                       onToggleDualDiff={() => setShowDualDiff((v) => !v)}
                       onChangeTargetYear={onChangeTargetYear}
                       onSelectBranch={(b) => setSelectedBranch(b)}

@@ -14,7 +14,6 @@ import {
   Copy,
   Loader2,
   Maximize2,
-  MessageSquare,
   Minimize2,
   RotateCcw,
   Send,
@@ -52,6 +51,7 @@ import type {
 import { GlossaryText } from '../ui/GlossaryText';
 import { CitationAccordion } from './CitationAccordion';
 import { subscribeFloatingAiChat } from './floatingChatBus';
+import { TienSinhCompanion } from '../companion/TienSinhCompanion';
 
 export interface FloatingAiChatWidgetProps {
   profile: BirthProfileState;
@@ -882,24 +882,21 @@ export function FloatingAiChatWidget({
   return (
     <>
       {!isOpen && (
-        <button
-          ref={fabRef}
-          type="button"
-          data-testid="floating-ai-chat-fab"
-          aria-label="Hỏi AI — Mở Trợ lý Vận Mệnh"
-          aria-haspopup="dialog"
-          aria-expanded={false}
+        <TienSinhCompanion
+          mode="docked"
+          buttonRef={fabRef}
+          testId="floating-ai-chat-fab"
+          ariaLabel="Hỏi AI — Mở Trợ lý Vận Mệnh"
+          ariaHasPopup="dialog"
+          ariaExpanded={false}
+          defaultBubbleText="Cần soi cung hay vận năm nay? Bấm để hỏi Tiên Sinh."
           onClick={() => {
             setIsOpen(true);
             globalThis.setTimeout(() => {
               if (isMountedRef.current) inputRef.current?.focus();
             }, 0);
           }}
-          className="vm-print-hide print:hidden fixed bottom-[76px] right-3 sm:bottom-6 sm:right-6 z-40 inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-2 rounded-full bg-[var(--vermilion-anchor)]/92 px-3 py-2.5 sm:px-4 text-sm font-semibold text-[var(--vermilion-cta-text)] shadow-md ring-1 ring-black/10 transition-colors hover:bg-[var(--vermilion-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring-ink)] cursor-pointer"
-        >
-          <MessageSquare size={18} aria-hidden="true" />
-          <span className="hidden sm:inline">Hỏi AI</span>
-        </button>
+        />
       )}
 
       {isOpen && (

@@ -61,7 +61,7 @@ async function createLegacyContext(browser, target, options) {
 
 async function ensureLandingBirthFormOpen(page) {
   const dayInput = page.locator('#vm-day').first();
-  const startBtn = page.getByRole('button', { name: /Lập lá số của bạn/i }).first();
+  const startBtn = page.getByTestId('landing-start-chart-btn').first();
   await dayInput.or(startBtn).first().waitFor({ state: 'visible', timeout: 15_000 });
   if (!(await dayInput.isVisible().catch(() => false))) {
     await startBtn.click();
@@ -308,7 +308,7 @@ async function runDesktopSuite(browser, target, tmpDir) {
     // 0) Ceremonial Editorial Sanctuary Landing + Hero + Global Light/Dark + Audio
     await page.locator('header.vm-clean-header').waitFor({ state: 'visible' });
     await page.locator('h1').first().waitFor({ state: 'visible' });
-    const desktopStartChartBtn = page.getByRole('button', { name: /Lập lá số của bạn/i }).first();
+    const desktopStartChartBtn = page.getByTestId('landing-start-chart-btn').first();
     await desktopStartChartBtn.waitFor({ state: 'visible' });
     assert.equal(await page.locator('[data-testid="sacred-sanctuary-webgl"]').count(), 0);
     assert.equal(await page.locator('[data-testid="sacred-sanctuary-fallback-2d"]').count(), 0);
@@ -591,7 +591,7 @@ async function runMobileSuite(browser, target) {
     const mobileHeaderBox = await page.locator('header.vm-clean-header').boundingBox();
     assert.ok(mobileHeaderBox && mobileHeaderBox.height <= 120);
     await page.locator('h1').first().waitFor({ state: 'visible' });
-    await page.getByRole('button', { name: /Lập lá số của bạn/i }).first().waitFor({ state: 'visible' });
+    await page.getByTestId('landing-start-chart-btn').first().waitFor({ state: 'visible' });
     await assertNoDefaultJargon(page, 'mobile:landing');
     await assertStateLayoutAndAxe(page, 'mobile:landing-light');
 

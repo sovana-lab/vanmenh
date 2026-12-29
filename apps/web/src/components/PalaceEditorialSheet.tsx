@@ -3,15 +3,20 @@ import { SlidersHorizontal } from 'lucide-react';
 import { useReducedMotion } from 'motion/react';
 import type { ReadingDocumentV2 } from '../../../../shared/contracts/index.js';
 import { isXrayQueryEnabled } from '../lib/apiClient';
+import { sacredAudio } from '../lib/sacredAudio';
 import type { ActiveSiloMode } from '../lib/urlState';
 import { useDialogA11y } from '../lib/useDialogA11y';
+import { emitTienSinhMood } from './companion/tienSinhBus';
+import { getPalaceCompanionHint } from './companion/tienSinhScripts';
 import type {
   WebDaiHanCycleViewModel,
   WebExpertPalaceScore,
   WebProvenanceChip,
+  WebSchoolLensViewModel,
   WebTemporalViewModel,
   WebZiweiSheetViewModel,
 } from '../types/viewModels';
+import { SchoolSwitcherBar } from './studio/SchoolSwitcherBar';
 import { DaiVanTimelineScrubber } from './DaiVanTimelineScrubber';
 import { MobilePalaceDeck } from './MobilePalaceDeck';
 import {
@@ -53,12 +58,14 @@ export interface PalaceEditorialSheetProps {
   hasSihuaFork?: boolean;
   forkedStars?: string[];
   activeSilo?: ActiveSiloMode;
+  schoolLens?: WebSchoolLensViewModel | null;
   targetYear?: number;
   selectedBranch?: number | null;
   openDrawerNonce?: number;
   chartSha256?: string;
   showDualDiff?: boolean;
   onToggleSilo?: (silo: ActiveSiloMode) => void;
+  onOpenSchoolCompare?: () => void;
   onToggleDualDiff?: () => void;
   onChangeTargetYear?: (year: number) => void;
   onSelectBranch?: (branchIndex: number) => void;
@@ -111,12 +118,14 @@ export function PalaceEditorialSheet({
   hasSihuaFork = false,
   forkedStars = [],
   activeSilo,
+  schoolLens = null,
   targetYear,
   selectedBranch,
   openDrawerNonce = 0,
   chartSha256,
   showDualDiff = false,
   onToggleSilo,
+  onOpenSchoolCompare,
   onToggleDualDiff,
   onChangeTargetYear,
   onSelectBranch,
@@ -531,9 +540,16 @@ export function PalaceEditorialSheet({
       if (!hideInternalDrawer || useVaulDrawerOnMobile) {
         setIsDrawerOpen(true);
       }
+      sacredAudio.playPalaceChime(branchIndex);
+      const palace = sheet.palacesByBranch[branchIndex];
+      emitTienSinhMood(
+        'explaining',
+        getPalaceCompanionHint(palace?.palaceName, branchIndex),
+        6500,
+      );
       onSelectBranch?.(branchIndex);
     },
-    [hideInternalDrawer, useVaulDrawerOnMobile, onSelectBranch],
+    [hideInternalDrawer, useVaulDrawerOnMobile, onSelectBranch, sheet.palacesByBranch],
   );
 
   const handlePreviewBranch = useCallback(
@@ -719,6 +735,17 @@ export function PalaceEditorialSheet({
           onChangeMobileBoardMode={handleChangeMobileBoardMode}
           onChangeZoomPct={handleChangeZoomPct}
           onEditProfile={onEditProfile}
+        />
+      )}
+
+      {studioMode && onToggleSilo && (
+        <SchoolSwitcherBar
+          activeSilo={effectiveSilo}
+          schoolLens={schoolLens}
+          onChangeSilo={onToggleSilo}
+          onOpenComparison={onOpenSchoolCompare}
+          compact
+          defaultLensOpen={false}
         />
       )}
 

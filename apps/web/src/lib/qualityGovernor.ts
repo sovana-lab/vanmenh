@@ -3,6 +3,77 @@ import { updateSanctuaryDiag } from './stageAnchor';
 import type { WebTemporalViewModel } from '../types/viewModels';
 
 export type SacredQualityTier = 'ultra' | 'balanced' | 'mobile-lite' | 'fallback-2d';
+export type GraphicsQualityMode = 'high' | 'medium' | 'low';
+
+export const GRAPHICS_QUALITY_STORAGE_KEY = 'vanmenh.graphicsQuality.v1';
+
+const graphicsQualityListeners = new Set<(mode: GraphicsQualityMode) => void>();
+
+export function normalizeGraphicsQuality(raw: unknown): GraphicsQualityMode | null {
+  if (raw === 'high' || raw === 'medium' || raw === 'low') return raw;
+  return null;
+}
+
+export function applyGraphicsQualityToDocument(mode: GraphicsQualityMode | null): void {
+  if (typeof document === 'undefined') return;
+  if (mode) {
+    document.documentElement.dataset.graphicsQuality = mode;
+  } else {
+    delete document.documentElement.dataset.graphicsQuality;
+  }
+}
+
+export function readStoredGraphicsQuality(): GraphicsQualityMode | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    return normalizeGraphicsQuality(window.localStorage.getItem(GRAPHICS_QUALITY_STORAGE_KEY));
+  } catch {
+    return null;
+  }
+}
+
+export function writeStoredGraphicsQuality(mode: GraphicsQualityMode): void {
+  if (typeof window !== 'undefined') {
+    try {
+      window.localStorage.setItem(GRAPHICS_QUALITY_STORAGE_KEY, mode);
+    } catch {
+      // Ignore storage quota / private mode failures
+    }
+  }
+  applyGraphicsQualityToDocument(mode);
+  for (const listener of graphicsQualityListeners) {
+    try {
+      listener(mode);
+    } catch {
+      // Ignore subscriber error
+    }
+  }
+}
+
+export function subscribeGraphicsQuality(listener: (mode: GraphicsQualityMode) => void): () => void {
+  graphicsQualityListeners.add(listener);
+  return () => {
+    graphicsQualityListeners.delete(listener);
+  };
+}
+
+export function resolveEffectiveGraphicsQuality(prefersReducedMotion: boolean): GraphicsQualityMode {
+  const stored = readStoredGraphicsQuality();
+  if (stored) {
+    if (typeof document !== 'undefined' && document.documentElement.dataset.graphicsQuality !== stored) {
+      applyGraphicsQualityToDocument(stored);
+    }
+    return stored;
+  }
+  if (prefersReducedMotion) return 'low';
+  if (typeof window !== 'undefined') {
+    const isSmallOrTouch =
+      window.innerWidth < 768 ||
+      (window.matchMedia?.('(pointer: coarse)')?.matches ?? false);
+    if (isSmallOrTouch) return 'medium';
+  }
+  return 'high';
+}
 
 export interface SacredQualityProfile {
   tier: SacredQualityTier;
@@ -35,8 +106,14 @@ export function detectSacredQualityProfile(prefersReducedMotion: boolean): Sacre
   const forceWebGL = Boolean(
     (window as unknown as { __VANMENH_FORCE_WEBGL__?: boolean }).__VANMENH_FORCE_WEBGL__,
   );
+  const storedOverride = readStoredGraphicsQuality();
+  if (storedOverride) {
+    applyGraphicsQualityToDocument(storedOverride);
+  }
+
   if (
     prefersReducedMotion ||
+    storedOverride === 'low' ||
     (typeof navigator !== 'undefined' && /jsdom/i.test(navigator.userAgent ?? '')) ||
     (typeof navigator !== 'undefined' && navigator.webdriver === true && !forceWebGL)
   ) {
@@ -93,6 +170,30 @@ export function detectSacredQualityProfile(prefersReducedMotion: boolean): Sacre
       incenseLayerCount: 0,
       enableDynamicPointLight: false,
       enableOrbitPlaques3D: false,
+    });
+  }
+
+  if (storedOverride === 'high') {
+    return commit({
+      tier: 'ultra',
+      dpr: [1, 2],
+      enableAntialias: true,
+      goldDustCount: 2200,
+      incenseLayerCount: 4,
+      enableDynamicPointLight: true,
+      enableOrbitPlaques3D: true,
+    });
+  }
+
+  if (storedOverride === 'medium') {
+    return commit({
+      tier: 'balanced',
+      dpr: [1, 1.5],
+      enableAntialias: true,
+      goldDustCount: 260,
+      incenseLayerCount: 1,
+      enableDynamicPointLight: false,
+      enableOrbitPlaques3D: true,
     });
   }
 
@@ -192,4 +293,11 @@ export function createFallbackThienThoi(now = new Date()): LiveThienThoiSnapshot
     auspiciousGuidanceVi: AUSPICIOUS_BY_BRANCH[branch] ?? AUSPICIOUS_BY_BRANCH[0]!,
     temporal: null,
   };
+}
+
+if (typeof document !== 'undefined') {
+  const initialStoredQuality = readStoredGraphicsQuality();
+  if (initialStoredQuality) {
+    applyGraphicsQualityToDocument(initialStoredQuality);
+  }
 }

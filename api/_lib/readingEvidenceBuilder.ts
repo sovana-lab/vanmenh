@@ -415,7 +415,7 @@ const BAC_PHAI_SIHUA_BY_STEM: Readonly<Record<string, readonly [string, string, 
   Kỷ: ['Vũ Khúc', 'Tham Lang', 'Thiên Lương', 'Văn Khúc'],
   Canh: ['Thái Dương', 'Vũ Khúc', 'Thái Âm', 'Thiên Đồng'],
   Tân: ['Cự Môn', 'Thái Dương', 'Văn Khúc', 'Văn Xương'],
-  Nhâm: ['Thiên Lương', 'Tử Vi', 'Tả Phù', 'Vũ Khúc'],
+  Nhâm: ['Thiên Lương', 'Tử Vi', 'Tả Phụ', 'Vũ Khúc'],
   Quý: ['Phá Quân', 'Cự Môn', 'Thái Âm', 'Tham Lang'],
 };
 
@@ -702,7 +702,7 @@ function sanitizePalacesForSilo(
   if (silo === 'bac-phai-phi-tinh') {
     const mapBacPhaiStar = (s: TopicStarInput): TopicStarInput => ({
       ...s,
-      name: s.name === 'Tả Phụ' ? 'Tả Phù' : s.name,
+      name: s.name === 'Tả Phù' ? 'Tả Phụ' : s.name,
       brightness: null,
     });
     return basePalaces.map((p) => ({
@@ -713,6 +713,7 @@ function sanitizePalacesForSilo(
       thaiTueLabel: null,
       bacSyLabel: null,
       tamKhongTypes: [],
+      tuLinhPresent: [],
       luuDongTinh: [],
       majorStars: p.majorStars.map(mapBacPhaiStar),
       minorStars: p.minorStars
@@ -1780,7 +1781,7 @@ export function buildReadingEvidencePacket(
 
 function normalizeBacPhaiStarName(raw: string): string {
   const trimmed = raw.trim();
-  return trimmed === 'Tả Phụ' ? 'Tả Phù' : trimmed;
+  return trimmed === 'Tả Phù' ? 'Tả Phụ' : trimmed;
 }
 
 export interface BacPhaiLaiNhanDungTargetInput {

@@ -46,16 +46,18 @@ describe('LandingPage — Khâm Thiên Giám Editorial Sanctuary', () => {
     expect(motto.textContent).toContain('Biết mệnh để tu tâm');
     expect(motto.textContent).toContain('Hiểu thời để giữ mình');
 
-    // Section 2 — Editorial 3-card preview (01 / 02 / 03)
+    // Section 2 — Interactive 12-palace preview + editorial proof (01 / 02)
     const previewSection = screen.getByTestId('landing-preview-section');
     expect(previewSection.textContent).toContain('01');
     expect(previewSection.textContent).toContain('02');
-    expect(previewSection.textContent).toContain('03');
 
-    // Section 3 — 6-tool Eastern ecosystem hub
+    // Section 3 — 5 complementary Eastern tools (anti-duplication: NO landing-tool-chart, NO landing-story-start-btn)
     const toolsSection = screen.getByTestId('landing-tools-section');
     expect(toolsSection).toBeTruthy();
-    expect(screen.getByTestId('landing-tool-chart')).toBeTruthy();
+    expect(screen.queryByTestId('landing-tool-chart')).toBeNull();
+    expect(screen.queryByTestId('landing-story-start-btn')).toBeNull();
+    expect(screen.getByTestId('landing-start-chart-btn')).toBeTruthy();
+    expect(screen.getByTestId('landing-scan-chart-btn')).toBeTruthy();
     expect(screen.getByTestId('landing-tool-expert')).toBeTruthy();
     expect(screen.getByTestId('landing-tool-gieo-que')).toBeTruthy();
     expect(screen.getByTestId('landing-tool-trach-nhat')).toBeTruthy();
@@ -73,7 +75,7 @@ describe('LandingPage — Khâm Thiên Giám Editorial Sanctuary', () => {
     render(<LandingPage {...props} />);
 
     const startBtn = screen.getByTestId('landing-start-chart-btn');
-    expect(startBtn.textContent).toContain('Lập lá số của bạn');
+    expect(startBtn.textContent).toContain('Nhập ngày giờ sinh');
     expect(startBtn.getAttribute('aria-expanded')).toBe('false');
     expect(screen.queryByTestId('landing-inline-form-panel')).toBeNull();
 
@@ -142,13 +144,14 @@ describe('LandingPage — Khâm Thiên Giám Editorial Sanctuary', () => {
       />,
     );
     const savedBtn = screen.getByTestId('landing-saved-profiles-btn');
-    expect(savedBtn.textContent).toContain('Mở lại hồ sơ đã lưu (3)');
+    expect(savedBtn.textContent).toContain('Hồ sơ đã lưu (3)');
     fireEvent.click(savedBtn);
     expect(onOpenSavedProfiles).toHaveBeenCalledTimes(1);
   });
 
-  it('wires all 6 tool hub shortcuts to their callbacks and falls back to onOpenStudio(false) when optional callbacks are omitted', () => {
+  it('wires unified entry portal + 5 complementary tool shortcuts and falls back cleanly', () => {
     const onStartNewChart = vi.fn();
+    const onOpenScanChart = vi.fn();
     const onOpenAskExpert = vi.fn();
     const onOpenGieoQue = vi.fn();
     const onOpenTrachNhat = vi.fn();
@@ -160,6 +163,7 @@ describe('LandingPage — Khâm Thiên Giám Editorial Sanctuary', () => {
       <LandingPage
         {...makeBaseProps({
           onStartNewChart,
+          onOpenScanChart,
           onOpenAskExpert,
           onOpenGieoQue,
           onOpenTrachNhat,
@@ -170,7 +174,11 @@ describe('LandingPage — Khâm Thiên Giám Editorial Sanctuary', () => {
       />,
     );
 
-    fireEvent.click(screen.getByTestId('landing-tool-chart'));
+    expect(screen.queryByTestId('landing-story-start-btn')).toBeNull();
+    expect(screen.queryByTestId('landing-tool-chart')).toBeNull();
+
+    fireEvent.click(screen.getByTestId('landing-start-chart-btn'));
+    fireEvent.click(screen.getByTestId('landing-scan-chart-btn'));
     fireEvent.click(screen.getByTestId('landing-tool-expert'));
     fireEvent.click(screen.getByTestId('landing-tool-gieo-que'));
     fireEvent.click(screen.getByTestId('landing-tool-trach-nhat'));
@@ -178,6 +186,7 @@ describe('LandingPage — Khâm Thiên Giám Editorial Sanctuary', () => {
     fireEvent.click(screen.getByTestId('landing-tool-agents'));
 
     expect(onStartNewChart).toHaveBeenCalledTimes(1);
+    expect(onOpenScanChart).toHaveBeenCalledTimes(1);
     expect(onOpenAskExpert).toHaveBeenCalledTimes(1);
     expect(onOpenGieoQue).toHaveBeenCalledTimes(1);
     expect(onOpenTrachNhat).toHaveBeenCalledTimes(1);
@@ -211,16 +220,23 @@ describe('LandingPage — Khâm Thiên Giám Editorial Sanctuary', () => {
     fireEvent.click(screen.getByTestId('landing-tool-agents'));
     expect(fallbackAgents).toHaveBeenCalledTimes(1);
 
-    fireEvent.click(screen.getByTestId('landing-tool-chart'));
+    fireEvent.click(screen.getByTestId('landing-start-chart-btn'));
     expect(screen.getByTestId('landing-inline-form-panel')).toBeTruthy();
   });
 
-  it('renders BirthProfileForm directly in edit mode when hasCast is true', () => {
-    render(<LandingPage {...makeBaseProps({ hasCast: true })} />);
+  it('renders collapsed resume bar without duplicate inline form when hasCast is true', () => {
+    render(<LandingPage {...makeBaseProps({ hasCast: true, onOpenScanChart: vi.fn() })} />);
 
-    expect(screen.getByText('Chỉnh sửa ngày giờ sinh')).toBeTruthy();
-    expect(screen.getByDisplayValue('An')).toBeTruthy();
+    const resumeBar = screen.getByTestId('landing-resume-chart-bar');
+    expect(resumeBar.textContent).toContain('Lá số đang mở');
+    expect(screen.queryByTestId('landing-inline-form-panel')).toBeNull();
+    expect(screen.queryByText('Chỉnh sửa ngày giờ sinh')).toBeNull();
     expect(screen.queryByTestId('landing-preview-section')).toBeNull();
     expect(screen.queryByTestId('landing-tools-section')).toBeNull();
+
+    fireEvent.click(screen.getByTestId('landing-new-chart-toggle-btn'));
+    expect(screen.getByTestId('landing-inline-form-panel')).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 2, name: 'Nhập lá số mới' })).toBeTruthy();
+    expect(screen.getByDisplayValue('An')).toBeTruthy();
   });
 });

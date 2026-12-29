@@ -14,6 +14,7 @@ import {
   mapPrimaryTabToRealm,
   saveProfileToStorage,
   serializeProfileToUrl,
+  type ActiveSiloMode,
   type BirthProfileState,
   type PrimaryTabId,
   type ToolSubTabId,
@@ -43,6 +44,16 @@ const MethodologyModal = lazyWithRetry(() =>
 const HanVietGlossaryDrawer = lazyWithRetry(() =>
   import('../components/studio/HanVietGlossaryDrawer').then((m) => ({
     default: m.HanVietGlossaryDrawer,
+  })),
+);
+const ChartScanModal = lazyWithRetry(() =>
+  import('../components/studio/ChartScanModal').then((m) => ({
+    default: m.ChartScanModal,
+  })),
+);
+const SchoolComparisonModal = lazyWithRetry(() =>
+  import('../components/studio/SchoolComparisonModal').then((m) => ({
+    default: m.SchoolComparisonModal,
   })),
 );
 const FeedbackWidget = lazyWithRetry(() =>
@@ -102,6 +113,14 @@ export interface EastModalsLayerProps {
   setProfileDialogMode: (mode: 'new' | 'edit' | null) => void;
   isGlossaryOpen: boolean;
   setIsGlossaryOpen: (open: boolean) => void;
+  isSchoolCompareOpen?: boolean;
+  setIsSchoolCompareOpen?: (open: boolean) => void;
+  onSelectSilo?: (silo: ActiveSiloMode) => void;
+  isScanChartOpen?: boolean;
+  setIsScanChartOpen?: (open: boolean) => void;
+  onApplyScannedProfile?: (patch: Partial<BirthProfileState>) => void;
+  onOpenScanManualForm?: () => void;
+  onOpenScanRectification?: () => void;
   feedbackChartContext: FeedbackChartContext | null;
   onLoadSavedProfile: (loaded: BirthProfileState) => void;
   onCopyShareUrl: () => void;
@@ -145,6 +164,14 @@ export function EastModalsLayer({
   setProfileDialogMode,
   isGlossaryOpen,
   setIsGlossaryOpen,
+  isSchoolCompareOpen = false,
+  setIsSchoolCompareOpen,
+  onSelectSilo,
+  isScanChartOpen = false,
+  setIsScanChartOpen,
+  onApplyScannedProfile,
+  onOpenScanManualForm,
+  onOpenScanRectification,
   feedbackChartContext,
   onLoadSavedProfile,
   onCopyShareUrl,
@@ -233,7 +260,13 @@ export function EastModalsLayer({
       (isXRayOpen && bundle) ||
       isMethodologyOpen,
   );
-  const hasOpenNonMotionModal = Boolean((shareOpen && bundle) || profileDialogMode || isGlossaryOpen);
+  const hasOpenNonMotionModal = Boolean(
+    (shareOpen && bundle) ||
+      profileDialogMode ||
+      isGlossaryOpen ||
+      isScanChartOpen ||
+      isSchoolCompareOpen,
+  );
   const MotionWrapper = cachedMotionProvider ?? LazyMotionProvider;
   const modalLoadingFallback = (
     <div
@@ -404,6 +437,26 @@ export function EastModalsLayer({
                   open={isGlossaryOpen}
                   onOpenChange={setIsGlossaryOpen}
                   bundle={bundle}
+                />
+              )}
+
+              {isScanChartOpen && setIsScanChartOpen && onApplyScannedProfile && (
+                <ChartScanModal
+                  open={isScanChartOpen}
+                  onClose={() => setIsScanChartOpen(false)}
+                  onApplyProfile={onApplyScannedProfile}
+                  onOpenManualForm={onOpenScanManualForm}
+                  onOpenRectification={onOpenScanRectification}
+                />
+              )}
+
+              {isSchoolCompareOpen && setIsSchoolCompareOpen && (
+                <SchoolComparisonModal
+                  open={isSchoolCompareOpen}
+                  onClose={() => setIsSchoolCompareOpen(false)}
+                  profile={profile}
+                  activeSilo={profile.activeSilo}
+                  onSelectSilo={onSelectSilo}
                 />
               )}
             </>

@@ -75,7 +75,7 @@ describe('Gen 2 Landing Craft — Imperial Lacquer Motto, Single-Row Header & Fl
     const artwork = screen.getByTestId('hero-mountain-artwork');
     const mat = artwork.querySelector('.vm-hero-mountain-mat');
     expect(mat).toBeTruthy();
-    expect(mat?.querySelector('img')?.getAttribute('src')).toBe('/brand/son-thuy-hero.jpg');
+    expect(mat?.querySelector('img')?.getAttribute('src')).toBe('/brand/hero-sanctuary-v5.webp');
     expect(artwork.querySelector('[data-testid="floating-feedback-btn"]')).toBeNull();
 
     const motto = screen.getByTestId('humanistic-motto');
@@ -217,8 +217,8 @@ describe('Gen 2 Landing Craft — Imperial Lacquer Motto, Single-Row Header & Fl
     expect(items).toHaveLength(3);
     expect(items.every((item) => item.tagName === 'LI')).toBe(true);
     expect(items.every((item) => item.textContent?.trim() !== '·')).toBe(true);
-    expect(items[0]?.textContent).toBe('Miễn phí · Hồ sơ chỉ lưu trên máy bạn');
+    expect(items[0]?.textContent).toBe('Miễn phí · Chỉ lưu trên máy bạn');
     expect(items[1]?.textContent).toBe('Đọc theo ngày nếu chưa rõ giờ');
-    expect(items[2]?.textContent).toBe('Chuẩn MCP 2025-06-18 cho AI Agents');
+    expect(items[2]?.textContent).toBe('Chuẩn MCP 2025-06-18');
   });
 });

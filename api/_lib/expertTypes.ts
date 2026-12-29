@@ -1,3 +1,5 @@
+import type { WebSchoolLensViewModel, WebSharpSignal } from './schoolMethodology.js';
+
 export type ExpertScoreTierVi = 'Đại Cát' | 'Thuận Lợi' | 'Trung Hòa' | 'Cần Lưu Tâm' | 'Báo Động';
 
 export type ClassicalStrengthLevel = 'RAT_VUNG' | 'VUNG' | 'TRUNG_BINH' | 'MONG';
@@ -241,4 +243,6 @@ export interface ExpertReportViewModel {
   daiHanRoadmap: ExpertDaiHanItem[];
   qaPresets: ExpertQaPresets;
   invariantFallback?: ExpertInvariantFallback;
+  schoolLens?: WebSchoolLensViewModel;
+  sharpSignals?: WebSharpSignal[];
 }
