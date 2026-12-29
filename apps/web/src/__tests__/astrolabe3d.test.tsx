@@ -1,10 +1,16 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Astrolabe3DStage } from '../components/studio/Astrolabe3DStage';
 import { LandingPage, type LandingPageProps } from '../components/studio/LandingPage';
 import { Tilt3DCard } from '../components/studio/Tilt3DCard';
+import {
+  applyGraphicsQualityToDocument,
+  GRAPHICS_QUALITY_STORAGE_KEY,
+  readStoredGraphicsQuality,
+  writeStoredGraphicsQuality,
+} from '../lib/qualityGovernor';
 import { createBlankBirthProfile } from '../lib/urlState';
 
 const originalMatchMedia = window.matchMedia;
@@ -29,6 +35,8 @@ function mockMatchMedia(predicate: (query: string) => boolean): void {
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  window.localStorage.removeItem(GRAPHICS_QUALITY_STORAGE_KEY);
+  applyGraphicsQualityToDocument(null);
   Object.defineProperty(window, 'matchMedia', {
     configurable: true,
     writable: true,
@@ -60,7 +68,7 @@ describe('Astrolabe3DStage, Tilt3DCard & LandingPage 3D integration', () => {
     const stage = screen.getByTestId('astrolabe-3d-stage');
     expect(stage.getAttribute('data-tier')).toBe('fallback-2d');
     expect(stage.getAttribute('data-mode')).toBe('fallback-2d');
-    expect(stage.getAttribute('aria-hidden')).toBe('true');
+    expect(stage.querySelector('.vm-astro-visual')?.getAttribute('aria-hidden')).toBe('true');
 
     const fallback = screen.getByTestId('astrolabe-3d-fallback');
     expect(fallback.getAttribute('data-hidden')).toBe('false');
@@ -177,5 +185,49 @@ describe('Astrolabe3DStage, Tilt3DCard & LandingPage 3D integration', () => {
     expect(stageSrc).not.toMatch(/from\s+['"]three['"]/);
     expect(landingSrc).not.toContain('@react-three/');
     expect(stageSrc).not.toContain('@react-three/');
+  });
+
+  it('supports switching PC graphics quality across high, medium, and low and disables tilt at low', () => {
+    mockMatchMedia((query) => query.includes('pointer: fine'));
+
+    vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb: FrameRequestCallback) => {
+      cb(16);
+      return 1;
+    });
+    vi.spyOn(window, 'cancelAnimationFrame').mockImplementation(() => {});
+
+    render(
+      <div>
+        <Astrolabe3DStage />
+        <Tilt3DCard maxTiltDeg={5}>
+          <span>Quality Card</span>
+        </Tilt3DCard>
+      </div>,
+    );
+
+    const highBtn = screen.getByTestId('graphics-quality-high');
+    const medBtn = screen.getByTestId('graphics-quality-medium');
+    const lowBtn = screen.getByTestId('graphics-quality-low');
+    expect(highBtn.getAttribute('aria-pressed')).toBe('true');
+
+    fireEvent.click(medBtn);
+    expect(readStoredGraphicsQuality()).toBe('medium');
+    expect(document.documentElement.dataset.graphicsQuality).toBe('medium');
+    expect(medBtn.getAttribute('aria-pressed')).toBe('true');
+
+    fireEvent.click(lowBtn);
+    expect(readStoredGraphicsQuality()).toBe('low');
+    expect(document.documentElement.dataset.graphicsQuality).toBe('low');
+    expect(lowBtn.getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByTestId('astrolabe-3d-stage').getAttribute('data-tier')).toBe('fallback-2d');
+
+    const card = screen.getByTestId('tilt-3d-card');
+    fireEvent(card, new MouseEvent('pointermove', { bubbles: true, clientX: 100, clientY: 20 }));
+    expect(card.dataset.tilting).toBeUndefined();
+
+    act(() => {
+      writeStoredGraphicsQuality('high');
+    });
+    expect(highBtn.getAttribute('aria-pressed')).toBe('true');
   });
 });

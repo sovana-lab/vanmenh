@@ -2487,6 +2487,60 @@
   place-items: center;
 }
 
+.vm-astro-visual {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  display: grid;
+  place-items: center;
+}
+
+.vm-graphics-quality-bar {
+  position: absolute;
+  right: 0.75rem;
+  bottom: 0.75rem;
+  z-index: 5;
+  pointer-events: auto;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0.2rem;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+}
+
+.vm-gq-btn {
+  min-height: 30px;
+  padding: 0.22rem 0.62rem;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ink-secondary);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1.1;
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
+}
+
+.vm-gq-btn:hover {
+  color: var(--ink-deep);
+  background: var(--bg-recessed);
+}
+
+.vm-gq-btn--active {
+  background: var(--vermilion-soft);
+  border-color: var(--vermilion-border);
+  color: var(--vermilion-ink);
+}
+
+.vm-gq-btn:focus-visible {
+  outline: 2px solid var(--focus-ring-ink);
+  outline-offset: 2px;
+}
+
 .vm-astro-canvas-host {
   position: absolute;
   inset: 0;
@@ -2634,4 +2688,21 @@
     animation: none !important;
     transition: none !important;
   }
+}
+
+:root[data-graphics-quality='low'] .vm-tilt-card {
+  transform: none !important;
+  transition: none !important;
+  will-change: auto;
+}
+
+:root[data-graphics-quality='low'] .vm-tilt-card::after {
+  display: none;
+}
+
+:root[data-graphics-quality='low'] .vm-astro-fallback,
+:root[data-graphics-quality='low'] .vm-astro-fallback-ring-outer,
+:root[data-graphics-quality='low'] .vm-astro-fallback-ring-inner {
+  animation: none !important;
+  transition: none !important;
 }

@@ -1,5 +1,12 @@
+import { useEffect, useState } from 'react';
 import { RotateCcw } from 'lucide-react';
 import { cn } from '../../lib/cn';
+import {
+  resolveEffectiveGraphicsQuality,
+  subscribeGraphicsQuality,
+  writeStoredGraphicsQuality,
+  type GraphicsQualityMode,
+} from '../../lib/qualityGovernor';
 import {
   DEFAULT_READING_PREFS,
   isDefaultReadingPrefs,
@@ -76,6 +83,12 @@ const SPACING_OPTIONS: Array<{ id: ReadingSpacingId; label: string }> = [
   { id: 'relaxed', label: 'Thư giãn' },
 ];
 
+const GRAPHICS_QUALITY_OPTIONS: Array<{ id: GraphicsQualityMode; label: string }> = [
+  { id: 'high', label: 'Cao nhất' },
+  { id: 'medium', label: 'Trung bình' },
+  { id: 'low', label: 'Thấp nhất' },
+];
+
 export function ReadingPrefsPopover({
   prefs,
   onChange,
@@ -89,6 +102,11 @@ export function ReadingPrefsPopover({
   const isCustom =
     !isDefaultReadingPrefs(prefs) ||
     (workspacePrefs ? !isDefaultWorkspacePrefs(workspacePrefs) : false);
+  const [graphicsQuality, setGraphicsQuality] = useState<GraphicsQualityMode>(() =>
+    resolveEffectiveGraphicsQuality(false),
+  );
+
+  useEffect(() => subscribeGraphicsQuality(setGraphicsQuality), []);
 
   return (
     <Popover>
@@ -232,6 +250,37 @@ export function ReadingPrefsPopover({
                       active
                         ? 'border-[var(--vermilion-border)] bg-[var(--vermilion-soft)] text-[var(--vermilion-ink)]'
                         : 'border-[var(--border-fine)] bg-[var(--bg-canvas)] text-[var(--ink-deep)] hover:bg-[var(--bg-recessed)]',
+                    )}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="hidden md:block" data-testid="prefs-graphics-quality">
+            <p className="m-0 mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
+              Đồ họa 3D (PC)
+            </p>
+            <div className="grid grid-cols-3 gap-1.5">
+              {GRAPHICS_QUALITY_OPTIONS.map((opt) => {
+                const active = graphicsQuality === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    data-testid={`prefs-graphics-${opt.id}`}
+                    aria-pressed={active}
+                    onClick={() => {
+                      sacredAudio.playWoodblockTap();
+                      writeStoredGraphicsQuality(opt.id);
+                    }}
+                    className={cn(
+                      'min-h-[44px] rounded-sm border px-1.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer',
+                      active
+                        ? 'border-[var(--vermilion-border)] bg-[var(--vermilion-soft)] text-[var(--vermilion-ink)]'
+                        : 'border-[var(--border-fine)] bg-[var(--bg-recessed)] text-[var(--ink-deep)] hover:border-[var(--border-strong)]',
                     )}
                   >
                     {opt.label}

@@ -33,13 +33,23 @@ export function Tilt3DCard({ children, className, maxTiltDeg = 5.5, sheen = true
 
     const apply = () => {
       raf = 0;
-      el.style.setProperty('--tilt-rx', `${((0.5 - ny) * 2 * maxTiltDeg).toFixed(2)}deg`);
-      el.style.setProperty('--tilt-ry', `${((nx - 0.5) * 2 * maxTiltDeg).toFixed(2)}deg`);
+      const gq = document.documentElement.dataset.graphicsQuality;
+      if (gq === 'low') {
+        delete el.dataset.tilting;
+        el.style.setProperty('--tilt-rx', '0deg');
+        el.style.setProperty('--tilt-ry', '0deg');
+        el.style.setProperty('--sheen-o', '0');
+        return;
+      }
+      const scale = gq === 'medium' ? 0.55 : 1;
+      el.style.setProperty('--tilt-rx', `${((0.5 - ny) * 2 * maxTiltDeg * scale).toFixed(2)}deg`);
+      el.style.setProperty('--tilt-ry', `${((nx - 0.5) * 2 * maxTiltDeg * scale).toFixed(2)}deg`);
       el.style.setProperty('--sheen-x', `${(nx * 100).toFixed(1)}%`);
       el.style.setProperty('--sheen-y', `${(ny * 100).toFixed(1)}%`);
     };
 
     const onMove = (event: PointerEvent) => {
+      if (document.documentElement.dataset.graphicsQuality === 'low') return;
       if (event.pointerType && event.pointerType !== 'mouse' && event.pointerType !== 'pen') return;
       if (!Number.isFinite(event.clientX) || !Number.isFinite(event.clientY)) return;
       const rect = el.getBoundingClientRect();

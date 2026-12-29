@@ -1,6 +1,20 @@
 import { Component, Suspense, useEffect, useState, type ReactNode } from 'react';
 import { lazyWithRetry } from '../../lib/lazyWithRetry';
-import { detectSacredQualityProfile, type SacredQualityProfile } from '../../lib/qualityGovernor';
+import {
+  detectSacredQualityProfile,
+  resolveEffectiveGraphicsQuality,
+  subscribeGraphicsQuality,
+  writeStoredGraphicsQuality,
+  type GraphicsQualityMode,
+  type SacredQualityProfile,
+} from '../../lib/qualityGovernor';
+import { sacredAudio } from '../../lib/sacredAudio';
+
+const GRAPHICS_MODE_OPTIONS: readonly { id: GraphicsQualityMode; label: string; title: string }[] = [
+  { id: 'high', label: 'Cao nhất', title: 'Đồ họa 3D WebGL đầy đủ ánh sáng & bụi sao' },
+  { id: 'medium', label: 'Trung bình', title: 'Đồ họa 3D cân bằng mượt mà' },
+  { id: 'low', label: 'Thấp nhất', title: 'Chế độ tĩnh nhẹ nhất, tắt WebGL & chuyển động' },
+];
 
 const LazyAstrolabe3DCanvas = lazyWithRetry(() => import('./Astrolabe3DCanvas'), 1);
 
@@ -148,6 +162,9 @@ export function Astrolabe3DStage() {
   const [prefersReducedMotion, setPrefersReducedMotion] = useState<boolean>(() =>
     readPrefersReducedMotion(),
   );
+  const [graphicsQuality, setGraphicsQuality] = useState<GraphicsQualityMode>(() =>
+    resolveEffectiveGraphicsQuality(readPrefersReducedMotion()),
+  );
   const [profile, setProfile] = useState<SacredQualityProfile>(() =>
     detectSacredQualityProfile(readPrefersReducedMotion()),
   );
@@ -162,6 +179,17 @@ export function Astrolabe3DStage() {
       setMountWebGL(false);
       setCanvasReady(false);
     }
+  }, [prefersReducedMotion, graphicsQuality]);
+
+  useEffect(() => {
+    return subscribeGraphicsQuality((mode) => {
+      setGraphicsQuality(mode);
+      if (mode !== 'low') {
+        setFallbackForced(false);
+      }
+      setCanvasReady(false);
+      setProfile(detectSacredQualityProfile(prefersReducedMotion));
+    });
   }, [prefersReducedMotion]);
 
   useEffect(() => {
@@ -178,7 +206,10 @@ export function Astrolabe3DStage() {
   }, []);
 
   const canUseWebGL =
-    !prefersReducedMotion && !fallbackForced && profile.tier !== 'fallback-2d';
+    !prefersReducedMotion &&
+    graphicsQuality !== 'low' &&
+    !fallbackForced &&
+    profile.tier !== 'fallback-2d';
 
   useEffect(() => {
     if (!canUseWebGL) {
@@ -206,30 +237,60 @@ export function Astrolabe3DStage() {
     <div
       data-testid="astrolabe-3d-stage"
       data-tier={effectiveProfile.tier}
+      data-quality={graphicsQuality}
       data-mode={showWebGL && canvasReady ? 'webgl' : 'fallback-2d'}
       className="vm-astro-stage"
-      aria-hidden="true"
     >
-      <AstrolabeFallback2D visible={showFallback} />
-      {showWebGL ? (
-        <SilentStageErrorBoundary
-          onError={() => {
-            setFallbackForced(true);
-            setCanvasReady(false);
-          }}
-        >
-          <Suspense fallback={null}>
-            <LazyAstrolabe3DCanvas
-              profile={effectiveProfile}
-              onReady={() => setCanvasReady(true)}
-              onContextLost={() => {
-                setFallbackForced(true);
-                setCanvasReady(false);
+      <div className="vm-astro-visual" aria-hidden="true">
+        <AstrolabeFallback2D visible={showFallback} />
+        {showWebGL ? (
+          <SilentStageErrorBoundary
+            onError={() => {
+              setFallbackForced(true);
+              setCanvasReady(false);
+            }}
+          >
+            <Suspense fallback={null}>
+              <LazyAstrolabe3DCanvas
+                key={effectiveProfile.tier}
+                profile={effectiveProfile}
+                onReady={() => setCanvasReady(true)}
+                onContextLost={() => {
+                  setFallbackForced(true);
+                  setCanvasReady(false);
+                }}
+              />
+            </Suspense>
+          </SilentStageErrorBoundary>
+        ) : null}
+      </div>
+
+      <div
+        role="group"
+        aria-label="Chế độ đồ họa 3D trên PC"
+        data-testid="graphics-quality-bar"
+        className="vm-graphics-quality-bar hidden lg:inline-flex"
+      >
+        {GRAPHICS_MODE_OPTIONS.map((opt) => {
+          const active = graphicsQuality === opt.id;
+          return (
+            <button
+              key={opt.id}
+              type="button"
+              data-testid={`graphics-quality-${opt.id}`}
+              aria-pressed={active}
+              title={opt.title}
+              onClick={() => {
+                sacredAudio.playWoodblockTap();
+                writeStoredGraphicsQuality(opt.id);
               }}
-            />
-          </Suspense>
-        </SilentStageErrorBoundary>
-      ) : null}
+              className={active ? 'vm-gq-btn vm-gq-btn--active' : 'vm-gq-btn'}
+            >
+              {opt.label}
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 }

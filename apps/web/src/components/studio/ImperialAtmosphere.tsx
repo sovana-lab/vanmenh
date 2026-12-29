@@ -66,6 +66,11 @@ export function ImperialAtmosphere({ variant = 'studio' }: ImperialAtmospherePro
             will-change: auto;
           }
         }
+        :root[data-graphics-quality='low'] .vm-constellation-drift,
+        :root[data-graphics-quality='low'] .vm-oil-lamp-pulse {
+          animation: none !important;
+          will-change: auto;
+        }
       `}</style>
 
       {/* 1. Warm Oil-Lamp Sanctuary Radial Glow (PC >= 1024px to avoid Helio P35 full-viewport mobile overdraw) */}
