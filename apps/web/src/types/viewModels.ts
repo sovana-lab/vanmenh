@@ -9,6 +9,89 @@ import type {
 } from '../../../../shared/contracts/index.js';
 import type { ActiveSiloMode } from '../lib/urlState';
 
+export type ZiweiSchoolId = 'nam-phai' | 'toan-thu' | 'bac-phai-phi-tinh';
+
+export interface WebSchoolLensHighlight {
+  labelVi: string;
+  valueVi: string;
+  detailVi: string;
+  tone?: 'neutral' | 'positive' | 'caution';
+}
+
+export interface WebSchoolLensQuote {
+  titleVi: string;
+  sourceVi: string;
+  hanzi?: string;
+  hanViet?: string;
+  meaningVi: string;
+}
+
+export interface WebSchoolLensThaiTueGroup {
+  groupNameVi: string;
+  menhRoleVi: string;
+  plainMeaningVi: string;
+}
+
+export interface WebSchoolLensBacPhaiSinhNien {
+  code: 'A' | 'B' | 'C' | 'D';
+  transform: 'Lộc' | 'Quyền' | 'Khoa' | 'Kỵ';
+  starName: string;
+  palaceNameVi: string;
+  meaningVi: string;
+}
+
+export interface WebSchoolLensBacPhaiFlight {
+  fromPalaceVi: string;
+  fromBranch: number;
+  fromStemVi: string;
+  transform: 'Lộc' | 'Quyền' | 'Khoa' | 'Kỵ';
+  code: 'A' | 'B' | 'C' | 'D';
+  starName: string;
+  toPalaceVi: string;
+  toBranch: number;
+  targetKind: 'nga-cung' | 'tha-cung';
+  relationVi: string;
+}
+
+export interface WebSchoolLensBacPhaiSelfTransform {
+  palaceNameVi: string;
+  branchIndex: number;
+  direction: 'ly-tam' | 'huong-tam';
+  arrow: '→' | '←';
+  transform: 'Lộc' | 'Quyền' | 'Khoa' | 'Kỵ';
+  code: 'A' | 'B' | 'C' | 'D';
+  starName: string;
+  meaningVi: string;
+}
+
+export interface WebSchoolLensViewModel {
+  school: ZiweiSchoolId;
+  labelVi: string;
+  shortLabelVi: string;
+  lineageVi: string;
+  corePrincipleVi: string;
+  focusTagsVi: string[];
+  excludedConceptsVi: string[];
+  tuHoaNoteVi: string;
+  highlights: WebSchoolLensHighlight[];
+  quotes?: WebSchoolLensQuote[];
+  namPhaiThaiTueGroup?: WebSchoolLensThaiTueGroup;
+  bacPhaiSinhNien?: WebSchoolLensBacPhaiSinhNien[];
+  bacPhaiFlights?: WebSchoolLensBacPhaiFlight[];
+  bacPhaiSelfTransforms?: WebSchoolLensBacPhaiSelfTransform[];
+  tamTaiNoteVi?: string;
+}
+
+export interface WebSharpSignal {
+  id: string;
+  titleVi: string;
+  evidenceVi: string;
+  plainHookVi: string;
+  anchorTagVi: string;
+  recommendedChapterId: 'ban-than' | 'nghe' | 'tai-dien' | 'tinh-cam' | 'tat-ach' | 'theo-nam';
+  tone?: 'positive' | 'caution' | 'neutral';
+}
+
 export type FiveElementVi = 'Kim' | 'Mộc' | 'Thủy' | 'Hỏa' | 'Thổ';
 
 export type CalendarMode = 'VN_UTC7' | 'CN_UTC8' | 'VN_HISTORICAL';
@@ -1105,6 +1188,8 @@ export interface WebFullBundle {
   convergence?: WebConvergenceViewModel;
   groundedReadings?: GroundedReadingsBundleMap;
   readingDocument?: ReadingDocumentV2;
+  schoolLens?: WebSchoolLensViewModel;
+  sharpSignals?: readonly WebSharpSignal[];
   enhanceToken?: string;
   aiEnhancementAvailable?: boolean;
 }
@@ -1407,6 +1492,8 @@ export interface WebExpertReportViewModel {
   daiHanRoadmap: WebExpertDaiHanItem[];
   qaPresets: WebExpertQaPresets;
   invariantFallback?: WebExpertInvariantFallback;
+  schoolLens?: WebSchoolLensViewModel;
+  sharpSignals?: readonly WebSharpSignal[];
 }
 
 export interface WebHopBanCrossPhiHoaFlight {

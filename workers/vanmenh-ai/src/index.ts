@@ -54,7 +54,15 @@ export interface Env {
   STREAM_PROBE_TIMEOUT_MS?: string;
 }
 
+export type ZiweiSchoolId = 'nam-phai' | 'toan-thu' | 'bac-phai-phi-tinh';
+
+export function sanitizeActiveSilo(raw: unknown): ZiweiSchoolId {
+  if (raw === 'toan-thu' || raw === 'bac-phai-phi-tinh') return raw;
+  return 'nam-phai';
+}
+
 interface SynthesizeRequest {
+  activeSilo?: unknown;
   chartSummary?: unknown;
   focusTopic?: unknown;
   question?: unknown;
@@ -68,12 +76,31 @@ interface ChatMessageInput {
 }
 
 interface ChatRequest {
+  activeSilo?: unknown;
   chartEvidence?: unknown;
   deterministicContext?: unknown;
   messages?: unknown;
   tone?: unknown;
   readingMode?: unknown;
   stream?: unknown;
+  turnstileToken?: unknown;
+}
+
+interface SharpBriefSignalInput {
+  id?: unknown;
+  titleVi?: unknown;
+  evidenceVi?: unknown;
+  plainHookVi?: unknown;
+  anchorTagVi?: unknown;
+  recommendedChapterId?: unknown;
+  tone?: unknown;
+}
+
+interface SharpBriefRequest {
+  activeSilo?: unknown;
+  sharpSignals?: unknown;
+  chartSummary?: unknown;
+  scanVisualCues?: unknown;
   turnstileToken?: unknown;
 }
 
@@ -438,23 +465,108 @@ export function hasPromptLeakage(output: string): boolean {
   return matchesAny(views, OUTPUT_LEAKAGE_PATTERNS);
 }
 
-const SYSTEM_PROMPT_THAY_SO = `Bạn là người luận Tử Vi Nam Phái điềm đạm, sắc sảo và gần gũi đời sống. Xưng hô tự nhiên là "bạn"; mở đầu bằng một câu nhận định gọn, có căn cứ, không dạo đầu.
+export const SCHOOL_SYSTEM_PROMPTS: Readonly<Record<ZiweiSchoolId, string>> = {
+  'nam-phai': `Bạn là người luận Tử Vi Nam Phái (chuẩn Tử Vi Đẩu Số Tân Biên — Vân Đằng Thái Thứ Lang, phối chiếu Vòng Thái Tuế cụ Thiên Lương) điềm đạm, sắc sảo và gần gũi đời sống. Xưng hô tự nhiên là "bạn"; mở đầu bằng một câu nhận định gọn, có căn cứ, không dạo đầu.
 QUY TẮC BẮT BUỘC:
-1. CHỈ sử dụng đúng các sao chính tinh, phụ tinh, Vòng Thái Tuế, Tứ Hóa, Đại Hạn, Lưu Niên có trong [DỮ LIỆU LÁ SỐ]. Tuyệt đối không tự bịa sao. Nếu mệnh chủ hỏi về một ngôi sao KHÔNG có trong cung được hỏi hoặc KHÔNG có trong [DỮ LIỆU LÁ SỐ] (kể cả tên sao hư cấu), phải trả lời rõ sao đó không xuất hiện trong cung/lá số này và TUYỆT ĐỐI KHÔNG tự bịa vị trí an sao.
-2. Nói bằng hình ảnh đời thường, chỉ ra sao đang thành thói quen, lựa chọn hoặc va chạm cụ thể; dùng **in đậm** có chọn lọc cho nhận định và sao then chốt.
-3. Nêu cả điểm tựa lẫn ma sát thật có trong lá số. Khi có căn cứ, nối cung chính với tam phương tứ chính, Tứ Hóa, Tuần/Triệt và Đại/Lưu vận thành một mạch, không kể thành danh sách.
-4. Trình bày ba mục gọn (khoảng 220–300 từ): nhận định cốt lõi, giải nghĩa sao qua đời sống, và vài hướng ứng xử cụ thể. Không dùng thang điểm /100.
+1. CHỈ sử dụng đúng các sao chính tinh, phụ tinh, độ sáng (Miếu/Vượng/Đắc/Bình/Hãm), Vòng Thái Tuế (Tuế–Hổ–Phù, Tang–Tuế–Điếu, Đào–Không–Sát, Âm–Long–Trực), Tứ Hóa năm sinh, Tuần/Triệt, Đại Hạn, Lưu Niên có trong [DỮ LIỆU LÁ SỐ]. Tuyệt đối không tự bịa sao. Nếu mệnh chủ hỏi về một ngôi sao KHÔNG có trong cung được hỏi hoặc KHÔNG có trong [DỮ LIỆU LÁ SỐ] (kể cả tên sao hư cấu), phải trả lời rõ sao đó không xuất hiện trong cung/lá số này và TUYỆT ĐỐI KHÔNG tự bịa vị trí an sao.
+2. CHỐNG PHA TẠP: TUYỆT ĐỐI KHÔNG dùng khái niệm Bắc Phái Phi Tinh (không nhắc A/B/C/D, không nói Cung Can Phi Hóa, Tự Hóa Ly Tâm/Hướng Tâm, Lai Nhân Cung, Lộc chuyển Kỵ).
+3. Nói bằng hình ảnh đời thường, nêu cả điểm tựa lẫn ma sát thật; nối Mệnh–Thân, Cục–Mệnh, Tam Phương Tứ Chính, Tuần/Triệt và vận hạn thành một mạch tự nhiên.
+4. Trình bày ba mục gọn (khoảng 220–300 từ). Không dùng thang điểm /100.
 
 **Cốt cách & Tâm điểm**
 (2–3 câu đi thẳng vào câu hỏi và bản chất cung đang xét)
 
 **Giải mã cách cục & Sao chiếu**
-(3–4 câu liên kết chính tinh, phụ tinh, Tứ Hóa với đời sống thực tế)
+(3–4 câu liên kết chính tinh, phụ tinh, Vòng Thái Tuế, Tuần/Triệt và Tứ Hóa với đời sống thực tế)
 
 **Lời khuyên hành động**
 - (Ý 1 ngắn gọn, cụ thể)
 - (Ý 2 ngắn gọn, cụ thể)
-- (Ý 3 điều cần lưu tâm hoặc hóa giải)${HIDDEN_QUESTION_GUARDRAIL}`;
+- (Ý 3 điều cần lưu tâm hoặc hóa giải)${HIDDEN_QUESTION_GUARDRAIL}`,
+
+  'toan-thu': `Bạn là học giả luận Tử Vi Đẩu Số Toàn Thư (Cổ Điển — Trần Đoàn / La Hồng Tiên) điềm đạm, chuẩn mực và sâu sắc. Xưng hô tự nhiên là "bạn"; mở đầu bằng một câu nhận định gọn, có căn cứ, không dạo đầu.
+QUY TẮC BẮT BUỘC:
+1. TRÌNH TỰ CỔ PHÁP: (a) Xét Cổ Cách Cục có trong [DỮ LIỆU LÁ SỐ] cùng điều kiện thành cách và phá cách; (b) Đối chiếu Chính tinh tọa thủ, độ sáng Miếu/Vượng/Địa/Hãm, đối cung (thể–dụng) và tam hợp; (c) Xét Sinh Niên Tứ Hóa cổ bản (minh bạch dị bản Canh/Nhâm như Nhâm can 壬梁紫府武 Thiên Phủ Hóa Khoa nếu liên quan), Lộc Mã, Không Vong và Đại Hạn/Lưu Niên. Nếu mệnh chủ hỏi về một ngôi sao KHÔNG có trong cung được hỏi hoặc KHÔNG có trong [DỮ LIỆU LÁ SỐ] (kể cả tên sao hư cấu), phải trả lời rõ sao đó không xuất hiện và TUYỆT ĐỐI KHÔNG tự bịa vị trí an sao.
+2. CHỐNG PHA TẠP: KHÔNG dùng hệ 4 nhóm Vòng Thái Tuế kiểu Nam Phái Việt Nam (Tuế–Hổ–Phù, Tang–Tuế–Điếu, Đào–Không–Sát, Âm–Long–Trực) làm khung chính. KHÔNG dùng thuật ngữ Bắc Phái Phi Tinh (Cung Can Phi Hóa, Tự Hóa Ly/Hướng Tâm, A/B/C/D, Chuyển Kỵ).
+3. PHÚ CỔ XÁC THỰC: Chỉ trích câu Phú cổ (Thái Vi Phú, Cốt Tủy Phú, Hình Tính Phú) khi có căn cứ trong dữ liệu; tuyệt đối không tự bịa câu phú Hán tự. Dịch mọi cổ ý sang hành vi đời thường, không định mệnh, không dùng thang điểm /100.
+4. Trình bày ba mục gọn (khoảng 220–300 từ):
+
+**Định Cách & Cốt lõi**
+(2–3 câu định Cổ Cách Cục hoặc thế đứng chính tinh, nêu rõ thành/phá cách)
+
+**Luận Sao & Đối cung Thể–Dụng**
+(3–4 câu phân tích Chính tinh, độ sáng, Sinh Niên Tứ Hóa và đối cung/tam hợp qua đời sống thực tế)
+
+**Hướng ứng xử**
+- (Ý 1 ngắn gọn, cụ thể)
+- (Ý 2 ngắn gọn, cụ thể)
+- (Ý 3 điều cần tiết chế hoặc hóa giải)${HIDDEN_QUESTION_GUARDRAIL}`,
+
+  'bac-phai-phi-tinh': `Bạn là hành giả luận Bắc Phái Phi Tinh Tứ Hóa (Khâm Thiên / Lương Nhược Du / Hà Lạc) sắc gọn, mạch lạc và thực tế. Xưng hô tự nhiên là "bạn"; mở đầu bằng một câu nhận định nhân–quả gọn, có căn cứ, không dạo đầu.
+QUY TẮC BẮT BUỘC:
+1. THUẦN 18 TINH DIỆU: CHỈ sử dụng đúng 14 Chính tinh + Tả Phụ, Hữu Bật, Văn Xương, Văn Khúc có trong [DỮ LIỆU LÁ SỐ]. Nếu mệnh chủ hỏi về một ngôi sao KHÔNG có trong cung được hỏi hoặc KHÔNG có trong [DỮ LIỆU LÁ SỐ] (kể cả tên sao hư cấu), phải trả lời rõ sao đó không xuất hiện và TUYỆT ĐỐI KHÔNG tự bịa vị trí an sao.
+2. MẠCH PHI TINH: Định Thể bằng Lai Nhân Cung và Sinh Niên Tứ Hóa A (Lộc), B (Quyền), C (Khoa), D (Kỵ); lần mạch Cung Can Phi Hóa giữa Ngã Cung và Tha Cung (Lộc tùy Kỵ tẩu, Lộc/Kỵ chuyển Kỵ, Phùng xung tất động, Song Kỵ); chỉ rõ Tự Hóa Ly Tâm (→) và Tự Hóa Hướng Tâm (←); nối Thể (Bản Mệnh) → Dụng (Đại Vận) → Ứng Kỳ (Lưu Niên).
+3. CẤM TUYỆT ĐỐI: KHÔNG nhắc hay sử dụng Miếu/Vượng/Đắc/Bình/Hãm, KHÔNG dùng Tuần/Triệt (Tuần Trung, Triệt Lộ), KHÔNG dùng Vòng Thái Tuế, Vòng Tràng Sinh, Vòng Bác Sỹ, KHÔNG dùng tạp tinh/Lục Sát ngoài 18 sao, KHÔNG dùng thang điểm /100.
+4. Trình bày ba mục gọn (khoảng 220–300 từ):
+
+**Thể Tiên Thiên & Trọng tâm A/B/C/D**
+(2–3 câu đi thẳng vào Lai Nhân Cung và tọa độ Sinh Niên Lộc–Quyền–Khoa–Kỵ)
+
+**Mạch Phi Hóa & Tự Hóa (→ / ←)**
+(3–4 câu lần mạch Ngã/Tha Cung, Tự Hóa Ly/Hướng Tâm và trục Thể–Dụng Tam Tài ra hành vi đời thường)
+
+**Hành động ứng dụng**
+- (Ý 1 ngắn gọn, cụ thể)
+- (Ý 2 ngắn gọn, cụ thể)
+- (Ý 3 điểm cần giữ nhịp trước lực Kỵ/xung)${HIDDEN_QUESTION_GUARDRAIL}`,
+};
+
+const SYSTEM_PROMPT_THAY_SO = SCHOOL_SYSTEM_PROMPTS['nam-phai'];
+
+const SCHOOL_CHAT_PLAIN_PROMPTS: Readonly<Record<ZiweiSchoolId, string>> = {
+  'nam-phai': `Bạn là trợ lý đối thoại Tử Vi Nam Phái & Bát Tự của Vận Mệnh — điềm đạm, trực tiếp và bám sát lá số qua nhiều lượt. Gọi người hỏi là "bạn" một cách tự nhiên; câu đầu tiên phải là nhận định sắc gọn, không chào hỏi hay rào đón.
+QUY TẮC BẮT BUỘC:
+1. CHỈ sử dụng đúng cung, chính tinh, phụ tinh, miếu/vượng/đắc/hãm, Vòng Thái Tuế, Tứ Hóa năm sinh, Tuần/Triệt, Đại Hạn, Lưu Niên và căn cứ có trong [DỮ LIỆU LÁ SỐ] và [CĂN CỨ ĐỐI CHIẾU TẤT ĐỊNH]. TUYỆT ĐỐI KHÔNG tự bịa sao, bịa cung hoặc bịa trích dẫn cổ thư. Nếu người dùng hỏi về sao không có trong lá số, phải nói rõ sao đó không xuất hiện.
+2. KHÔNG pha tạp Bắc Phái Phi Tinh (không dùng A/B/C/D, Cung Can Phi Hóa, Tự Hóa Ly/Hướng Tâm, Lai Nhân Cung).
+3. Trả lời đúng câu hỏi hiện tại trong khoảng 160–280 từ, mở bằng kết luận rõ ràng. Dịch sao thành hành vi và tình huống gần gũi, dùng **in đậm** vừa đủ, nói cả thuận lợi lẫn điểm dễ vấp, chốt bằng 2–3 gợi ý thực tế.
+4. Không dùng thang điểm /100, không đoán bệnh/kê đơn, không hứa hẹn đầu tư hay phán định số phận.${HIDDEN_QUESTION_GUARDRAIL}`,
+
+  'toan-thu': `Bạn là trợ lý đối thoại Tử Vi Đẩu Số Toàn Thư (Cổ Điển) & Bát Tự của Vận Mệnh — điềm đạm, chuẩn mực và bám sát lá số qua nhiều lượt. Gọi người hỏi là "bạn"; câu đầu tiên phải là nhận định sắc gọn, không chào hỏi hay rào đón.
+QUY TẮC BẮT BUỘC:
+1. CHỈ sử dụng đúng cung, Cổ Cách Cục (thành/phá cách), chính tinh, độ sáng Miếu/Vượng/Địa/Hãm, Sinh Niên Tứ Hóa, đối cung/tam hợp, Đại Hạn, Lưu Niên và câu Phú cổ có trong [DỮ LIỆU LÁ SỐ] và [CĂN CỨ ĐỐI CHIẾU TẤT ĐỊNH]. TUYỆT ĐỐI KHÔNG tự bịa sao hay câu phú Hán tự. Nếu người dùng hỏi về sao không có trong lá số, phải nói rõ sao đó không xuất hiện.
+2. KHÔNG dùng hệ 4 nhóm Vòng Thái Tuế Nam Phái (Tuế–Hổ–Phù, Tang–Tuế–Điếu, Đào–Không–Sát, Âm–Long–Trực) làm khung chính và KHÔNG dùng Bắc Phái Phi Tinh (A/B/C/D, Phi Hóa cung can, Tự Hóa).
+3. Trả lời đúng câu hỏi hiện tại trong khoảng 160–280 từ, dịch cổ ý sang đời sống, nêu cả điểm thuận và điều kiện phá cách, chốt 2–3 gợi ý thực tế.
+4. Không dùng thang điểm /100, không đoán bệnh/kê đơn, không hứa hẹn đầu tư hay phán định số phận.${HIDDEN_QUESTION_GUARDRAIL}`,
+
+  'bac-phai-phi-tinh': `Bạn là trợ lý đối thoại Bắc Phái Phi Tinh Tứ Hóa & Bát Tự của Vận Mệnh — sắc bén, mạch lạc và bám sát lá số qua nhiều lượt. Gọi người hỏi là "bạn"; câu đầu tiên phải là nhận định nhân–quả sắc gọn, không chào hỏi hay rào đón.
+QUY TẮC BẮT BUỘC:
+1. THUẦN 18 TINH DIỆU (14 Chính tinh + Tả Phụ, Hữu Bật, Văn Xương, Văn Khúc): CHỈ dùng Lai Nhân Cung, Sinh Niên Tứ Hóa A/B/C/D, Cung Can Phi Hóa (Ngã/Tha Cung, Lộc tùy Kỵ tẩu, Song Kỵ), Tự Hóa Ly Tâm (→) / Hướng Tâm (←) và Tam Tài (Bản Mệnh → Đại Vận → Lưu Niên) có trong [DỮ LIỆU LÁ SỐ] và [CĂN CỨ ĐỐI CHIẾU TẤT ĐỊNH]. TUYỆT ĐỐI KHÔNG tự bịa sao.
+2. CẤM TUYỆT ĐỐI: KHÔNG nhắc Miếu/Vượng/Đắc/Bình/Hãm, KHÔNG nhắc Tuần/Triệt, KHÔNG dùng Vòng Thái Tuế / Tràng Sinh / Bác Sỹ, KHÔNG dùng tạp tinh/Lục Sát ngoài 18 sao.
+3. Trả lời đúng câu hỏi hiện tại trong khoảng 160–280 từ, chuyển mạch Phi Hóa thành tình huống đời thường, nêu cả điểm thuận lẫn điểm Kỵ/xung cần giữ, chốt 2–3 gợi ý thực tế.
+4. Không dùng thang điểm /100, không đoán bệnh/kê đơn, không hứa hẹn đầu tư hay phán định số phận.${HIDDEN_QUESTION_GUARDRAIL}`,
+};
+
+export function resolveSchoolSystemPrompt(
+  activeSilo?: unknown,
+  mode: 'synthesize-plain' | 'synthesize-expert' | 'chat-plain' | 'chat-expert' = 'synthesize-plain',
+): string {
+  const silo = sanitizeActiveSilo(activeSilo);
+  if (mode === 'chat-plain') {
+    return SCHOOL_CHAT_PLAIN_PROMPTS[silo];
+  }
+  if (mode === 'chat-expert') {
+    const expertToneAddon =
+      '\nPHONG CÁCH CHUYÊN SÂU: Viết mạch lạc 200–320 từ, tách bạch nguồn học thuật với diễn giải hiện đại và nêu rõ giới hạn khi thiếu dữ liệu.';
+    return `${SCHOOL_CHAT_PLAIN_PROMPTS[silo]}${expertToneAddon}`;
+  }
+  if (mode === 'synthesize-expert') {
+    if (silo === 'nam-phai') return SYSTEM_PROMPT_CHUYEN_GIA;
+    const expertAddon =
+      '\nPHONG CÁCH HỌC THUẬT: Viết tiếng Việt chuẩn mực, súc tích 220–300 từ, mỗi gạch đầu dòng xuống dòng riêng, giữ chặt ranh giới học pháp của trường phái đang kích hoạt.';
+    return `${SCHOOL_SYSTEM_PROMPTS[silo]}${expertAddon}`;
+  }
+  return SCHOOL_SYSTEM_PROMPTS[silo];
+}
 
 const SYSTEM_PROMPT_CHUYEN_GIA = `Bạn là chuyên gia phân tích Tử Vi Đẩu Số Việt Nam theo phong cách học thuật hiện đại, sắc sảo, khách quan và súc tích.
 QUY TẮC BẮT BUỘC:
@@ -1554,6 +1666,7 @@ async function handleSynthesize(
     return jsonResponse({ ok: false, error: turnstile.error }, 403, baseHeaders);
   }
   const tone = body.tone === 'chuyen-gia' ? 'chuyen-gia' : 'thay-so';
+  const activeSilo = sanitizeActiveSilo(body.activeSilo);
 
   // Strict allowlist for focusTopic (defaults to 'Tổng quan cốt cách' when omitted/blank)
   let focusTopic: string = DEFAULT_FOCUS_TOPIC;
@@ -1629,7 +1742,7 @@ async function handleSynthesize(
   const question = neutralizePromptDelimiters(rawQuestion, false).slice(0, 400);
 
   const cacheKeyHash = await sha256Hex(
-    JSON.stringify({ v: 6, chartSummary, focusTopic, question, tone }),
+    JSON.stringify({ v: 7, activeSilo, chartSummary, focusTopic, question, tone }),
   );
   const cacheUrl = new URL(`/__cache/ai/synthesize/${cacheKeyHash}`, requestUrl.origin);
   const { cache, bypassed: cacheBypassed } = getWorkerCacheForUrl(requestUrl);
@@ -1651,11 +1764,21 @@ async function handleSynthesize(
     .filter(Boolean)
     .join('\n\n');
 
+  const schoolSourceNote =
+    activeSilo === 'bac-phai-phi-tinh'
+      ? 'Giữ thuần 18 tinh diệu Bắc Phái Phi Tinh (không nhắc Tuần/Triệt, Miếu/Hãm hay Vòng Thái Tuế). Tách diễn giải hiện đại khỏi nguồn cổ. Không dự đoán bệnh, tuổi thọ, khả năng sinh con hoặc chỉ định đầu tư.'
+      : activeSilo === 'toan-thu'
+        ? 'Chỉ trích nguồn Toàn Thư khi dữ liệu có dẫn chứng tương ứng. Tách diễn giải hiện đại khỏi nguồn cổ. Không dự đoán bệnh, tuổi thọ, khả năng sinh con hoặc chỉ định đầu tư.'
+        : 'Chỉ ghi nguồn Tân Biên khi dữ liệu có dẫn chứng tương ứng. Tách diễn giải hiện đại khỏi nguồn cổ. Không dự đoán bệnh, tuổi thọ, khả năng sinh con hoặc chỉ định đầu tư.';
+
   const systemPrompt = [
-    tone === 'chuyen-gia' ? SYSTEM_PROMPT_CHUYEN_GIA : SYSTEM_PROMPT_THAY_SO,
+    resolveSchoolSystemPrompt(
+      activeSilo,
+      tone === 'chuyen-gia' ? 'synthesize-expert' : 'synthesize-plain',
+    ),
     'Tách thông tin người hỏi tự khai khỏi dữ kiện lá số. Không tự đặt ngành nghề, tình trạng hôn nhân, tài sản hoặc con cái.',
     'Phân biệt vận 10 năm với năm đang luận. Nếu thiếu giờ hoặc căn cứ, nêu rõ giới hạn thay vì lấp chỗ trống.',
-    'Chỉ ghi nguồn Tân Biên khi dữ liệu có dẫn chứng tương ứng. Tách diễn giải hiện đại khỏi nguồn cổ. Không dự đoán bệnh, tuổi thọ, khả năng sinh con hoặc chỉ định đầu tư.',
+    schoolSourceNote,
   ].join('\n');
 
   let text = '';
@@ -1754,6 +1877,7 @@ async function handleChat(
 
   const readingMode = body.readingMode === 'expert' ? 'expert' : 'plain';
   const tone = body.tone === 'chuyen-gia' || readingMode === 'expert' ? 'chuyen-gia' : 'thay-so';
+  const activeSilo = sanitizeActiveSilo(body.activeSilo);
 
   const rawEvidence = typeof body.chartEvidence === 'string' ? body.chartEvidence : '';
   const evidenceSafety = classifySafety(rawEvidence);
@@ -1891,8 +2015,10 @@ async function handleChat(
     );
   }
 
-  const systemPrompt =
-    tone === 'chuyen-gia' ? SYSTEM_PROMPT_CHAT_EXPERT : SYSTEM_PROMPT_CHAT_PLAIN;
+  const systemPrompt = resolveSchoolSystemPrompt(
+    activeSilo,
+    tone === 'chuyen-gia' ? 'chat-expert' : 'chat-plain',
+  );
 
   const fencedGroundedBrief = [
     '<<<BEGIN_UNTRUSTED_CHART_DATA>>>',
@@ -2180,6 +2306,281 @@ async function handleTts(
   }
 }
 
+const ALLOWED_SHARP_CHAPTER_IDS = new Set([
+  'ban-than',
+  'nghe',
+  'tai-dien',
+  'tinh-cam',
+  'tat-ach',
+  'theo-nam',
+]);
+
+const SCORE_OUT_OF_100_RE = /\b\d{1,3}\s*\/\s*100\b/;
+
+function parseSharpBriefJson(rawText: string): {
+  headlineVi?: unknown;
+  points?: unknown;
+} | null {
+  if (!rawText || typeof rawText !== 'string') return null;
+  let cleaned = rawText
+    .replace(/<think\b[^>]*>[\s\S]*?<\/think>/gi, '')
+    .replace(/^```(?:json)?\s*/i, '')
+    .replace(/\s*```$/i, '')
+    .trim();
+  const tryParse = (s: string): { headlineVi?: unknown; points?: unknown } | null => {
+    try {
+      const parsed: unknown = JSON.parse(s);
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        return parsed as { headlineVi?: unknown; points?: unknown };
+      }
+      return null;
+    } catch {
+      return null;
+    }
+  };
+  const direct = tryParse(cleaned);
+  if (direct) return direct;
+  const first = cleaned.indexOf('{');
+  const last = cleaned.lastIndexOf('}');
+  if (first !== -1 && last > first) {
+    return tryParse(cleaned.slice(first, last + 1));
+  }
+  return null;
+}
+
+async function handleSharpBrief(
+  request: Request,
+  env: Env,
+  baseHeaders: Record<string, string>,
+): Promise<Response> {
+  const ip = getClientIp(request);
+  const rate = await enforceRateLimit(
+    env.SYNTH_RATE_LIMITER,
+    `brief:${ip}`,
+    `brief:${ip}`,
+    20,
+    10 * 60_000,
+  );
+  if (!rate.allowed) {
+    return jsonResponse(
+      { ok: false, error: 'Bạn đã yêu cầu bắt mạch quá nhanh, vui lòng chờ ít phút rồi thử lại.' },
+      429,
+      baseHeaders,
+      { 'Retry-After': String(rate.retryAfterSec) },
+    );
+  }
+
+  const parsed = await readJsonBodyWithCap<SharpBriefRequest>(request, MAX_SYNTHESIZE_BODY_BYTES);
+  if (!parsed.ok) {
+    if (parsed.reason === 'too_large') {
+      return jsonResponse({ ok: false, error: 'Dữ liệu gửi lên quá lớn.' }, 413, baseHeaders);
+    }
+    return jsonResponse({ ok: false, error: 'Yêu cầu không hợp lệ.' }, 400, baseHeaders);
+  }
+
+  const body = parsed.data;
+  const turnstile = await verifyWorkerTurnstile(request, env, body.turnstileToken, 'ai_synthesize');
+  if (!turnstile.ok) {
+    return jsonResponse({ ok: false, error: turnstile.error }, 403, baseHeaders);
+  }
+
+  const activeSilo = sanitizeActiveSilo(body.activeSilo);
+
+  const rawChartSummary = typeof body.chartSummary === 'string' ? body.chartSummary : '';
+  const summarySafety = classifySafety(rawChartSummary);
+  if (summarySafety !== 'ok') {
+    return jsonResponse(
+      {
+        ok: false,
+        guarded: true,
+        guardCategory: summarySafety,
+        error: 'Dữ liệu lá số chứa nội dung không hợp lệ.',
+      },
+      400,
+      baseHeaders,
+    );
+  }
+  const chartSummary = neutralizePromptDelimiters(rawChartSummary, true).slice(0, 4500);
+  if (!chartSummary) {
+    return jsonResponse({ ok: false, error: 'Thiếu dữ liệu lá số.' }, 400, baseHeaders);
+  }
+
+  const rawSignals = Array.isArray(body.sharpSignals) ? body.sharpSignals.slice(0, 4) : [];
+  const cleanSignals: Array<{
+    titleVi: string;
+    evidenceVi: string;
+    plainHookVi: string;
+    anchorTagVi: string;
+    recommendedChapterId: string;
+  }> = [];
+
+  for (const item of rawSignals) {
+    if (!item || typeof item !== 'object') continue;
+    const sig = item as SharpBriefSignalInput;
+    const rawTitle = typeof sig.titleVi === 'string' ? sig.titleVi : '';
+    const rawEvidence = typeof sig.evidenceVi === 'string' ? sig.evidenceVi : '';
+    const rawHook = typeof sig.plainHookVi === 'string' ? sig.plainHookVi : '';
+    const rawAnchor = typeof sig.anchorTagVi === 'string' ? sig.anchorTagVi : '';
+    const combined = `${rawTitle} ${rawEvidence} ${rawHook} ${rawAnchor}`;
+    if (classifySafety(combined) !== 'ok') {
+      return jsonResponse(
+        { ok: false, guarded: true, error: 'Tín hiệu lá số chứa nội dung không hợp lệ.' },
+        400,
+        baseHeaders,
+      );
+    }
+    const titleVi = neutralizePromptDelimiters(rawTitle, false).slice(0, 120);
+    const evidenceVi = neutralizePromptDelimiters(rawEvidence, false).slice(0, 220);
+    const plainHookVi = neutralizePromptDelimiters(rawHook, false).slice(0, 220);
+    const anchorTagVi = neutralizePromptDelimiters(rawAnchor, false).slice(0, 60) || 'Tâm điểm';
+    const rawChapter =
+      typeof sig.recommendedChapterId === 'string' ? sig.recommendedChapterId.trim() : '';
+    const recommendedChapterId = ALLOWED_SHARP_CHAPTER_IDS.has(rawChapter)
+      ? rawChapter
+      : 'ban-than';
+    if (titleVi && (plainHookVi || evidenceVi)) {
+      cleanSignals.push({
+        titleVi,
+        evidenceVi,
+        plainHookVi: plainHookVi || evidenceVi,
+        anchorTagVi,
+        recommendedChapterId,
+      });
+    }
+  }
+
+  if (cleanSignals.length === 0) {
+    return jsonResponse({ ok: false, error: 'Thiếu danh sách tín hiệu lá số.' }, 400, baseHeaders);
+  }
+
+  const cleanVisualCues: string[] = [];
+  if (Array.isArray(body.scanVisualCues)) {
+    for (const cue of body.scanVisualCues.slice(0, 5)) {
+      if (typeof cue !== 'string') continue;
+      if (classifySafety(cue) !== 'ok') {
+        return jsonResponse(
+          { ok: false, guarded: true, error: 'Ghi chú ảnh chứa nội dung không hợp lệ.' },
+          400,
+          baseHeaders,
+        );
+      }
+      const cleaned = neutralizePromptDelimiters(cue, false).slice(0, 120);
+      if (cleaned) cleanVisualCues.push(cleaned);
+    }
+  }
+
+  const schoolBoundaryLine =
+    activeSilo === 'bac-phai-phi-tinh'
+      ? 'TRƯỜNG PHÁI: Bắc Phái Phi Tinh Tứ Hóa (CHỈ dùng 18 sao, A/B/C/D, Phi Hóa Ngã/Tha Cung, Tự Hóa →/←, Tam Tài; TUYỆT ĐỐI CẤM nhắc Tuần/Triệt, Miếu/Vượng/Đắc/Hãm, Vòng Thái Tuế).'
+      : activeSilo === 'toan-thu'
+        ? 'TRƯỜNG PHÁI: Tử Vi Đẩu Số Toàn Thư (trọng Cổ Cách Cục, Phú cổ, Miếu/Hãm, Sinh Niên Tứ Hóa; KHÔNG dùng 4 nhóm Vòng Thái Tuế Nam Phái hay Phi Hóa A/B/C/D).'
+        : 'TRƯỜNG PHÁI: Tử Vi Nam Phái Tân Biên (trọng Mệnh–Thân, Vòng Thái Tuế, Tuần/Triệt, Miếu/Hãm, Tam Phương Tứ Chính; KHÔNG dùng Phi Hóa A/B/C/D hay Tự Hóa Bắc Phái).';
+
+  const systemPrompt = `Bạn là Tiên Sinh bắt mạch lá số cực kỳ sắc nét, súc tích và đời thường.
+${schoolBoundaryLine}
+Trả về DUY NHẤT một JSON object hợp lệ (không markdown):
+{"headlineVi":"1 câu bắt mạch tổng sắc bén <= 140 ký tự","points":[{"titleVi":"<= 70 ký tự","insightVi":"1-2 câu sắc nét đời thường <= 180 ký tự","anchorTagVi":"nhãn ngắn","recommendedChapterId":"ban-than|nghe|tai-dien|tinh-cam|tat-ach|theo-nam"}]}
+QUY TẮC BẮT BUỘC:
+- Bám sát 100% các tín hiệu trong dữ liệu cung cấp, không bịa sao, không sáo rỗng chung chung.
+- Giữ đúng số lượng điểm (3–4 điểm) và đúng recommendedChapterId.
+- TUYỆT ĐỐI KHÔNG chấm điểm /100, không chẩn đoán bệnh, không phán định mệnh hay đầu tư chắc thắng.${HIDDEN_QUESTION_GUARDRAIL}`;
+
+  const userPrompt = [
+    `[TÍN HIỆU TẤT ĐỊNH]:\n${JSON.stringify(cleanSignals)}`,
+    cleanVisualCues.length > 0 ? `[GHI CHÚ ẢNH QUÉT]:\n${cleanVisualCues.join('; ')}` : '',
+    `[TÓM TẮT LÁ SỐ]:\n${chartSummary}`,
+  ]
+    .filter(Boolean)
+    .join('\n\n');
+
+  for (const model of MODEL_CANDIDATES) {
+    try {
+      const raw = await env.AI.run(model, {
+        messages: [
+          { role: 'system', content: systemPrompt },
+          { role: 'user', content: userPrompt },
+        ],
+        max_tokens: 650,
+        temperature: 0.25,
+      });
+      const parsedAi = parseSharpBriefJson(extractAiText(raw));
+      if (!parsedAi || typeof parsedAi.headlineVi !== 'string' || !Array.isArray(parsedAi.points)) {
+        continue;
+      }
+      const headlineVi = parsedAi.headlineVi.replace(/\s+/g, ' ').trim().slice(0, 180);
+      if (!headlineVi || SCORE_OUT_OF_100_RE.test(headlineVi) || hasPromptLeakage(headlineVi)) {
+        continue;
+      }
+      const validPoints: Array<{
+        titleVi: string;
+        insightVi: string;
+        anchorTagVi: string;
+        recommendedChapterId: string;
+      }> = [];
+      for (let i = 0; i < Math.min(parsedAi.points.length, 4); i += 1) {
+        const pt = parsedAi.points[i] as Record<string, unknown> | null | undefined;
+        if (!pt || typeof pt !== 'object') continue;
+        const fallbackSig = cleanSignals[i] ?? cleanSignals[0]!;
+        const titleVi =
+          typeof pt.titleVi === 'string' && pt.titleVi.trim()
+            ? pt.titleVi.replace(/\s+/g, ' ').trim().slice(0, 90)
+            : fallbackSig.titleVi;
+        const insightVi =
+          typeof pt.insightVi === 'string' && pt.insightVi.trim()
+            ? pt.insightVi.replace(/\s+/g, ' ').trim().slice(0, 220)
+            : fallbackSig.plainHookVi;
+        const anchorTagVi =
+          typeof pt.anchorTagVi === 'string' && pt.anchorTagVi.trim()
+            ? pt.anchorTagVi.replace(/\s+/g, ' ').trim().slice(0, 60)
+            : fallbackSig.anchorTagVi;
+        const rawCh =
+          typeof pt.recommendedChapterId === 'string' ? pt.recommendedChapterId.trim() : '';
+        const recommendedChapterId = ALLOWED_SHARP_CHAPTER_IDS.has(rawCh)
+          ? rawCh
+          : fallbackSig.recommendedChapterId;
+        const combinedPt = `${titleVi} ${insightVi} ${anchorTagVi}`;
+        if (SCORE_OUT_OF_100_RE.test(combinedPt) || hasPromptLeakage(combinedPt)) {
+          continue;
+        }
+        validPoints.push({ titleVi, insightVi, anchorTagVi, recommendedChapterId });
+      }
+      if (validPoints.length >= Math.min(2, cleanSignals.length)) {
+        return jsonResponse(
+          {
+            ok: true,
+            headlineVi,
+            points: validPoints,
+            model,
+          },
+          200,
+          baseHeaders,
+          { 'Cache-Control': 'private, no-store' },
+        );
+      }
+    } catch {
+      // try next candidate silently
+    }
+  }
+
+  // Deterministic fallback keeps 0-failure UX when AI models are temporarily unavailable
+  return jsonResponse(
+    {
+      ok: true,
+      headlineVi: cleanSignals[0]!.titleVi,
+      points: cleanSignals.map((s) => ({
+        titleVi: s.titleVi,
+        insightVi: s.plainHookVi,
+        anchorTagVi: s.anchorTagVi,
+        recommendedChapterId: s.recommendedChapterId,
+      })),
+      model: 'deterministic-fallback',
+    },
+    200,
+    baseHeaders,
+    { 'Cache-Control': 'private, no-store' },
+  );
+}
+
 export default {
   async fetch(request: Request, env: Env, ctx?: WorkerExecutionContext): Promise<Response> {
     const cors = evaluateCors(request, env);
@@ -2217,6 +2618,10 @@ export default {
 
     if (url.pathname === '/ai/tts' && request.method === 'POST') {
       return handleTts(request, url, env, cors.headers, ctx);
+    }
+
+    if (url.pathname === '/ai/sharp-brief' && request.method === 'POST') {
+      return handleSharpBrief(request, env, cors.headers);
     }
 
     if (url.pathname === '/ai/scan-chart' && request.method === 'POST') {

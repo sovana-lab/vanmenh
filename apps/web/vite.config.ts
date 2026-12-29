@@ -27,6 +27,9 @@ export default defineConfig(({ mode }) => ({
           if (norm.includes('/node_modules/motion/') || norm.includes('/node_modules/framer-motion/')) {
             return 'motion-vendor';
           }
+          if (norm.includes('/node_modules/three/')) {
+            return 'three-vendor';
+          }
           if (norm.includes('/node_modules/lucide-react/')) {
             return 'lucide-vendor';
           }

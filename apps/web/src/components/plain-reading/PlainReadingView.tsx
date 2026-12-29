@@ -11,11 +11,12 @@ import type {
 import { READING_CHAPTER_QA_TOPIC_IDS } from '../../../../../shared/contracts/index.js';
 import { describeBirthHour } from '../../lib/textDossier';
 import { sacredAudio } from '../../lib/sacredAudio';
-import type { BirthProfileState } from '../../lib/urlState';
+import type { ActiveSiloMode, BirthProfileState } from '../../lib/urlState';
 import type { ReadingModeId } from '../../lib/readingPrefs';
 import type { WebExpertReportViewModel, WebFullBundle } from '../../types/viewModels';
 import { emitTienSinhMood, type TienSinhMood } from '../companion/tienSinhBus';
 import { InlineStarRatingBar, type FeedbackChartContext } from '../FeedbackWidget';
+import { SchoolSwitcherBar } from '../studio/SchoolSwitcherBar';
 import { GlossaryText } from '../ui/GlossaryText';
 import { openFloatingAiChat } from '../expert/floatingChatBus';
 import { ChapterAiEnhancementPanel } from './ChapterAiEnhancementPanel';
@@ -39,6 +40,10 @@ export interface PlainReadingViewProps {
   report?: WebExpertReportViewModel;
   readingMode?: ReadingModeId;
   onReadingModeChange?: (mode: ReadingModeId) => void;
+  onChangeSilo?: (silo: ActiveSiloMode) => void;
+  onOpenSchoolCompare?: () => void;
+  initialChapterId?: ReadingChapterId | null;
+  onConsumeInitialChapter?: () => void;
 }
 
 const COLUMN_CLASS =
@@ -1013,6 +1018,10 @@ export function PlainReadingView(props: PlainReadingViewProps) {
     report,
     readingMode: readingModeProp,
     onReadingModeChange,
+    onChangeSilo,
+    onOpenSchoolCompare,
+    initialChapterId,
+    onConsumeInitialChapter,
   } = props;
   const [readingMode, setReadingMode] = useState<ReadingModeId>(readingModeProp ?? 'plain');
   const [viewMode, setViewMode] = useState<'focused' | 'continuous'>('focused');
@@ -1022,6 +1031,7 @@ export function PlainReadingView(props: PlainReadingViewProps) {
   }, [readingModeProp]);
 
   const doc = bundle.readingDocument;
+  const activeSchoolLens = report?.schoolLens ?? bundle.schoolLens ?? null;
   const isDateOnly =
     isInvariantBundle ||
     bundle.activeSheet.isInvariantMasked ||
@@ -1283,6 +1293,15 @@ export function PlainReadingView(props: PlainReadingViewProps) {
       0,
     );
   }, [isDateOnly, doc]);
+
+  useEffect(() => {
+    if (!initialChapterId || isDateOnly || !doc || doc.chapters.length === 0) return;
+    const exists = doc.chapters.some((c) => c.id === initialChapterId);
+    if (exists) {
+      setActiveChapterId(initialChapterId);
+    }
+    onConsumeInitialChapter?.();
+  }, [initialChapterId, isDateOnly, doc, onConsumeInitialChapter]);
 
   const handleJumpToChapter = (chapterId: ReadingChapterId, chapterIndex: number) => {
     setActiveChapterId(chapterId);
@@ -1597,6 +1616,16 @@ export function PlainReadingView(props: PlainReadingViewProps) {
             <span>Xem Bát Tự</span>
           </button>
         </div>
+
+        {onChangeSilo && (
+          <SchoolSwitcherBar
+            activeSilo={bundle.activeSheet.silo}
+            schoolLens={activeSchoolLens}
+            onChangeSilo={onChangeSilo}
+            onOpenComparison={onOpenSchoolCompare}
+            defaultLensOpen={Boolean(activeSchoolLens)}
+          />
+        )}
       </div>
 
       {(doc.siloBoundaryNoteVi || doc.silo !== 'nam-phai') && (

@@ -586,7 +586,7 @@ export function ReadingAudioPlayer({
         style={{ borderTop: '1px solid var(--border-fine)' }}
         data-testid={testId ? `${testId}-remote-opt-in` : undefined}
       >
-        <p role="status" className="vm-audio-notice flex-1 min-w-0">
+        <p role="status" className="vm-audio-notice w-full sm:w-auto sm:flex-1 sm:min-w-[220px]">
           {allowRemoteVoice
             ? hasLocalVoice
               ? 'Đang ưu tiên giọng tiếng Việt ngoại tuyến; bạn có thể tắt đồng ý giọng trình duyệt ngoài máy bất cứ lúc nào.'

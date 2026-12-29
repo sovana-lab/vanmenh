@@ -24,8 +24,11 @@ import { getPreferredScrollBehavior } from '../../lib/scroll';
 import type { BirthProfileState } from '../../lib/urlState';
 import type { WebTemporalViewModel } from '../../types/viewModels';
 import { TienSinhCompanion } from '../companion/TienSinhCompanion';
+import { Astrolabe3DStage } from './Astrolabe3DStage';
 import { InteractiveAstrolabePreview } from './InteractiveAstrolabePreview';
 import { LazyBirthProfileForm } from './LazyBirthProfileForm';
+import { ThreeSchoolsShowcase } from './ThreeSchoolsShowcase';
+import { Tilt3DCard } from './Tilt3DCard';
 
 export interface LandingPageProps {
   profile: BirthProfileState;
@@ -596,6 +599,7 @@ export function LandingPage({
                   />
                 </picture>
                 <div aria-hidden="true" className="vm-hero-mountain-fade" />
+                <Astrolabe3DStage />
               </div>
             </div>
 
@@ -702,36 +706,45 @@ export function LandingPage({
         </div>
 
         <div className="vm-sanctuary-preview-grid items-stretch">
-          <article className="vm-sanctuary-preview-card flex flex-col h-full">
-            <div className="vm-sanctuary-card-index">Bước 1</div>
-            <h3 className="vm-sanctuary-card-title text-pretty">Nhập ngày sinh hoặc quét ảnh lá số</h3>
-            <p className="vm-sanctuary-card-body text-pretty">
-              Gõ nhanh ngày sinh Dương/Âm lịch hoặc tải ảnh lá số để AI đọc giúp. Chưa rõ giờ sinh
-              vẫn đọc đủ 3 trụ Bát Tự mà không đoán mò; múi giờ lịch sử <strong>1960–1975</strong>{' '}
-              được tự quy đổi chính xác.
-            </p>
-          </article>
+          <Tilt3DCard className="h-full rounded-xl" maxTiltDeg={4.5}>
+            <article className="vm-sanctuary-preview-card flex flex-col h-full">
+              <div className="vm-sanctuary-card-index">Bước 1</div>
+              <h3 className="vm-sanctuary-card-title text-pretty">Nhập ngày sinh hoặc quét ảnh lá số</h3>
+              <p className="vm-sanctuary-card-body text-pretty">
+                Gõ nhanh ngày sinh Dương/Âm lịch hoặc tải ảnh lá số để AI đọc giúp. Chưa rõ giờ sinh
+                vẫn đọc đủ 3 trụ Bát Tự mà không đoán mò; múi giờ lịch sử <strong>1960–1975</strong>{' '}
+                được tự quy đổi chính xác.
+              </p>
+            </article>
+          </Tilt3DCard>
 
-          <article className="vm-sanctuary-preview-card flex flex-col h-full">
-            <div className="vm-sanctuary-card-index">Bước 2</div>
-            <h3 className="vm-sanctuary-card-title text-pretty">Đọc dễ hiểu trước, học thuật sau</h3>
-            <p className="vm-sanctuary-card-body text-pretty">
-              Mặc định mở chế độ đọc đời thường gọn gàng với 4 thẻ Sự nghiệp · Tiền bạc · Tình cảm ·
-              Sức khỏe. Khi cần kiểm chứng, bật 1 chạm sang <strong>Toàn bàn 12 cung</strong> và dẫn
-              nguồn cổ thư.
-            </p>
-          </article>
+          <Tilt3DCard className="h-full rounded-xl" maxTiltDeg={4.5}>
+            <article className="vm-sanctuary-preview-card flex flex-col h-full">
+              <div className="vm-sanctuary-card-index">Bước 2</div>
+              <h3 className="vm-sanctuary-card-title text-pretty">Đọc dễ hiểu trước, học thuật sau</h3>
+              <p className="vm-sanctuary-card-body text-pretty">
+                Mặc định mở chế độ đọc đời thường gọn gàng với 4 thẻ Sự nghiệp · Tiền bạc · Tình cảm ·
+                Sức khỏe. Khi cần kiểm chứng, bật 1 chạm sang <strong>Toàn bàn 12 cung</strong> và dẫn
+                nguồn cổ thư.
+              </p>
+            </article>
+          </Tilt3DCard>
 
-          <article className="vm-sanctuary-preview-card flex flex-col h-full">
-            <div className="vm-sanctuary-card-index">Bước 3</div>
-            <h3 className="vm-sanctuary-card-title text-pretty">So vận 10 Đại Vận &amp; chọn năm</h3>
-            <p className="vm-sanctuary-card-body text-pretty">
-              Kéo thanh thời gian 100 năm để xem từng đại vận, lưu niên và 12 tháng Âm lịch; nghe
-              lại cả chương bằng giọng đọc tiếng Việt ngay trong Tĩnh Thất.
-            </p>
-          </article>
+          <Tilt3DCard className="h-full rounded-xl" maxTiltDeg={4.5}>
+            <article className="vm-sanctuary-preview-card flex flex-col h-full">
+              <div className="vm-sanctuary-card-index">Bước 3</div>
+              <h3 className="vm-sanctuary-card-title text-pretty">So vận 10 Đại Vận &amp; chọn năm</h3>
+              <p className="vm-sanctuary-card-body text-pretty">
+                Kéo thanh thời gian 100 năm để xem từng đại vận, lưu niên và 12 tháng Âm lịch; nghe
+                lại cả chương bằng giọng đọc tiếng Việt ngay trong Tĩnh Thất.
+              </p>
+            </article>
+          </Tilt3DCard>
         </div>
       </section>
+
+      {/* Three Independent Classical Zi Wei Schools Showcase */}
+      <ThreeSchoolsShowcase className="px-0 sm:px-0" />
 
       {/* Section 2: Interactive 12-Palace Preview + Editorial Proof */}
       <section
@@ -755,48 +768,52 @@ export function LandingPage({
 
         {/* Two complementary editorial proof columns */}
         <div className="vm-sanctuary-proof-pair">
-          <article className="vm-sanctuary-preview-card flex flex-col h-full">
-            <div className="vm-sanctuary-card-index">01</div>
-            <h3 className="vm-sanctuary-card-title text-pretty">Luận giải 6 chương sâu có dẫn nguồn</h3>
-            <p className="vm-sanctuary-card-body text-pretty">
-              Tách rõ điểm <strong>Cùng hướng</strong> và <strong>Khác hướng</strong> giữa Tử Vi với
-              Bát Tự, phân biệt rõ sao tọa thủ với sao xung chiếu.
-            </p>
-            <div className="vm-sanctuary-excerpt-box mt-auto">
-              <p className="vm-sanctuary-excerpt-meta text-pretty">
-                Cách cục chính: Cơ Nguyệt Đồng Lương · Sao cư Mệnh tách bạch sao mượn
+          <Tilt3DCard className="h-full rounded-xl" maxTiltDeg={4.5}>
+            <article className="vm-sanctuary-preview-card flex flex-col h-full">
+              <div className="vm-sanctuary-card-index">01</div>
+              <h3 className="vm-sanctuary-card-title text-pretty">Luận giải 6 chương sâu có dẫn nguồn</h3>
+              <p className="vm-sanctuary-card-body text-pretty">
+                Tách rõ điểm <strong>Cùng hướng</strong> và <strong>Khác hướng</strong> giữa Tử Vi với
+                Bát Tự, phân biệt rõ sao tọa thủ với sao xung chiếu.
               </p>
-              <span className="vm-sanctuary-alignment-badge">Cùng hướng · Nhật chủ căn vượng</span>
-              <p className="vm-sanctuary-excerpt-cite text-pretty">
-                Tử Vi Đẩu Số Tân Biên · Tử Bình Chân Thuyên
-              </p>
-            </div>
-          </article>
-
-          <article className="vm-sanctuary-preview-card flex flex-col h-full">
-            <div className="vm-sanctuary-card-index">02</div>
-            <h3 className="vm-sanctuary-card-title text-pretty">Khảo giờ sinh, giữ chuẩn không bịa</h3>
-            <p className="vm-sanctuary-card-body text-pretty">
-              Chưa rõ giờ sinh, hệ thống vẫn luận đủ 3 trụ Năm · Tháng · Ngày và đối chiếu biến cố
-              để thu hẹp khung giờ, không ép đoán mò.
-            </p>
-            <div className="vm-sanctuary-excerpt-box mt-auto">
-              <div className="vm-sanctuary-pillar-row" aria-hidden="true">
-                {PILLAR_SPECIMEN.map((pillar) => (
-                  <div
-                    key={pillar.label}
-                    data-optional={pillar.optional ? 'true' : undefined}
-                  >
-                    <span>{pillar.label}</span>
-                    <strong>{pillar.value}</strong>
-                  </div>
-                ))}
+              <div className="vm-sanctuary-excerpt-box mt-auto">
+                <p className="vm-sanctuary-excerpt-meta text-pretty">
+                  Cách cục chính: Cơ Nguyệt Đồng Lương · Sao cư Mệnh tách bạch sao mượn
+                </p>
+                <span className="vm-sanctuary-alignment-badge">Cùng hướng · Nhật chủ căn vượng</span>
+                <p className="vm-sanctuary-excerpt-cite text-pretty">
+                  Tử Vi Đẩu Số Tân Biên · Tử Bình Chân Thuyên
+                </p>
               </div>
-              <p className="vm-sanctuary-excerpt-cite text-pretty">
-                Khảo giờ kiểm chứng · Không suy diễn vô căn cứ
+            </article>
+          </Tilt3DCard>
+
+          <Tilt3DCard className="h-full rounded-xl" maxTiltDeg={4.5}>
+            <article className="vm-sanctuary-preview-card flex flex-col h-full">
+              <div className="vm-sanctuary-card-index">02</div>
+              <h3 className="vm-sanctuary-card-title text-pretty">Khảo giờ sinh, giữ chuẩn không bịa</h3>
+              <p className="vm-sanctuary-card-body text-pretty">
+                Chưa rõ giờ sinh, hệ thống vẫn luận đủ 3 trụ Năm · Tháng · Ngày và đối chiếu biến cố
+                để thu hẹp khung giờ, không ép đoán mò.
               </p>
-            </div>
-          </article>
+              <div className="vm-sanctuary-excerpt-box mt-auto">
+                <div className="vm-sanctuary-pillar-row" aria-hidden="true">
+                  {PILLAR_SPECIMEN.map((pillar) => (
+                    <div
+                      key={pillar.label}
+                      data-optional={pillar.optional ? 'true' : undefined}
+                    >
+                      <span>{pillar.label}</span>
+                      <strong>{pillar.value}</strong>
+                    </div>
+                  ))}
+                </div>
+                <p className="vm-sanctuary-excerpt-cite text-pretty">
+                  Khảo giờ kiểm chứng · Không suy diễn vô căn cứ
+                </p>
+              </div>
+            </article>
+          </Tilt3DCard>
         </div>
       </section>
 
@@ -821,24 +838,25 @@ export function LandingPage({
           {tools.map((tool) => {
             const Icon = tool.icon;
             return (
-              <button
-                key={tool.id}
-                type="button"
-                data-testid={tool.id}
-                className="vm-sanctuary-tool-card"
-                onClick={tool.onClick}
-              >
-                <span className="vm-sanctuary-tool-head">
-                  <span className="vm-sanctuary-tool-icon" aria-hidden="true">
-                    <Icon size={18} />
+              <Tilt3DCard key={tool.id} className="h-full rounded-[8px]">
+                <button
+                  type="button"
+                  data-testid={tool.id}
+                  className="vm-sanctuary-tool-card h-full"
+                  onClick={tool.onClick}
+                >
+                  <span className="vm-sanctuary-tool-head">
+                    <span className="vm-sanctuary-tool-icon" aria-hidden="true">
+                      <Icon size={18} />
+                    </span>
+                    <span className="vm-sanctuary-tool-arrow" aria-hidden="true">
+                      <ArrowRight size={16} />
+                    </span>
                   </span>
-                  <span className="vm-sanctuary-tool-arrow" aria-hidden="true">
-                    <ArrowRight size={16} />
-                  </span>
-                </span>
-                <span className="vm-sanctuary-tool-title">{tool.title}</span>
-                <span className="vm-sanctuary-tool-desc">{tool.desc}</span>
-              </button>
+                  <span className="vm-sanctuary-tool-title">{tool.title}</span>
+                  <span className="vm-sanctuary-tool-desc">{tool.desc}</span>
+                </button>
+              </Tilt3DCard>
             );
           })}
         </nav>

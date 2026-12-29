@@ -14,6 +14,7 @@ import {
   mapPrimaryTabToRealm,
   saveProfileToStorage,
   serializeProfileToUrl,
+  type ActiveSiloMode,
   type BirthProfileState,
   type PrimaryTabId,
   type ToolSubTabId,
@@ -48,6 +49,11 @@ const HanVietGlossaryDrawer = lazyWithRetry(() =>
 const ChartScanModal = lazyWithRetry(() =>
   import('../components/studio/ChartScanModal').then((m) => ({
     default: m.ChartScanModal,
+  })),
+);
+const SchoolComparisonModal = lazyWithRetry(() =>
+  import('../components/studio/SchoolComparisonModal').then((m) => ({
+    default: m.SchoolComparisonModal,
   })),
 );
 const FeedbackWidget = lazyWithRetry(() =>
@@ -107,6 +113,9 @@ export interface EastModalsLayerProps {
   setProfileDialogMode: (mode: 'new' | 'edit' | null) => void;
   isGlossaryOpen: boolean;
   setIsGlossaryOpen: (open: boolean) => void;
+  isSchoolCompareOpen?: boolean;
+  setIsSchoolCompareOpen?: (open: boolean) => void;
+  onSelectSilo?: (silo: ActiveSiloMode) => void;
   isScanChartOpen?: boolean;
   setIsScanChartOpen?: (open: boolean) => void;
   onApplyScannedProfile?: (patch: Partial<BirthProfileState>) => void;
@@ -155,6 +164,9 @@ export function EastModalsLayer({
   setProfileDialogMode,
   isGlossaryOpen,
   setIsGlossaryOpen,
+  isSchoolCompareOpen = false,
+  setIsSchoolCompareOpen,
+  onSelectSilo,
   isScanChartOpen = false,
   setIsScanChartOpen,
   onApplyScannedProfile,
@@ -249,7 +261,11 @@ export function EastModalsLayer({
       isMethodologyOpen,
   );
   const hasOpenNonMotionModal = Boolean(
-    (shareOpen && bundle) || profileDialogMode || isGlossaryOpen || isScanChartOpen,
+    (shareOpen && bundle) ||
+      profileDialogMode ||
+      isGlossaryOpen ||
+      isScanChartOpen ||
+      isSchoolCompareOpen,
   );
   const MotionWrapper = cachedMotionProvider ?? LazyMotionProvider;
   const modalLoadingFallback = (
@@ -431,6 +447,16 @@ export function EastModalsLayer({
                   onApplyProfile={onApplyScannedProfile}
                   onOpenManualForm={onOpenScanManualForm}
                   onOpenRectification={onOpenScanRectification}
+                />
+              )}
+
+              {isSchoolCompareOpen && setIsSchoolCompareOpen && (
+                <SchoolComparisonModal
+                  open={isSchoolCompareOpen}
+                  onClose={() => setIsSchoolCompareOpen(false)}
+                  profile={profile}
+                  activeSilo={profile.activeSilo}
+                  onSelectSilo={onSelectSilo}
                 />
               )}
             </>

@@ -35,6 +35,8 @@ export interface ChartScanResult {
   provider?: string;
   birthData?: ChartScanBirthData;
   detectedChart?: ChartScanDetectedChart;
+  detectedSourceSchool?: 'nam-phai' | 'toan-thu' | 'bac-phai-phi-tinh' | null;
+  visualCues?: string[];
   warnings: string[];
 }
 
@@ -184,6 +186,8 @@ Schema JSON bắt buộc:
     "banMenh": string | null,
     "amDuong": string | null
   },
+  "detectedSourceSchool": "nam-phai" | "toan-thu" | "bac-phai-phi-tinh" | null,
+  "visualCues": string[],
   "warnings": string[]
 }
 
@@ -193,6 +197,8 @@ Quy tắc:
 - Nếu giờ sinh ghi cụ thể (ví dụ "14:30" hoặc "1 giờ 45"), điền "hour", "minute", "hourCertaintyMode": "EXACT".
 - "menhBranch" và "thanBranch" là tên Địa Chi của cung Mệnh và cung Thân (Tý/Sửu/Dần/Mão/Thìn/Tỵ/Ngọ/Mùi/Thân/Dậu/Tuất/Hợi).
 - "menhStars" chỉ liệt kê chính tinh tọa thủ tại cung Mệnh (tối đa 4 sao).
+- "detectedSourceSchool": nhận diện phái hiển thị trên ảnh ("nam-phai" nếu có Tuần/Triệt, Vòng Thái Tuế, độ sáng M/V/Đ/H kiểu Việt Nam; "bac-phai-phi-tinh" nếu có mũi tên Phi Hóa, A/B/C/D, Tự Hóa; "toan-thu" nếu theo bố cục cổ điển Toàn Thư; nếu không rõ để null).
+- "visualCues": tối đa 5 nhận xét ngắn gọn quan sát trực tiếp trên ảnh lá số (ví dụ: "Có ký hiệu Tuần/Triệt tại trục Mệnh–Thân", "Hiển thị mũi tên Phi Hóa", "Mệnh tọa Chính tinh X"). TUYỆT ĐỐI KHÔNG đưa họ tên hay ngày sinh vào visualCues.
 - Nếu ảnh KHÔNG phải lá số Tử Vi, đặt tất cả các trường thành null, confidence: "low", warnings: ["Ảnh không phải lá số Tử Vi."].`;
 
 function stripDiacritics(input: string): string {
@@ -300,6 +306,31 @@ function normalizeCalendarMode(raw: unknown): 'solar' | 'lunar' | undefined {
 function normalizeConfidence(raw: unknown): ChartScanConfidence {
   if (raw === 'high' || raw === 'medium' || raw === 'low') return raw;
   return 'medium';
+}
+
+function normalizeDetectedSourceSchool(
+  raw: unknown,
+): 'nam-phai' | 'toan-thu' | 'bac-phai-phi-tinh' | null | undefined {
+  if (raw === undefined) return undefined;
+  if (raw === null) return null;
+  if (typeof raw !== 'string') return undefined;
+  const ascii = stripDiacritics(raw).trim();
+  if (!ascii || isMaskedOrEmpty(raw)) return null;
+  if (ascii === 'nam-phai' || ascii.includes('nam phai') || ascii.includes('tan bien')) {
+    return 'nam-phai';
+  }
+  if (ascii === 'toan-thu' || ascii.includes('toan thu') || ascii.includes('co dien')) {
+    return 'toan-thu';
+  }
+  if (
+    ascii === 'bac-phai-phi-tinh' ||
+    ascii.includes('bac phai') ||
+    ascii.includes('phi tinh') ||
+    ascii.includes('kham thien')
+  ) {
+    return 'bac-phai-phi-tinh';
+  }
+  return null;
 }
 
 function extractJsonObject(rawText: string): Record<string, unknown> | null {
@@ -501,6 +532,17 @@ export function normalizeScanOutput(
     birthData.shichenBranch !== undefined ||
     birthData.hour !== undefined;
 
+  const detectedSourceSchool = normalizeDetectedSourceSchool(rawJson.detectedSourceSchool);
+  const visualCues: string[] = [];
+  if (Array.isArray(rawJson.visualCues)) {
+    for (const item of rawJson.visualCues) {
+      const cue = sanitizeShortString(item, 120);
+      if (cue && !visualCues.includes(cue) && visualCues.length < 5) {
+        visualCues.push(cue);
+      }
+    }
+  }
+
   const hasChartFields = Object.keys(detectedChart).length > 0;
 
   return {
@@ -510,6 +552,8 @@ export function normalizeScanOutput(
     provider,
     ...(hasBirthFields ? { birthData } : {}),
     ...(hasChartFields ? { detectedChart } : {}),
+    ...(detectedSourceSchool !== undefined ? { detectedSourceSchool } : {}),
+    ...(visualCues.length > 0 ? { visualCues } : {}),
     warnings,
   };
 }

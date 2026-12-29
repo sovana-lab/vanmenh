@@ -1,5 +1,6 @@
 import { readDestination, studioState, type Destination } from './studioDestination';
 import { type ComponentType, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { ReadingChapterId } from '../../../../shared/contracts/index.js';
 import { ensureClassicalCjkFont } from '../lib/loadClassicalCjkFont';
 import { lazyWithRetry } from '../lib/lazyWithRetry';
 import { EAST_STUDIO_PATH } from '../lib/router';
@@ -162,6 +163,10 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
   const [isMethodologyOpen, setIsMethodologyOpen] = useState(false);
   const [isGlossaryOpen, setIsGlossaryOpen] = useState(false);
   const [isScanChartOpen, setIsScanChartOpen] = useState(false);
+  const [isSchoolCompareOpen, setIsSchoolCompareOpen] = useState(false);
+  const [showSharpBrief, setShowSharpBrief] = useState(false);
+  const [scanVisualCues, setScanVisualCues] = useState<string[]>([]);
+  const [pendingChapterId, setPendingChapterId] = useState<ReadingChapterId | null>(null);
   const [isIntroReplayOpen, setIsIntroReplayOpen] = useState(false);
   const [introCompletedOnce, setIntroCompletedOnce] = useState(false);
   const [profileDialogMode, setProfileDialogMode] = useState<'new' | 'edit' | null>(null);
@@ -330,6 +335,9 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
 
   const handleResetBlank = useCallback(() => {
     setIsDemoChart(false);
+    setShowSharpBrief(false);
+    setScanVisualCues([]);
+    setPendingChapterId(null);
     setProfile(createBlankBirthProfile());
     setHasCast(false);
     setBundle(null);
@@ -350,7 +358,11 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
   }
 
   const handleProceedStep2 = () => openReadingStep(2);
-  const handleSkipToStep3 = () => openReadingStep(3);
+  const handleSkipToStep3 = () => {
+    setScanVisualCues([]);
+    setShowSharpBrief(true);
+    openReadingStep(3);
+  };
 
   const handleInspectPalace = useCallback(
     (branchIndex: number) => {
@@ -372,6 +384,14 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
 
   const handleToggleSilo = useCallback((silo: ActiveSiloMode) => {
     setProfile((prev) => (prev.activeSilo === silo ? prev : { ...prev, activeSilo: silo }));
+    sacredAudio.playPaperTurn();
+    const schoolHint =
+      silo === 'bac-phai-phi-tinh'
+        ? 'Đã chuyển sang Bắc Phái Phi Tinh — thuần 18 tinh diệu, Sinh Niên A/B/C/D và Tự Hóa → / ←.'
+        : silo === 'toan-thu'
+          ? 'Đã chuyển sang Đẩu Số Toàn Thư — trọng Cổ Cách Cục, Phú Cổ và Sinh Niên Tứ Hóa.'
+          : 'Đã chuyển sang Nam Phái (Tân Biên) — luận tinh hệ tổng hợp, Vòng Thái Tuế và Tuần–Triệt.';
+    emitTienSinhMood('explaining', schoolHint, 6000);
   }, []);
 
   const handleChangeTargetYear = useCallback((year: number) => {
@@ -450,6 +470,9 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
         clearRectificationState();
         setProfile(createDemoBirthProfile());
         setIsDemoChart(true);
+        setShowSharpBrief(false);
+        setScanVisualCues([]);
+        setPendingChapterId(null);
         setSelectedBranch(null);
         setHasCast(true);
         setDestination('plain');
@@ -470,12 +493,14 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
 
   function handleCommitProfileDialog(next: BirthProfileState, step: 2 | 3) {
     setIsDemoChart(false);
+    setScanVisualCues([]);
+    setShowSharpBrief(step === 3);
     setProfile(next);
     openReadingStep(step);
   }
 
   const handleApplyScannedProfile = useCallback(
-    (patch: Partial<BirthProfileState>) => {
+    (patch: Partial<BirthProfileState>, scanMeta?: { visualCues?: string[] }) => {
       const hasKnownTime =
         patch.hourCertaintyMode === 'EXACT_TIME' || patch.hourCertaintyMode === 'TIME_WINDOW'
           ? true
@@ -483,6 +508,8 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
             ? false
             : patch.hasBirthTime;
       setIsDemoChart(false);
+      setScanVisualCues(Array.isArray(scanMeta?.visualCues) ? scanMeta.visualCues : []);
+      setShowSharpBrief(true);
       clearRectificationState();
       setSelectedBranch(null);
       setProfile((prev) => {
@@ -738,6 +765,16 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
               onInspectPalace={handleInspectPalace}
               onGoToRectification={handleGoToRectification}
               onToggleSilo={handleToggleSilo}
+              onOpenSchoolCompare={() => setIsSchoolCompareOpen(true)}
+              showSharpBrief={showSharpBrief}
+              scanVisualCues={scanVisualCues}
+              pendingChapterId={pendingChapterId}
+              onDismissSharpBrief={() => setShowSharpBrief(false)}
+              onSharpBriefJumpChapter={(chapterId) => {
+                setShowSharpBrief(false);
+                setPendingChapterId(chapterId);
+              }}
+              onConsumePendingChapter={() => setPendingChapterId(null)}
               onChangeTargetYear={handleChangeTargetYear}
               onChangeReadingMode={handleChangeReadingMode}
               onOpenGlossary={handleOpenGlossary}
@@ -863,6 +900,9 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
           setProfileDialogMode={setProfileDialogMode}
           isGlossaryOpen={isGlossaryOpen}
           setIsGlossaryOpen={setIsGlossaryOpen}
+          isSchoolCompareOpen={isSchoolCompareOpen}
+          setIsSchoolCompareOpen={setIsSchoolCompareOpen}
+          onSelectSilo={handleToggleSilo}
           isScanChartOpen={isScanChartOpen}
           setIsScanChartOpen={setIsScanChartOpen}
           onApplyScannedProfile={handleApplyScannedProfile}

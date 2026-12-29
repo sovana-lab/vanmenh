@@ -1272,11 +1272,13 @@
     grid-template-columns: repeat(6, minmax(0, 1fr));
   }
 
-  .vm-sanctuary-tools-grid--five > .vm-sanctuary-tool-card:nth-child(-n + 3) {
+  .vm-sanctuary-tools-grid--five > .vm-sanctuary-tool-card:nth-child(-n + 3),
+  .vm-sanctuary-tools-grid--five > .vm-tilt-card:nth-child(-n + 3) {
     grid-column: span 2;
   }
 
-  .vm-sanctuary-tools-grid--five > .vm-sanctuary-tool-card:nth-child(n + 4) {
+  .vm-sanctuary-tools-grid--five > .vm-sanctuary-tool-card:nth-child(n + 4),
+  .vm-sanctuary-tools-grid--five > .vm-tilt-card:nth-child(n + 4) {
     grid-column: span 3;
   }
 }
@@ -2451,4 +2453,185 @@
 .vm-scan-segmented button:focus-visible {
   outline: 2px solid var(--focus-ring-ink, var(--vermilion-ink));
   outline-offset: 2px;
+}
+
+/* ==========================================================================
+   13. 3D Hồn Thiên Nghi Stage (Lazy WebGL + CSS/SVG Fallback — Zero CLS)
+   ========================================================================== */
+
+@keyframes vm-astro-orbit-cw {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes vm-astro-orbit-ccw {
+  from {
+    transform: rotate(360deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+
+.vm-astro-stage {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+}
+
+.vm-astro-canvas-host {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.vm-astro-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.vm-astro-fallback {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: min(82%, 272px);
+  aspect-ratio: 1 / 1;
+  color: var(--astral-gold);
+  transform: perspective(720px) rotateX(14deg) translateZ(0);
+  transition: opacity 420ms ease;
+}
+
+.vm-astro-fallback[data-hidden='true'] {
+  opacity: 0;
+}
+
+.vm-astro-fallback-aura {
+  position: absolute;
+  inset: 10%;
+  border-radius: 999px;
+  background: radial-gradient(
+    circle at center,
+    rgba(216, 179, 101, 0.22) 0%,
+    rgba(18, 14, 11, 0.32) 56%,
+    transparent 76%
+  );
+}
+
+:root[data-theme='hoang-giay'] .vm-astro-fallback-aura,
+[data-scroll-theme='hoang-giay'] .vm-astro-fallback-aura {
+  background: radial-gradient(
+    circle at center,
+    rgba(140, 98, 31, 0.16) 0%,
+    rgba(239, 228, 206, 0.42) 56%,
+    transparent 76%
+  );
+}
+
+.vm-astro-fallback-svg {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.vm-astro-fallback-ring-outer {
+  transform-origin: 140px 140px;
+  animation: vm-astro-orbit-cw 68s linear infinite;
+}
+
+.vm-astro-fallback-ring-inner {
+  transform-origin: 140px 140px;
+  animation: vm-astro-orbit-ccw 48s linear infinite;
+}
+
+.vm-astro-fallback-seal {
+  position: absolute;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 999px;
+  border: 1.5px solid var(--astral-gold-border);
+  background: var(--vermilion-anchor);
+  color: var(--vermilion-cta-text);
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 700;
+  line-height: 1;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.34);
+  user-select: none;
+}
+
+/* ==========================================================================
+   14. GPU-Composited Tilt3DCard (Zero-Rerender CSS Vars, Coarse/Motion Safe)
+   ========================================================================== */
+
+.vm-tilt-card {
+  position: relative;
+  transform: perspective(900px) rotateX(var(--tilt-rx, 0deg)) rotateY(var(--tilt-ry, 0deg)) translateZ(0);
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.vm-tilt-card[data-tilting='true'] {
+  transition: none;
+}
+
+.vm-tilt-card:focus-within {
+  transform: none;
+}
+
+.vm-tilt-card[data-sheen='true']::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: var(--sheen-o, 0);
+  transition: opacity 220ms ease;
+  background: radial-gradient(
+    280px circle at var(--sheen-x, 50%) var(--sheen-y, 50%),
+    var(--tilt-sheen-color, rgba(240, 207, 133, 0.14)),
+    transparent 70%
+  );
+}
+
+:root[data-theme='hoang-giay'] .vm-tilt-card,
+[data-scroll-theme='hoang-giay'] .vm-tilt-card {
+  --tilt-sheen-color: rgba(140, 98, 31, 0.08);
+}
+
+@media (pointer: coarse), (hover: none), (prefers-reduced-motion: reduce) {
+  .vm-tilt-card {
+    transform: none !important;
+    transition: none !important;
+    will-change: auto;
+  }
+
+  .vm-tilt-card::after {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vm-astro-fallback,
+  .vm-astro-fallback-ring-outer,
+  .vm-astro-fallback-ring-inner {
+    animation: none !important;
+    transition: none !important;
+  }
 }

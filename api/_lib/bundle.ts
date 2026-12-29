@@ -71,6 +71,10 @@ import type { ValidatedBirthInput, ValidatedChartBundleRequest } from './validat
 import { vanmenhWasm } from './wasmDispatch.js';
 import type { SiloMatchedRuleInput } from '../../shared/engine/composer/readingDocumentBuilder.js';
 import { attachServerSiloMatchedRules } from './readingEvidenceBuilder.js';
+import {
+  buildSchoolLensSummary,
+  extractSharpSignals,
+} from './schoolMethodology.js';
 
 function sanitizeRuleId(rawId: string): string {
   return rawId.replace(/\bVM-/g, 'KBR-');
@@ -230,13 +234,17 @@ function mapZiweiSheet(
       luuDongTinh: primary.luuNien?.luuDongTinhByBranch?.[bIdx]
         ? [...primary.luuNien.luuDongTinhByBranch[bIdx]!]
         : [],
-      selfTransforms: tuHoaInfo?.selfTransforms ?? [],
-      oppositeOutwardTransforms: tuHoaInfo?.oppositeOutwardTransforms ?? [],
-      centripetalTransforms: tuHoaInfo?.centripetalTransforms ?? [],
-      tuHoaClass: tuHoaInfo?.tuHoaClass ?? 'NONE',
-      hasSongTuHoa: tuHoaInfo?.hasSongTuHoa ?? false,
-      songTuHoaKind: tuHoaInfo?.songTuHoaKind ?? 'NONE',
-      incomingPhiTinh: includeIncomingPhiTinh ? (multiSihua.incomingPhiTinhByBranch[bIdx] ?? []) : [],
+      ...(includeIncomingPhiTinh
+        ? {
+            selfTransforms: tuHoaInfo?.selfTransforms ?? [],
+            oppositeOutwardTransforms: tuHoaInfo?.oppositeOutwardTransforms ?? [],
+            centripetalTransforms: tuHoaInfo?.centripetalTransforms ?? [],
+            tuHoaClass: tuHoaInfo?.tuHoaClass ?? 'NONE',
+            hasSongTuHoa: tuHoaInfo?.hasSongTuHoa ?? false,
+            songTuHoaKind: tuHoaInfo?.songTuHoaKind ?? 'NONE',
+            incomingPhiTinh: multiSihua.incomingPhiTinhByBranch[bIdx] ?? [],
+          }
+        : {}),
     };
   });
 
@@ -1986,6 +1994,44 @@ export function computeServerChartBundle(
           luuNguyet: [],
         };
 
+  const schoolLens = !isInvariantIntersection
+    ? buildSchoolLensSummary({
+        school: input.activeSilo,
+        activeSheet: activeSheetIr,
+        temporal: effectiveTemporal,
+        menhCucRelationVi: wireActiveSheet.menhCucRelationVi,
+        ...('structuredPatterns' in wireActiveSheet && wireActiveSheet.structuredPatterns
+          ? { patterns: wireActiveSheet.structuredPatterns }
+          : {}),
+        gengVariant,
+        targetYear: input.targetYear,
+      })
+    : undefined;
+  const sharpSignals =
+    !isInvariantIntersection && schoolLens
+      ? extractSharpSignals({
+          chart,
+          activeSheet: activeSheetIr,
+          temporal: effectiveTemporal,
+          solverReport,
+          baziAssessment: {
+            strengthLabelVi: wireBazi.strengthLabelVi,
+            dungThanElementVi:
+              wireBazi.dungThanSynthesis?.dungThanElementVi ??
+              wireBazi.phuUcDungThan?.dungThanElementVi ??
+              '',
+            hyThanElementVi:
+              wireBazi.dungThanSynthesis?.hyThanElementVi ??
+              wireBazi.phuUcDungThan?.hyThanElementVi ??
+              '',
+          },
+          schoolLens,
+          ...('structuredPatterns' in wireActiveSheet && wireActiveSheet.structuredPatterns
+            ? { patterns: wireActiveSheet.structuredPatterns }
+            : {}),
+        })
+      : undefined;
+
   const bundlePayload: Record<string, unknown> = {
     temporal: wireTemporal,
     effectiveShichenBranch: isInvariantIntersection ? null : effectiveBranch,
@@ -2015,6 +2061,8 @@ export function computeServerChartBundle(
     totalKbRulesLoaded: rules.length,
     totalQuestionsLoaded: questionBank.length,
     expertReport: wireExpertReport,
+    ...(schoolLens ? { schoolLens } : {}),
+    ...(sharpSignals ? { sharpSignals } : {}),
     numerology,
     convergence,
   };

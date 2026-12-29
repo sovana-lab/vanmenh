@@ -36,6 +36,8 @@ export interface ChartScanResult {
   provider?: string;
   birthData?: ChartScanBirthData;
   detectedChart?: ChartScanDetectedChart;
+  detectedSourceSchool?: 'nam-phai' | 'toan-thu' | 'bac-phai-phi-tinh' | null;
+  visualCues?: string[];
   warnings: string[];
 }
 

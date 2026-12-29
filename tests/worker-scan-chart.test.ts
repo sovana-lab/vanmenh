@@ -410,5 +410,49 @@ describe('vanmenh-ai POST /ai/scan-chart & Vercel Preview CORS', () => {
       expect(data.warnings.length).toBeGreaterThan(0);
       expect(aiRun).toHaveBeenCalledTimes(3);
     });
+
+    it('normalizes optional detectedSourceSchool and visualCues cleanly', () => {
+      const bpRes = normalizeScanOutput(
+        {
+          confidence: 'high',
+          birthData: {
+            gender: 'male',
+            calendarMode: 'solar',
+            year: 1995,
+            month: 5,
+            day: 14,
+            hour: 9,
+            minute: 30,
+          },
+          detectedSourceSchool: 'Bắc Phái Phi Tinh',
+          visualCues: [
+            'Hiển thị mũi tên Phi Hóa và ký hiệu Tự Hóa →',
+            'Cung Mệnh tại Tý có Tử Vi',
+            'Cung Mệnh tại Tý có Tử Vi', // duplicate should be deduped
+            '***', // masked cue should be dropped
+          ],
+          warnings: [],
+        },
+        'test',
+      );
+      expect(bpRes.detectedSourceSchool).toBe('bac-phai-phi-tinh');
+      expect(bpRes.visualCues).toEqual([
+        'Hiển thị mũi tên Phi Hóa và ký hiệu Tự Hóa →',
+        'Cung Mệnh tại Tý có Tử Vi',
+      ]);
+
+      const npRes = normalizeScanOutput(
+        {
+          confidence: 'medium',
+          detectedChart: { menhBranch: 'Dần', menhStars: ['Thái Dương'] },
+          detectedSourceSchool: 'nam-phai',
+          visualCues: ['Có nhãn Tuần/Triệt ở trục Mệnh–Thiên Di'],
+          warnings: [],
+        },
+        'test',
+      );
+      expect(npRes.detectedSourceSchool).toBe('nam-phai');
+      expect(npRes.visualCues).toEqual(['Có nhãn Tuần/Triệt ở trục Mệnh–Thiên Di']);
+    });
   });
 });
