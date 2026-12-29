@@ -19,6 +19,7 @@ import {
   MessageSquareText,
   Moon,
   PlusCircle,
+  ScanLine,
   ScrollText,
   Share2,
   SlidersHorizontal,
@@ -84,6 +85,7 @@ export interface StudioShellProps {
   onSelectView: (view: StudioWorkspaceView) => void;
   onSelectMobileTab: (tab: MobileBottomNavTab) => void;
   onNewProfile: () => void;
+  onScanChart?: () => void;
   onEditProfile?: () => void;
   onOpenSavedModal: () => void;
   onLoadSavedProfile: (profile: BirthProfileState) => void;
@@ -225,6 +227,7 @@ export function StudioShell({
   onSelectView,
   onSelectMobileTab,
   onNewProfile,
+  onScanChart,
   onEditProfile,
   onOpenSavedModal,
   onLoadSavedProfile,
@@ -425,6 +428,20 @@ export function StudioShell({
                     <PlusCircle size={15} aria-hidden="true" className="text-[var(--vermilion-ink)]" />
                     <span>Lập hồ sơ mới</span>
                   </button>
+                  {onScanChart && (
+                    <button
+                      type="button"
+                      data-testid="studio-scan-chart-btn"
+                      onClick={() => {
+                        setProfileMenuOpen(false);
+                        onScanChart();
+                      }}
+                      className="flex min-h-[44px] w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-sm font-medium text-[var(--ink-deep)] hover:bg-[var(--bg-recessed)] cursor-pointer"
+                    >
+                      <ScanLine size={15} aria-hidden="true" className="text-[var(--astral-gold-ink)]" />
+                      <span>Quét ảnh lá số</span>
+                    </button>
+                  )}
                 </div>
 
                 {savedProfiles.length > 0 && (
@@ -743,6 +760,20 @@ export function StudioShell({
                     <PlusCircle size={15} aria-hidden="true" className="text-[var(--vermilion-ink)]" />
                     <span>Lập hồ sơ mới</span>
                   </button>
+                  {onScanChart && (
+                    <button
+                      type="button"
+                      data-testid="studio-utility-scan-chart-btn"
+                      onClick={() => {
+                        setUtilityMenuOpen(false);
+                        onScanChart();
+                      }}
+                      className="flex min-h-[44px] w-full items-center gap-2 rounded-lg px-2.5 text-left text-sm text-[var(--ink-deep)] hover:bg-[var(--bg-recessed)] cursor-pointer sm:hidden"
+                    >
+                      <ScanLine size={15} aria-hidden="true" className="text-[var(--astral-gold-ink)]" />
+                      <span>Quét ảnh lá số</span>
+                    </button>
+                  )}
 
                   <button
                     type="button"

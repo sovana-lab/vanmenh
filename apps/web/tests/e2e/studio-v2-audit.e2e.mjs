@@ -70,20 +70,27 @@ async function assertSanctuaryLandingTargetSizes(page, label) {
       '[data-testid="global-theme-toggle"]',
       '.vm-landing-header .vm-header-action-btn',
       '[data-testid="landing-start-chart-btn"]',
+      '[data-testid="landing-scan-chart-btn"]',
       '[data-testid="landing-demo-chart-btn"]',
       '[data-testid^="landing-tool-"]',
       '[data-testid="landing-copy-mcp-btn"]',
       '.vm-sanctuary-dev-link',
       '[data-testid="footer-methodology-btn"]',
+      '[data-testid="footer-replay-intro-btn"]',
       '[data-testid="footer-feedback-link"]',
     ];
     const visible = [...document.querySelectorAll(selectors.join(','))]
       .map((el) => ({ el, box: el.getBoundingClientRect(), style: getComputedStyle(el) }))
       .filter(({ box, style }) => box.width > 0 && box.height > 0 && style.visibility === 'visible');
+    const duplicateIdsPresent = ['landing-story-start-btn', 'landing-tool-chart'].filter((id) =>
+      Boolean(document.querySelector(`[data-testid="${id}"]`)),
+    );
     return {
       totalCount: visible.length,
+      duplicateIdsPresent,
       audioVisible: visible.some(({ el }) => el.getAttribute('data-testid') === 'global-audio-toggle'),
       startCtaVisible: visible.some(({ el }) => el.getAttribute('data-testid') === 'landing-start-chart-btn'),
+      scanCtaVisible: visible.some(({ el }) => el.getAttribute('data-testid') === 'landing-scan-chart-btn'),
       undersized: visible
         .filter(({ box }) => box.width < 43.5 || box.height < 43.5)
         .map(({ el, box }) => ({
@@ -94,8 +101,10 @@ async function assertSanctuaryLandingTargetSizes(page, label) {
     };
   });
   assert.ok(results.totalCount > 0, `[${label}] Expected visible sanctuary landing controls`);
+  assert.deepEqual(results.duplicateIdsPresent, [], `[${label}] Duplicate CTAs must not render: ${results.duplicateIdsPresent.join(', ')}`);
   assert.ok(results.audioVisible, `[${label}] Expected visible SacredAudioPopover trigger`);
-  assert.ok(results.startCtaVisible, `[${label}] Expected visible "Lập lá số của bạn" CTA`);
+  assert.ok(results.startCtaVisible, `[${label}] Expected visible "Nhập ngày giờ sinh" CTA`);
+  assert.ok(results.scanCtaVisible, `[${label}] Expected visible "Quét ảnh lá số" CTA`);
   assert.deepEqual(results.undersized, [], `[${label}] Sanctuary landing targets below 44px: ${JSON.stringify(results.undersized)}`);
 }
 
@@ -104,7 +113,7 @@ async function openSanctuaryBirthForm(page) {
   if (await dayInput.isVisible().catch(() => false)) {
     return;
   }
-  const startCta = page.getByRole('button', { name: 'Lập lá số của bạn', exact: true });
+  const startCta = page.getByTestId('landing-start-chart-btn');
   await startCta.waitFor({ state: 'visible', timeout: 10_000 });
   await startCta.click();
   await page.getByTestId('landing-inline-form-panel').waitFor({ state: 'visible', timeout: 10_000 });
@@ -393,7 +402,7 @@ async function main() {
       await page.waitForSelector('h1', { timeout: 10000 });
       const audioPopoverTrigger = page.locator('[data-testid="global-audio-toggle"][data-sacred-audio-toggle="true"]');
       await audioPopoverTrigger.waitFor({ state: 'visible', timeout: 10_000 });
-      const startChartCta = page.getByRole('button', { name: 'Lập lá số của bạn', exact: true });
+      const startChartCta = page.getByTestId('landing-start-chart-btn');
       await startChartCta.waitFor({ state: 'visible', timeout: 10_000 });
       await assertNoOverflow(page, `${vp.name}:landing-sanctuary`);
       await assertSanctuaryLandingTargetSizes(page, `${vp.name}:landing-sanctuary`);

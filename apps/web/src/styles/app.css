@@ -3899,3 +3899,51 @@ pre {
     transparent 100%
   );
 }
+
+/* v5 Elevated Tactile Micro-Interactions (strictly reduced-motion safe) */
+.vm-tactile-press {
+  transition:
+    transform 140ms var(--vm-ease-ceremonial),
+    border-color 160ms var(--vm-ease-ceremonial),
+    background-color 160ms var(--vm-ease-ceremonial);
+}
+
+.vm-tactile-press:active {
+  transform: scale(0.975);
+}
+
+.vm-tactile-card {
+  transition:
+    transform 180ms var(--vm-ease-ceremonial),
+    border-color 180ms var(--vm-ease-ceremonial),
+    box-shadow 180ms var(--vm-ease-ceremonial);
+}
+
+.vm-tactile-card:hover {
+  transform: translateY(-1px);
+  border-color: var(--border-strong);
+}
+
+.vm-tactile-card:active {
+  transform: translateY(0) scale(0.99);
+}
+
+.vm-tactile-cell {
+  transition:
+    background-color 150ms var(--vm-ease-ceremonial),
+    box-shadow 150ms var(--vm-ease-ceremonial);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vm-tactile-press,
+  .vm-tactile-card,
+  .vm-tactile-cell {
+    transition: none !important;
+  }
+
+  .vm-tactile-press:active,
+  .vm-tactile-card:hover,
+  .vm-tactile-card:active {
+    transform: none !important;
+  }
+}

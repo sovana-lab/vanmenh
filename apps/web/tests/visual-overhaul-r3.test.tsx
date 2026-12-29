@@ -39,7 +39,7 @@ describe('Round 3 Visual Overhaul — Mountain Hero Scroll & Maximum Visualizati
     const artCard = screen.getByTestId('hero-mountain-artwork');
     expect(artCard).toBeTruthy();
     const img = artCard.querySelector('img');
-    expect(img?.getAttribute('src')).toBe('/brand/son-thuy-hero.jpg');
+    expect(img?.getAttribute('src')).toBe('/brand/hero-sanctuary-v5.webp');
     const motto = screen.getByTestId('humanistic-motto');
     expect(motto.textContent).toContain('Biết mệnh để tu tâm');
     expect(motto.textContent).toContain('Hiểu thời để giữ mình');

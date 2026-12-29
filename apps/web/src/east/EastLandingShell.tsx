@@ -5,6 +5,7 @@ import {
   FolderHeart,
   Globe,
   Moon,
+  RotateCcw,
   Sun,
 } from 'lucide-react';
 import { ChunkErrorBoundary } from '../components/ChunkErrorBoundary';
@@ -53,6 +54,8 @@ export interface EastLandingShellProps {
   onOpenQimen?: () => void;
   onOpenAskExpert?: () => void;
   onStartNewChart?: () => void;
+  onOpenScanChart?: () => void;
+  onReplayIntro?: () => void;
   onUpdateProfile: (patch: Partial<BirthProfileState>) => void;
   onSelectPreset: (presetProfile: BirthProfileState) => void;
   onResetBlank: () => void;
@@ -87,6 +90,8 @@ export function EastLandingShell({
   onOpenQimen,
   onOpenAskExpert,
   onStartNewChart,
+  onOpenScanChart,
+  onReplayIntro,
   onUpdateProfile,
   onSelectPreset,
   onResetBlank,
@@ -308,6 +313,7 @@ export function EastLandingShell({
             onOpenStudio={onOpenStudio}
             onOpenAgents={onOpenAgents}
             onStartNewChart={onStartNewChart}
+            onOpenScanChart={onOpenScanChart}
             onOpenGieoQue={onOpenGieoQue}
             onOpenTrachNhat={onOpenTrachNhat}
             onOpenQimen={onOpenQimen}
@@ -384,6 +390,21 @@ export function EastLandingShell({
           >
             <span>GitHub: sovana</span>
           </a>
+          {!isAgentsRoute && onReplayIntro && (
+            <button
+              type="button"
+              data-testid="footer-replay-intro-btn"
+              onClick={() => {
+                sacredAudio.playWoodblockTap();
+                onReplayIntro();
+              }}
+              className="vm-btn vm-btn-sm"
+              style={{ minHeight: '44px' }}
+            >
+              <RotateCcw size={14} aria-hidden="true" />
+              <span>Xem lại mở màn</span>
+            </button>
+          )}
           <button
             type="button"
             onClick={() => openFeedbackModal()}

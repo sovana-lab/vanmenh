@@ -5,6 +5,12 @@ import {
   type ThaySoVoiceId,
 } from './edgeTts';
 import { synthesizeGeminiTtsWav } from './geminiTts';
+import {
+  handleScanChart,
+  type ChartScanResult,
+} from './chartScanner';
+
+export type { ChartScanResult };
 
 export interface WorkerExecutionContext {
   waitUntil(promise: Promise<unknown>): void;
@@ -14,7 +20,17 @@ export interface AiBinding {
   run(
     model: string,
     input: {
-      messages?: Array<{ role: 'system' | 'user' | 'assistant'; content: string }>;
+      messages?: Array<{
+        role: 'system' | 'user' | 'assistant';
+        content:
+          | string
+          | Array<
+              | { type: 'text'; text: string }
+              | { type: 'image_url'; image_url: { url: string } }
+            >;
+      }>;
+      prompt?: string;
+      image?: number[];
       max_tokens?: number;
       temperature?: number;
       stream?: boolean;
@@ -110,6 +126,7 @@ const DEFAULT_TURNSTILE_HOSTNAMES = [
 const TURNSTILE_VERIFY_URL = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
 
 const LOCALHOST_ORIGIN_RE = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i;
+export const VERCEL_PREVIEW_ORIGIN_RE = /^https:\/\/vanmenh(?:-[a-z0-9-]+)*\.vercel\.app$/;
 
 const SECURITY_HEADERS: Record<string, string> = {
   'X-Content-Type-Options': 'nosniff',
@@ -535,6 +552,7 @@ function evaluateCors(
   const isAllowed =
     !origin ||
     allowedSet.has(origin) ||
+    VERCEL_PREVIEW_ORIGIN_RE.test(origin) ||
     (allowLocalhost && LOCALHOST_ORIGIN_RE.test(origin));
 
   const headers: Record<string, string> = {
@@ -2199,6 +2217,17 @@ export default {
 
     if (url.pathname === '/ai/tts' && request.method === 'POST') {
       return handleTts(request, url, env, cors.headers, ctx);
+    }
+
+    if (url.pathname === '/ai/scan-chart' && request.method === 'POST') {
+      return handleScanChart(request, env, cors.headers, {
+        getClientIp,
+        enforceRateLimit,
+        readJsonBodyWithCap,
+        verifyWorkerTurnstile,
+        jsonResponse,
+        redactForLog,
+      });
     }
 
     return jsonResponse({ ok: false, error: 'Not found' }, 404, cors.headers);

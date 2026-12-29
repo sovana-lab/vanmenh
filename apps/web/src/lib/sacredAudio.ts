@@ -61,6 +61,7 @@ class SacredAudioEngine {
   private chargeStopFn: (() => void) | null = null;
   private lastHoverGlintMs = 0;
   private lastScrollTickMs = 0;
+  private lastCompanionWhisperMs = 0;
   private gestureListenersBound = false;
   private boundGestureHandler: ((ev?: Event) => void) | null = null;
   private unlockedThisGestureTurn = false;
@@ -563,6 +564,14 @@ class SacredAudioEngine {
     return clampVolume(this.prefs.sfxVolume);
   }
 
+  private canPlaySfx(): { ctx: AudioContext; sfx: number } | null {
+    const sfx = this.getSfxScale();
+    if (sfx <= 0.005) return null;
+    const ctx = this.ensureContext();
+    if (!ctx || ctx.state !== 'running') return null;
+    return { ctx, sfx };
+  }
+
   public updatePrefs(patch: Partial<SacredAudioPrefs>): SacredAudioPrefs {
     const prevEffective = this.getEffectiveSoundscape();
     const prevBgmEnabled = this.prefs.bgmEnabled;
@@ -956,10 +965,9 @@ class SacredAudioEngine {
     if (clamped > 0.45) {
       this.triggerHaptic(7);
     }
-    const sfx = this.getSfxScale();
-    if (sfx <= 0.005) return;
-    const ctx = this.ensureContext();
-    if (!ctx || ctx.state !== 'running') return;
+    const ready = this.canPlaySfx();
+    if (!ready) return;
+    const { ctx, sfx } = ready;
     const now = ctx.currentTime;
 
     [1680, 2490].forEach((freq, idx) => {
@@ -973,6 +981,183 @@ class SacredAudioEngine {
       gain.connect(ctx.destination);
       osc.start(now);
       osc.stop(now + 0.18);
+    });
+  }
+
+  /** Soft filtered noise brush evoking turning handcrafted dó paper */
+  public playPaperTurn(): void {
+    this.triggerHaptic(5);
+    const ready = this.canPlaySfx();
+    if (!ready) return;
+    const { ctx, sfx } = ready;
+    const now = ctx.currentTime;
+
+    if (
+      typeof ctx.createBuffer === 'function' &&
+      typeof ctx.createBufferSource === 'function' &&
+      typeof ctx.createBiquadFilter === 'function'
+    ) {
+      const duration = 0.16;
+      const sampleRate = ctx.sampleRate || 44100;
+      const frameCount = Math.max(1, Math.floor(sampleRate * duration));
+      const buffer = ctx.createBuffer(1, frameCount, sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < frameCount; i += 1) {
+        const env = Math.sin((i / frameCount) * Math.PI);
+        data[i] = (Math.random() * 2 - 1) * env * 0.45;
+      }
+
+      const source = ctx.createBufferSource();
+      source.buffer = buffer;
+
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(1450, now);
+      filter.frequency.exponentialRampToValueAtTime(640, now + duration);
+      filter.Q.setValueAtTime(1.1, now);
+
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(0.095 * sfx, now + 0.03);
+      gain.gain.exponentialRampToValueAtTime(0.0004, now + duration);
+
+      source.connect(filter);
+      filter.connect(gain);
+      gain.connect(ctx.destination);
+      source.start(now);
+      source.stop(now + duration + 0.02);
+      return;
+    }
+
+    // Minimal fallback for headless AudioContext mocks without BufferSource
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(520, now);
+    osc.frequency.exponentialRampToValueAtTime(240, now + 0.09);
+    gain.gain.setValueAtTime(0.035 * sfx, now);
+    gain.gain.exponentialRampToValueAtTime(0.0004, now + 0.1);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.11);
+  }
+
+  /** Warm deep low thump + delicate bronze resonance evoking stamping a vermilion seal */
+  public playSealStamp(): void {
+    this.triggerHaptic([14, 24, 18]);
+    const ready = this.canPlaySfx();
+    if (!ready) return;
+    const { ctx, sfx } = ready;
+    const now = ctx.currentTime;
+
+    const thump = ctx.createOscillator();
+    const thumpGain = ctx.createGain();
+    thump.type = 'sine';
+    thump.frequency.setValueAtTime(148, now);
+    thump.frequency.exponentialRampToValueAtTime(48, now + 0.24);
+    thumpGain.gain.setValueAtTime(0.18 * sfx, now);
+    thumpGain.gain.exponentialRampToValueAtTime(0.0006, now + 0.28);
+    thump.connect(thumpGain);
+    thumpGain.connect(ctx.destination);
+    thump.start(now);
+    thump.stop(now + 0.3);
+
+    [293.66, 587.33].forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = idx === 0 ? 'sine' : 'triangle';
+      osc.frequency.setValueAtTime(freq, now + 0.012);
+      const amp = (idx === 0 ? 0.068 : 0.028) * sfx;
+      const decay = idx === 0 ? 0.55 : 0.36;
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(amp, now + 0.028);
+      gain.gain.exponentialRampToValueAtTime(0.0004, now + decay);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + decay + 0.04);
+    });
+  }
+
+  /** Subtle pentatonic crystalline sonar sweep during chart image scanning */
+  public playScanPulse(): void {
+    const ready = this.canPlaySfx();
+    if (!ready) return;
+    const { ctx, sfx } = ready;
+    const now = ctx.currentTime;
+    const notes = [392.0, 523.25, 659.25];
+
+    notes.forEach((freq, idx) => {
+      const start = now + idx * 0.09;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, start);
+      osc.frequency.exponentialRampToValueAtTime(freq * 1.03, start + 0.24);
+      gain.gain.setValueAtTime(0.0001, start);
+      gain.gain.linearRampToValueAtTime(0.036 * sfx, start + 0.03);
+      gain.gain.exponentialRampToValueAtTime(0.0004, start + 0.32);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(start);
+      osc.stop(start + 0.35);
+    });
+  }
+
+  /** Gentle Ngũ Cung chime mapped deterministically to branchIndex % 12 */
+  public playPalaceChime(branchIndex: number): void {
+    this.triggerHaptic(6);
+    const ready = this.canPlaySfx();
+    if (!ready) return;
+    const { ctx, sfx } = ready;
+    const now = ctx.currentTime;
+    const safeIdx = Number.isFinite(branchIndex) ? ((Math.floor(branchIndex) % 12) + 12) % 12 : 0;
+    const scaleIdx = safeIdx % PENTATONIC_HZ.length;
+    const octaveLift = safeIdx >= PENTATONIC_HZ.length ? 1.5 : 1;
+    const baseFreq = (PENTATONIC_HZ[scaleIdx] ?? 392.0) * octaveLift;
+
+    [1, 2.0].forEach((ratio, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = idx === 0 ? 'sine' : 'triangle';
+      osc.frequency.setValueAtTime(baseFreq * ratio, now);
+      const amp = (idx === 0 ? 0.062 : 0.022) * sfx;
+      const decay = idx === 0 ? 0.52 : 0.28;
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(amp, now + 0.014);
+      gain.gain.exponentialRampToValueAtTime(0.0004, now + decay);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + decay + 0.04);
+    });
+  }
+
+  /** Delicate tiny bell chime when Tiên Sinh updates a contextual suggestion */
+  public playCompanionWhisper(): void {
+    const nowMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    if (nowMs - this.lastCompanionWhisperMs < 480) return;
+    this.lastCompanionWhisperMs = nowMs;
+
+    const ready = this.canPlaySfx();
+    if (!ready) return;
+    const { ctx, sfx } = ready;
+    const now = ctx.currentTime;
+
+    [587.33, 880.0].forEach((freq, idx) => {
+      const start = now + idx * 0.065;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, start);
+      gain.gain.setValueAtTime(0.0001, start);
+      gain.gain.linearRampToValueAtTime((idx === 0 ? 0.026 : 0.018) * sfx, start + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0003, start + 0.26);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(start);
+      osc.stop(start + 0.29);
     });
   }
 }

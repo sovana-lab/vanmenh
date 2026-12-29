@@ -201,7 +201,7 @@ async function selectLocation(page, query) {
 
 async function ensureLandingBirthFormOpen(page) {
   const dayInput = page.locator('#vm-day').first();
-  const startBtn = page.getByRole('button', { name: /Lập lá số của bạn/i }).first();
+  const startBtn = page.getByTestId('landing-start-chart-btn').first();
   await dayInput.or(startBtn).first().waitFor({ state: 'visible', timeout: 15_000 });
   if (!(await dayInput.isVisible().catch(() => false))) {
     await startBtn.click();

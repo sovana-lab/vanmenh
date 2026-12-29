@@ -3,8 +3,11 @@ import { SlidersHorizontal } from 'lucide-react';
 import { useReducedMotion } from 'motion/react';
 import type { ReadingDocumentV2 } from '../../../../shared/contracts/index.js';
 import { isXrayQueryEnabled } from '../lib/apiClient';
+import { sacredAudio } from '../lib/sacredAudio';
 import type { ActiveSiloMode } from '../lib/urlState';
 import { useDialogA11y } from '../lib/useDialogA11y';
+import { emitTienSinhMood } from './companion/tienSinhBus';
+import { getPalaceCompanionHint } from './companion/tienSinhScripts';
 import type {
   WebDaiHanCycleViewModel,
   WebExpertPalaceScore,
@@ -531,9 +534,16 @@ export function PalaceEditorialSheet({
       if (!hideInternalDrawer || useVaulDrawerOnMobile) {
         setIsDrawerOpen(true);
       }
+      sacredAudio.playPalaceChime(branchIndex);
+      const palace = sheet.palacesByBranch[branchIndex];
+      emitTienSinhMood(
+        'explaining',
+        getPalaceCompanionHint(palace?.palaceName, branchIndex),
+        6500,
+      );
       onSelectBranch?.(branchIndex);
     },
-    [hideInternalDrawer, useVaulDrawerOnMobile, onSelectBranch],
+    [hideInternalDrawer, useVaulDrawerOnMobile, onSelectBranch, sheet.palacesByBranch],
   );
 
   const handlePreviewBranch = useCallback(

@@ -275,10 +275,11 @@ describe('Trạch Nhật Deep-Link Routing (?tab=chon-ngay & #hash&tab=chon-ngay
     });
     globalThis.fetch = fetchMock as unknown as typeof fetch;
 
-    // 1. Plain / stays on Step 1 blank form
+    // 1. Plain / stays on unified entry portal without auto-opening form
     window.history.replaceState(null, '', '/');
     const plainRender = render(<App />);
-    expect(screen.getByText(/Lập Lá Số Tử Vi & Bát Tự/i)).toBeTruthy();
+    expect(screen.getByTestId('landing-start-chart-btn')).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 1 })).toBeTruthy();
     plainRender.unmount();
 
     // 2. /?tab=chon-ngay opens standalone TrachNhatTab directly without requiring a birth date

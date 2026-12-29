@@ -41,8 +41,35 @@ export function ImperialAtmosphere({ variant = 'studio' }: ImperialAtmospherePro
       data-testid="imperial-atmosphere"
       className="vm-print-hide print:hidden pointer-events-none fixed inset-0 z-0 overflow-hidden select-none"
     >
+      <style>{`
+        @keyframes vm-constellation-spin {
+          from { transform: rotate(0deg); }
+          to { transform: rotate(360deg); }
+        }
+        @keyframes vm-oil-lamp-breath {
+          0%, 100% { opacity: 0.92; transform: scale(1); }
+          50% { opacity: 1; transform: scale(1.03); }
+        }
+        .vm-constellation-drift {
+          transform-origin: 720px 420px;
+          animation: vm-constellation-spin 150s linear infinite;
+          will-change: transform;
+        }
+        .vm-oil-lamp-pulse {
+          transform-origin: 50% 18%;
+          animation: vm-oil-lamp-breath 14s ease-in-out infinite;
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .vm-constellation-drift,
+          .vm-oil-lamp-pulse {
+            animation: none !important;
+            will-change: auto;
+          }
+        }
+      `}</style>
+
       {/* 1. Warm Oil-Lamp Sanctuary Radial Glow (PC >= 1024px to avoid Helio P35 full-viewport mobile overdraw) */}
-      <div className="vm-atmosphere-glow hidden lg:block absolute inset-0" />
+      <div className="vm-atmosphere-glow vm-oil-lamp-pulse hidden lg:block absolute inset-0" />
 
       {/* 2. Subtle Full-Bleed Khâm Thiên Giám / Trống Đồng Ngọc Lũ Celestial Astrolabe Rings (PC >= 1024px) */}
       <svg
@@ -50,6 +77,40 @@ export function ImperialAtmosphere({ variant = 'studio' }: ImperialAtmospherePro
         preserveAspectRatio="xMidYMid slice"
         className="vm-atmosphere-rings hidden lg:block absolute inset-0 h-full w-full"
       >
+        {/* Ultra-slow ambient constellation drift layer (>= 120s GPU transform rotation) */}
+        <g className="vm-constellation-drift" fill="none" stroke="currentColor">
+          <circle cx="720" cy="420" r="618" strokeWidth="0.45" strokeDasharray="2 14" opacity="0.32" />
+          <circle cx="720" cy="420" r="492" strokeWidth="0.4" strokeDasharray="1 18" opacity="0.28" />
+          {Array.from({ length: 12 }, (_, i) => {
+            const angle = ((i * 30 - 75) * Math.PI) / 180;
+            const r = i % 2 === 0 ? 492 : 618;
+            const cx = 720 + Math.cos(angle) * r;
+            const cy = 420 + Math.sin(angle) * r;
+            return (
+              <circle
+                key={`star-${i}`}
+                cx={cx}
+                cy={cy}
+                r={i % 3 === 0 ? 2.1 : 1.3}
+                fill="currentColor"
+                stroke="none"
+                opacity={i % 3 === 0 ? 0.65 : 0.42}
+              />
+            );
+          })}
+          {/* Subtle connecting constellation hairlines on outer perimeter */}
+          <polyline
+            points="1080,170 1165,245 1218,358 1192,475"
+            strokeWidth="0.55"
+            opacity="0.3"
+          />
+          <polyline
+            points="355,660 278,582 232,468 258,348"
+            strokeWidth="0.55"
+            opacity="0.28"
+          />
+        </g>
+
         <g transform="translate(720 420)" fill="none" stroke="currentColor">
           {/* Outer celestial horizon rings */}
           <circle r="640" strokeWidth="0.7" strokeDasharray="3 9" opacity="0.45" />

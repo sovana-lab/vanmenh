@@ -77,7 +77,7 @@ async function runAt(page, cdp, url, width, height) {
   // Native Android configuration stays portrait through soft keyboard resize.
   adb('shell', 'wm', 'size', (width * 2) + 'x' + (height * 2));
   await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 20_000 });
-  const landingCta = page.getByRole('button', { name: 'Lập lá số của bạn', exact: true }).first();
+  const landingCta = page.getByTestId('landing-start-chart-btn').first();
   if (await landingCta.isVisible({ timeout: 4_000 }).catch(() => false)) {
     await landingCta.click();
   }
@@ -222,7 +222,7 @@ async function runAt(page, cdp, url, width, height) {
   await gate('six-lines');
 
   await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 20_000 });
-  const landingCta2 = page.getByRole('button', { name: 'Lập lá số của bạn', exact: true }).first();
+  const landingCta2 = page.getByTestId('landing-start-chart-btn').first();
   if (await landingCta2.isVisible({ timeout: 4_000 }).catch(() => false)) {
     await landingCta2.click();
   }

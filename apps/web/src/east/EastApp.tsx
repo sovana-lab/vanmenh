@@ -48,6 +48,7 @@ import type {
 } from '../components/studio/StudioShell';
 import type { QimenPresetInput } from '../components/expert/ExtendedToolsTab';
 import { ChunkErrorBoundary } from '../components/ChunkErrorBoundary';
+import { emitTienSinhMood } from '../components/companion/tienSinhBus';
 import { LazyBirthProfileForm } from '../components/studio/LazyBirthProfileForm';
 import { useIsDesktop } from '../hooks/useIsDesktop';
 import {
@@ -70,6 +71,26 @@ const FloatingAiChatWidget = lazyWithRetry(() =>
     default: FloatingAiChatWidget,
   })),
 );
+const CeremonialIntro = lazyWithRetry(() =>
+  import('../components/studio/CeremonialIntro').then(({ CeremonialIntro }) => ({
+    default: CeremonialIntro,
+  })),
+);
+
+const INTRO_SEEN_SESSION_KEY = 'vanmenh.introSeen.v1';
+
+function canAutoShowIntro(): boolean {
+  if (!import.meta.env.PROD && import.meta.env.MODE === 'test') return false;
+  if (typeof window === 'undefined') return false;
+  try {
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      return false;
+    }
+    return window.sessionStorage?.getItem(INTRO_SEEN_SESSION_KEY) !== '1';
+  } catch {
+    return false;
+  }
+}
 
 let cachedStudioShell: ComponentType<StudioShellProps> | null = null;
 const LazyStudioShell = lazyWithRetry(() =>
@@ -140,6 +161,9 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
   const [isXRayOpen, setIsXRayOpen] = useState(false);
   const [isMethodologyOpen, setIsMethodologyOpen] = useState(false);
   const [isGlossaryOpen, setIsGlossaryOpen] = useState(false);
+  const [isScanChartOpen, setIsScanChartOpen] = useState(false);
+  const [isIntroReplayOpen, setIsIntroReplayOpen] = useState(false);
+  const [introCompletedOnce, setIntroCompletedOnce] = useState(false);
   const [profileDialogMode, setProfileDialogMode] = useState<'new' | 'edit' | null>(null);
   const [shareOpen, setShareOpen] = useState(false);
   const [shareMaskName, setShareMaskName] = useState(false);
@@ -450,6 +474,54 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
     openReadingStep(step);
   }
 
+  const handleApplyScannedProfile = useCallback(
+    (patch: Partial<BirthProfileState>) => {
+      const hasKnownTime =
+        patch.hourCertaintyMode === 'EXACT_TIME' || patch.hourCertaintyMode === 'TIME_WINDOW'
+          ? true
+          : patch.hourCertaintyMode === 'UNKNOWN'
+            ? false
+            : patch.hasBirthTime;
+      setIsDemoChart(false);
+      clearRectificationState();
+      setSelectedBranch(null);
+      setProfile((prev) => {
+        const merged = mergeBirthProfileUpdate(prev, {
+          ...patch,
+          hasBirthDate: true,
+          ...(hasKnownTime !== undefined ? { hasBirthTime: hasKnownTime } : {}),
+        });
+        // Preserve confirmed Shichen/TIME_WINDOW branch lock (mergeBirthProfileUpdate clears locks on date change)
+        if (patch.hourCertaintyMode === 'TIME_WINDOW' && patch.lockedShichenBranch != null) {
+          return {
+            ...merged,
+            hasBirthTime: true,
+            hourCertaintyMode: 'TIME_WINDOW',
+            lockedShichenBranch: patch.lockedShichenBranch,
+            hourOrigin: patch.hourOrigin ?? 'entered',
+          };
+        }
+        return merged;
+      });
+      setIsScanChartOpen(false);
+      setHasCast(true);
+      setDestination('plain');
+      setPalaceDrawerNonce(0);
+      emitTienSinhMood(
+        'auspicious',
+        'Đã an sao từ ảnh lá số — mời bạn xem luận giải chi tiết.',
+        6000,
+      );
+      if (route !== 'studio') onNavigatePath(EAST_STUDIO_PATH);
+      window.scrollTo({ top: 0 });
+    },
+    [clearRectificationState, route, onNavigatePath],
+  );
+
+  const shouldMountIntro =
+    route === 'landing' &&
+    (isIntroReplayOpen || (!introCompletedOnce && canAutoShowIntro()));
+
   const activeStudioView: StudioWorkspaceView = isAgentsRoute ? 'agents'
     : destination === 'plain' || destination === 'chung' ? 'la-so' : destination;
   const mobileActiveTab: MobileBottomNavTab = isSavedOpen ? 'ho-so'
@@ -555,6 +627,7 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
             onSelectView={handleSelectStudioView}
             onSelectMobileTab={handleSelectMobileTab}
             onNewProfile={() => setProfileDialogMode('new')}
+            onScanChart={() => setIsScanChartOpen(true)}
             onEditProfile={() => setProfileDialogMode('edit')}
             onOpenSavedModal={() => setIsSavedOpen(true)}
             onLoadSavedProfile={(loaded) => {
@@ -704,6 +777,8 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
             onOpenWest={onOpenWest}
             onOpenAgents={openAgentsPage}
             onOpenStudio={openStudioPage}
+            onOpenScanChart={() => setIsScanChartOpen(true)}
+            onReplayIntro={() => setIsIntroReplayOpen(true)}
             onOpenSavedProfiles={() => setIsSavedOpen(true)}
             onOpenHopBan={() => {
               sacredAudio.playWoodblockTap();
@@ -788,6 +863,20 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
           setProfileDialogMode={setProfileDialogMode}
           isGlossaryOpen={isGlossaryOpen}
           setIsGlossaryOpen={setIsGlossaryOpen}
+          isScanChartOpen={isScanChartOpen}
+          setIsScanChartOpen={setIsScanChartOpen}
+          onApplyScannedProfile={handleApplyScannedProfile}
+          onOpenScanManualForm={() => {
+            setIsScanChartOpen(false);
+            setProfileDialogMode('new');
+          }}
+          onOpenScanRectification={() => {
+            setIsScanChartOpen(false);
+            setHasCast(hasRealBirthDate);
+            setDestination('khao-gio');
+            if (route !== 'studio') onNavigatePath(EAST_STUDIO_PATH);
+            scrollWithReducedMotion(window, { top: 0 });
+          }}
           feedbackChartContext={feedbackChartContext}
           onLoadSavedProfile={(loaded) => {
             setIsDemoChart(false);
@@ -804,6 +893,22 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
           onCopyTextDossier={() => void handleCopyTextDossier()}
           onCommitProfileDialog={handleCommitProfileDialog}
         />
+
+        {shouldMountIntro && (
+          <ChunkErrorBoundary fallbackTitle="Không thể tải màn mở đầu">
+            <Suspense fallback={null}>
+              <CeremonialIntro
+                forceOpen={isIntroReplayOpen}
+                audioPlaying={audioPlaying}
+                onToggleAudio={handleToggleAudio}
+                onComplete={() => {
+                  setIsIntroReplayOpen(false);
+                  setIntroCompletedOnce(true);
+                }}
+              />
+            </Suspense>
+          </ChunkErrorBoundary>
+        )}
 
         {route === 'studio' && hasCast && bundle?.expertReport && (
           <ChunkErrorBoundary fallbackTitle="Trợ lý AI tạm thời không khả dụng">

@@ -563,19 +563,19 @@ describe('Gen-8 Visual & Mobile Ergonomics Perfection Verification Suite', () =>
     });
   });
 
-  describe('Target 3: LandingPage (01) 3-Column CẤU TRÚC BẢN LUẬN Baseline Alignment', () => {
-    it('applies flex flex-col h-full on all 3 preview cards and mt-auto with matched desktop height on preview boxes', () => {
+  describe('Target 3: LandingPage v5 Interactive Astrolabe Preview + 2-Column Editorial Proof Alignment', () => {
+    it('renders InteractiveAstrolabePreview and applies flex flex-col h-full + mt-auto on both editorial proof cards', () => {
       const { container } = render(<LandingPage {...makeLandingProps()} />);
 
-      const grid = Array.from(container.querySelectorAll<HTMLElement>('.vm-sanctuary-preview-grid'))
-        .find((candidate) => candidate.querySelector('.vm-sanctuary-excerpt-box')) as HTMLElement;
-      expect(grid).not.toBeNull();
-      expect(grid.className).toContain('items-stretch');
+      expect(container.querySelector('[data-testid="interactive-astrolabe-preview"]')).toBeTruthy();
+
+      const proofGrid = container.querySelector<HTMLElement>('.vm-sanctuary-proof-pair');
+      expect(proofGrid).not.toBeNull();
 
       const cards = Array.from(
-        grid.querySelectorAll<HTMLElement>('article.vm-sanctuary-preview-card'),
+        proofGrid!.querySelectorAll<HTMLElement>('article.vm-sanctuary-preview-card'),
       );
-      expect(cards).toHaveLength(3);
+      expect(cards).toHaveLength(2);
 
       for (const card of cards) {
         expect(card.className).toContain('flex');
@@ -585,8 +585,6 @@ describe('Gen-8 Visual & Mobile Ergonomics Perfection Verification Suite', () =>
         const excerptBox = card.querySelector('.vm-sanctuary-excerpt-box') as HTMLElement;
         expect(excerptBox).not.toBeNull();
         expect(excerptBox.className).toContain('mt-auto');
-        expect(excerptBox.className).toContain('lg:min-h-[144px]');
-        expect(excerptBox.className).toContain('justify-between');
       }
     });
   });
@@ -1038,13 +1036,13 @@ describe('Gen-8 Visual & Mobile Ergonomics Perfection Verification Suite', () =>
       expect(studioTheme.style.borderColor).toBe('');
     });
 
-    it('Fix #2: LandingPage 3-column preview boxes enforce matched md:min-h-[92px], text-pretty, and orphan-free copy', () => {
+    it('Fix #2: LandingPage v5 proof-pair preview cards enforce text-pretty and orphan-free copy', () => {
       const { container } = render(<LandingPage {...makeLandingProps()} />);
 
-      const grid = Array.from(container.querySelectorAll<HTMLElement>('.vm-sanctuary-preview-grid'))
-        .find((candidate) => candidate.querySelector('.vm-sanctuary-excerpt-box'))!;
-      const cards = Array.from(grid.querySelectorAll<HTMLElement>('article.vm-sanctuary-preview-card'));
-      expect(cards).toHaveLength(3);
+      const grid = container.querySelector<HTMLElement>('.vm-sanctuary-proof-pair');
+      expect(grid).not.toBeNull();
+      const cards = Array.from(grid!.querySelectorAll<HTMLElement>('article.vm-sanctuary-preview-card'));
+      expect(cards).toHaveLength(2);
 
       for (const card of cards) {
         const title = card.querySelector('.vm-sanctuary-card-title') as HTMLElement;
@@ -1053,20 +1051,14 @@ describe('Gen-8 Visual & Mobile Ergonomics Perfection Verification Suite', () =>
         expect(title.className).toContain('text-pretty');
         expect(body.className).toContain('text-pretty');
         expect(cite.className).toContain('text-pretty');
-
-        const excerptBox = card.querySelector('.vm-sanctuary-excerpt-box') as HTMLElement;
-        const widgetBox = excerptBox.firstElementChild as HTMLElement;
-        expect(widgetBox).not.toBeNull();
-        expect(widgetBox.className).toContain('md:min-h-[92px]');
-        expect(widgetBox.className).toContain('justify-center');
       }
 
-      // Verify tightened orphan-free copy in Col 1 and Col 3
+      // Verify tightened orphan-free copy in both proof cards
       expect(cards[0]!.textContent).toContain('Tử Vi Đẩu Số Tân Biên · Tử Bình Chân Thuyên');
       expect(cards[0]!.textContent).not.toContain('Trích dẫn: Tử Vi Đẩu Số Tân Biên');
-      expect(cards[2]!.textContent).toContain('Khảo giờ sinh, giữ chuẩn không bịa');
-      expect(cards[2]!.textContent).toContain('Khảo giờ kiểm chứng · Không suy diễn vô căn cứ');
-      expect(cards[2]!.textContent).not.toContain('thiếu dữ kiện');
+      expect(cards[1]!.textContent).toContain('Khảo giờ sinh, giữ chuẩn không bịa');
+      expect(cards[1]!.textContent).toContain('Khảo giờ kiểm chứng · Không suy diễn vô căn cứ');
+      expect(cards[1]!.textContent).not.toContain('thiếu dữ kiện');
     });
 
     it('Fix #3: CenterThienBan wraps cucNameVi and Can-Chi pillar pairs in whitespace-nowrap', () => {
@@ -1192,30 +1184,24 @@ describe('Gen-8 Visual & Mobile Ergonomics Perfection Verification Suite', () =>
       return '';
     }
 
-    it('Target 1: Col 01 widgetBox preserves md:min-h-[92px] & justify-center and adds md:justify-between, md:py-[5px], gap-2.5 with lg:min-h-[144px] justify-between across all 3 cards', () => {
+    it('Target 1: LandingPage v5 renders unified entry portal with zero duplicate story/tool chart CTAs and balanced 2-card proof pair', () => {
       const { container } = render(<LandingPage {...makeLandingProps()} />);
 
-      const grid = Array.from(container.querySelectorAll<HTMLElement>('.vm-sanctuary-preview-grid'))
-        .find((candidate) => candidate.querySelector('.vm-sanctuary-excerpt-box'))!;
-      const cards = Array.from(grid.querySelectorAll<HTMLElement>('article.vm-sanctuary-preview-card'));
-      expect(cards).toHaveLength(3);
+      expect(screen.getByTestId('landing-start-chart-btn')).toBeTruthy();
+      expect(screen.getByTestId('landing-scan-chart-btn')).toBeTruthy();
+      expect(screen.queryByTestId('landing-story-start-btn')).toBeNull();
+      expect(screen.queryByTestId('landing-tool-chart')).toBeNull();
+
+      const proofGrid = container.querySelector<HTMLElement>('.vm-sanctuary-proof-pair');
+      expect(proofGrid).not.toBeNull();
+      const cards = Array.from(proofGrid!.querySelectorAll<HTMLElement>('article.vm-sanctuary-preview-card'));
+      expect(cards).toHaveLength(2);
 
       for (const card of cards) {
         const excerptBox = card.querySelector('.vm-sanctuary-excerpt-box') as HTMLElement;
         expect(excerptBox).not.toBeNull();
-        expect(excerptBox.className).toContain('lg:min-h-[144px]');
-        expect(excerptBox.className).toContain('justify-between');
+        expect(excerptBox.className).toContain('mt-auto');
       }
-
-      const col01Excerpt = cards[0]!.querySelector('.vm-sanctuary-excerpt-box') as HTMLElement;
-      const widgetBox = col01Excerpt.firstElementChild as HTMLElement;
-      expect(widgetBox).not.toBeNull();
-      const tokens = widgetBox.className.split(/\s+/);
-      expect(tokens).toContain('md:min-h-[92px]');
-      expect(tokens).toContain('justify-center');
-      expect(tokens).toContain('md:justify-between');
-      expect(tokens).toContain('md:py-[5px]');
-      expect(tokens).toContain('gap-2.5');
     });
 
     it('Target 2: CenterThienBan renders cucNameVi and menhCucRelationVi cleanly with zero duplicate closing parenthesis "))"', () => {
