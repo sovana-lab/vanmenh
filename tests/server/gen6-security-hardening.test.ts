@@ -190,7 +190,7 @@ describe('Gen-6 Security Hardening Regression Suite (H1, M2, L1)', () => {
         const rule = rules.find((r) => r.id === id);
         expect(rule, `Expected KB rule ${id}`).toBeDefined();
         expect(rule!.classicalSource).toContain('Tân Biên');
-        expect(rule!.claimVi).toContain('ở Tật Ách thuộc nhóm');
+        expect(rule!.claimVi).toContain('tại Tật Ách ở thế');
         expect(rule!.claimVi).not.toMatch(FORBIDDEN_MEDICAL_RE);
         expect(rule!.actionableAdviceVi ?? '').not.toMatch(FORBIDDEN_MEDICAL_RE);
       }

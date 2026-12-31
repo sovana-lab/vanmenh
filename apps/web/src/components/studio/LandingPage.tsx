@@ -590,10 +590,12 @@ export function LandingPage({
                 <picture className="vm-hero-mountain-picture">
                   <img
                     src="/brand/hero-sanctuary-v5.webp"
+                    srcSet="/brand/hero-sanctuary-v5-480w.webp 480w, /brand/hero-sanctuary-v5-768w.webp 768w, /brand/hero-sanctuary-v5.webp 1152w"
+                    sizes="(max-width: 639px) calc(100vw - 2rem), (max-width: 1023px) calc(100vw - 3rem), 540px"
                     alt="Khâm Thiên Giám Tĩnh Thất với thiên bàn Tử Vi vàng son và ánh đèn dầu ấm áp"
                     className="vm-hero-mountain-img"
-                    width={1200}
-                    height={800}
+                    width={1152}
+                    height={864}
                     decoding="async"
                     {...({ fetchpriority: 'high' } as Record<string, string>)}
                   />

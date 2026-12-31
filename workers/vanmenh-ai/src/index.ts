@@ -35,6 +35,7 @@ export interface AiBinding {
       temperature?: number;
       stream?: boolean;
     },
+    options?: { signal?: AbortSignal },
   ): Promise<unknown>;
 }
 
@@ -815,6 +816,67 @@ const MAX_PARTIAL_THINK_TAG_CHARS = 256;
 const STREAM_LEAKAGE_WINDOW_CHARS = 180;
 const STREAM_LOOKAHEAD_CHARS = 52;
 const STREAM_PROBE_TIMEOUT_MS = 12_000;
+const AI_OVERALL_DEADLINE_MS = 18_000;
+
+function resolveAiCandidateTimeoutMs(env: Env): number {
+  const raw = Number(env.STREAM_PROBE_TIMEOUT_MS);
+  return Number.isFinite(raw) && raw >= 50 ? Math.trunc(raw) : STREAM_PROBE_TIMEOUT_MS;
+}
+
+/**
+ * Run a Workers AI model call bounded by a per-model AbortController timeout
+ * and optional caller AbortSignal so a stalled upstream model cannot hang the worker.
+ */
+async function runAiModelWithTimeout(
+  env: Env,
+  model: string,
+  input: Parameters<AiBinding['run']>[1],
+  timeoutMs: number,
+  requestSignal?: AbortSignal,
+): Promise<unknown> {
+  if (requestSignal?.aborted) {
+    throw new DOMException('Aborted', 'AbortError');
+  }
+  const controller = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let timedOut = false;
+
+  const onRequestAbort = () => {
+    controller.abort(requestSignal?.reason);
+  };
+  if (requestSignal) {
+    requestSignal.addEventListener('abort', onRequestAbort, { once: true });
+  }
+
+  try {
+    const aiPromise = env.AI.run(model, input, { signal: controller.signal });
+    aiPromise.catch(() => {});
+    return await Promise.race([
+      aiPromise,
+      new Promise<never>((_resolve, reject) => {
+        timer = setTimeout(() => {
+          timedOut = true;
+          controller.abort();
+          reject(new Error('AI_CANDIDATE_TIMEOUT'));
+        }, timeoutMs);
+        controller.signal.addEventListener(
+          'abort',
+          () => {
+            if (!timedOut) {
+              reject(new DOMException('Aborted', 'AbortError'));
+            }
+          },
+          { once: true },
+        );
+      }),
+    ]);
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
+    if (requestSignal) {
+      requestSignal.removeEventListener('abort', onRequestAbort);
+    }
+  }
+}
 const MAX_PENDING_MARKER_CHARS = 256;
 const MAX_PENDING_SCORE_CHARS = 160;
 
@@ -1516,6 +1578,14 @@ async function persistToCache(
   await putPromise;
 }
 
+function buildCacheHitResponse(hit: Response, baseHeaders: Record<string, string>): Response {
+  const headers = new Headers(hit.headers);
+  for (const [k, v] of Object.entries(baseHeaders)) headers.set(k, v);
+  headers.set('Cache-Control', 'private, no-store');
+  headers.set('X-Worker-Cache', 'HIT');
+  return new Response(hit.body, { status: hit.status, headers });
+}
+
 function getClientIp(request: Request): string {
   return request.headers.get('CF-Connecting-IP')?.trim() || 'unknown';
 }
@@ -1749,11 +1819,7 @@ async function handleSynthesize(
 
   const hit = await safeCacheMatch(cache, cacheUrl);
   if (hit) {
-    const headers = new Headers(hit.headers);
-    for (const [k, v] of Object.entries(baseHeaders)) headers.set(k, v);
-    headers.set('Cache-Control', 'private, no-store');
-    headers.set('X-Worker-Cache', 'HIT');
-    return new Response(hit.body, { status: hit.status, headers });
+    return buildCacheHitResponse(hit, baseHeaders);
   }
 
   const userPrompt = [
@@ -1781,17 +1847,29 @@ async function handleSynthesize(
     schoolSourceNote,
   ].join('\n');
 
+  const candidateTimeoutMs = resolveAiCandidateTimeoutMs(env);
+  const deadlineMs = Date.now() + AI_OVERALL_DEADLINE_MS;
   let text = '';
   for (const model of MODEL_CANDIDATES) {
+    if (request.signal?.aborted) break;
+    const remainingMs = deadlineMs - Date.now();
+    if (remainingMs <= 0) break;
+    const candidateBudgetMs = Math.min(candidateTimeoutMs, remainingMs);
     try {
-      const raw = await env.AI.run(model, {
-        messages: [
-          { role: 'system', content: systemPrompt },
-          { role: 'user', content: userPrompt },
-        ],
-        max_tokens: 780,
-        temperature: 0.25,
-      });
+      const raw = await runAiModelWithTimeout(
+        env,
+        model,
+        {
+          messages: [
+            { role: 'system', content: systemPrompt },
+            { role: 'user', content: userPrompt },
+          ],
+          max_tokens: 780,
+          temperature: 0.25,
+        },
+        candidateBudgetMs,
+        request.signal,
+      );
       const cleaned = normalizeReadingMarkdown(extractAiText(raw));
       if (cleaned.length >= 40 && !hasPromptLeakage(cleaned)) {
         text = cleaned;
@@ -2233,11 +2311,7 @@ async function handleTts(
 
   const hit = await safeCacheMatch(cache, cacheUrl);
   if (hit) {
-    const headers = new Headers(hit.headers);
-    for (const [k, v] of Object.entries(baseHeaders)) headers.set(k, v);
-    headers.set('Cache-Control', 'private, no-store');
-    headers.set('X-Worker-Cache', 'HIT');
-    return new Response(hit.body, { status: hit.status, headers });
+    return buildCacheHitResponse(hit, baseHeaders);
   }
 
   try {
@@ -2350,8 +2424,10 @@ function parseSharpBriefJson(rawText: string): {
 
 async function handleSharpBrief(
   request: Request,
+  requestUrl: URL,
   env: Env,
   baseHeaders: Record<string, string>,
+  ctx?: WorkerExecutionContext,
 ): Promise<Response> {
   const ip = getClientIp(request);
   const rate = await enforceRateLimit(
@@ -2469,6 +2545,17 @@ async function handleSharpBrief(
     }
   }
 
+  const cacheKeyHash = await sha256Hex(
+    JSON.stringify({ v: 1, activeSilo, chartSummary, cleanSignals, cleanVisualCues }),
+  );
+  const cacheUrl = new URL(`/__cache/ai/sharp-brief/${cacheKeyHash}`, requestUrl.origin);
+  const { cache, bypassed: cacheBypassed } = getWorkerCacheForUrl(requestUrl);
+
+  const hit = await safeCacheMatch(cache, cacheUrl);
+  if (hit) {
+    return buildCacheHitResponse(hit, baseHeaders);
+  }
+
   const schoolBoundaryLine =
     activeSilo === 'bac-phai-phi-tinh'
       ? 'TRƯỜNG PHÁI: Bắc Phái Phi Tinh Tứ Hóa (CHỈ dùng 18 sao, A/B/C/D, Phi Hóa Ngã/Tha Cung, Tự Hóa →/←, Tam Tài; TUYỆT ĐỐI CẤM nhắc Tuần/Triệt, Miếu/Vượng/Đắc/Hãm, Vòng Thái Tuế).'
@@ -2493,16 +2580,28 @@ QUY TẮC BẮT BUỘC:
     .filter(Boolean)
     .join('\n\n');
 
+  const candidateTimeoutMs = resolveAiCandidateTimeoutMs(env);
+  const deadlineMs = Date.now() + AI_OVERALL_DEADLINE_MS;
   for (const model of MODEL_CANDIDATES) {
+    if (request.signal?.aborted) break;
+    const remainingMs = deadlineMs - Date.now();
+    if (remainingMs <= 0) break;
+    const candidateBudgetMs = Math.min(candidateTimeoutMs, remainingMs);
     try {
-      const raw = await env.AI.run(model, {
-        messages: [
-          { role: 'system', content: systemPrompt },
-          { role: 'user', content: userPrompt },
-        ],
-        max_tokens: 650,
-        temperature: 0.25,
-      });
+      const raw = await runAiModelWithTimeout(
+        env,
+        model,
+        {
+          messages: [
+            { role: 'system', content: systemPrompt },
+            { role: 'user', content: userPrompt },
+          ],
+          max_tokens: 650,
+          temperature: 0.25,
+        },
+        candidateBudgetMs,
+        request.signal,
+      );
       const parsedAi = parseSharpBriefJson(extractAiText(raw));
       if (!parsedAi || typeof parsedAi.headlineVi !== 'string' || !Array.isArray(parsedAi.points)) {
         continue;
@@ -2545,17 +2644,33 @@ QUY TẮC BẮT BUỘC:
         validPoints.push({ titleVi, insightVi, anchorTagVi, recommendedChapterId });
       }
       if (validPoints.length >= Math.min(2, cleanSignals.length)) {
-        return jsonResponse(
-          {
-            ok: true,
-            headlineVi,
-            points: validPoints,
-            model,
+        const payload = JSON.stringify({
+          ok: true,
+          headlineVi,
+          points: validPoints,
+          model,
+        });
+
+        if (cache) {
+          const cacheableResp = new Response(payload, {
+            status: 200,
+            headers: {
+              'Content-Type': 'application/json; charset=utf-8',
+              'Cache-Control': 'public, max-age=86400',
+            },
+          });
+          await persistToCache(ctx, cache, cacheUrl, cacheableResp);
+        }
+
+        return new Response(payload, {
+          status: 200,
+          headers: {
+            ...baseHeaders,
+            'Content-Type': 'application/json; charset=utf-8',
+            'Cache-Control': 'private, no-store',
+            'X-Worker-Cache': cacheBypassed ? 'BYPASS' : 'MISS',
           },
-          200,
-          baseHeaders,
-          { 'Cache-Control': 'private, no-store' },
-        );
+        });
       }
     } catch {
       // try next candidate silently
@@ -2577,7 +2692,10 @@ QUY TẮC BẮT BUỘC:
     },
     200,
     baseHeaders,
-    { 'Cache-Control': 'private, no-store' },
+    {
+      'Cache-Control': 'private, no-store',
+      'X-Worker-Cache': cacheBypassed ? 'BYPASS' : 'MISS',
+    },
   );
 }
 
@@ -2621,7 +2739,7 @@ export default {
     }
 
     if (url.pathname === '/ai/sharp-brief' && request.method === 'POST') {
-      return handleSharpBrief(request, env, cors.headers);
+      return handleSharpBrief(request, url, env, cors.headers, ctx);
     }
 
     if (url.pathname === '/ai/scan-chart' && request.method === 'POST') {

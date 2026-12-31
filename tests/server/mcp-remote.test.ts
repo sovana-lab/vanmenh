@@ -170,7 +170,7 @@ describe('Remote Streamable HTTP MCP Endpoint (/api/mcp)', () => {
 
     const natal = await callTool(13, 'cast_western_natal', { birth: birthA });
     expect(natal.contractVersion).toBe('west-v1');
-    expect(natal.engine).toBe('sovana-west/0.7.0');
+    expect(natal.engine).toBe('sovana-west/0.9.0');
     expect(typeof natal.sha256).toBe('string');
 
     const transits = await callTool(14, 'compute_transits', {

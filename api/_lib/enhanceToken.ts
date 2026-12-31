@@ -1,5 +1,10 @@
-import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
+import { createHmac, timingSafeEqual } from 'node:crypto';
 import type { EnhanceTokenClaims } from '../../shared/contracts/readingDraftV2.js';
+import {
+  canonicalJson,
+  computePacketHash as computeSharedPacketHash,
+  sha256HexUtf8,
+} from '../../shared/engine/composer/discourseComposer.js';
 import { findForbiddenPiiKeys } from './readingEvidenceBuilder.js';
 
 export type { EnhanceTokenClaims };
@@ -30,50 +35,20 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
 }
 
 export function canonicalizeForHash(value: unknown): string {
-  if (value === null || value === undefined) {
+  if (
+    value === null ||
+    value === undefined ||
+    typeof value === 'function' ||
+    typeof value === 'symbol' ||
+    typeof value === 'bigint'
+  ) {
     return 'null';
   }
-  if (typeof value === 'boolean' || typeof value === 'string') {
-    return JSON.stringify(value);
-  }
-  if (typeof value === 'number') {
-    return Number.isFinite(value) ? JSON.stringify(value) : 'null';
-  }
-  if (typeof value === 'object') {
-    const withToJson = value as { toJSON?: unknown };
-    if (typeof withToJson.toJSON === 'function') {
-      return canonicalizeForHash((withToJson as { toJSON: () => unknown }).toJSON());
-    }
-    if (Array.isArray(value)) {
-      const items = value.map((item) => {
-        if (item === undefined || typeof item === 'function' || typeof item === 'symbol') {
-          return 'null';
-        }
-        return canonicalizeForHash(item);
-      });
-      return `[${items.join(',')}]`;
-    }
-    const obj = value as Record<string, unknown>;
-    const keys = Object.keys(obj).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
-    const pairs: string[] = [];
-    for (const key of keys) {
-      const propVal = obj[key];
-      if (
-        propVal === undefined ||
-        typeof propVal === 'function' ||
-        typeof propVal === 'symbol'
-      ) {
-        continue;
-      }
-      pairs.push(`${JSON.stringify(key)}:${canonicalizeForHash(propVal)}`);
-    }
-    return `{${pairs.join(',')}}`;
-  }
-  return 'null';
+  return canonicalJson(value);
 }
 
 export function computePacketHash(packet: unknown): string {
-  return createHash('sha256').update(canonicalizeForHash(packet), 'utf8').digest('hex');
+  return computeSharedPacketHash(packet === undefined ? null : packet);
 }
 
 export function computeChartSha256(topicHashes: Readonly<Record<string, string>>): string {
@@ -81,7 +56,7 @@ export function computeChartSha256(topicHashes: Readonly<Record<string, string>>
     .filter(([, hash]) => typeof hash === 'string' && hash.length > 0)
     .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
     .map(([topic, hash]) => `${topic}:${hash}`);
-  return createHash('sha256').update(entries.join('|'), 'utf8').digest('hex');
+  return sha256HexUtf8(entries.join('|'));
 }
 
 export function getEnhanceTokenSecret(): string | null {

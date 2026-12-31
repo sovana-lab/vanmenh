@@ -33,6 +33,7 @@ export interface WebSchoolLensHighlight {
   labelVi: string;
   valueVi: string;
   detailVi: string;
+  keyPointsVi?: string[];
   tone?: 'neutral' | 'positive' | 'caution';
 }
 
@@ -48,6 +49,7 @@ export interface WebNamPhaiThaiTueGroup {
   groupNameVi: string;
   menhRoleVi: string;
   plainMeaningVi: string;
+  keyPointsVi: string[];
 }
 
 export interface WebBacPhaiSinhNienItem {
@@ -105,6 +107,7 @@ export interface WebSharpSignal {
   titleVi: string;
   evidenceVi: string;
   plainHookVi: string;
+  keyPointsVi?: string[];
   anchorTagVi: string;
   recommendedChapterId: SharpSignalChapterId;
   tone: 'positive' | 'caution' | 'neutral';
@@ -531,6 +534,11 @@ function resolveNamPhaiThaiTueGroup(
         menhRoleVi: `Mệnh tọa ${roleStar} (tam hợp Thái Tuế – Quan Phù – Bạch Hổ)`,
         plainMeaningVi:
           'Tâm thế chính danh, trọng nguyên tắc và dám đứng vai gánh vác chuẩn mực; mặt cần tiết chế là tránh cứng nhắc hoặc đẩy cái tôi lên quá cao khi tranh luận.',
+        keyPointsVi: [
+          'Chính danh, trọng nguyên tắc (Thái Tuế – Quan Phù – Bạch Hổ).',
+          'Hợp điều phối, giữ chuẩn mực và tạo uy tín bền.',
+          'Tránh cứng nhắc cái tôi; mở kênh lắng nghe phản biện.',
+        ],
       };
     case 'tang-tue-dieu':
       return {
@@ -538,6 +546,11 @@ function resolveNamPhaiThaiTueGroup(
         menhRoleVi: `Mệnh tọa ${roleStar} (tam hợp Tang Môn – Tuế Phá – Điếu Khách)`,
         plainMeaningVi:
           'Tâm thế phản biện, ít chịu yên với khuôn cũ và giỏi xoay sở cải tiến trong hoàn cảnh khó; mặt cần giữ là tránh lo xa quá mức hoặc hao sức vì bất mãn.',
+        keyPointsVi: [
+          'Phản biện sắc bén, chuộng cải tiến (Tang Môn – Tuế Phá – Điếu Khách).',
+          'Giỏi xoay sở, sớm thấy lỗ hổng hệ thống.',
+          'Tránh lo xa, bất mãn; tập trung phần việc kiểm soát được.',
+        ],
       };
     case 'dao-khong-sat':
       return {
@@ -545,6 +558,11 @@ function resolveNamPhaiThaiTueGroup(
         menhRoleVi: `Mệnh tọa ${roleStar} (tam hợp Thiếu Dương – Tử Phù – Phúc Đức)`,
         plainMeaningVi:
           'Tâm thế nhạy bén, mưu lược và nắm cơ hội nhanh; mặt cần canh giữ là kiểm chứng kỹ trước khi mở rộng để tránh tự mãn hoặc thành bại chớp nhoáng.',
+        keyPointsVi: [
+          'Nhạy bén thời cuộc, mưu lược linh hoạt (Thiếu Dương – Tử Phù – Phúc Đức).',
+          'Thích nghi nhanh, khéo kết nối khi đúng môi trường.',
+          'Tránh chủ quan, dàn trải; kiểm chứng kỹ và tích lũy kỷ luật.',
+        ],
       };
     case 'am-long-truc':
       return {
@@ -552,6 +570,11 @@ function resolveNamPhaiThaiTueGroup(
         menhRoleVi: `Mệnh tọa ${roleStar} (tam hợp Thiếu Âm – Long Đức – Trực Phù)`,
         plainMeaningVi:
           'Tâm thế thiện chí, nhẫn nại và giữ hòa khí bền bỉ; mặt cần luyện là biết đặt ranh giới rõ ràng để không âm thầm chịu thiệt.',
+        keyPointsVi: [
+          'Thiện chí, nhẫn nại, giữ hòa khí (Thiếu Âm – Long Đức – Trực Phù).',
+          'Tạo niềm tin bền, giỏi điều hòa tập thể.',
+          'Tránh cả nể chịu thiệt; đặt ranh giới quyền lợi rõ từ đầu.',
+        ],
       };
   }
 }
@@ -654,17 +677,56 @@ function buildNamPhaiLens(params: BuildSchoolLensParams): WebSchoolLensViewModel
     params.menhCucRelationVi ?? params.activeSheet.menhCucRelationVi ?? '';
   const napAm = params.activeSheet.banMenhNapAmVi ?? params.activeSheet.napAmVi ?? '';
 
+  const tuanTrietKeyPoints = menh?.voChinhDieu && menhHasTuanTriet
+    ? [
+        'Tuần/Triệt tại Mệnh VCD giúp tụ khí, ổn định nền.',
+        'Giảm dao động tuổi trẻ khi chọn môi trường chuẩn.',
+        'Tránh đổi hướng sớm; bám chuyên môn lõi 3–5 năm.',
+      ]
+    : menhHasTuanTriet && menhDimCount > 0
+      ? [
+          'Tuần/Triệt gặp chính tinh Hãm giúp tiết chế bốc đồng.',
+          'Cân nhắc rủi ro tốt, biến áp lực thành bản lĩnh chắc.',
+          'Tránh chần chừ quá lâu; kiểm chứng theo mốc nhỏ.',
+        ]
+      : menhHasTuanTriet && menhBrightCount > 0
+        ? [
+            'Tuần/Triệt khiến chính tinh sáng mở chậm đầu đời.',
+            'Rèn chiều sâu thực lực giúp thành quả về sau bền.',
+            'Tránh nóng vội so sánh; kiên trì tích nền chắc.',
+          ]
+        : [
+            `Mệnh sạch Tuần/Triệt; lực chắn nằm ở Tuần (${tuanText}), Triệt (${trietText}).`,
+            'Khí chất Mệnh vận hành trực tiếp, tự chủ từ sớm.',
+            'Dự phòng kỹ ở các cung ngoại vi có Tuần/Triệt.',
+          ];
+
+  const brightnessKeyPoints =
+    brightCount > dimCount
+      ? [
+          'Trục Mệnh–Tài–Quan–Di nhiều Miếu/Vượng/Đắc, nội lực sáng.',
+          'Dễ phát huy trực diện và tạo uy tín khi chủ động.',
+          'Tránh chủ quan khi gặp Sát tinh; giữ kỷ luật kiểm chứng.',
+        ]
+      : dimCount > brightCount
+        ? [
+            'Trục Mệnh–Tài–Quan–Di nhiều Hãm/Bình, nương Cát tinh & kỷ luật.',
+            'Bền bỉ từ thử thách, giỏi xoay sở thay vì đối đầu.',
+            'Tránh dàn trải; dồn lực vào cung có Cát/Khoa/Lộc.',
+          ]
+        : [
+            'Độ sáng Tam Phương cân bằng, trọng phối hợp Cát–Sát.',
+            'Linh hoạt tiến ở mảng sáng và thủ ở mảng trầm.',
+            'Đọc trọn Tam Phương Tứ Chính trước quyết định lớn.',
+          ];
+
+  // SchoolLens owns Tuần & Triệt + Độ sáng Tam Phương; namPhaiThaiTueGroup owns Vòng Thái Tuế (zero duplicate card).
   const highlights: WebSchoolLensHighlight[] = [
-    {
-      labelVi: 'Vòng Thái Tuế',
-      valueVi: thaiTueGroup.groupNameVi,
-      detailVi: thaiTueGroup.menhRoleVi,
-      tone: 'neutral',
-    },
     {
       labelVi: 'Tuần & Triệt',
       valueVi: menhHasTuanTriet ? 'Án ngữ trục Mệnh' : 'Phân bổ ngoại cung',
       detailVi: tuanTrietDetailVi,
+      keyPointsVi: tuanTrietKeyPoints,
       tone: tuanTrietTone,
     },
     {
@@ -674,6 +736,7 @@ function buildNamPhaiLens(params: BuildSchoolLensParams): WebSchoolLensViewModel
         brightCount >= dimCount
           ? 'Trục Mệnh–Tài–Quan–Di có nền chính tinh sáng chiếm ưu thế.'
           : 'Trục Mệnh–Tài–Quan–Di có nhiều vùng Hãm/Bình, cần Cát tinh và kỷ luật.',
+      keyPointsVi: brightnessKeyPoints,
       tone: brightnessTone,
     },
   ];
@@ -762,6 +825,13 @@ function buildToanThuLens(params: BuildSchoolLensParams): WebSchoolLensViewModel
       labelVi: 'Cổ Cách Cục Toàn Thư',
       valueVi: patternValue,
       detailVi: patternDetail,
+      keyPointsVi: [
+        intactPatterns.length > 0
+          ? 'Tâm thế cốt lõi: Lá số nhập Cổ Cách Cục thuần thế, khung năng lực chính đi thẳng vào trục cách cục.'
+          : 'Tâm thế cốt lõi: Ưu tiên "Tiên minh cách cục, thứ khán chúng tinh", rà soát điểm phá cách trước khi luận cát.',
+        'Điểm mạnh thực chiến: Dùng chính trục tam hợp – đối cung của cách cục làm sân chơi chủ lực dài hạn.',
+        'Bẫy cần tránh & Hóa giải: Tránh chỉ nhìn tên cách đẹp mà bỏ qua Sát–Kỵ xung phá; hóa giải bằng kiểm tra cứu ứng từ Cát tinh và Đại Hạn.',
+      ],
       tone: intactPatterns.length > 0 ? 'positive' : brokenPatterns.length > 0 ? 'caution' : 'neutral',
     },
     {
@@ -769,6 +839,11 @@ function buildToanThuLens(params: BuildSchoolLensParams): WebSchoolLensViewModel
       valueVi: menhMajorNames || 'Đang đối chiếu Chính tinh',
       detailVi:
         'Toàn Thư lấy độ sáng Miếu/Vượng/Địa/Hãm kết hợp trục đối cung (Thiên Di) và cung Phúc Đức để định nền bền của lá số.',
+      keyPointsVi: [
+        'Tâm thế cốt lõi: Lấy Mệnh làm gốc, Phúc Đức và Thiên Di làm trục thể–dụng đối chiếu song song.',
+        'Điểm mạnh thực chiến: Xác định rõ chính tinh sáng để dồn lực, đồng thời giữ tinh thần ổn định qua cung Phúc.',
+        'Bẫy cần tránh & Hóa giải: Không tách rời chính tinh khỏi ngũ hành sinh khắc chế hóa; hóa giải bằng phối hợp đối cung cân bằng.',
+      ],
       tone: 'neutral',
     },
     {
@@ -777,6 +852,11 @@ function buildToanThuLens(params: BuildSchoolLensParams): WebSchoolLensViewModel
       detailVi: cucMenhRelation
         ? `${cucMenhRelation}. Cổ pháp biện sinh khắc chế hóa để định nhịp phát triển sớm hay muộn.`
         : 'Cổ pháp biện sinh khắc chế hóa giữa Ngũ hành Bản Mệnh và Cục để định nhịp phát triển.',
+      keyPointsVi: [
+        'Tâm thế cốt lõi: Biện chứng sinh khắc giữa Ngũ hành Bản Mệnh (Nạp Âm) và Cục số hoàn cảnh.',
+        'Điểm mạnh thực chiến: Đọc đúng độ thuận–nghịch của môi trường để điều chỉnh tốc độ mở rộng hợp thời.',
+        'Bẫy cần tránh & Hóa giải: Tránh ép nhịp khi Cục–Mệnh đang ở thế rèn luyện; hóa giải bằng tích lũy nền trước khi bứt phá.',
+      ],
       tone: 'neutral',
     },
   ];
@@ -1036,6 +1116,11 @@ function buildBacPhaiLens(params: BuildSchoolLensParams): WebSchoolLensViewModel
               .map((s) => `${s.code}-${s.transform}: ${s.starName} (${s.palaceNameVi})`)
               .join(' · ')
           : 'Định vị Sinh Niên Lộc–Quyền–Khoa–Kỵ làm trục Thể trọn đời.',
+      keyPointsVi: [
+        'Tâm thế cốt lõi: Lai Nhân Cung là điểm khởi phát Thể Tiên Thiên cho toàn bộ 4 tượng A (Lộc), B (Quyền), C (Khoa), D (Kỵ).',
+        'Điểm mạnh thực chiến: Nhìn thẳng vào cung chứa A/B/C để khai mở nhân duyên, uy tín và nguồn lực tự nhiên.',
+        'Bẫy cần tránh & Hóa giải: Đừng chống lại điểm D (Hóa Kỵ) bằng quán tính nóng vội; hóa giải bằng giữ trách nhiệm bền bỉ tại cung tọa Kỵ.',
+      ],
       tone: 'neutral',
     },
     {
@@ -1043,6 +1128,11 @@ function buildBacPhaiLens(params: BuildSchoolLensParams): WebSchoolLensViewModel
       valueVi: `${bacPhaiFlights.length} đường bay trọng tâm (${ngaFlightCount} Ngã Cung · ${thaFlightCount} Tha Cung)`,
       detailVi:
         'Lộc truy nhân, Kỵ định quả: ưu tiên đọc mạch Lộc–Kỵ từ Mệnh, Quan Lộc, Tài Bạch, Phu Thê và Phúc Đức.',
+      keyPointsVi: [
+        'Tâm thế cốt lõi: Phân biệt rạch ròi Ngã Cung (tự chủ nội lực) và Tha Cung (nhân duyên xã hội) qua từng đường bay cung can.',
+        'Điểm mạnh thực chiến: Nương theo đường Lộc nhập Ngã Cung để gom thành quả thực chất về tay mình.',
+        'Bẫy cần tránh & Hóa giải: Cảnh giác đường Phi Kỵ xung bản Mệnh hoặc Tha Cung; hóa giải bằng đọc mạch Khoa để chuyển hóa áp lực.',
+      ],
       tone: ngaFlightCount >= thaFlightCount ? 'positive' : 'neutral',
     },
     {
@@ -1052,6 +1142,11 @@ function buildBacPhaiLens(params: BuildSchoolLensParams): WebSchoolLensViewModel
         bacPhaiSelfTransforms.length > 0
           ? `Ghi nhận ${bacPhaiSelfTransforms.length} điểm Tự Hóa trên 12 cung: Ly Tâm tán khí ra ngoài, Hướng Tâm kéo lực hội tụ từ đối cung.`
           : 'Không có điểm Tự Hóa đột biến trên 12 cung; khí Tứ Hóa giữ nhịp tương đối ổn định.',
+      keyPointsVi: [
+        'Tâm thế cốt lõi: Tự Hóa Ly Tâm (→) chủ biến động tán phát ra ngoài; Tự Hóa Hướng Tâm (←) chủ kéo lực từ đối cung quy tụ.',
+        'Điểm mạnh thực chiến: Tận dụng Hướng Tâm (←) để gom hỗ trợ đối tác đúng lúc, và dùng Ly Tâm (→) để xả tải thay đổi đúng kỳ.',
+        'Bẫy cần tránh & Hóa giải: Tránh để Ly Tâm Lộc/Kỵ làm rò rỉ nguồn lực ở cung tiền bạc; hóa giải bằng cơ chế chốt giữ rõ ràng.',
+      ],
       tone: lyTamCount >= 3 ? 'caution' : 'neutral',
     },
   ];
@@ -1118,6 +1213,54 @@ function mapPalaceToChapterId(palaceName: string): SharpSignalChapterId {
   return 'ban-than';
 }
 
+const THAN_CU_KEY_POINTS: Readonly<Record<string, readonly [string, string, string]>> = {
+  Mệnh: [
+    'Thân Mệnh đồng cung: nội tâm và hành động thống nhất.',
+    'Nhất quán mục tiêu, tự quyết cao, ít lệch hướng.',
+    'Tránh bảo thủ hoặc tự gánh đơn độc; nghe phản biện.',
+  ],
+  'Phúc Đức': [
+    'Thân cư Phúc: trọng tinh thần và bình yên nội tâm.',
+    'Quyết định chín chắn khi gia đạo yên ổn.',
+    'Tránh chùng nhịp vì suy tư; giữ ranh giới cảm xúc.',
+  ],
+  'Quan Lộc': [
+    'Thân cư Quan: sự nghiệp là trục xoay trung–hậu vận.',
+    'Bền bỉ xây uy tín chuyên môn và vai trò.',
+    'Tránh mang áp lực việc về nhà; tách giờ nghỉ.',
+  ],
+  'Thiên Di': [
+    'Thân cư Di: trưởng thành qua dịch chuyển, giao tế.',
+    'Nhạy cơ hội đi xa, hợp tác môi trường mở.',
+    'Tránh bôn ba dàn trải; giữ neo tài chính vững.',
+  ],
+  'Tài Bạch': [
+    'Thân cư Tài: trọng hiệu quả và tự chủ dòng tiền.',
+    'Thực tế, biết chuyển nỗ lực thành tài sản bền.',
+    'Tránh xoay vốn mạo hiểm; giữ quỹ dự phòng chặt.',
+  ],
+  'Phu Thê': [
+    'Thân cư Phu Thê: gia đình là điểm tựa hậu vận.',
+    'Đồng thuận bạn đời giúp tăng sức bền tích lũy.',
+    'Tránh để cảm xúc chi phối quyết định lớn.',
+  ],
+};
+
+function getThanCuKeyPoints(palaceName: string, modifierParts: readonly string[]): string[] {
+  const norm = normalizeBacPhaiPalaceName(palaceName);
+  const base = THAN_CU_KEY_POINTS[norm] ?? [
+    `Tâm thế cốt lõi: Trục Thân cư ${palaceName} dẫn dắt hành động và lựa chọn trưởng thành ở giai đoạn trung – hậu vận.`,
+    `Điểm mạnh thực chiến: Tập trung nguồn lực vào mảng ${palaceName.toLowerCase()} giúp tạo dấu ấn bền vững.`,
+    `Bẫy cần tránh & Hóa giải: Tránh chạy lệch khỏi trục ${palaceName.toLowerCase()}; hóa giải bằng giữ kỷ luật mục tiêu dài hạn.`,
+  ];
+  if (modifierParts.length === 0) return [...base];
+  return [
+    base[0]!,
+    base[1]!,
+    `${base[2]!} Lưu ý thêm tác động từ ${modifierParts.join(' & ')} tại bản cung.`,
+  ];
+}
+
 export function extractSharpSignals(params: ExtractSharpSignalsParams): WebSharpSignal[] {
   const { activeSheet, schoolLens, chart, baziAssessment } = params;
   const school = schoolLens.school;
@@ -1138,6 +1281,8 @@ export function extractSharpSignals(params: ExtractSharpSignalsParams): WebSharp
   };
 
   // Signal 1: Mệnh Vô Chính Diệu OR School-Specific Core Structural Signal
+  // (Single canonical owner: Nam Phái Vòng Thái Tuế belongs to schoolLens.namPhaiThaiTueGroup,
+  //  so sharpSignals emits the Mệnh–Cục & Chính tinh structural signal instead of duplicating Vòng Thái Tuế.)
   if (menh?.voChinhDieu) {
     const borrowedNames = menh.borrowedMajorStars
       .map((s) => (school === 'bac-phai-phi-tinh' ? normalizeBacPhaiStarName(s.name) : s.name))
@@ -1150,6 +1295,11 @@ export function extractSharpSignals(params: ExtractSharpSignalsParams): WebSharp
       evidenceVi: `Cung Mệnh (${menh.branchVi}) không có chính tinh tọa thủ, mượn lực ${oppStarStr} từ đối cung ${oppMenh?.palaceName ?? 'Thiên Di'}${school !== 'bac-phai-phi-tinh' && (menh.tuanTrung || menh.trietLo) ? ' và có Tuần/Triệt giữ nền' : ''}.`,
       plainHookVi:
         'Bạn thích nghi nhanh và đọc vị bối cảnh rất nhạy, nhưng dễ đổi hướng nếu không tự đặt bộ nguyên tắc cốt lõi từ sớm.',
+      keyPointsVi: [
+        `Tâm thế cốt lõi: Không đóng khung một nét cố định tại Mệnh (${menh.branchVi}), hấp thụ mạnh lực ${oppStarStr} từ đối cung.`,
+        'Điểm mạnh thực chiến: Xoay chuyển linh hoạt, đọc vị môi trường nhanh và hợp vai trò cầu nối, thích ứng cao.',
+        'Bẫy cần tránh & Hóa giải: Dễ dao động theo người xung quanh; hóa giải bằng chọn môi trường chuẩn mực và giữ bộ nguyên tắc gốc.',
+      ],
       anchorTagVi: `Mệnh ${menh.branchVi} · Vô Chính Diệu`,
       recommendedChapterId: 'ban-than',
       tone: 'neutral',
@@ -1171,6 +1321,11 @@ export function extractSharpSignals(params: ExtractSharpSignalsParams): WebSharp
         evidenceVi: `Có từ 2 đường Hóa Kỵ (D) cùng quy tụ về cung ${targetName} (${targetPalace?.branchVi ?? ''}), tạo điểm nén nhân quả nổi bật.`,
         plainHookVi:
           'Đây là khu vực bạn dồn nhiều tâm sức nhất nhưng cũng dễ vướng áp lực lặp lại nếu giải quyết theo quán tính cũ.',
+        keyPointsVi: [
+          `Tâm thế cốt lõi: Hai mũi Hóa Kỵ (D) cùng tụ về cung ${targetName}, dồn trọng lượng tâm sức vào một trục.`,
+          'Điểm mạnh thực chiến: Khi đi đúng kỷ luật, chính điểm tụ Kỵ lại tạo chiều sâu trách nhiệm và độ chắc hiếm có.',
+          'Bẫy cần tránh & Hóa giải: Tránh lặp lại phản xạ phòng thủ cũ; hóa giải bằng soi đường Hóa Khoa (C) để tháo nút thắt.',
+        ],
         anchorTagVi: `Song Kỵ · ${targetName}`,
         recommendedChapterId: mapPalaceToChapterId(targetName),
         tone: 'caution',
@@ -1188,6 +1343,17 @@ export function extractSharpSignals(params: ExtractSharpSignalsParams): WebSharp
           firstSelf.direction === 'ly-tam'
             ? 'Năng lượng ở mảng này phát ra nhanh nhưng khó giữ cố định; cần chốt quy trình giữ thành quả rõ ràng.'
             : 'Đối cung tạo lực kéo rõ rệt vào mảng này, càng chủ động kết nối đúng người đúng việc càng dễ gom lực.',
+        keyPointsVi: [
+          firstSelf.direction === 'ly-tam'
+            ? `Tâm thế cốt lõi: Tự Hóa Ly Tâm (${firstSelf.arrow}) khiến khí ${firstSelf.transform} (${firstSelf.code}) ở ${firstSelf.palaceNameVi} phát ra nhanh.`
+            : `Tâm thế cốt lõi: Tự Hóa Hướng Tâm (${firstSelf.arrow}) kéo lực ${firstSelf.transform} (${firstSelf.code}) từ đối cung về ${firstSelf.palaceNameVi}.`,
+          firstSelf.direction === 'ly-tam'
+            ? 'Linh hoạt chuyển pha, không giữ nếp cũ.'
+            : 'Dễ hút cơ hội và nguồn lực từ đối cung.',
+          firstSelf.direction === 'ly-tam'
+            ? 'Dễ tán khí; khóa quy trình, tách quỹ tích lũy.'
+            : 'Tránh lệ thuộc đối cung; giữ tự chủ bản cung.',
+        ],
         anchorTagVi: `${firstSelf.palaceNameVi} · ${firstSelf.arrow} ${firstSelf.code}`,
         recommendedChapterId: mapPalaceToChapterId(firstSelf.palaceNameVi),
         tone: firstSelf.code === 'D' ? 'caution' : 'positive',
@@ -1206,6 +1372,13 @@ export function extractSharpSignals(params: ExtractSharpSignalsParams): WebSharp
         plainHookVi: topPattern.isBroken
           ? 'Nền cách cục có tố chất rõ nhưng đi kèm điểm ma sát; giữ kỷ luật thực thi sẽ giúp hóa giải phần khuyết.'
           : 'Cấu trúc cổ điển hội tụ rõ trục năng lực, thuận phát triển đường dài khi chọn đúng sân chơi.',
+        keyPointsVi: [
+          `Cấu trúc ${topPattern.nameVi} định khung năng lực theo Toàn Thư.`,
+          'Phát huy mạnh khi đúng môi trường nhóm sao thành cách.',
+          topPattern.isBroken
+            ? 'Có điểm phá cách; giữ kỷ luật, mượn lực Cát/Khoa.'
+            : 'Tránh tự mãn cách thuần; duy trì tích lũy bền bỉ.',
+        ],
         anchorTagVi: `Toàn Thư · ${topPattern.nameVi}`,
         recommendedChapterId: topPattern.palaces.includes('Quan Lộc')
           ? 'nghe'
@@ -1215,20 +1388,27 @@ export function extractSharpSignals(params: ExtractSharpSignalsParams): WebSharp
         tone: topPattern.isBroken ? 'caution' : 'positive',
       });
     }
-  } else if (school === 'nam-phai' && schoolLens.namPhaiThaiTueGroup) {
-    const tt = schoolLens.namPhaiThaiTueGroup;
+  } else if (school === 'nam-phai' && menh) {
+    const menhStarList = menh.majorStars.map((s) => s.name).slice(0, 2).join(' – ') || 'Chính tinh Mệnh';
+    const cucRelation = params.activeSheet.menhCucRelationVi ?? '';
     pushSignal({
-      id: 'np-thai-tue-group',
-      titleVi: `Tâm thế ${tt.groupNameVi} định hình cách ứng xử`,
-      evidenceVi: tt.menhRoleVi,
-      plainHookVi: tt.plainMeaningVi,
-      anchorTagVi: `Vòng Thái Tuế · ${tt.groupNameVi}`,
+      id: 'np-menh-cuc-anchor',
+      titleVi: `Trục Mệnh ${menhStarList} (${menh.branchVi}) · ${activeSheet.cucNameVi}`,
+      evidenceVi: `Cung Mệnh đóng tại ${menh.branchVi} với ${menhStarList}, phối hợp ${activeSheet.cucNameVi}${cucRelation ? ` (${cucRelation})` : ''}.`,
+      plainHookVi:
+        'Tổ hợp chính tinh tại Mệnh và tương quan Cục–Mệnh quyết định phong cách xử lý việc lớn và nhịp tích lũy nền tảng.',
+      keyPointsVi: [
+        `Trục ${menhStarList} (${menh.branchVi}) trong ${activeSheet.cucNameVi}.`,
+        'Nương sở trường chính tinh và nhịp Cục–Mệnh.',
+        'Tránh dàn trải; xây nền vững từng chặng.',
+      ],
+      anchorTagVi: `Mệnh ${menh.branchVi} · ${menhStarList}`,
       recommendedChapterId: 'ban-than',
       tone: 'neutral',
     });
   }
 
-  // Signal 2: Thân cư X + Hóa Kỵ or (for Nam Phái / Toàn Thư) Tuần–Triệt
+  // Signal 2: Thân cư X (all 6 positions) + Hóa Kỵ or (for Nam Phái / Toàn Thư) Tuần–Triệt
   if (than) {
     const thanHasKy = [...than.majorStars, ...than.minorStars].some(
       (s) => s.sihuaTransform === 'Hóa Kỵ',
@@ -1247,6 +1427,7 @@ export function extractSharpSignals(params: ExtractSharpSignalsParams): WebSharp
         modifierParts.length > 0
           ? `Càng về trung vận, trọng tâm hành động càng xoay quanh mảng ${than.palaceName.toLowerCase()} với nhiều bài học về kỷ luật và điểm dừng.`
           : `Càng trưởng thành, quyết định và lối sống của bạn càng gắn chặt với trục ${than.palaceName.toLowerCase()}.`,
+      keyPointsVi: getThanCuKeyPoints(than.palaceName, modifierParts),
       anchorTagVi: `Thân cư ${than.palaceName}`,
       recommendedChapterId: mapPalaceToChapterId(than.palaceName),
       tone: modifierParts.length > 0 ? 'caution' : 'positive',
@@ -1269,6 +1450,13 @@ export function extractSharpSignals(params: ExtractSharpSignalsParams): WebSharp
       plainHookVi: isAligned
         ? 'Xu hướng tính cách trên lá số Tử Vi và nhịp điều hòa Bát Tự cùng kéo về một hướng, giúp bạn dễ giữ đà ổn định.'
         : 'Một bên thiên về mở lối, bên kia nhắc giữ cân bằng — biết phân vai giữa mục tiêu lớn và nhịp sinh hoạt sẽ tránh tự mâu thuẫn.',
+      keyPointsVi: [
+        isAligned
+          ? `Cục (${cucElement ?? '—'}) đồng pha Dụng Thần Bát Tự (${dungThan}).`
+          : `Cục (${cucElement ?? '—'}) và Dụng Thần (${dungThan}) bổ trợ khác nhịp.`,
+        'Tử Vi định hướng mục tiêu; Bát Tự giữ nhịp sinh hoạt.',
+        'Không gộp lẫn thuật ngữ hai môn; ưu tiên Điều Hậu.',
+      ],
       anchorTagVi: `Bát Tự · Dụng Thần ${dungThan}`,
       recommendedChapterId: 'nghe',
       tone: isAligned ? 'positive' : 'neutral',
@@ -1301,6 +1489,13 @@ export function extractSharpSignals(params: ExtractSharpSignalsParams): WebSharp
         : `Lưu Niên ${targetYear}${yearCanChiVi ? ` (${yearCanChiVi})` : ''} kích hoạt chu kỳ vận hạn hiện tại.`,
       plainHookVi:
         'Tách rõ khung 10 năm (nền lớn) với nhịp từng năm (điểm kích hoạt) giúp bạn chọn đúng việc nên đẩy nhanh và việc nên giữ sức.',
+      keyPointsVi: [
+        activeDh
+          ? `${termLabel} (${dhSpan}) đặt nền 10 năm; Lưu Niên ${targetYear ?? ''} kích hoạt.`
+          : `Lưu Niên ${targetYear ?? ''} ${yearCanChiVi ? `(${yearCanChiVi})` : ''} định điểm rơi năm.`,
+        'Dồn quyết định lớn vào tháng thuận, tránh dàn trải.',
+        'Không lẫn nhịp năm với nền 10 năm; rà tháng đáy hạn.',
+      ],
       anchorTagVi: targetYear ? `Vận năm ${targetYear}` : `${termLabel} ${activeDh?.palaceName ?? ''}`.trim(),
       recommendedChapterId: 'theo-nam',
       tone: 'neutral',
@@ -1319,6 +1514,11 @@ export function extractSharpSignals(params: ExtractSharpSignalsParams): WebSharp
       evidenceVi: `Cung Mệnh tọa ${menh.branchVi} (${activeSheet.cucNameVi}), làm điểm neo cho toàn bộ 12 cung.`,
       plainHookVi:
         'Hiểu đúng nhịp vận hành tự nhiên của cung Mệnh giúp bạn chọn môi trường ít tốn sức mà vẫn tạo dấu ấn bền.',
+      keyPointsVi: [
+        `Mệnh ${menh.branchVi} (${menhStarList || 'chính tinh gốc'}) làm trụ toàn bàn.`,
+        'Phát huy đúng sở trường giúp tiết kiệm sức lực.',
+        'Tránh đi ngược khí chất gốc theo trào lưu ngắn.',
+      ],
       anchorTagVi: `Mệnh ${menh.branchVi}`,
       recommendedChapterId: 'ban-than',
       tone: 'neutral',
@@ -1334,6 +1534,11 @@ export function extractSharpSignals(params: ExtractSharpSignalsParams): WebSharp
         evidenceVi: `Cung Tài Bạch tọa ${tai.branchVi}, liên thông trực tiếp với trục Mệnh – Quan Lộc – Phúc Đức.`,
         plainHookVi:
           'Quan sát cách bạn kiếm và giữ tiền theo đúng tính chất cung Tài sẽ giúp hạn chế thất thoát theo cảm hứng.',
+        keyPointsVi: [
+          `Tài Bạch (${tai.branchVi}) định cách tạo và giữ tiền.`,
+          'Gắn dòng tiền với chuyên môn giúp thu nhập bền.',
+          'Tránh chi theo cảm hứng; tách riêng quỹ dự phòng.',
+        ],
         anchorTagVi: `Tài Bạch ${tai.branchVi}`,
         recommendedChapterId: 'tai-dien',
         tone: 'neutral',
@@ -1341,5 +1546,5 @@ export function extractSharpSignals(params: ExtractSharpSignalsParams): WebSharp
     }
   }
 
-  return signals.slice(0, 3);
+  return signals.slice(0, 4);
 }

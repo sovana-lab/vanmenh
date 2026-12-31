@@ -330,7 +330,7 @@ export const STATIC_SEO_GUIDES = [
       },
       {
         heading: '3. Offline Open-Source Stdio Alternative',
-        body: 'Need unlimited offline throughput or native Rust/Python/TypeScript embedding? Run npx -y sovana-mcp from the AGPL-3.0 open-source kernel repository at github.com/sovana-lab/sovana.',
+        body: 'Need unlimited offline throughput or native Rust/Python/TypeScript embedding? Run npx -y sovana-mcp from the Apache-2.0 open-source kernel repository at github.com/sovana-lab/sovana.',
       },
     ],
     faqs: [

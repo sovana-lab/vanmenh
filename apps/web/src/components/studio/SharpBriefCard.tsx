@@ -49,6 +49,11 @@ function deriveFallbackSignals(bundle: WebFullBundle): WebSharpSignal[] {
         menh.majorStars.length === 0
           ? 'Mệnh không có chính tinh cố định nên bạn rất nhạy với môi trường xung quanh; chọn đúng người đồng hành và bối cảnh sẽ quyết định tốc độ bật lên.'
           : `Khí chất gốc bám trục ${majors}, tạo phong cách ứng xử rõ nét trước biến động.`,
+      keyPointsVi: [
+        `Tâm thế cốt lõi: Trục Mệnh tại ${menh.branchVi} (${majors}) trong nền ${sheet.cucNameVi}.`,
+        'Điểm mạnh thực chiến: Nương đúng sở trường chính tinh giúp phát huy nội lực bền hơn.',
+        'Bẫy cần tránh & Hóa giải: Tránh dàn trải ngoài định hướng; hóa giải bằng giữ kỷ luật nền.',
+      ],
       anchorTagVi: `Mệnh ${menh.branchVi}`,
       recommendedChapterId: 'ban-than',
       tone: 'neutral',
@@ -61,6 +66,11 @@ function deriveFallbackSignals(bundle: WebFullBundle): WebSharpSignal[] {
       titleVi: `Hậu vận & trọng tâm hành động: Thân cư ${than.palaceName}`,
       evidenceVi: `Cung ${than.palaceName} (${than.branchVi})`,
       plainHookVi: `Từ trung niên trở đi, quyết định lớn của bạn xoay quanh trục ${than.palaceName} nhiều hơn là vẻ bề ngoài ban đầu.`,
+      keyPointsVi: [
+        `Tâm thế cốt lõi: Trọng tâm hành động trưởng thành bám sát trục ${than.palaceName}.`,
+        `Điểm mạnh thực chiến: Đầu tư bài bản vào mảng ${than.palaceName.toLowerCase()} tạo quả ngọt rõ về hậu vận.`,
+        'Bẫy cần tránh & Hóa giải: Tránh bỏ quên hậu phương khi chạy theo việc ngắn hạn.',
+      ],
       anchorTagVi: `Thân cư ${than.palaceName}`,
       recommendedChapterId:
         than.palaceName === 'Tài Bạch' || than.palaceName === 'Điền Trạch'
@@ -80,13 +90,32 @@ function deriveFallbackSignals(bundle: WebFullBundle): WebSharpSignal[] {
       evidenceVi: lnPalace ? `Lưu Niên tại ${lnPalace.palaceName} (${lnPalace.branchVi})` : '',
       plainHookVi:
         'Năm hiện tại có trọng điểm rõ để chủ động phân bổ sức lực thay vì dàn trải nhiều mặt trận cùng lúc.',
+      keyPointsVi: [
+        `Tâm thế cốt lõi: Lưu Niên ${sheet.luuNienSummary.targetYear} nhấn mạnh trọng tâm phân bổ nhịp năm.`,
+        'Điểm mạnh thực chiến: Chọn đúng một mũi nhọn ưu tiên để tận dụng thời điểm thuận khí.',
+        'Bẫy cần tránh & Hóa giải: Tránh ôm đồm nhiều việc cùng lúc vào các tháng áp lực.',
+      ],
       anchorTagVi: `Năm ${sheet.luuNienSummary.targetYear}`,
       recommendedChapterId: 'theo-nam',
       tone: 'neutral',
     });
   }
 
-  return signals.slice(0, 3);
+  return signals.slice(0, 4);
+}
+
+function renderKeyPointBullet(point: string) {
+  const colonIdx = point.indexOf(':');
+  if (colonIdx > 0 && colonIdx <= 36) {
+    const label = point.slice(0, colonIdx).trim();
+    const rest = point.slice(colonIdx + 1).trim();
+    return (
+      <>
+        <strong className="font-semibold text-[var(--ink-deep)]">{label}:</strong> {rest}
+      </>
+    );
+  }
+  return point;
 }
 
 export function SharpBriefCard({
@@ -151,6 +180,7 @@ export function SharpBriefCard({
         id: `refined-${idx}`,
         titleVi: pt.titleVi,
         bodyVi: pt.insightVi,
+        keyPointsVi: deterministicSignals[idx]?.keyPointsVi,
         anchorTagVi: pt.anchorTagVi,
         recommendedChapterId: pt.recommendedChapterId,
         tone: deterministicSignals[idx]?.tone ?? 'neutral',
@@ -160,6 +190,7 @@ export function SharpBriefCard({
       id: sig.id,
       titleVi: sig.titleVi,
       bodyVi: sig.plainHookVi,
+      keyPointsVi: sig.keyPointsVi,
       anchorTagVi: sig.anchorTagVi,
       recommendedChapterId: sig.recommendedChapterId,
       tone: sig.tone ?? 'neutral',
@@ -272,6 +303,15 @@ export function SharpBriefCard({
               <p className="m-0 mt-1.5 text-[14px] leading-[1.65] text-[var(--ink-secondary)]">
                 {pt.bodyVi}
               </p>
+              {pt.keyPointsVi && pt.keyPointsVi.length > 0 && (
+                <ul className="m-0 mt-2 space-y-1 pl-4 list-disc text-[12.5px] sm:text-[13px] leading-relaxed text-[var(--ink-secondary)]">
+                  {pt.keyPointsVi.slice(0, 3).map((kp, kIdx) => (
+                    <li key={kIdx} className="min-w-0 [overflow-wrap:anywhere]">
+                      {renderKeyPointBullet(kp)}
+                    </li>
+                  ))}
+                </ul>
+              )}
             </button>
           ))}
         </div>

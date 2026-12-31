@@ -101,6 +101,22 @@ export function SacredAudioPopover({
       return false;
     }
   });
+  const [enginePlaying, setEnginePlaying] = useState<boolean>(() => {
+    try {
+      return sacredAudio.isPlaying();
+    } catch {
+      return false;
+    }
+  });
+  const [pendingGesture, setPendingGesture] = useState<boolean>(() => {
+    try {
+      return typeof sacredAudio.isPendingGesture === 'function'
+        ? sacredAudio.isPendingGesture()
+        : false;
+    } catch {
+      return false;
+    }
+  });
   const [prefs, setPrefs] = useState<SacredAudioPrefs>(() => {
     try {
       return sacredAudio.getPrefs();
@@ -137,6 +153,12 @@ export function SacredAudioPopover({
     const sync = () => {
       safeAudioCall(() => {
         setAudioEnabled(sacredAudio.isEnabled());
+        setEnginePlaying(sacredAudio.isPlaying());
+        setPendingGesture(
+          typeof sacredAudio.isPendingGesture === 'function'
+            ? sacredAudio.isPendingGesture()
+            : false,
+        );
         setPrefs(sacredAudio.getPrefs());
         setScene(sacredAudio.getScene());
         setEffectiveId(sacredAudio.getEffectiveSoundscape());
@@ -167,25 +189,57 @@ export function SacredAudioPopover({
     }
   }, []);
 
-  const isActive = !audioCompletelyUnsupported && (audioPlaying || audioEnabled);
   const elementRec = userElement ? ELEMENT_AUDIO_RECOMMENDATIONS[userElement] : null;
   const activePreset = SOUNDSCAPE_BY_ID[effectiveId] ?? SOUNDSCAPE_CATALOG[0]!;
   const bgmPercent = prefs.bgmEnabled ? Math.round(prefs.bgmVolume * 100) : 0;
   const sfxPercent = prefs.sfxEnabled ? Math.round(prefs.sfxVolume * 100) : 0;
+  const voicePercent = prefs.voiceEnabled ? Math.round(prefs.voiceVolume * 100) : 0;
+  const hasAnyAudioChannelOn = bgmPercent > 0 || sfxPercent > 0;
+  const isMasterEnabled = !audioCompletelyUnsupported && (audioPlaying || audioEnabled);
+  const isActive =
+    !audioCompletelyUnsupported && (audioPlaying || (audioEnabled && hasAnyAudioChannelOn));
+  const isAwaitingGesture =
+    !audioCompletelyUnsupported &&
+    audioEnabled &&
+    !audioPlaying &&
+    !enginePlaying &&
+    pendingGesture &&
+    hasAnyAudioChannelOn;
+  const isBgmPlaying =
+    !audioCompletelyUnsupported &&
+    (audioPlaying ||
+      (audioEnabled && prefs.bgmEnabled && bgmPercent > 0 && !isAwaitingGesture && enginePlaying));
+
   const playbackFeedbackVi = audioCompletelyUnsupported
     ? 'Thiết bị không hỗ trợ âm thanh nền'
     : !isActive
-      ? `Đang tắt · ${activePreset.labelVi}`
-      : ducked
-        ? `Đang hạ nhỏ theo giọng đọc · ${activePreset.labelVi}`
-        : !prefs.bgmEnabled
-          ? `Chỉ bật hiệu ứng SFX (${sfxPercent}%)`
-          : `Đang phát · ${activePreset.labelVi} (${bgmPercent}%)`;
+      ? isMasterEnabled
+        ? `Đã tắt tiếng · ${activePreset.labelVi}`
+        : `Đang tắt · ${activePreset.labelVi}`
+      : isAwaitingGesture
+        ? `Chạm để phát · ${activePreset.labelVi}`
+        : ducked
+          ? `Đang hạ nhỏ theo giọng đọc · ${activePreset.labelVi}`
+          : !prefs.bgmEnabled || bgmPercent === 0
+            ? `Chỉ bật hiệu ứng SFX (${sfxPercent}%)`
+            : `Đang phát · ${activePreset.labelVi} (${bgmPercent}%)`;
+
+  const triggerTitleVi = audioCompletelyUnsupported
+    ? 'Thiết bị không hỗ trợ âm thanh nền'
+    : isAwaitingGesture
+      ? 'Âm thanh đang chờ thao tác chạm — Bấm để phát ngay'
+      : isBgmPlaying
+        ? 'Âm thanh tĩnh thất đang phát — Bấm để tùy chỉnh hoặc tắt'
+        : isActive
+          ? 'Chỉ bật hiệu ứng SFX — Bấm để tùy chỉnh'
+          : 'Bật & tùy chỉnh Nhạc nền tĩnh thất';
 
   const ensureAudioEnabled = () => {
     if (audioCompletelyUnsupported) return;
     safeAudioCall(() => {
-      if (!sacredAudio.isEnabled()) {
+      const awaiting =
+        typeof sacredAudio.isPendingGesture === 'function' && sacredAudio.isPendingGesture();
+      if (!sacredAudio.isEnabled() || awaiting) {
         onToggleAudio();
       }
     });
@@ -193,9 +247,11 @@ export function SacredAudioPopover({
 
   const handleTriggerClick = () => {
     if (audioCompletelyUnsupported) return;
-    // 1-click instant sound on first click when OFF (also preserves legacy toggle behavior)
+    // 1-click instant sound on first click when OFF or awaiting reload gesture
     safeAudioCall(() => {
-      if (!sacredAudio.isEnabled()) {
+      const awaiting =
+        typeof sacredAudio.isPendingGesture === 'function' && sacredAudio.isPendingGesture();
+      if (!sacredAudio.isEnabled() || awaiting) {
         onToggleAudio();
       }
     });
@@ -243,8 +299,10 @@ export function SacredAudioPopover({
     !prefs.autoScene ||
     !prefs.bgmEnabled ||
     !prefs.sfxEnabled ||
+    !prefs.voiceEnabled ||
     Math.abs(prefs.bgmVolume - DEFAULT_SACRED_AUDIO_PREFS.bgmVolume) > 0.04 ||
-    Math.abs(prefs.sfxVolume - DEFAULT_SACRED_AUDIO_PREFS.sfxVolume) > 0.04;
+    Math.abs(prefs.sfxVolume - DEFAULT_SACRED_AUDIO_PREFS.sfxVolume) > 0.04 ||
+    Math.abs(prefs.voiceVolume - DEFAULT_SACRED_AUDIO_PREFS.voiceVolume) > 0.04;
 
   const triggerButton =
     triggerVariant === 'header' ? (
@@ -255,26 +313,22 @@ export function SacredAudioPopover({
         className={cn(
           'vm-btn vm-btn-sm vm-header-action-btn vm-audio-toggle-btn relative min-h-[44px] min-w-[44px] rounded-md border border-transparent hover:border-[var(--border-fine)]',
           FOCUS_RING_CLS,
-          audioPlaying && 'vm-btn-ink',
+          isActive && 'vm-btn-ink',
           className,
         )}
         style={{ minWidth: '44px', minHeight: '44px', whiteSpace: 'nowrap', flexShrink: 0 }}
         aria-label="Nhạc nền & Âm thanh tĩnh thất"
-        title={
-          audioPlaying
-            ? 'Âm thanh tĩnh thất đang phát — Bấm để tùy chỉnh hoặc tắt'
-            : 'Bật & tùy chỉnh Nhạc nền tĩnh thất'
-        }
-        aria-pressed={audioPlaying}
+        title={triggerTitleVi}
+        aria-pressed={isActive}
         onClick={handleTriggerClick}
       >
-        {audioPlaying ? (
+        {isActive ? (
           <Volume2 size={16} strokeWidth={1.6} aria-hidden="true" />
         ) : (
           <VolumeX size={16} strokeWidth={1.6} aria-hidden="true" />
         )}
         <span className="vm-header-desktop-only">Âm thanh</span>
-        {audioPlaying && (
+        {isBgmPlaying && (
           <span className="vm-eq-bars" aria-hidden="true">
             <span />
             <span />
@@ -288,18 +342,19 @@ export function SacredAudioPopover({
         data-sacred-audio-toggle="true"
         data-testid="global-audio-toggle"
         aria-label="Nhạc nền & Âm thanh tĩnh thất"
-        aria-pressed={audioPlaying}
+        title={triggerTitleVi}
+        aria-pressed={isActive}
         onClick={handleTriggerClick}
         className={cn(
           'relative inline-flex max-[420px]:hidden min-h-[44px] min-w-[44px] items-center justify-center rounded-md border transition-colors cursor-pointer',
           FOCUS_RING_CLS,
-          audioPlaying
+          isActive
             ? 'border-[var(--vermilion-border)] bg-[var(--vermilion-soft)] text-[var(--vermilion-ink)]'
             : 'border-transparent bg-transparent text-[var(--ink-secondary)] hover:border-[var(--border-fine)] hover:bg-[var(--bg-recessed)] hover:text-[var(--ink-deep)]',
           className,
         )}
       >
-        {audioPlaying ? (
+        {isActive ? (
           <Volume2 size={16} aria-hidden="true" />
         ) : (
           <VolumeX size={16} aria-hidden="true" />
@@ -311,24 +366,24 @@ export function SacredAudioPopover({
         data-sacred-audio-toggle="true"
         data-testid="global-audio-toggle"
         aria-label="Nhạc nền & Âm thanh tĩnh thất"
-        title="Âm thanh tĩnh thất"
-        aria-pressed={audioPlaying}
+        title={triggerTitleVi}
+        aria-pressed={isActive}
         onClick={handleTriggerClick}
         className={cn(
           'relative min-h-[44px] min-w-[44px] shrink-0 inline-flex items-center justify-center rounded-sm border transition-colors cursor-pointer',
           FOCUS_RING_CLS,
-          audioPlaying
+          isActive
             ? 'border-[var(--ink-deep)] bg-[var(--bg-recessed)] text-[var(--ink-deep)]'
             : 'border-[var(--border-fine)] bg-[var(--bg-recessed)] text-[var(--ink-secondary)] hover:border-[var(--border-strong)]',
           className,
         )}
       >
-        {audioPlaying ? (
+        {isActive ? (
           <Volume2 size={15} aria-hidden="true" />
         ) : (
           <VolumeX size={15} aria-hidden="true" />
         )}
-        {isCustom && audioPlaying && (
+        {isCustom && isActive && (
           <span
             aria-hidden="true"
             className="absolute top-1.5 right-1.5 h-1.5 w-1.5 rounded-full bg-[var(--vermilion-ink)]"
@@ -394,7 +449,14 @@ export function SacredAudioPopover({
               disabled={audioCompletelyUnsupported}
               onClick={() => {
                 if (audioCompletelyUnsupported) return;
-                safeAudioCall(() => onToggleAudio());
+                safeAudioCall(() => {
+                  if (isMasterEnabled && !hasAnyAudioChannelOn) {
+                    sacredAudio.updatePrefs({ bgmEnabled: true, sfxEnabled: true });
+                    if (!sacredAudio.isEnabled()) onToggleAudio();
+                    return;
+                  }
+                  onToggleAudio();
+                });
               }}
               className={cn(
                 'inline-flex min-h-[44px] min-w-[44px] items-center gap-1.5 rounded-sm border px-2.5 text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed',
@@ -405,7 +467,7 @@ export function SacredAudioPopover({
               )}
             >
               {isActive ? <Volume2 size={13} aria-hidden="true" /> : <VolumeX size={13} aria-hidden="true" />}
-              <span>{isActive ? 'Đang bật' : 'Đã tắt'}</span>
+              <span>{isAwaitingGesture ? 'Chờ chạm' : isActive ? 'Đang bật' : 'Đã tắt'}</span>
             </button>
           </div>
         </div>
@@ -691,6 +753,56 @@ export function SacredAudioPopover({
             />
             <span className="mono w-8 text-right text-[10.5px] text-[var(--ink-secondary)]">
               {sfxPercent}%
+            </span>
+          </div>
+
+          {/* Giọng đọc (Voice / TTS) Channel */}
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              data-testid="audio-voice-toggle"
+              aria-pressed={prefs.voiceEnabled}
+              aria-label={prefs.voiceEnabled ? 'Tắt kênh Giọng đọc' : 'Bật kênh Giọng đọc'}
+              onClick={() => {
+                safeAudioCall(() => {
+                  sacredAudio.updatePrefs({ voiceEnabled: !prefs.voiceEnabled });
+                });
+              }}
+              className={cn(
+                'inline-flex w-[92px] shrink-0 min-h-[44px] min-w-[44px] items-center gap-1.5 rounded-sm border px-2 text-[11.5px] font-medium transition-colors cursor-pointer',
+                FOCUS_RING_CLS,
+                prefs.voiceEnabled
+                  ? 'border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--ink-deep)]'
+                  : 'border-[var(--border-fine)] bg-[var(--bg-recessed)] text-[var(--ink-muted)] line-through',
+              )}
+            >
+              <span>Giọng đọc</span>
+            </button>
+            <input
+              type="range"
+              min={0}
+              max={100}
+              step={5}
+              value={voicePercent}
+              data-testid="audio-voice-slider"
+              aria-label="Âm lượng Giọng đọc"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={voicePercent}
+              aria-valuetext={prefs.voiceEnabled ? `${voicePercent}%` : 'Đã tắt tiếng'}
+              onChange={(e) => {
+                const v = Number(e.target.value) / 100;
+                safeAudioCall(() => {
+                  sacredAudio.updatePrefs({ voiceEnabled: v > 0, voiceVolume: v });
+                });
+              }}
+              className={cn(
+                'flex-1 min-h-[44px] py-2 accent-[var(--vermilion-ink)] cursor-pointer',
+                FOCUS_RING_CLS,
+              )}
+            />
+            <span className="mono w-8 text-right text-[10.5px] text-[var(--ink-secondary)]">
+              {voicePercent}%
             </span>
           </div>
 

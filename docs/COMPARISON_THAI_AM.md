@@ -13,7 +13,7 @@ lấy từ nội dung trả phí của họ.
 | Backend | Firebase (Auth, Firestore, Functions asia-east1, App Check, Remote Config) + Cloud Run `thai-am-api` + VNPAY/RevenueCat | **Không backend trạng thái**: Vercel Serverless Functions (`/api/*`), không DB, không lưu dữ liệu, zero-login |
 | Engine tính toán | Viết trong bundle JS của họ, không kiểm chứng được | `sovana-geo-time` / `sovana-kernel` / `sovana-solver` (TS + Python + Rust/WASM same-lockstep), ephemeris JPL DE440s 1900–2100 |
 | Tài khoản | Bắt buộc đăng nhập (Google / SĐT) mới xem được lá số | Không cần tài khoản; dữ liệu nằm trong localStorage/`#hash` |
-| Giá | 4 gói: Khởi đầu 249.000đ · Toàn cảnh 499.000đ (299k→499k) · Trọn đời 599.000đ · referral miễn phí | **0đ** (AGPL-3.0-only, dual-license cho thương mại) |
+| Giá | 4 gói: Khởi đầu 249.000đ · Toàn cảnh 499.000đ (299k→499k) · Trọn đời 599.000đ · referral miễn phí | **0đ** (Apache-2.0 mã nguồn mở) |
 
 ## 2. Tính năng: cái họ có, cái ta có
 

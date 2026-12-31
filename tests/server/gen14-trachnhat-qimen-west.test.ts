@@ -254,9 +254,9 @@ describe('Gen-14D Server Contracts: Guardrails, Trạch Nhật, Kỳ Môn, West 
     expect(fnFiles).toContain('west/[action].ts');
 
     const expectedTarballs = [
-      'sovana-geo-time-0.7.0.tgz',
-      'sovana-kernel-0.7.0.tgz',
-      'sovana-solver-0.7.0.tgz',
+      'sovana-geo-time-0.9.0.tgz',
+      'sovana-kernel-0.9.0.tgz',
+      'sovana-solver-0.9.0.tgz',
     ];
     const vendorDir = path.join(REPO_ROOT, 'vendor');
     const actualFiles = fs

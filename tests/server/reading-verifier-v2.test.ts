@@ -16,6 +16,7 @@ import {
   CANONICAL_TUAN_TRIET,
 } from '../../api/_lib/readingEntityCatalog.js';
 import { verifyAndHydrateReadingDraftV2 } from '../../api/_lib/readingVerifierV2.js';
+import { retrieveVerifiedSupportingExcerptsSync } from '../../api/_lib/readingSourceRetriever.js';
 import {
   buildTokenizedReadingPrompts,
   GeminiReadingClient,
@@ -792,6 +793,26 @@ describe('verifyAndHydrateReadingDraftV2 — adversarial rejections', () => {
     );
     expect(baziWithTanBien.ok).toBe(false);
     expect(baziWithTanBien.violations.some((v) => v.includes('bazi_only_tan_bien_attribution_forbidden'))).toBe(true);
+
+    // bazi_only draft MUST also reject Toàn Thư, Bắc Phái, and Trung Châu attributions
+    for (const schoolPhrase of ['Toàn Thư', 'Bắc Phái Phi Tinh', 'Trung Châu Phái']) {
+      const baziWithSchool = verifyAndHydrateReadingDraftV2(
+        {
+          schemaVersion: '2.0.0',
+          topic: 'nghe-nghiep',
+          narrativeParagraphVi: `Theo ${schoolPhrase} và ${bz.handle}, nhịp công việc thiên về tích lũy.`,
+          practicalImplicationVi: 'Giữ kỷ luật công việc đều đặn.',
+          declaredPolarity: 'bazi_only',
+          usedHandleIds: [bz.handle],
+        },
+        baziOnlyPacket,
+        baziCatalog,
+      );
+      expect(baziWithSchool.ok, `Expected bazi_only rejection for ${schoolPhrase}`).toBe(false);
+      expect(
+        baziWithSchool.violations.some((v) => v.includes('bazi_only_tan_bien_attribution_forbidden')),
+      ).toBe(true);
+    }
   });
 
   it('normalizes NFD-decomposed Vietnamese prose to NFC before bare-entity and residency scanning', () => {
@@ -1023,5 +1044,47 @@ describe('GeminiReadingClient & tokenized prompt builder', () => {
       expect(insecureRes.detail).toBe('invalid_non_https_endpoint');
     }
     expect(httpFetchSpy).not.toHaveBeenCalled();
+  });
+
+  it('supports all 6 retriever systems and permits 3-pillar-safe bazi-zbzq / iching-maihua when hourKnown=false', () => {
+    const fullHourExcerpts = retrieveVerifiedSupportingExcerptsSync({
+      topic: 'ban-than',
+      hourKnown: true,
+      sourceIds: [
+        'TT-COT-TUY-PHU',
+        'BP-SINH-NIEN-ABCD',
+        'ZZ-60-TINH-HE',
+        'MH-THE-DUNG',
+        'ZBZQ-DUNG-THAN',
+        'ZBZQ-CAN-CHI-THONG-CAN',
+      ],
+      maxExcerpts: 8,
+    });
+    expect(fullHourExcerpts.map((e) => e.system)).toEqual([
+      'tuvi-toan-thu',
+      'tuvi-bac-phai',
+      'tuvi-zhongzhou',
+      'iching-maihua',
+      'bazi-zbzq',
+      'bazi-zbzq',
+    ]);
+
+    const noHourExcerpts = retrieveVerifiedSupportingExcerptsSync({
+      topic: 'ban-than',
+      hourKnown: false,
+      sourceIds: [
+        'TT-COT-TUY-PHU',
+        'BP-SINH-NIEN-ABCD',
+        'ZZ-60-TINH-HE',
+        'MH-THE-DUNG',
+        'ZBZQ-DUNG-THAN',
+        'ZBZQ-CAN-CHI-THONG-CAN',
+      ],
+      maxExcerpts: 8,
+    });
+    expect(noHourExcerpts.some((e) => e.system.startsWith('tuvi-'))).toBe(false);
+    expect(noHourExcerpts.some((e) => e.system === 'bazi-zbzq' && e.sourceId === 'ZBZQ-DUNG-THAN')).toBe(true);
+    expect(noHourExcerpts.some((e) => e.system === 'bazi-zbzq' && e.sourceId === 'ZBZQ-CAN-CHI-THONG-CAN')).toBe(false);
+    expect(noHourExcerpts.some((e) => e.system === 'iching-maihua')).toBe(true);
   });
 });

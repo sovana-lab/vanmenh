@@ -152,7 +152,8 @@ const CLAUSE_SWITCH_CONJUNCTION_RE =
   /(?:,\s*còn(?![\p{L}])|(?<![\p{L}])(?:nhưng|trong\s+khi|tuy\s+nhiên|mặt\s+khác)(?![\p{L}]))/iu;
 const NON_RULE_HANDLE_TOKEN_RE = /\[\[(?!R\d+\]\])[A-Za-z0-9_]+\]\]/;
 const NEGATED_POSSESSION_GAP_RE = /(?<![\p{L}])(?:không|chưa|vắng|thiếu|mượn)(?![\p{L}])/iu;
-const TAN_BIEN_ATTRIBUTION_RE = /tân\s+biên/i;
+const TUVI_SCHOOL_ATTRIBUTION_RE =
+  /tân\s+biên|toàn\s+thư|bắc\s+phái(?:\s+phi\s+tinh)?|trung\s+châu(?:\s+phái)?/iu;
 
 function isCleanAppositiveGap(gap: string): boolean {
   if (/[.;:\n]/.test(gap)) return false;
@@ -656,7 +657,7 @@ export function verifyAndHydrateReadingDraftV2(
 
   if (draft.declaredPolarity === 'bazi_only') {
     for (const [fieldLabel, text] of textFields) {
-      if (TAN_BIEN_ATTRIBUTION_RE.test(text)) {
+      if (TUVI_SCHOOL_ATTRIBUTION_RE.test(text)) {
         violations.push(`${fieldLabel}:bazi_only_tan_bien_attribution_forbidden`);
       }
     }

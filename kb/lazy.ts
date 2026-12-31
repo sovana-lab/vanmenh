@@ -12,6 +12,8 @@ export async function loadVanmenhRulesLazy(): Promise<VanmenhRuleIR[]> {
     c1h,
     c1i,
     c1j,
+    c1jExp,
+    c1k,
     c2,
     c2b,
     c3,
@@ -20,6 +22,7 @@ export async function loadVanmenhRulesLazy(): Promise<VanmenhRuleIR[]> {
     c4,
     c4b,
     c5,
+    c6,
   ] = await Promise.all([
     import('./chunks/cat1_chinh_tinh.json'),
     import('./chunks/cat1b_chinh_tinh_full12.json'),
@@ -31,6 +34,8 @@ export async function loadVanmenhRulesLazy(): Promise<VanmenhRuleIR[]> {
     import('./chunks/cat1h_tu_hoa_tam_hop_40.json'),
     import('./chunks/cat1i_zhongzhou_60_tinh_he.json'),
     import('./chunks/cat1j_bac_phai_phi_tinh.json'),
+    import('./chunks/cat1j_bac_phai_phi_tinh_expanded.json'),
+    import('./chunks/cat1k_namphai_books_synthesis.json'),
     import('./chunks/cat2_cach_cuc.json'),
     import('./chunks/cat2b_toan_thu_49.json'),
     import('./chunks/cat3_bazi_dieu_hau.json'),
@@ -39,6 +44,7 @@ export async function loadVanmenhRulesLazy(): Promise<VanmenhRuleIR[]> {
     import('./chunks/cat4_cross_silo.json'),
     import('./chunks/cat4b_cross_silo_12palace.json'),
     import('./chunks/cat5_liuyao.json'),
+    import('./chunks/cat6_mai_hoa_van_su.json'),
   ]);
   return [
     ...c1.default,
@@ -51,6 +57,8 @@ export async function loadVanmenhRulesLazy(): Promise<VanmenhRuleIR[]> {
     ...c1h.default,
     ...c1i.default,
     ...c1j.default,
+    ...c1jExp.default,
+    ...c1k.default,
     ...c2.default,
     ...c2b.default,
     ...c3.default,
@@ -59,5 +67,6 @@ export async function loadVanmenhRulesLazy(): Promise<VanmenhRuleIR[]> {
     ...c4.default,
     ...c4b.default,
     ...c5.default,
+    ...c6.default,
   ] as unknown as VanmenhRuleIR[];
 }

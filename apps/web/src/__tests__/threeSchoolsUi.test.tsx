@@ -34,13 +34,28 @@ const NAM_PHAI_LENS: WebSchoolLensViewModel = {
     groupNameVi: 'Tuế – Hổ – Phù',
     menhRoleVi: 'Thái Tuế thủ Mệnh',
     plainMeaningVi: 'Trọng nguyên tắc, tự chủ và dễ đứng vai điều phối khi giữ sự mềm dẻo.',
+    keyPointsVi: [
+      'Tâm thế cốt lõi: Coi trọng chữ tín và chính danh.',
+      'Điểm mạnh: Dễ tạo sự nể trọng ở vai trò điều phối.',
+      'Bẫy & Hóa giải: Tránh tự áp đặt khi đối tác khác nhịp.',
+    ],
   },
   highlights: [
+    {
+      labelVi: 'Vòng Thái Tuế · Tuế – Hổ – Phù',
+      valueVi: 'Thái Tuế thủ Mệnh',
+      detailVi: 'Card trùng lặp cần được lọc bỏ khi hiển thị.',
+      tone: 'positive',
+    },
     {
       labelVi: 'Tuần – Triệt',
       valueVi: 'Tuần tại Thân–Dậu',
       detailVi: 'Giảm bớt độ gắt ở tiền vận, cần kiên nhẫn xây nền.',
       tone: 'caution',
+      keyPointsVi: [
+        'Tác động: Tiền vận chậm nhịp để lọc rủi ro sớm.',
+        'Cách dùng: Xây quy trình chắc trước khi mở rộng.',
+      ],
     },
   ],
 };
@@ -216,6 +231,14 @@ describe('3-School UI, Isolation & Sharp Brief Suite', () => {
     );
 
     expect(screen.getByTestId('lens-nam-phai-thai-tue').textContent).toContain('Tuế – Hổ – Phù');
+    expect(screen.getByTestId('lens-nam-phai-thai-tue').textContent).toContain(
+      'Tâm thế cốt lõi: Coi trọng chữ tín và chính danh.',
+    );
+    // Deduplication guard: Vòng Thái Tuế highlight must NOT render a second duplicate card alongside lens-nam-phai-thai-tue
+    expect(screen.getAllByText(/Vòng Thái Tuế · Tuế – Hổ – Phù/)).toHaveLength(1);
+    expect(screen.getByTestId('school-switcher-bar').textContent).toContain(
+      'Tác động: Tiền vận chậm nhịp để lọc rủi ro sớm.',
+    );
 
     fireEvent.click(screen.getByTestId('school-switch-toan-thu'));
     expect(onChangeSilo).toHaveBeenCalledWith('toan-thu');
@@ -462,5 +485,51 @@ describe('3-School UI, Isolation & Sharp Brief Suite', () => {
     });
 
     expect(res).toBeNull();
+  });
+
+  it('SharpBriefCard renders keyPointsVi bullets cleanly with wrapping classes when bundle provides signals', () => {
+    const baseBundle = createMockBundle('saigon-1968');
+    const enrichedSignals: WebSharpSignal[] = [
+      {
+        id: 'than-residence',
+        titleVi: 'Thân cư Quan Lộc',
+        evidenceVi: 'Cung Thân tại Quan Lộc (Dần).',
+        plainHookVi: 'Trung vận gắn chặt nhịp công việc và trách nhiệm thực thi.',
+        keyPointsVi: [
+          'Định vị trung vận: Thành tựu gắn chặt năng lực nghề nghiệp.',
+          'Điểm mạnh: Bền bỉ khi theo đuổi mục tiêu chuyên môn.',
+          'Bẫy & Hóa giải: Tránh đem áp lực công việc về gia đình.',
+        ],
+        anchorTagVi: 'Thân cư Quan Lộc',
+        recommendedChapterId: 'nghe',
+        tone: 'positive',
+      },
+    ];
+    const bundleWithEnriched: WebFullBundle = {
+      ...baseBundle,
+      sharpSignals: enrichedSignals,
+      expertReport: baseBundle.expertReport
+        ? { ...baseBundle.expertReport, sharpSignals: enrichedSignals }
+        : undefined,
+    };
+
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: false,
+      status: 503,
+    }) as unknown as typeof fetch;
+
+    render(
+      <SharpBriefCard
+        bundle={bundleWithEnriched}
+        activeSilo="nam-phai"
+        onJumpChapter={vi.fn()}
+        onSkip={vi.fn()}
+      />,
+    );
+
+    const card = screen.getByTestId('sharp-brief-card');
+    expect(card.className).toContain('[overflow-wrap:anywhere]');
+    expect(card.textContent).toContain('Định vị trung vận: Thành tựu gắn chặt năng lực nghề nghiệp.');
+    expect(card.textContent).toContain('Bẫy & Hóa giải: Tránh đem áp lực công việc về gia đình.');
   });
 });

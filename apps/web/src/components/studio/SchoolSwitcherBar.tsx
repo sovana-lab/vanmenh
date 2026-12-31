@@ -83,6 +83,20 @@ function sihuaBadgeStyle(code: 'A' | 'B' | 'C' | 'D') {
   }
 }
 
+function renderKeyPointBullet(point: string) {
+  const colonIdx = point.indexOf(':');
+  if (colonIdx > 0 && colonIdx <= 36) {
+    const label = point.slice(0, colonIdx).trim();
+    const rest = point.slice(colonIdx + 1).trim();
+    return (
+      <>
+        <strong className="font-semibold text-[var(--ink-deep)]">{label}:</strong> {rest}
+      </>
+    );
+  }
+  return point;
+}
+
 export function SchoolSwitcherBar({
   activeSilo,
   schoolLens,
@@ -237,11 +251,11 @@ export function SchoolSwitcherBar({
                 {matchingLens.corePrincipleVi}
               </p>
 
-              {/* NAM PHÁI: Vòng Thái Tuế Group Card */}
+              {/* NAM PHÁI: Vòng Thái Tuế Group Card (Single Canonical Owner) */}
               {activeSilo === 'nam-phai' && matchingLens.namPhaiThaiTueGroup && (
                 <div
                   data-testid="lens-nam-phai-thai-tue"
-                  className="rounded-lg border border-[var(--astral-gold-border)] bg-[var(--bg-surface)] p-3 space-y-1"
+                  className="rounded-lg border border-[var(--astral-gold-border)] bg-[var(--bg-surface)] p-3 space-y-2 min-w-0"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold uppercase tracking-[0.06em] text-[var(--astral-gold-ink)]">
@@ -255,6 +269,16 @@ export function SchoolSwitcherBar({
                   <p className="m-0 text-[13.5px] leading-relaxed text-[var(--ink-secondary)]">
                     {matchingLens.namPhaiThaiTueGroup.plainMeaningVi}
                   </p>
+                  {matchingLens.namPhaiThaiTueGroup.keyPointsVi &&
+                    matchingLens.namPhaiThaiTueGroup.keyPointsVi.length > 0 && (
+                      <ul className="m-0 space-y-1 pl-4 list-disc text-[12.5px] leading-relaxed text-[var(--ink-secondary)]">
+                        {matchingLens.namPhaiThaiTueGroup.keyPointsVi.map((kp, i) => (
+                          <li key={i} className="min-w-0 [overflow-wrap:anywhere]">
+                            {renderKeyPointBullet(kp)}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
                 </div>
               )}
 
@@ -384,36 +408,56 @@ export function SchoolSwitcherBar({
                 </p>
               )}
 
-              {/* Highlights (shared across all 3 schools) */}
-              {matchingLens.highlights.length > 0 && (
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                  {matchingLens.highlights.slice(0, 4).map((hl, idx) => (
-                    <div
-                      key={`${hl.labelVi}-${idx}`}
-                      className={cn(
-                        'rounded-lg border bg-[var(--bg-surface)] p-2.5 space-y-1',
-                        hl.tone === 'caution'
-                          ? 'border-[var(--vermilion-border)]'
-                          : hl.tone === 'positive'
-                            ? 'border-[var(--jade-border)]'
-                            : 'border-[var(--border-fine)]',
-                      )}
-                    >
-                      <div className="flex flex-wrap items-baseline justify-between gap-1.5">
-                        <span className="text-[12px] font-semibold uppercase tracking-[0.06em] text-[var(--ink-muted)]">
-                          {hl.labelVi}
-                        </span>
-                        <span className="text-[13px] font-semibold text-[var(--ink-deep)]">
-                          {hl.valueVi}
-                        </span>
+              {/* Highlights (deduplicated against namPhaiThaiTueGroup, enriched with keyPointsVi) */}
+              {(() => {
+                const visibleHighlights = matchingLens.highlights.filter(
+                  (hl) =>
+                    !(
+                      activeSilo === 'nam-phai' &&
+                      matchingLens.namPhaiThaiTueGroup &&
+                      /vòng\s+thái\s+tuế/i.test(hl.labelVi)
+                    ),
+                );
+                if (visibleHighlights.length === 0) return null;
+                return (
+                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                    {visibleHighlights.slice(0, 4).map((hl, idx) => (
+                      <div
+                        key={`${hl.labelVi}-${idx}`}
+                        className={cn(
+                          'min-w-0 rounded-lg border bg-[var(--bg-surface)] p-2.5 sm:p-3 space-y-1.5',
+                          hl.tone === 'caution'
+                            ? 'border-[var(--vermilion-border)]'
+                            : hl.tone === 'positive'
+                              ? 'border-[var(--jade-border)]'
+                              : 'border-[var(--border-fine)]',
+                        )}
+                      >
+                        <div className="flex flex-wrap items-baseline justify-between gap-1.5">
+                          <span className="text-[12px] font-semibold uppercase tracking-[0.06em] text-[var(--ink-muted)]">
+                            {hl.labelVi}
+                          </span>
+                          <span className="text-[13px] font-semibold text-[var(--ink-deep)]">
+                            {hl.valueVi}
+                          </span>
+                        </div>
+                        <p className="m-0 text-[13px] leading-snug text-[var(--ink-secondary)]">
+                          {hl.detailVi}
+                        </p>
+                        {hl.keyPointsVi && hl.keyPointsVi.length > 0 && (
+                          <ul className="m-0 space-y-1 pl-4 list-disc text-[12.5px] leading-relaxed text-[var(--ink-secondary)]">
+                            {hl.keyPointsVi.slice(0, 3).map((kp, kIdx) => (
+                              <li key={kIdx} className="min-w-0 [overflow-wrap:anywhere]">
+                                {renderKeyPointBullet(kp)}
+                              </li>
+                            ))}
+                          </ul>
+                        )}
                       </div>
-                      <p className="m-0 text-[13px] leading-snug text-[var(--ink-secondary)]">
-                        {hl.detailVi}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              )}
+                    ))}
+                  </div>
+                );
+              })()}
 
               {/* TOÀN THƯ: Authentic Classical Quotes */}
               {activeSilo === 'toan-thu' &&

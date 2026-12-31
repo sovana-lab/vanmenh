@@ -17,6 +17,13 @@ export type GroundedReadingTopic = (typeof GROUNDED_READING_TOPICS)[number];
 
 export type GroundedSystemId = 'tuvi-nam-phai' | 'bazi-zbzq';
 
+export type SupportingExcerptSystemId =
+  | GroundedSystemId
+  | 'tuvi-toan-thu'
+  | 'tuvi-bac-phai'
+  | 'tuvi-zhongzhou'
+  | 'iching-maihua';
+
 export type IndependentDirection = 'steady' | 'friction' | 'undetermined';
 
 export type CrossCheckVerdict = 'cung_huong' | 'khac_huong' | 'thieu_can_cu';
@@ -176,7 +183,7 @@ export interface ReadingEvidencePacket {
 export interface SourceExcerpt {
   readonly excerptId: string;
   readonly kind: 'supporting_excerpt';
-  readonly system: GroundedSystemId;
+  readonly system: SupportingExcerptSystemId;
   readonly sourceId: string;
   readonly sourceLabelVi: string;
   readonly locatorVi: string;

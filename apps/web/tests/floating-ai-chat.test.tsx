@@ -465,7 +465,17 @@ describe('FloatingAiChatWidget — ChatGPT-Style Floating AI Agent', () => {
     });
     expect(writeText).toHaveBeenCalledTimes(1);
 
-    // 1-click TTS attempts POST /ai/tts with nam-minh and falls back cleanly without crashing
+    // CWE-359: clicking Nghe without local voice & without opt-in must NOT leak text to /ai/tts
+    fireEvent.click(screen.getByTestId('floating-chat-tts-btn'));
+    expect(ttsCalls).toHaveLength(0);
+    expect(screen.getByTestId('floating-chat-voice-privacy-banner')).toBeTruthy();
+
+    // Opt in via accessible switch, then click Nghe -> attempts POST /ai/tts with nam-minh and falls back cleanly on 503
+    const cloudSwitch = screen.getByTestId('floating-chat-cloud-voice-toggle');
+    expect(cloudSwitch.getAttribute('aria-checked')).toBe('false');
+    fireEvent.click(cloudSwitch);
+    expect(cloudSwitch.getAttribute('aria-checked')).toBe('true');
+
     fireEvent.click(screen.getByTestId('floating-chat-tts-btn'));
     await waitFor(() => {
       expect(ttsCalls).toHaveLength(1);
@@ -756,5 +766,141 @@ describe('FloatingAiChatWidget — ChatGPT-Style Floating AI Agent', () => {
     } finally {
       window.history.replaceState(null, '', origUrl);
     }
+  });
+
+  it('unlocks Audio synchronously before await fetch() for iOS Safari, chunks >1200 char replies cleanly without splitting words/surrogates, and stops on opt-out', async () => {
+    const callOrder: string[] = [];
+    const ttsChunks: string[] = [];
+    const createdAudios: Array<{
+      src: string;
+      volume: number;
+      muted: boolean;
+      onended: (() => void) | null;
+      play: ReturnType<typeof vi.fn>;
+      pause: ReturnType<typeof vi.fn>;
+    }> = [];
+
+    class MockGestureAudio {
+      public src = '';
+      public volume = 1;
+      public muted = false;
+      public currentTime = 0;
+      public onended: (() => void) | null = null;
+      public onerror: (() => void) | null = null;
+      public onpause: (() => void) | null = null;
+      public onplay: (() => void) | null = null;
+
+      constructor() {
+        createdAudios.push(this);
+      }
+
+      public play = vi.fn(() => {
+        callOrder.push(this.src ? `play:${this.src}` : 'unlock-play');
+        return Promise.resolve();
+      });
+
+      public pause = vi.fn(() => {
+        callOrder.push('pause');
+      });
+    }
+
+    vi.stubGlobal('Audio', MockGestureAudio);
+    const createObjectURLSpy = vi
+      .spyOn(URL, 'createObjectURL')
+      .mockImplementation(() => `blob:chat-tts-${ttsChunks.length}`);
+    const revokeObjectURLSpy = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
+
+    const sentence =
+      'Cung Quan Lộc có Thiên Phủ miếu địa nâng đỡ sự nghiệp vững bền theo năm tháng. ';
+    const longReply = `${sentence.repeat(18)}Biểu tượng 🔮 cuối câu vẫn nguyên vẹn.`;
+    expect(longReply.length).toBeGreaterThan(1300);
+
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      const url =
+        typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+      if (url.includes('/api/expert/ask')) {
+        return new Response(
+          JSON.stringify({ answer: makeQaAnswer('QA-LONG', 'Luận giải dài') }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        );
+      }
+      if (url.includes('/ai/chat')) {
+        return makeSseResponse([
+          `event: delta\ndata: ${JSON.stringify({ delta: longReply })}\n\n`,
+          'event: done\ndata: {"model":"test-long","turnsUsed":1,"guarded":false}\n\n',
+        ]);
+      }
+      if (url.includes('/ai/tts')) {
+        callOrder.push('fetch:/ai/tts');
+        const body = JSON.parse(String(init?.body ?? '{}')) as { text: string; voice: string };
+        ttsChunks.push(body.text);
+        return new Response(new Blob(['mp3'], { type: 'audio/mpeg' }), {
+          status: 200,
+          headers: { 'Content-Type': 'audio/mpeg' },
+        });
+      }
+      return new Response(null, { status: 404 });
+    });
+
+    render(
+      <FloatingAiChatWidget
+        profile={makeSyntheticProfile(2026)}
+        bundle={createMockBundle()}
+        report={makeReport(2026)}
+        onInspectPalace={vi.fn()}
+      />,
+    );
+
+    fireEvent.click(screen.getByTestId('floating-ai-chat-fab'));
+    fireEvent.change(screen.getByTestId('floating-chat-input'), {
+      target: { value: 'Hãy luận giải thật chi tiết giúp tôi?' },
+    });
+    fireEvent.click(screen.getByTestId('floating-chat-send-btn'));
+
+    await waitFor(() => {
+      expect(screen.getByTestId('floating-chat-ai-reply').textContent).toContain('Biểu tượng 🔮');
+    });
+
+    // Click Nghe without opt-in -> privacy banner appears, 0 /ai/tts requests
+    fireEvent.click(screen.getByTestId('floating-chat-tts-btn'));
+    expect(ttsChunks).toHaveLength(0);
+    const cloudToggle = screen.getByTestId('floating-chat-cloud-voice-toggle');
+    fireEvent.click(cloudToggle);
+    expect(cloudToggle.getAttribute('aria-checked')).toBe('true');
+
+    // Click Nghe with opt-in -> synchronous unlock-play happens BEFORE fetch:/ai/tts
+    fireEvent.click(screen.getByTestId('floating-chat-tts-btn'));
+    await waitFor(() => {
+      expect(ttsChunks).toHaveLength(1);
+      expect(callOrder.some((e) => e.startsWith('play:blob:chat-tts-'))).toBe(true);
+    });
+
+    const unlockIdx = callOrder.indexOf('unlock-play');
+    const fetchIdx = callOrder.indexOf('fetch:/ai/tts');
+    expect(unlockIdx).toBeGreaterThanOrEqual(0);
+    expect(fetchIdx).toBeGreaterThan(unlockIdx);
+
+    // Advance chunk 1 -> chunk 2 plays cleanly, preserving 🔮 surrogate pair and full text
+    act(() => {
+      createdAudios[0]?.onended?.();
+    });
+    await waitFor(() => {
+      expect(ttsChunks).toHaveLength(2);
+    });
+    for (const chunk of ttsChunks) {
+      expect(chunk.length).toBeLessThanOrEqual(1100);
+      expect(chunk).not.toMatch(/[\uD800-\uDBFF]$/);
+      expect(chunk).not.toMatch(/^[\uDC00-\uDFFF]/);
+    }
+    expect(ttsChunks.join(' ')).toContain('Biểu tượng 🔮 cuối câu vẫn nguyên vẹn.');
+
+    // Revoking opt-in mid-playback pauses audio cleanly
+    fireEvent.click(cloudToggle);
+    expect(cloudToggle.getAttribute('aria-checked')).toBe('false');
+    expect(createdAudios[0]?.pause).toHaveBeenCalled();
+
+    createObjectURLSpy.mockRestore();
+    revokeObjectURLSpy.mockRestore();
+    vi.unstubAllGlobals();
   });
 });

@@ -1,7 +1,8 @@
-import { Component, Suspense, useEffect, useState, type ReactNode } from 'react';
+import { Component, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import { lazyWithRetry } from '../../lib/lazyWithRetry';
 import {
   detectSacredQualityProfile,
+  readPrefersReducedMotion,
   resolveEffectiveGraphicsQuality,
   subscribeGraphicsQuality,
   writeStoredGraphicsQuality,
@@ -30,11 +31,17 @@ const FALLBACK_2D_PROFILE: SacredQualityProfile = {
   enableOrbitPlaques3D: false,
 };
 
-function readPrefersReducedMotion(): boolean {
-  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
-    return false;
-  }
-  return window.matchMedia(REDUCED_MOTION_QUERY).matches;
+function profilesEqual(a: SacredQualityProfile, b: SacredQualityProfile): boolean {
+  return (
+    a.tier === b.tier &&
+    a.dpr[0] === b.dpr[0] &&
+    a.dpr[1] === b.dpr[1] &&
+    a.enableAntialias === b.enableAntialias &&
+    a.goldDustCount === b.goldDustCount &&
+    a.incenseLayerCount === b.incenseLayerCount &&
+    a.enableDynamicPointLight === b.enableDynamicPointLight &&
+    a.enableOrbitPlaques3D === b.enableOrbitPlaques3D
+  );
 }
 
 class SilentStageErrorBoundary extends Component<
@@ -172,13 +179,25 @@ export function Astrolabe3DStage() {
   const [canvasReady, setCanvasReady] = useState(false);
   const [fallbackForced, setFallbackForced] = useState(false);
 
+  const didMountRef = useRef(false);
+  const profileRef = useRef<SacredQualityProfile>(profile);
+
   useEffect(() => {
+    if (!didMountRef.current) {
+      didMountRef.current = true;
+      return;
+    }
     const nextProfile = detectSacredQualityProfile(prefersReducedMotion);
-    setProfile(nextProfile);
     if (nextProfile.tier === 'fallback-2d') {
       setMountWebGL(false);
       setCanvasReady(false);
     }
+    if (profilesEqual(profileRef.current, nextProfile)) {
+      return;
+    }
+    profileRef.current = nextProfile;
+    setProfile(nextProfile);
+    setCanvasReady(false);
   }, [prefersReducedMotion, graphicsQuality]);
 
   useEffect(() => {
@@ -187,10 +206,8 @@ export function Astrolabe3DStage() {
       if (mode !== 'low') {
         setFallbackForced(false);
       }
-      setCanvasReady(false);
-      setProfile(detectSacredQualityProfile(prefersReducedMotion));
     });
-  }, [prefersReducedMotion]);
+  }, []);
 
   useEffect(() => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;

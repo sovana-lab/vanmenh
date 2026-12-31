@@ -155,6 +155,27 @@ export interface StructuralHierarchySummary {
   tamPhuongConvergence: TamPhuongSihuaConvergence;
 }
 
+const BAC_PHAI_18_CORE_STARS = new Set<string>([
+  'Tử Vi',
+  'Thiên Cơ',
+  'Thái Dương',
+  'Vũ Khúc',
+  'Thiên Đồng',
+  'Liêm Trinh',
+  'Thiên Phủ',
+  'Thái Âm',
+  'Tham Lang',
+  'Cự Môn',
+  'Thiên Tướng',
+  'Thiên Lương',
+  'Thất Sát',
+  'Phá Quân',
+  'Tả Phụ',
+  'Hữu Bật',
+  'Văn Xương',
+  'Văn Khúc',
+]);
+
 const TOP_CAT_STARS = new Set<string>([
   'Tả Phụ',
   'Hữu Bật',
@@ -305,38 +326,41 @@ function isHam(brightness: string | null | undefined): boolean {
   return majorBrightnessWeight(brightness) <= -10;
 }
 
-function collectSeatedStars(palace: ZiweiPalaceIR): ZiweiStarIR[] {
+function collectSeatedStars(palace: ZiweiPalaceIR, isPhiTinh = false): ZiweiStarIR[] {
   const byName = new Map<string, ZiweiStarIR>();
   for (const star of [...palace.majorStars, ...palace.minorStars]) {
     const name = canonicalStarName(star.name);
     if (!name) continue;
+    if (isPhiTinh && !BAC_PHAI_18_CORE_STARS.has(name)) continue;
     const prev = byName.get(name);
     if (!prev) {
-      byName.set(name, { ...star, name });
+      byName.set(name, { ...star, name, ...(isPhiTinh ? { brightness: null } : {}) });
     } else {
       byName.set(name, {
         ...prev,
-        brightness: prev.brightness ?? star.brightness,
+        brightness: isPhiTinh ? null : (prev.brightness ?? star.brightness),
         sihuaTransform: prev.sihuaTransform ?? star.sihuaTransform,
       });
     }
   }
-  for (const ringName of [palace.thaiTueStar, palace.bacSyStar]) {
-    const name = canonicalStarName(ringName ?? '');
-    if (name && !byName.has(name)) {
-      byName.set(name, {
-        name,
-        category: 'ring',
-        brightness: null,
-        sihuaTransform: null,
-      });
+  if (!isPhiTinh) {
+    for (const ringName of [palace.thaiTueStar, palace.bacSyStar]) {
+      const name = canonicalStarName(ringName ?? '');
+      if (name && !byName.has(name)) {
+        byName.set(name, {
+          name,
+          category: 'ring',
+          brightness: null,
+          sihuaTransform: null,
+        });
+      }
     }
   }
   return Array.from(byName.values());
 }
 
-function computeDirectMajorRaw(stars: readonly ZiweiStarIR[]): number {
-  if (stars.length === 0) return 0;
+function computeDirectMajorRaw(stars: readonly ZiweiStarIR[], isPhiTinh = false): number {
+  if (isPhiTinh || stars.length === 0) return 0;
   if (stars.length === 1) return majorBrightnessWeight(stars[0]!.brightness);
   const weights = stars.map((s) => majorBrightnessWeight(s.brightness));
   const avg = weights.reduce((acc, w) => acc + w, 0) / weights.length;
@@ -436,8 +460,9 @@ function buildCompactSummaryVi(params: {
   catStars: readonly string[];
   satStars: readonly string[];
   score: number;
+  isPhiTinh?: boolean;
 }): string {
-  const { palace, isVcd, effectiveMajors, catStars, satStars, score } = params;
+  const { palace, isVcd, effectiveMajors, catStars, satStars, score, isPhiTinh = false } = params;
   const majorNames = effectiveMajors.slice(0, 2).map((s) => s.name).join('–');
   if (palace.palaceName === 'Tật Ách') {
     const majorShort = isVcd
@@ -463,8 +488,9 @@ function buildCompactSummaryVi(params: {
     ? `VCD (${majorNames || 'trống'})`
     : majorNames || 'Vô Chính Diệu';
 
-  const ttFlag =
-    palace.tuanTrung && palace.trietLo
+  const ttFlag = isPhiTinh
+    ? ''
+    : palace.tuanTrung && palace.trietLo
       ? 'Tuần·Triệt'
       : palace.tuanTrung
         ? 'Tuần'
@@ -511,6 +537,7 @@ export function computeExpertPalaceScores(
   sheet: ZiweiChartIR,
   options?: ComputeExpertPalaceScoresOptions,
 ): ExpertPalaceScore[] {
+  const isPhiTinh = sheet.silo === 'bac-phai-phi-tinh';
   const nominalAge = options?.nominalAge ?? sheet.luuNien?.nominalAge ?? 30;
   const targetYear = options?.targetYear ?? sheet.luuNien?.targetYear ?? null;
   const yr = targetYear ?? new Date(Date.now() + 7 * 3600_000).getUTCFullYear();
@@ -524,7 +551,7 @@ export function computeExpertPalaceScores(
   const natalTransformsByBranch: Set<SihuaTransform>[] = [];
   for (let b = 0; b < 12; b++) {
     const p = palaceByBranch.get(b)!;
-    const seated = collectSeatedStars(p);
+    const seated = collectSeatedStars(p, isPhiTinh);
     seatedByBranch[b] = seated;
     natalTransformsByBranch[b] = getNatalTransforms(seated);
   }
@@ -552,10 +579,12 @@ export function computeExpertPalaceScores(
       : palace.majorStars;
     effectiveMajorsArr[b] = effectiveMajors;
 
-    if (!isVcd) {
-      majorBaseArr[b] = computeDirectMajorRaw(palace.majorStars);
+    if (isPhiTinh) {
+      majorBaseArr[b] = 0;
+    } else if (!isVcd) {
+      majorBaseArr[b] = computeDirectMajorRaw(palace.majorStars, false);
     } else {
-      const oppRaw = computeDirectMajorRaw(effectiveMajors);
+      const oppRaw = computeDirectMajorRaw(effectiveMajors, false);
       const hasKhong =
         palace.tuanTrung ||
         palace.trietLo ||
@@ -572,8 +601,9 @@ export function computeExpertPalaceScores(
     if (transforms.has('Hóa Quyền')) localCatOnly += 7;
     if (transforms.has('Hóa Khoa')) localCatOnly += 6;
     for (const s of seatedByBranch[b]!) {
+      if (isPhiTinh && !BAC_PHAI_18_CORE_STARS.has(s.name)) continue;
       if (TOP_CAT_STARS.has(s.name)) localCatOnly += 4;
-      else if (SECONDARY_CAT_STARS.has(s.name)) localCatOnly += 2;
+      else if (!isPhiTinh && SECONDARY_CAT_STARS.has(s.name)) localCatOnly += 2;
     }
     localCatOnlyArr[b] = localCatOnly;
 
@@ -585,11 +615,13 @@ export function computeExpertPalaceScores(
     if (transforms.has('Hóa Kỵ')) {
       localSatOnly += hasHoaKhoaInTamPhuong ? -5 : -10;
     }
-    for (const s of seatedByBranch[b]!) {
-      if (LUC_SAT_STARS.has(s.name)) {
-        localSatOnly += isBright(s.brightness) ? -3 : -6;
-      } else if (SECONDARY_SAT_STARS.has(s.name)) {
-        localSatOnly -= 2;
+    if (!isPhiTinh) {
+      for (const s of seatedByBranch[b]!) {
+        if (LUC_SAT_STARS.has(s.name)) {
+          localSatOnly += isBright(s.brightness) ? -3 : -6;
+        } else if (SECONDARY_SAT_STARS.has(s.name)) {
+          localSatOnly -= 2;
+        }
       }
     }
     localSatOnlyArr[b] = localSatOnly;
@@ -650,12 +682,14 @@ export function computeExpertPalaceScores(
 
     const isVcd = isVcdArr[b]!;
     const isPhuThe = palace.palaceName === 'Phu Thê';
-    const lucSatSeated = seatedByBranch[b]!.filter((s) => LUC_SAT_STARS.has(s.name));
+    const lucSatSeated = isPhiTinh
+      ? []
+      : seatedByBranch[b]!.filter((s) => LUC_SAT_STARS.has(s.name));
     const lucSatCount = lucSatSeated.length;
-    const hasHamMajor = !isVcd && palace.majorStars.some((s) => isHam(s.brightness));
+    const hasHamMajor = !isPhiTinh && !isVcd && palace.majorStars.some((s) => isHam(s.brightness));
     const hasBrightMajor =
-      !isVcd && !hasHamMajor && palace.majorStars.some((s) => isBright(s.brightness));
-    const hasLocMa = hasStar(b, 'Lộc Tồn') || hasStar(b, 'Thiên Mã');
+      !isPhiTinh && !isVcd && !hasHamMajor && palace.majorStars.some((s) => isBright(s.brightness));
+    const hasLocMa = !isPhiTinh && (hasStar(b, 'Lộc Tồn') || hasStar(b, 'Thiên Mã'));
     // Classical Tân Biên / Toàn Thư: Tuần Trung & Triệt Lộ on Phu Thê obstruct marital ease
     // and never manufacture a protective score bonus on dim or sát-heavy marriage palaces.
     const isProtective = !isPhuThe && (hasHamMajor || lucSatCount >= 2);
@@ -664,7 +698,7 @@ export function computeExpertPalaceScores(
     // Natal Tuần/Triệt adjustment is strictly age/year-invariant (trietScale = 1.0).
     // Classical pre-30 vs post-30 Triệt lifecycle nuance is expressed in classicalProfile.stageNoteVi.
     let tuanTrietAdj = 0;
-    if (palace.tuanTrung || palace.trietLo) {
+    if (!isPhiTinh && (palace.tuanTrung || palace.trietLo)) {
       const trietBase = hasHamMajor && lucSatCount >= 2 ? 6 : 5;
       const trietVal = isProtective
         ? trietBase
@@ -792,7 +826,7 @@ export function computeExpertPalaceScores(
     }
     const dhSihua = normZero(Math.round(dhSihuaSum));
 
-    const luuStars = sheet.luuNien?.luuDongTinhByBranch?.[b] ?? [];
+    const luuStars = isPhiTinh ? [] : (sheet.luuNien?.luuDongTinhByBranch?.[b] ?? []);
     let luuDongTinhSum = 0;
     const luuTriggers: string[] = [];
     for (const rawStar of luuStars) {
@@ -862,19 +896,26 @@ export function computeExpertPalaceScores(
     // Star lists for UI & synthesis
     const catStars: string[] = [];
     for (const s of seatedByBranch[b]!) {
+      if (isPhiTinh && !BAC_PHAI_18_CORE_STARS.has(s.name)) continue;
       if (TOP_CAT_STARS.has(s.name) && !catStars.includes(s.name)) catStars.push(s.name);
     }
-    for (const s of seatedByBranch[b]!) {
-      if (SECONDARY_CAT_STARS.has(s.name) && !catStars.includes(s.name)) catStars.push(s.name);
+    if (!isPhiTinh) {
+      for (const s of seatedByBranch[b]!) {
+        if (SECONDARY_CAT_STARS.has(s.name) && !catStars.includes(s.name)) catStars.push(s.name);
+      }
     }
 
     const satStars: string[] = [];
-    for (const s of lucSatSeated) {
-      if (!satStars.includes(s.name)) satStars.push(s.name);
+    if (!isPhiTinh) {
+      for (const s of lucSatSeated) {
+        if (!satStars.includes(s.name)) satStars.push(s.name);
+      }
     }
     if (hasNatalKy && !satStars.includes('Hóa Kỵ')) satStars.push('Hóa Kỵ');
-    for (const s of seatedByBranch[b]!) {
-      if (SECONDARY_SAT_STARS.has(s.name) && !satStars.includes(s.name)) satStars.push(s.name);
+    if (!isPhiTinh) {
+      for (const s of seatedByBranch[b]!) {
+        if (SECONDARY_SAT_STARS.has(s.name) && !satStars.includes(s.name)) satStars.push(s.name);
+      }
     }
 
     // External supports & pressures (max 2 compact items each like 'Đối Ngọ: Hữu Bật')
@@ -893,6 +934,7 @@ export function computeExpertPalaceScores(
           if (extTr.has(tr)) sup.push(tr);
         }
         for (const s of extStars) {
+          if (isPhiTinh && !BAC_PHAI_18_CORE_STARS.has(s.name)) continue;
           if (TOP_CAT_STARS.has(s.name)) sup.push(s.name);
         }
         const line = sup[0] ? formatExternalLine(prefix, [sup[0]]) : null;
@@ -901,8 +943,10 @@ export function computeExpertPalaceScores(
       if (externalPressures.length < 2) {
         const pres: string[] = [];
         if (extTr.has('Hóa Kỵ')) pres.push('Hóa Kỵ');
-        for (const s of extStars) {
-          if (LUC_SAT_STARS.has(s.name)) pres.push(s.name);
+        if (!isPhiTinh) {
+          for (const s of extStars) {
+            if (LUC_SAT_STARS.has(s.name)) pres.push(s.name);
+          }
         }
         const line = pres[0] ? formatExternalLine(prefix, [pres[0]]) : null;
         if (line) externalPressures.push(line);
@@ -910,12 +954,14 @@ export function computeExpertPalaceScores(
     }
 
     const tuanTrietFlags: string[] = [];
-    if (palace.tuanTrung) tuanTrietFlags.push('Tuần');
-    if (palace.trietLo) tuanTrietFlags.push('Triệt');
+    if (!isPhiTinh) {
+      if (palace.tuanTrung) tuanTrietFlags.push('Tuần');
+      if (palace.trietLo) tuanTrietFlags.push('Triệt');
+    }
 
     const effectiveMajors = effectiveMajorsArr[b]!;
     const effectiveMajorStars = effectiveMajors.map(
-      (s) => `${s.name}${s.brightness ? ` (${s.brightness})` : ''}`,
+      (s) => `${s.name}${!isPhiTinh && s.brightness ? ` (${s.brightness})` : ''}`,
     );
 
     const summaryVi = buildCompactSummaryVi({
@@ -925,6 +971,7 @@ export function computeExpertPalaceScores(
       catStars,
       satStars,
       score,
+      isPhiTinh,
     });
 
     const isBrightPhuTheHeavySat = isPhuThe && hasBrightMajor && lucSatSeated.length >= 2;
@@ -967,8 +1014,7 @@ export function computeExpertPalaceScores(
       satPenalty <= -4 ||
       hasDirectKhongKiep ||
       hasNatalKy ||
-      palace.tuanTrung ||
-      palace.trietLo
+      (!isPhiTinh && (palace.tuanTrung || palace.trietLo))
     ) {
       pressureLevel = 'CO_THU_THACH';
       pressureVi = 'Có cản trở';
@@ -983,11 +1029,12 @@ export function computeExpertPalaceScores(
     const strengthStarsVi = [...effectiveMajorStars, ...catStars].slice(0, 4);
     const pressureStarsVi = [...tuanTrietFlags, ...satStars].slice(0, 4);
     const annualPulseVi = classifyAnnualPulseVi(annualDelta);
-    const stageNoteVi = palace.trietLo
-      ? nominalAge < 30
-        ? 'Triệt án ngữ — nhịp cản trở rõ hơn ở giai đoạn trước tuổi 30; càng về trung vận lực cản càng lắng dần.'
-        : 'Triệt án ngữ — sau tuổi 30 lực cản của Triệt lắng dần, nền chính tinh dễ phát huy hơn giai đoạn đầu.'
-      : undefined;
+    const stageNoteVi =
+      !isPhiTinh && palace.trietLo
+        ? nominalAge < 30
+          ? 'Triệt án ngữ — nhịp cản trở rõ hơn ở giai đoạn trước tuổi 30; càng về trung vận lực cản càng lắng dần.'
+          : 'Triệt án ngữ — sau tuổi 30 lực cản của Triệt lắng dần, nền chính tinh dễ phát huy hơn giai đoạn đầu.'
+        : undefined;
 
     const classicalProfile: ExpertClassicalPalaceProfile = {
       rubricVersion: 'classical-2axis-v1',
@@ -1047,13 +1094,28 @@ export function computeExpertPalaceScores(
   return results;
 }
 
+function sanitizeSheetForPhiTinh(sheet: ZiweiChartIR): ZiweiChartIR {
+  if (sheet.silo !== 'bac-phai-phi-tinh') return sheet;
+  return {
+    ...sheet,
+    palaces: sheet.palaces.map((p) => ({
+      ...p,
+      tuanTrung: false,
+      trietLo: false,
+      majorStars: p.majorStars.map((s) => ({ ...s, brightness: null })),
+      minorStars: p.minorStars.filter((s) => BAC_PHAI_18_CORE_STARS.has(s.name)),
+    })),
+  };
+}
+
 export function detectTuHuyetAlert(
   sheet: ZiweiChartIR,
   scores: readonly ExpertPalaceScore[],
   lunarBirthYear?: number,
 ): ExpertTuHuyetAlert {
+  const wasmSheet = sanitizeSheetForPhiTinh(sheet);
   const alert = vanmenhWasm<ExpertTuHuyetAlert>('scoring.detectTuHuyetAlert', {
-    sheet,
+    sheet: wasmSheet,
     scores,
     ...(lunarBirthYear !== undefined ? { lunarBirthYear } : {}),
   });
@@ -1106,14 +1168,27 @@ export function computeMonthlyFortuneWave(
   scores: readonly ExpertPalaceScore[],
   targetYear: number,
 ): EnrichedExpertMonthlyWaveEntry[] {
+  const isPhiTinh = sheet.silo === 'bac-phai-phi-tinh';
+  const wasmSheet = sanitizeSheetForPhiTinh(sheet);
   const rawWave = vanmenhWasm<EnrichedExpertMonthlyWaveEntry[]>('scoring.monthlyFortuneWave', {
-    sheet,
+    sheet: wasmSheet,
     temporal,
     scores,
     targetYear,
   });
+  const cleanPhiTinhWaveText = (text: string): string =>
+    text
+      .replace(/;\s*(?:Tuần Trung|Triệt Lộ|Sát:\s*[^.;]+)/gi, '')
+      .replace(/\s*\.\s*$/, '.')
+      .trim();
   return rawWave.map((entry) => ({
     ...entry,
+    ...(isPhiTinh
+      ? {
+          expertDetailVi: cleanPhiTinhWaveText(entry.expertDetailVi),
+          plainSummaryVi: cleanPhiTinhWaveText(entry.plainSummaryVi),
+        }
+      : {}),
     pulseLabelVi: classifyMonthlyPulseVi(entry.score),
   }));
 }
@@ -1125,8 +1200,9 @@ export function computeAnnualTransitSummary(
   monthlyWave: readonly ExpertMonthlyWaveEntry[],
   targetYear: number,
 ): ExpertAnnualTransitSummary {
+  const wasmSheet = sanitizeSheetForPhiTinh(sheet);
   return vanmenhWasm('scoring.annualTransitSummary', {
-    sheet,
+    sheet: wasmSheet,
     monthlyWave,
     targetYear,
   });
@@ -1161,8 +1237,9 @@ export function rankStructuralHierarchy(
   focusPalace?: ZiweiPalaceIR,
   multiSihua?: ZiweiMultiLayerSihuaIR,
 ): StructuralHierarchySummary {
+  const wasmSheet = sanitizeSheetForPhiTinh(sheet);
   return vanmenhWasm('scoring.rankStructuralHierarchy', {
-    sheet,
+    sheet: wasmSheet,
     scores,
     patterns,
     ...(focusPalace ? { focusPalace } : {}),

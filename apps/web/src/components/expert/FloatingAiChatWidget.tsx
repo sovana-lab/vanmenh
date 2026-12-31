@@ -41,7 +41,7 @@ import type { ReadingModeId } from '../../lib/readingPrefs';
 import { sacredAudio } from '../../lib/sacredAudio';
 import type { BirthProfileState } from '../../lib/urlState';
 import { useDialogA11y } from '../../lib/useDialogA11y';
-import { ChunkedSpeechPlayer, stripMarkdownForSpeech } from '../../lib/voiceTts';
+import { ChunkedSpeechPlayer, splitSpeechIntoChunks, stripMarkdownForSpeech } from '../../lib/voiceTts';
 import type {
   WebExpertQaAnswer,
   WebExpertQaTopicId,
@@ -85,6 +85,7 @@ interface StarterChip {
 const MAX_SESSION_TURNS = 6;
 const MAX_WIRE_MESSAGES = 12;
 const TTS_TIMEOUT_MS = 12_000;
+const CLOUD_TTS_MAX_CHUNK_LENGTH = 1100;
 const DUCK_SOURCE_CLOUD = 'floating-ai-chat-cloud';
 const DUCK_SOURCE_BROWSER = 'floating-ai-chat-browser';
 
@@ -268,6 +269,12 @@ export function FloatingAiChatWidget({
   const [copiedMsgId, setCopiedMsgId] = useState<string | null>(null);
   const [speakingMsgId, setSpeakingMsgId] = useState<string | null>(null);
   const [ttsLoadingMsgId, setTtsLoadingMsgId] = useState<string | null>(null);
+  const [allowCloudVoice, setAllowCloudVoice] = useState(false);
+  const [showVoicePrivacyBanner, setShowVoicePrivacyBanner] = useState(false);
+  const [voiceError, setVoiceError] = useState<string | null>(null);
+
+  const allowCloudVoiceRef = useRef(false);
+  allowCloudVoiceRef.current = allowCloudVoice;
 
   const fabRef = useRef<HTMLButtonElement | null>(null);
   const panelRef = useRef<HTMLDivElement | null>(null);
@@ -460,7 +467,18 @@ export function FloatingAiChatWidget({
     setMessages([]);
     setInput('');
     setCopiedMsgId(null);
+    setShowVoicePrivacyBanner(false);
+    setVoiceError(null);
   }, [bundle.chartSha256, abortActiveRequest, stopSpeaking, clearCopyTimer]);
+
+  // Sync live Giọng đọc volume updates onto active cloud audio element
+  useEffect(() => {
+    return sacredAudio.subscribe(() => {
+      if (audioRef.current) {
+        audioRef.current.volume = sacredAudio.getVoiceVolume();
+      }
+    });
+  }, []);
 
   // Cleanup everything on unmount
   useEffect(() => {
@@ -565,16 +583,46 @@ export function FloatingAiChatWidget({
             setTtsLoadingMsgId(null);
           }
         },
-        onError: () => {
+        onError: (errMsg) => {
           if (isMountedRef.current) {
             setSpeakingMsgId(null);
             setTtsLoadingMsgId(null);
+            setVoiceError(errMsg);
+          }
+        },
+        onVoiceStatusChange: (status) => {
+          if (!isMountedRef.current) return;
+          if (status === 'remote-opt-in-required') {
+            setShowVoicePrivacyBanner(true);
+            setSpeakingMsgId(null);
+            setTtsLoadingMsgId(null);
+          } else {
+            setShowVoicePrivacyBanner(false);
           }
         },
       });
     }
     return speechPlayerRef.current;
   }, []);
+
+  const handleToggleCloudVoice = useCallback(() => {
+    const nextAllowed = !allowCloudVoiceRef.current;
+    allowCloudVoiceRef.current = nextAllowed;
+    setAllowCloudVoice(nextAllowed);
+    setVoiceError(null);
+    speechPlayerRef.current?.setAllowRemoteVoice(nextAllowed);
+    if (!nextAllowed) {
+      const player = speechPlayerRef.current;
+      const isCloudPlaying = Boolean(audioUrlRef.current || ttsAbortRef.current);
+      const isRemoteBrowser =
+        player &&
+        player.getState() !== 'idle' &&
+        player.getVoiceStatus() !== 'local-available';
+      if (isCloudPlaying || isRemoteBrowser) {
+        stopSpeaking();
+      }
+    }
+  }, [stopSpeaking]);
 
   const handleToggleSpeak = useCallback(
     async (msg: FloatingChatTurnMessage) => {
@@ -587,16 +635,69 @@ export function FloatingAiChatWidget({
       if (!speechText) return;
 
       stopSpeaking();
+      setVoiceError(null);
+
+      // CWE-359 privacy guard: default to local-only Web Speech synthesis.
+      // Never POST chat replies to remote /ai/tts or use remote browser voices without explicit opt-in.
+      if (!allowCloudVoiceRef.current) {
+        const player = ensureSpeechPlayer();
+        const started = player.speak(speechText, {
+          voice: 'nam-minh',
+          rate: 1,
+          allowRemoteVoice: false,
+        });
+        if (started) {
+          setSpeakingMsgId(msg.id);
+          setShowVoicePrivacyBanner(false);
+        } else {
+          setSpeakingMsgId(null);
+          setShowVoicePrivacyBanner(true);
+        }
+        return;
+      }
+
       const seq = ++ttsSeqRef.current;
-      const controller = new AbortController();
-      ttsAbortRef.current = controller;
-      const timeoutId = globalThis.setTimeout(() => controller.abort(), TTS_TIMEOUT_MS);
+
+      // Unlock HTMLAudio synchronously inside the user click handler BEFORE await fetch()
+      // so iOS Safari preserves user-gesture activation across async network requests.
+      const audio = audioRef.current ?? new Audio();
+      audioRef.current = audio;
+      audio.volume = sacredAudio.getVoiceVolume();
+      try {
+        audio.muted = true;
+        const unlockPromise = audio.play?.();
+        if (unlockPromise && typeof unlockPromise.then === 'function') {
+          void unlockPromise
+            .then(() => {
+              if (ttsSeqRef.current === seq && !audioUrlRef.current) {
+                audio.pause();
+              }
+              audio.muted = false;
+            })
+            .catch(() => {
+              audio.muted = false;
+            });
+        } else {
+          audio.muted = false;
+        }
+      } catch {
+        audio.muted = false;
+      }
+
+      const chunks = splitSpeechIntoChunks(speechText, CLOUD_TTS_MAX_CHUNK_LENGTH);
+      if (chunks.length === 0) return;
 
       setSpeakingMsgId(msg.id);
       setTtsLoadingMsgId(msg.id);
 
       const fallbackToBrowserSpeech = () => {
-        if (!isMountedRef.current || ttsSeqRef.current !== seq) return;
+        if (
+          !isMountedRef.current ||
+          ttsSeqRef.current !== seq ||
+          !allowCloudVoiceRef.current
+        ) {
+          return;
+        }
         setTtsLoadingMsgId(null);
         const started = ensureSpeechPlayer().speak(speechText, {
           voice: 'nam-minh',
@@ -605,70 +706,112 @@ export function FloatingAiChatWidget({
         });
         if (!started && isMountedRef.current && ttsSeqRef.current === seq) {
           setSpeakingMsgId(null);
+          setShowVoicePrivacyBanner(true);
+          setVoiceError('Không phát được giọng đọc trên trình duyệt này.');
         }
       };
 
-      try {
-        const baseUrl = getAiWorkerBaseUrl().replace(/\/+$/, '');
-        const resp = await fetch(`${baseUrl}/ai/tts`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            text: speechText.slice(0, 1200),
-            voice: 'nam-minh',
-          }),
-          signal: controller.signal,
-        });
+      const baseUrl = getAiWorkerBaseUrl().replace(/\/+$/, '');
 
-        if (!isMountedRef.current || ttsSeqRef.current !== seq || controller.signal.aborted) {
+      const playChunkAt = async (chunkIdx: number): Promise<void> => {
+        if (
+          !isMountedRef.current ||
+          ttsSeqRef.current !== seq ||
+          !allowCloudVoiceRef.current
+        ) {
           return;
         }
-        const contentType = (resp.headers.get('Content-Type') ?? '').toLowerCase();
-        if (!resp.ok || !contentType.includes('audio') || typeof URL.createObjectURL !== 'function') {
-          fallbackToBrowserSpeech();
-          return;
-        }
-
-        const blob = await resp.blob();
-        if (!isMountedRef.current || ttsSeqRef.current !== seq || controller.signal.aborted) {
-          return;
-        }
-
-        releaseCloudAudio();
-        const url = URL.createObjectURL(blob);
-        audioUrlRef.current = url;
-        const audio = audioRef.current ?? new Audio();
-        audioRef.current = audio;
-        audio.src = url;
-        audio.onended = () => {
-          if (ttsSeqRef.current !== seq) return;
+        if (chunkIdx >= chunks.length) {
           releaseCloudAudio();
           sacredAudio.setDucked(false, DUCK_SOURCE_CLOUD);
-          if (isMountedRef.current) {
+          if (isMountedRef.current && ttsSeqRef.current === seq) {
             setSpeakingMsgId(null);
             setTtsLoadingMsgId(null);
           }
-        };
-        audio.onerror = () => {
-          if (ttsSeqRef.current !== seq) return;
+          return;
+        }
+
+        const controller = new AbortController();
+        ttsAbortRef.current = controller;
+        const timeoutId = globalThis.setTimeout(() => controller.abort(), TTS_TIMEOUT_MS);
+
+        try {
+          if (isMountedRef.current && ttsSeqRef.current === seq) {
+            setTtsLoadingMsgId(msg.id);
+          }
+          const resp = await fetch(`${baseUrl}/ai/tts`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              text: chunks[chunkIdx]!,
+              voice: 'nam-minh',
+            }),
+            signal: controller.signal,
+          });
+
+          if (
+            !isMountedRef.current ||
+            ttsSeqRef.current !== seq ||
+            controller.signal.aborted ||
+            !allowCloudVoiceRef.current
+          ) {
+            return;
+          }
+          const contentType = (resp.headers.get('Content-Type') ?? '').toLowerCase();
+          if (
+            !resp.ok ||
+            !contentType.includes('audio') ||
+            typeof URL.createObjectURL !== 'function'
+          ) {
+            fallbackToBrowserSpeech();
+            return;
+          }
+
+          const blob = await resp.blob();
+          if (
+            !isMountedRef.current ||
+            ttsSeqRef.current !== seq ||
+            controller.signal.aborted ||
+            !allowCloudVoiceRef.current
+          ) {
+            return;
+          }
+
           releaseCloudAudio();
+          const url = URL.createObjectURL(blob);
+          audioUrlRef.current = url;
+          const activeAudio = audioRef.current ?? new Audio();
+          audioRef.current = activeAudio;
+          activeAudio.muted = false;
+          activeAudio.volume = sacredAudio.getVoiceVolume();
+          activeAudio.src = url;
+          activeAudio.onended = () => {
+            if (ttsSeqRef.current !== seq) return;
+            void playChunkAt(chunkIdx + 1);
+          };
+          activeAudio.onerror = () => {
+            if (ttsSeqRef.current !== seq) return;
+            releaseCloudAudio();
+            sacredAudio.setDucked(false, DUCK_SOURCE_CLOUD);
+            fallbackToBrowserSpeech();
+          };
+
+          setTtsLoadingMsgId(null);
+          sacredAudio.setDucked(true, DUCK_SOURCE_CLOUD);
+          await activeAudio.play();
+        } catch {
+          if (!isMountedRef.current || ttsSeqRef.current !== seq) return;
           sacredAudio.setDucked(false, DUCK_SOURCE_CLOUD);
           fallbackToBrowserSpeech();
-        };
-
-        setTtsLoadingMsgId(null);
-        sacredAudio.setDucked(true, DUCK_SOURCE_CLOUD);
-        await audio.play();
-      } catch {
-        if (!isMountedRef.current || ttsSeqRef.current !== seq) return;
-        sacredAudio.setDucked(false, DUCK_SOURCE_CLOUD);
-        fallbackToBrowserSpeech();
-      } finally {
-        globalThis.clearTimeout(timeoutId);
-        if (ttsAbortRef.current === controller) {
-          ttsAbortRef.current = null;
+        } finally {
+          globalThis.clearTimeout(timeoutId);
+          if (ttsAbortRef.current === controller) {
+            ttsAbortRef.current = null;
+          }
         }
-      }
+      };
+
+      await playChunkAt(0);
     },
     [speakingMsgId, ttsLoadingMsgId, stopSpeaking, ensureSpeechPlayer, releaseCloudAudio],
   );
@@ -1170,6 +1313,43 @@ export function FloatingAiChatWidget({
             )}
             <div ref={messagesEndRef} />
           </div>
+
+          {/* CWE-359 Voice Privacy Opt-In Banner (shown when local Vietnamese voice is unavailable or opted in) */}
+          {(showVoicePrivacyBanner || allowCloudVoice || voiceError) && (
+            <div
+              role="status"
+              data-testid="floating-chat-voice-privacy-banner"
+              className="shrink-0 border-t border-[var(--border-fine)] bg-[var(--bg-recessed)] px-3 py-2 text-[12px] text-[var(--ink-deep)]"
+            >
+              {voiceError && (
+                <p role="alert" className="m-0 mb-1.5 font-medium text-[var(--vermilion-ink)]">
+                  {voiceError}
+                </p>
+              )}
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="m-0 min-w-0 flex-1 leading-snug text-[var(--ink-secondary)]">
+                  {allowCloudVoice
+                    ? 'Đã bật giọng đọc đám mây / ngoài máy. Nhấn “Nghe” để phát.'
+                    : 'Chưa có giọng tiếng Việt ngoại tuyến — chỉ dùng giọng đọc ngoài máy khi bạn bật đồng ý.'}
+                </p>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={allowCloudVoice}
+                  data-testid="floating-chat-cloud-voice-toggle"
+                  onClick={handleToggleCloudVoice}
+                  className={cn(
+                    'inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-md border px-2.5 py-1 text-[11.5px] font-semibold transition-colors cursor-pointer',
+                    allowCloudVoice
+                      ? 'border-[var(--vermilion-border)] bg-[var(--vermilion-soft)] text-[var(--vermilion-ink)]'
+                      : 'border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--ink-deep)] hover:border-[var(--vermilion-border)]',
+                  )}
+                >
+                  <span>{allowCloudVoice ? 'Đang bật giọng ngoài máy' : 'Bật giọng đám mây'}</span>
+                </button>
+              </div>
+            </div>
+          )}
 
           {/* ChatGPT Composer */}
           <form

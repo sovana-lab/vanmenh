@@ -11,13 +11,13 @@ const topics: Record<string, Record<string,string>> = {
   'Quan Lộc': {"Tử Vi": "8.1", "Thiên Cơ": "8.6", "Thái Dương": "8.5", "Vũ Khúc": "8.4", "Thiên Đồng": "8.3", "Liêm Trinh": "8.2", "Thiên Phủ": "8.7", "Thái Âm": "8.8", "Tham Lang": "8.9", "Cự Môn": "8.10", "Thiên Tướng": "8.11", "Thiên Lương": "8.12", "Thất Sát": "8.13", "Phá Quân": "8.14"},
   'Tài Bạch': {"Tử Vi": "12.1", "Thiên Cơ": "12.6", "Thái Dương": "12.5", "Vũ Khúc": "12.4", "Thiên Đồng": "12.3", "Liêm Trinh": "12.2", "Thiên Phủ": "12.7", "Thái Âm": "12.8", "Tham Lang": "12.9", "Cự Môn": "12.10", "Thiên Tướng": "12.11", "Thiên Lương": "12.12", "Thất Sát": "12.13", "Phá Quân": "12.14"},
   'Phu Thê': {"Tử Vi": "14.1", "Thiên Cơ": "14.6", "Thái Dương": "14.5", "Vũ Khúc": "14.4", "Thiên Đồng": "14.3", "Liêm Trinh": "14.2", "Thiên Phủ": "14.7", "Thái Âm": "14.8", "Tham Lang": "14.9", "Cự Môn": "14.10", "Thiên Tướng": "14.11", "Thiên Lương": "14.12", "Thất Sát": "14.13", "Phá Quân": "14.14"},
-  'Điền Trạch': {"Tử Vi": "7.1", "Thiên Cơ": "7.6", "Thái Dương": "7.5", "Vũ Khúc": "7.4", "Thiên Đồng": "7.3", "Liêm Trinh": "7.2", "Thiên Phủ": "7.7", "Thái Âm": "7.8", "Tham Lang": "7.8", "Cự Môn": "7.9", "Thiên Tướng": "7.10", "Thiên Lương": "7.11", "Thất Sát": "7.13", "Phá Quân": "7.14"},
+  'Điền Trạch': {"Tử Vi": "7.1", "Thiên Cơ": "7.6", "Thái Dương": "7.5", "Vũ Khúc": "7.4", "Thiên Đồng": "7.3", "Liêm Trinh": "7.2", "Thiên Phủ": "7.7", "Thái Âm": "7.8 (Thái Âm)", "Tham Lang": "7.8 (Tham Lang · bản in trùng số 7.8)", "Cự Môn": "7.9", "Thiên Tướng": "7.10", "Thiên Lương": "7.11", "Thất Sát": "7.13", "Phá Quân": "7.14"},
   'Phúc Đức': {"Tử Vi": "6.1.1", "Thiên Cơ": "6.1.6", "Thái Dương": "6.1.5", "Vũ Khúc": "6.1.4", "Thiên Đồng": "6.1.3", "Liêm Trinh": "6.1.2", "Thiên Phủ": "6.1.7", "Thái Âm": "6.1.8", "Tham Lang": "6.1.9", "Cự Môn": "6.1.10", "Thiên Tướng": "6.1.11", "Thiên Lương": "6.1.12", "Thất Sát": "6.1.13", "Phá Quân": "6.1.14"},
   'Thiên Di': {"Tử Vi": "10.1", "Thiên Cơ": "10.6", "Thái Dương": "10.5", "Vũ Khúc": "10.4", "Thiên Đồng": "10.3", "Liêm Trinh": "10.2", "Thiên Phủ": "10.7", "Thái Âm": "10.8", "Tham Lang": "10.9", "Cự Môn": "10.10", "Thiên Tướng": "10.11", "Thiên Lương": "10.12", "Thất Sát": "10.13", "Phá Quân": "10.14"},
-  'Tật Ách': {"Tử Vi": "11.1.1", "Thiên Cơ": "11.2.5", "Thái Dương": "11.2.4", "Vũ Khúc": "11.2.3", "Thiên Đồng": "11.2.2", "Liêm Trinh": "11.2.1", "Thiên Phủ": "11.1.1", "Thái Âm": "11.2.6", "Tham Lang": "11.2.7", "Cự Môn": "11.2.8", "Thiên Tướng": "11.2.9", "Thiên Lương": "11.2.10", "Thất Sát": "11.2.11", "Phá Quân": "11.2.12"},
+  'Tật Ách': {"Tử Vi": "11.1.1 (Tử Vi)", "Thiên Cơ": "11.2.5", "Thái Dương": "11.2.4", "Vũ Khúc": "11.2.3", "Thiên Đồng": "11.2.2", "Liêm Trinh": "11.2.1", "Thiên Phủ": "11.1.1 (đồng mục Tử Vi – Thiên Phủ)", "Thái Âm": "11.2.6", "Tham Lang": "11.2.7", "Cự Môn": "11.2.8", "Thiên Tướng": "11.2.9", "Thiên Lương": "11.2.10", "Thất Sát": "11.2.11", "Phá Quân": "11.2.12"},
   'Huynh Đệ': {"Tử Vi": "15.2.1", "Thiên Cơ": "15.2.6", "Thái Dương": "15.2.5", "Vũ Khúc": "15.2.4", "Thiên Đồng": "15.2.3", "Liêm Trinh": "15.2.2", "Thiên Phủ": "15.2.7", "Thái Âm": "15.2.8", "Tham Lang": "15.2.9", "Cự Môn": "15.2.10", "Thiên Tướng": "15.2.11", "Thiên Lương": "15.2.12", "Thất Sát": "15.2.13", "Phá Quân": "15.2.14"},
   'Tử Tức': {"Tử Vi": "13.2.1", "Thiên Cơ": "13.3.6", "Thái Dương": "13.2.5", "Vũ Khúc": "13.2.4", "Thiên Đồng": "13.2.3", "Liêm Trinh": "13.2.2", "Thiên Phủ": "13.3.7", "Thái Âm": "13.3.8", "Tham Lang": "13.3.9", "Cự Môn": "13.3.10", "Thiên Tướng": "13.3.11", "Thiên Lương": "13.3.12", "Thất Sát": "13.3.13", "Phá Quân": "13.3.14"},
-  'Nô Bộc': {"Tử Vi": "9.1", "Thiên Cơ": "9.1", "Thái Dương": "9.1", "Vũ Khúc": "9.1", "Thiên Đồng": "9.1", "Liêm Trinh": "9.1", "Thiên Phủ": "9.1", "Thái Âm": "9.1", "Tham Lang": "9.1", "Cự Môn": "9.1", "Thiên Tướng": "9.1", "Thiên Lương": "9.1", "Thất Sát": "9.1", "Phá Quân": "9.1"},
+  'Nô Bộc': {"Tử Vi": "9.1 (nhóm Tử Phủ Cự Nhật Cơ Nguyệt Đồng Lương)", "Thiên Cơ": "9.1 (nhóm Tử Phủ Cự Nhật Cơ Nguyệt Đồng Lương)", "Thái Dương": "9.1 (nhóm Tử Phủ Cự Nhật Cơ Nguyệt Đồng Lương)", "Vũ Khúc": "9.1 (nhóm Vũ Tướng)", "Thiên Đồng": "9.1 (nhóm Tử Phủ Cự Nhật Cơ Nguyệt Đồng Lương)", "Liêm Trinh": "9.1 (nhóm Sát Phá Liêm Tham)", "Thiên Phủ": "9.1 (nhóm Tử Phủ Cự Nhật Cơ Nguyệt Đồng Lương)", "Thái Âm": "9.1 (nhóm Tử Phủ Cự Nhật Cơ Nguyệt Đồng Lương)", "Tham Lang": "9.1 (nhóm Sát Phá Liêm Tham)", "Cự Môn": "9.1 (nhóm Tử Phủ Cự Nhật Cơ Nguyệt Đồng Lương)", "Thiên Tướng": "9.1 (nhóm Vũ Tướng)", "Thiên Lương": "9.1 (nhóm Tử Phủ Cự Nhật Cơ Nguyệt Đồng Lương)", "Thất Sát": "9.1 (nhóm Sát Phá Liêm Tham)", "Phá Quân": "9.1 (nhóm Sát Phá Liêm Tham)"},
   'Phụ Mẫu': {"Tử Vi": "5.2.1", "Thiên Cơ": "5.2.6", "Thái Dương": "5.2.5", "Vũ Khúc": "5.2.4", "Thiên Đồng": "5.2.3", "Liêm Trinh": "5.2.2", "Thiên Phủ": "5.2.7", "Thái Âm": "5.2.8", "Tham Lang": "5.2.9", "Cự Môn": "5.2.10", "Thiên Tướng": "5.2.11", "Thiên Lương": "5.2.12", "Thất Sát": "5.2.13", "Phá Quân": "5.2.14"},
 };
 
@@ -293,7 +293,7 @@ function describeNeutralTatAchPlacement(rule: VanmenhRuleIR): string {
 
 // A match is evidence of a placement only. Contextual readings are composed
 // from the chart in shared/palaceContext before presentation, never as votes.
-function palaceEvidence(rule: VanmenhRuleIR, compiledSource: string): VanmenhRuleIR {
+function palaceEvidence(rule: VanmenhRuleIR, _compiledSource: string): VanmenhRuleIR {
   if (/^VM-CR-/.test(rule.id) && rule.domain === 'tai') {
     return {
       ...rule,
@@ -315,10 +315,6 @@ function palaceEvidence(rule: VanmenhRuleIR, compiledSource: string): VanmenhRul
   if (claim) {
     const { hanziOriginal, hanViet, literalMeaningVi, ...base } = rule;
     return { ...base, claimVi: claim, polarity: 'TRUNG', classicalStatus: 'editorial_synthesis',
-      when: rule.id === 'VM-CC-020' ? { op:'and', args:[
-        {op:'star_brightness_in',star:'Tham Lang',palace:'Mệnh',levels:['Miếu','Vượng']},
-        {op:'star_in_palace',star:'Linh Tinh',palace:'Mệnh'},
-      ] } : rule.when,
       classicalSource: rule.id === 'VM-CC-020' ? 'Diễn giải · Tân Biên II mục 4.2.9'
         : rule.id === 'VM-CC-019' ? 'Đối chiếu giới hạn · Tân Biên II mục 19.2.9'
           : rule.id === 'VM-CC-001' ? 'Đối chiếu giới hạn · Tân Biên II mục 17.1'
@@ -380,38 +376,30 @@ function palaceEvidence(rule: VanmenhRuleIR, compiledSource: string): VanmenhRul
     }
     return rule;
   }
-  const when = rule.when;
-  const fact = when.op === 'and' ? when.args[0] : when;
-  if (!fact || !('palace' in fact)) throw new Error('Missing palace for ' + rule.id);
-  const palace = fact.palace;
-  let placement: string;
-  let stars: string[];
-  if (fact.op === 'star_brightness_in') {
-    stars = [fact.star];
-    placement = fact.star + ' ở ' + palace + ' thuộc nhóm ' + fact.levels.join('/');
-  } else if (fact.op === 'star_co_located') {
-    stars = [...fact.stars];
-    placement = stars.join(' và ') + ' đồng cung tại ' + palace;
-  } else if (fact.op === 'vo_chinh_dieu' && when.op === 'and') {
-    stars = [];
-    placement = palace + ' không có chính tinh, ' + (when.args[1]?.op === 'not' ? 'không gặp' : 'gặp') + ' Tuần hoặc Triệt';
-  } else throw new Error('Review predicate for ' + rule.id);
-  const refs = stars.map(star => {
-    const section = topics[palace]?.[star];
-    if (!section) throw new Error('Missing section for ' + rule.id);
-    return star + ' mục ' + section;
-  });
-  const { hanziOriginal, hanViet, literalMeaningVi, ...base } = rule;
-  return { ...base, classicalStatus:'editorial_synthesis', polarity:'TRUNG',
-    claimVi: placement + '.',
-    // Keep a bounded, individually reviewed citation without resuming the
-    // longer compiled reading or changing the placement used at runtime.
-    classicalSource: compiledSource.startsWith('Đối chiếu ngữ cảnh · ') ? compiledSource
-      : 'Đối chiếu vị trí · Tân Biên II · ' + (refs.join(', ') || 'mục 1.6, vô chính diệu'),
-    actionableAdviceVi: palace === 'Nô Bộc' ? 'Xét cùng Mệnh theo mục 9.1 trước khi nhận định về cộng sự.'
-      : 'Đối chiếu sao tại cung, hai cung tam hợp, đối cung và vị trí Tuần, Triệt.',
-  };
+  // Preserve compiled VM-CT-* and VM-ST-* claimVi/actionableAdviceVi/polarity/classicalStatus/hanziOriginal.
+  // Only neutralize if a clinical/organ term is ever detected unexpectedly.
+  if (
+    ZIWEI_SILOS.has(rule.silo) &&
+    (CLINICAL_ORGAN_TERM_RE.test(rule.claimVi) ||
+      CLINICAL_ORGAN_TERM_RE.test(rule.actionableAdviceVi ?? ''))
+  ) {
+    const { hanziOriginal, hanViet, literalMeaningVi, ...base } = rule;
+    return {
+      ...base,
+      claimVi:
+        rule.domain === 'tat_ach'
+          ? describeNeutralTatAchPlacement(rule)
+          : 'Ghi nhận tổ hợp vị trí sao trên lá số; chỉ mang ý nghĩa tham chiếu văn hóa về nhịp sinh hoạt và cách ứng xử, không dùng để suy đoán tình trạng cơ thể.',
+      actionableAdviceVi:
+        'Giữ nhịp sinh hoạt điều độ, cân bằng giữa công việc và nghỉ ngơi, và đối chiếu với điều kiện thực tế.',
+      polarity: 'TRUNG',
+      classicalStatus: 'editorial_synthesis',
+    };
+  }
+  return rule;
 }
+
+export { topics as tanBienPalaceTopics };
 
 // Use the same entry point for the server and for catalog/inventory exports.
 export function effectivePalaceEvidence(compiled: VanmenhRuleIR): VanmenhRuleIR {

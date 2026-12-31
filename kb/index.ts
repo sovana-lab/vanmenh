@@ -1,6 +1,16 @@
 import rawRules from './vanmenh_rules.json' with { type: 'json' };
 
 export type RuleSilo = 'nam-phai' | 'toan-thu' | 'bac-phai-phi-tinh' | 'bazi' | 'liuyao' | 'cross';
+export type RuleSubTradition =
+  | 'tan-bien'
+  | 'thien-luong'
+  | 'nguyen-phat-loc'
+  | 'zhongzhou-tam-hop'
+  | 'zhongzhou-tu-hoa'
+  | 'ao-bi-1992'
+  | 'kham-thien-phi-tinh'
+  | 'hi-di-hoc'
+  | 'mai-hoa-van-su';
 export type RuleDomain =
   | 'menh'
   | 'quan'
@@ -161,6 +171,7 @@ export type ConditionAST =
 export interface VanmenhRuleIR {
   id: string;
   silo: RuleSilo;
+  subTradition?: RuleSubTradition;
   stratum: number;
   domain: RuleDomain;
   polarity: RulePolarity;
@@ -207,6 +218,7 @@ export const VANMENH_KB_STATS = {
   bySilo: {
     'nam-phai': VANMENH_RULES.filter((r) => r.silo === 'nam-phai').length,
     'toan-thu': VANMENH_RULES.filter((r) => r.silo === 'toan-thu').length,
+    'bac-phai-phi-tinh': VANMENH_RULES.filter((r) => r.silo === 'bac-phai-phi-tinh').length,
     bazi: VANMENH_RULES.filter((r) => r.silo === 'bazi').length,
     cross: VANMENH_RULES.filter((r) => r.silo === 'cross').length,
     liuyao: VANMENH_RULES.filter((r) => r.silo === 'liuyao').length,

@@ -1169,6 +1169,7 @@ export function RetinaPosterModal({
             role="dialog"
             aria-modal="true"
             aria-labelledby="poster-modal-title"
+            className="vm-modal-backdrop"
             initial={shouldReduceMotion ? false : { opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={shouldReduceMotion ? undefined : { opacity: 0 }}
@@ -1178,7 +1179,6 @@ export function RetinaPosterModal({
               inset: 0,
               zIndex: 100,
               background: 'var(--backdrop-scrim)',
-              backdropFilter: 'blur(4px)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -1232,6 +1232,7 @@ export function RetinaPosterModal({
           role="dialog"
           aria-modal="true"
           aria-labelledby="poster-modal-title"
+          className="vm-modal-backdrop"
           initial={shouldReduceMotion ? false : { opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={shouldReduceMotion ? undefined : { opacity: 0 }}
@@ -1241,7 +1242,6 @@ export function RetinaPosterModal({
             inset: 0,
             zIndex: 100,
             background: 'var(--backdrop-scrim)',
-            backdropFilter: 'blur(4px)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',

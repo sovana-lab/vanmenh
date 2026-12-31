@@ -102,7 +102,7 @@ for (let i = 0; i < 64; i++) {
 
 const payload = {
   schemaVersion: '1.0.0',
-  sourceLicense: 'Public Domain (Classical Chinese Zhouyi 周易) + Clean-Room AGPL-3.0/MIT Vietnamese Synthesis',
+  sourceLicense: 'Public Domain (Classical Chinese Zhouyi 周易) + Clean-Room Apache-2.0/Public-Domain Vietnamese Synthesis',
   hexagramCount: all.length,
   lineCount: totalLines,
   extraLineCount: totalExtra,

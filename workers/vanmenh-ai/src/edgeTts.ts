@@ -26,17 +26,17 @@ interface EdgeVoiceCandidate {
   readonly pitch: string;
 }
 
-const EDGE_VOICE_CANDIDATES: Record<ThaySoVoiceId, readonly EdgeVoiceCandidate[]> = {
+export const EDGE_VOICE_CANDIDATES: Record<ThaySoVoiceId, readonly EdgeVoiceCandidate[]> = {
   'nam-minh': [
     {
-      voiceName: 'Microsoft Server Speech Text to Speech Voice (en-US, BrianMultilingualNeural)',
-      shortName: 'en-US-BrianMultilingualNeural',
+      voiceName: 'Microsoft Server Speech Text to Speech Voice (vi-VN, NamMinhNeural)',
+      shortName: 'vi-VN-NamMinhNeural',
       rate: '-4%',
       pitch: '-2Hz',
     },
     {
-      voiceName: 'Microsoft Server Speech Text to Speech Voice (vi-VN, NamMinhNeural)',
-      shortName: 'vi-VN-NamMinhNeural',
+      voiceName: 'Microsoft Server Speech Text to Speech Voice (en-US, BrianMultilingualNeural)',
+      shortName: 'en-US-BrianMultilingualNeural',
       rate: '-4%',
       pitch: '-2Hz',
     },
@@ -49,14 +49,14 @@ const EDGE_VOICE_CANDIDATES: Record<ThaySoVoiceId, readonly EdgeVoiceCandidate[]
   ],
   'hoai-my': [
     {
-      voiceName: 'Microsoft Server Speech Text to Speech Voice (en-US, EmmaMultilingualNeural)',
-      shortName: 'en-US-EmmaMultilingualNeural',
+      voiceName: 'Microsoft Server Speech Text to Speech Voice (vi-VN, HoaiMyNeural)',
+      shortName: 'vi-VN-HoaiMyNeural',
       rate: '-2%',
       pitch: '+0Hz',
     },
     {
-      voiceName: 'Microsoft Server Speech Text to Speech Voice (vi-VN, HoaiMyNeural)',
-      shortName: 'vi-VN-HoaiMyNeural',
+      voiceName: 'Microsoft Server Speech Text to Speech Voice (en-US, EmmaMultilingualNeural)',
+      shortName: 'en-US-EmmaMultilingualNeural',
       rate: '-2%',
       pitch: '+0Hz',
     },

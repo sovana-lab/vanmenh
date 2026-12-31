@@ -8,6 +8,7 @@ import {
   normalizeBacPhaiStarName,
   type ZiweiSchoolId,
 } from '../../api/_lib/schoolMethodology.js';
+import { computeExpertPalaceScores } from '../../api/_lib/expertScoring.js';
 import { computeServerChartBundle } from '../../api/_lib/bundle.js';
 import { ensureServerDataReady } from '../../api/_lib/data.js';
 import { resetRateLimitStore } from '../../api/_lib/rateLimit.js';
@@ -449,5 +450,86 @@ describe('3-School Methodology Engine (Nam Phái · Toàn Thư · Bắc Phái Ph
     });
     const rlResp = await worker.fetch(makeSharpBriefReq(validPayload), limitedEnv);
     expect(rlResp.status).toBe(429);
+  });
+
+  it('deduplicates Vòng Thái Tuế, enriches keyPointsVi across cards, and gates Bắc Phái scoring/report artifacts', () => {
+    const namRes = computeServerChartBundle({
+      birthInput: { ...SYNTHETIC_BIRTH_1995, activeSilo: 'nam-phai' },
+      rectAnswers: [],
+      inquiryNowMs: 1_770_000_000_000,
+    });
+    const toanRes = computeServerChartBundle({
+      birthInput: { ...SYNTHETIC_BIRTH_1995, activeSilo: 'toan-thu' },
+      rectAnswers: [],
+      inquiryNowMs: 1_770_000_000_000,
+    });
+    const bacRes = computeServerChartBundle({
+      birthInput: { ...SYNTHETIC_BIRTH_1995, activeSilo: 'bac-phai-phi-tinh' },
+      rectAnswers: [],
+      inquiryNowMs: 1_770_000_000_000,
+    });
+    expect(namRes.ok && toanRes.ok && bacRes.ok).toBe(true);
+    if (!namRes.ok || !toanRes.ok || !bacRes.ok) return;
+
+    const namBundle = namRes.bundle as Record<string, any>;
+    const toanBundle = toanRes.bundle as Record<string, any>;
+    const bacBundle = bacRes.bundle as Record<string, any>;
+
+    // 1. Nam Phái: no back-to-back duplicate Vòng Thái Tuế in highlights or sharpSignals
+    const namLens = namBundle.schoolLens!;
+    expect(namLens.namPhaiThaiTueGroup?.keyPointsVi?.length).toBeGreaterThanOrEqual(2);
+    expect(namLens.highlights.some((h: { labelVi: string }) => h.labelVi.startsWith('Vòng Thái Tuế'))).toBe(false);
+    expect(namLens.highlights.every((h: { keyPointsVi?: string[] }) => (h.keyPointsVi?.length ?? 0) >= 2)).toBe(true);
+
+    const namSignals = (namBundle.sharpSignals ?? []) as Array<{ id: string; keyPointsVi?: string[] }>;
+    expect(namSignals.length).toBe(4);
+    expect(namSignals.some((s) => s.id === 'np-thai-tue-group')).toBe(false);
+    expect(namSignals[0]!.id).toBe('np-menh-cuc-anchor');
+    expect(namSignals[1]!.id).toMatch(/^than-cu-\d+$/);
+    expect(namSignals[2]!.id).toBe('ziwei-bazi-crosscheck');
+    expect(namSignals[3]!.id).toBe('timing-transition');
+    for (const sig of namSignals.filter((s) => s.id !== 'np-menh-cuc-anchor')) {
+      expect(sig.keyPointsVi?.length).toBeGreaterThanOrEqual(2);
+    }
+
+    // 2. Bắc Phái Phi Tinh scoring gate: no Tuần/Triệt, no non-18-core stars, no Triệt stageNoteVi
+    const temporal = makeTemporal(SYNTHETIC_BIRTH_1995);
+    const chart = compileChartIR({
+      temporal,
+      gender: SYNTHETIC_BIRTH_1995.gender,
+      targetYear: SYNTHETIC_BIRTH_1995.targetYear,
+      includeBacPhaiPhiTinh: true,
+    });
+    const bacScores = computeExpertPalaceScores(chart.ziweiBacPhaiPhiTinh!, {
+      targetYear: SYNTHETIC_BIRTH_1995.targetYear,
+    });
+    const core18 = new Set([
+      'Tử Vi', 'Thiên Cơ', 'Thái Dương', 'Vũ Khúc', 'Thiên Đồng', 'Liêm Trinh',
+      'Thiên Phủ', 'Thái Âm', 'Tham Lang', 'Cự Môn', 'Thiên Tướng', 'Thiên Lương',
+      'Thất Sát', 'Phá Quân', 'Tả Phụ', 'Hữu Bật', 'Văn Xương', 'Văn Khúc',
+    ]);
+    for (const ps of bacScores) {
+      expect(ps.breakdown.tuanTrietAdj).toBe(0);
+      expect(ps.tuanTrietFlags).toEqual([]);
+      expect(ps.classicalProfile?.stageNoteVi).toBeUndefined();
+      expect(ps.effectiveMajorStars.every((s) => !/\((Miếu|Vượng|Đắc|Bình|Hãm)\)/.test(s))).toBe(true);
+      for (const aux of ps.catStars) {
+        expect(core18.has(aux)).toBe(true);
+      }
+      for (const sat of ps.satStars) {
+        expect(sat).toBe('Hóa Kỵ');
+      }
+    }
+
+    // 3. School-accurate citation sourcePrefix & Bac Phai isolation in expertReport
+    const bacReportJson = JSON.stringify(bacBundle.expertReport);
+    expect(bacReportJson).not.toContain('Tử Vi Đẩu Số Tân Biên');
+    expect(bacReportJson).not.toMatch(/Cô Thần|Quả Tú|Triệt Lộ|Tuần Trung|Tuần – Triệt/);
+    const namCh1Cites = (namBundle.expertReport?.chapters[0]?.layer2Evidence.classicalCitations ?? []) as Array<{ sourceVi: string }>;
+    const toanCh1Cites = (toanBundle.expertReport?.chapters[0]?.layer2Evidence.classicalCitations ?? []) as Array<{ sourceVi: string }>;
+    const bacCh1Cites = (bacBundle.expertReport?.chapters[0]?.layer2Evidence.classicalCitations ?? []) as Array<{ sourceVi: string }>;
+    expect(namCh1Cites.every((c) => !c.sourceVi.includes('Bắc Phái'))).toBe(true);
+    expect(toanCh1Cites.every((c) => !c.sourceVi.includes('Tân Biên'))).toBe(true);
+    expect(bacCh1Cites.every((c) => !c.sourceVi.includes('Tân Biên'))).toBe(true);
   });
 });

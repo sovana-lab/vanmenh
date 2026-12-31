@@ -1072,7 +1072,7 @@ export function AgentsGuidePage({ onBack }: AgentsGuidePageProps) {
             style={{ minHeight: '44px' }}
             className="flex flex-col gap-1 rounded-lg border border-[var(--border-fine)] bg-[var(--bg-canvas)] p-3.5 no-underline transition-colors hover:border-[var(--border-strong)]"
           >
-            <strong className="text-sm text-[var(--ink-deep)]">sovana-lab/sovana (AGPL-3.0)</strong>
+            <strong className="text-sm text-[var(--ink-deep)]">sovana-lab/sovana (Apache-2.0)</strong>
             <span className="text-[13px] leading-relaxed text-[var(--ink-secondary)]">
               Lõi tính toán tất định mã nguồn mở (Rust + WASM + TS + Python lockstep) &amp; sovana-mcp
             </span>

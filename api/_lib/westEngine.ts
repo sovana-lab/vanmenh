@@ -6,7 +6,7 @@ import { canonicalJson, sha256Canonical } from 'sovana-geo-time';
 import { vanmenhWasm } from './wasmDispatch.js';
 
 export const WEST_CONTRACT_VERSION = 'west-v1' as const;
-export const WEST_ENGINE_ID = 'sovana-west/0.7.0' as const;
+export const WEST_ENGINE_ID = 'sovana-west/0.9.0' as const;
 export const WEST_EPHEMERIS_SOURCE = 'SVNEPH02_JPL_DE440S' as const;
 export const POLAR_FALLBACK_THRESHOLD_LAT_DEG = 66.55;
 

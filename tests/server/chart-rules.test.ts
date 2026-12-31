@@ -19,7 +19,7 @@ it('preserves every node, source, filter and conflict across both catalogs', () 
   }
 });
 
-it('uses Bình at Sửu and Đắc at Mùi for Thiên Phủ in real Nam Phái charts', () => {
+it('uses Miếu at Sửu and Miếu at Mùi for Thiên Phủ in real Nam Phái charts', () => {
   const found = new Set<number>();
   for (let day = 1; day <= 28 && found.size < 2; day++) {
     const temporal = normalizeBirthTemporal({ year: 1990, month: 8, day, hour: 10,
@@ -30,7 +30,8 @@ it('uses Bình at Sửu and Đắc at Mùi for Thiên Phủ in real Nam Phái ch
       if (![1, 7].includes(p.branchIndex)) continue;
       const star = p.majorStars.find(st => st.name === 'Thiên Phủ');
       if (!star) continue;
-      expect(star.brightness).toBe(p.branchIndex === 1 ? 'Bình' : 'Đắc');
+      // Canonical sovana@0.9.0 specs/axioms/nam-phai.json: Thiên Phủ is Miếu at Sửu (1) and Mùi (7).
+      expect(star.brightness).toBe('Miếu');
       found.add(p.branchIndex);
     }
   }

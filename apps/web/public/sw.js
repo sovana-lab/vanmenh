@@ -1,4 +1,4 @@
-/* VẬN MỆNH™ Offline-First PWA Service Worker (AGPL-3.0-only — Sovana Lab) */
+/* VẬN MỆNH™ Offline-First PWA Service Worker (Apache-2.0 — Sovana Lab) */
 const CACHE_NAME = 'vanmenh-shell-v0.9.1';
 const CORE_STATIC_ASSETS = [
   '/manifest.webmanifest',

@@ -63,6 +63,7 @@ import {
   buildExpertReport,
   buildInvariantExpertReport,
   cleanClassicalSource,
+  isPhiTinhForbiddenCross,
 } from './expertSynthesis.js';
 import { resolveEffectiveBaziDungThan } from '../../shared/engine/helpers/baziPolicyGuard.js';
 import { computeAnnualTransitSummary } from './expertScoring.js';
@@ -807,11 +808,27 @@ function buildDomainSections(
   }).filter((chip) => !isFilteredBundleMedicalOrTatAchNode(chip));
   const sanitizedConflicts = sanitizeConflicts(filteredConflicts);
 
-  const excludedZiweiSilo = input.activeSilo === 'nam-phai' ? 'toan-thu' : 'nam-phai';
+  const activeSilo = input.activeSilo;
   const byDomain = (domains: string[]) => {
     const seen = new Set<string>();
     return mappedChips.filter(chip => {
-      if (chip.domain === undefined || !domains.includes(chip.domain) || chip.silo === excludedZiweiSilo) return false;
+      if (chip.domain === undefined || !domains.includes(chip.domain)) return false;
+      const rawRule = kbRuleMap.get(chip.nodeId.replace(/^KBR-/, 'VM-'));
+      const allowedBySilo =
+        chip.silo === activeSilo ||
+        chip.silo === 'bazi' ||
+        (chip.silo === 'cross' &&
+          !isPhiTinhForbiddenCross(
+            {
+              silo: chip.silo,
+              claimVi: chip.claimVi,
+              classicalSource: chip.classicalSource,
+              matchedFacts: [chip.premisesSummaryVi],
+            },
+            activeSilo,
+            rawRule,
+          ));
+      if (!allowedBySilo) return false;
       if (chip.isConflictMember || chip.classicalStatus !== 'editorial_synthesis') return true;
       const key = JSON.stringify([chip.domain, chip.silo, chip.polarity, chip.classicalSource, chip.claimVi]);
       if (seen.has(key)) return false;
@@ -1296,7 +1313,7 @@ function extractSiloTerm(
 }
 
 function extractServerSiloMatchedRules(
-  silo: 'toan-thu' | 'bac-phai-phi-tinh',
+  silo: 'nam-phai' | 'toan-thu' | 'bac-phai-phi-tinh',
   solverReport: SolverReportIR,
   kbRuleMap: Map<string, VanmenhRuleIR>,
   activeSheet: MappedZiweiSheet,
@@ -1311,40 +1328,63 @@ function extractServerSiloMatchedRules(
 
   for (const node of solverReport.nodes) {
     if (node.silo !== silo) continue;
-    const kbRule = kbRuleMap.get(node.nodeId);
+    const kbRule = kbRuleMap.get(node.nodeId) as (VanmenhRuleIR & { subTradition?: string }) | undefined;
     if (isFilteredBundleMedicalOrTatAchNode(node, kbRule)) continue;
+
+    const isZhongzhouRule =
+      node.nodeId.startsWith('VM-ZZ60-') || kbRule?.subTradition === 'zhongzhou-tam-hop';
+
+    if (silo === 'nam-phai' && !isZhongzhouRule) continue;
     if (silo === 'toan-thu' && kbRule?.classicalStatus !== 'verified') continue;
 
     const ruleId = sanitizeRuleId(node.nodeId);
     if (seen.has(ruleId)) continue;
     if (silo === 'toan-thu' && !/^KBR-(?:TT|TH)-/.test(ruleId)) continue;
     if (silo === 'bac-phai-phi-tinh' && !/^KBR-BP-/.test(ruleId)) continue;
+    if (silo === 'nam-phai' && !/^KBR-ZZ60-/.test(ruleId) && !isZhongzhouRule) continue;
     seen.add(ruleId);
 
     const palace = SILO_DOMAIN_TO_PALACE_VI[node.domain] ?? 'Mệnh';
     const branchVi = branchByPalace.get(palace);
-    const term = extractSiloTerm(node.claimVi, node.matchedFacts, palace, silo);
-    const claimVi = sanitizeSiloRuleText(node.claimVi, silo);
+    const term =
+      silo === 'nam-phai'
+        ? extractSiloTerm(node.claimVi, node.matchedFacts, palace, 'toan-thu')
+        : extractSiloTerm(node.claimVi, node.matchedFacts, palace, silo);
+    const claimVi =
+      silo === 'nam-phai'
+        ? sanitizeText(node.claimVi).replace(/^\s*\[[^\]]+\]\s*/g, '').trim()
+        : sanitizeSiloRuleText(node.claimVi, silo);
     if (!claimVi) continue;
 
     const actionableAdviceVi = node.actionableAdviceVi
-      ? sanitizeSiloRuleText(node.actionableAdviceVi, silo)
+      ? silo === 'nam-phai'
+        ? sanitizeText(node.actionableAdviceVi).trim()
+        : sanitizeSiloRuleText(node.actionableAdviceVi, silo)
       : undefined;
-    const classicalSourceVi = cleanSiloClassicalSourceVi(node.classicalSource, silo);
+    const classicalSourceVi =
+      silo === 'nam-phai'
+        ? 'Trung Châu Phái · Vương Đình Chi (60 Tinh Hệ)'
+        : cleanSiloClassicalSourceVi(node.classicalSource, silo);
     const section =
-      silo === 'toan-thu'
-        ? ruleId.startsWith('KBR-TH-')
-          ? 'Toàn Thư · Tứ Hóa'
-          : `Toàn Thư · ${palace}`
-        : `Phi Tinh · ${palace}`;
+      silo === 'nam-phai'
+        ? 'Trung Châu · 60 Tinh Hệ'
+        : silo === 'toan-thu'
+          ? ruleId.startsWith('KBR-TH-')
+            ? 'Toàn Thư · Tứ Hóa'
+            : `Toàn Thư · ${palace}`
+          : `Phi Tinh · ${palace}`;
     const placementVi =
-      silo === 'toan-thu'
-        ? `Cung ${palace}${branchVi ? ` (${branchVi})` : ''}: ${term} theo hệ Toàn Thư.`
-        : `Trục ${palace}${branchVi ? ` (${branchVi})` : ''}: ${term}.`;
+      silo === 'nam-phai'
+        ? `Cung ${palace}${branchVi ? ` (${branchVi})` : ''}: ${term} theo 60 Tinh Hệ Trung Châu.`
+        : silo === 'toan-thu'
+          ? `Cung ${palace}${branchVi ? ` (${branchVi})` : ''}: ${term} theo hệ Toàn Thư.`
+          : `Trục ${palace}${branchVi ? ` (${branchVi})` : ''}: ${term}.`;
     const flipConditionVi =
-      silo === 'toan-thu'
-        ? `Đổi sắc thái khi độ sáng miếu–hãm đổi vị trí, gặp Tuần–Triệt hoặc sát tinh hội chiếu tại ${palace}.`
-        : `Đổi chiều khi gặp Tự Hóa hoặc đại vận xung trục ${palace}.`;
+      silo === 'nam-phai'
+        ? `Đổi sắc thái khi Kiến Cát hoặc Kiến Sát, gia hội Tứ Hóa tại ${palace}.`
+        : silo === 'toan-thu'
+          ? `Đổi sắc thái khi độ sáng miếu–hãm đổi vị trí, gặp Tuần–Triệt hoặc sát tinh hội chiếu tại ${palace}.`
+          : `Đổi chiều khi gặp Tự Hóa hoặc đại vận xung trục ${palace}.`;
 
     out.push({
       ruleId,
@@ -1982,7 +2022,7 @@ export function computeServerChartBundle(
         };
 
   const siloMatchedRules: readonly SiloMatchedRuleInput[] =
-    !isInvariantIntersection && (input.activeSilo === 'toan-thu' || input.activeSilo === 'bac-phai-phi-tinh')
+    !isInvariantIntersection
       ? extractServerSiloMatchedRules(input.activeSilo, solverReport, kbRuleMap, wireActiveSheet)
       : [];
 

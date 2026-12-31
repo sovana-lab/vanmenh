@@ -7,7 +7,7 @@
 - **Vercel Preview URL:** <!-- Paste preview URL if UI changed -->
 
 ## Verification Checklist
-- [ ] **Clean-Room AGPL-3.0 & Privacy:** Zero proprietary/non-commercial corpora and zero server-side PII persistence introduced.
+- [ ] **Clean-Room Apache-2.0 & Privacy:** Zero proprietary/non-commercial corpora and zero server-side PII persistence introduced.
 - [ ] **Tone & Jargon Guardrails:** Default UI stays calm, plain Vietnamese, and free of forbidden developer jargon (`FORBIDDEN_DEFAULT_JARGON`).
 - [ ] **Data & Type Checks:** `pnpm run validate:data` and `pnpm run typecheck` pass.
 - [ ] **Build & Bundle Budget:** `pnpm run build` passes with entry chunk `< 280,000 B` and `0` `.map` files (`assertBuiltBundleSecurity()`).

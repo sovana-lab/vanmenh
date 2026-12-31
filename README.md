@@ -2,14 +2,14 @@
 
 <p>
   <a href="https://vanmenh-tuvi.vercel.app"><img src="https://img.shields.io/badge/Live%20App-vanmenh--tuvi.vercel.app-D9381E.svg" alt="Live App" /></a>
-  <a href="./LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0--only-blue.svg" alt="AGPL-3.0-only License" /></a>
+  <a href="./LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue.svg" alt="Apache-2.0 License" /></a>
   <a href="./TRADEMARK.md"><img src="https://img.shields.io/badge/trademark-V%E1%BA%ACN%20M%E1%BB%86NH%E2%84%A2-D9381E.svg" alt="Trademark Policy" /></a>
   <a href="https://www.npmjs.com/package/sovana-mcp"><img src="https://img.shields.io/npm/v/sovana-mcp?color=10B981&label=npm%20sovana-mcp" alt="npm sovana-mcp" /></a>
   <a href="https://github.com/sovana-lab/vanmenh/actions/workflows/ci.yml"><img src="https://github.com/sovana-lab/vanmenh/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
   <a href="https://mcptry.com/servers/io.github.sovana-lab/vanmenh"><img src="https://mcptry.com/badge/io.github.sovana-lab/vanmenh" alt="mcptry" /></a>
 </p>
 
-> **Dự án Mã nguồn mở Cộng đồng 100% Miễn phí (AGPL-3.0-only · Trademark Protected)** — tác giả **Nguyễn Thanh Thế ([Sovana Lab](https://github.com/sovana-lab))**. Không quảng cáo, không paywall, không thu phí. Mọi bản fork hoặc dịch vụ SaaS phái sinh bắt buộc công khai mã nguồn theo [AGPL-3.0](./LICENSE) và tuân thủ [Chính sách Nhãn hiệu](./TRADEMARK.md) (hoặc xin cấp [Giấy phép Thương mại](./NOTICE)).
+> **Dự án Mã nguồn mở Cộng đồng 100% Miễn phí (Apache-2.0 · Trademark Protected)** — tác giả **Nguyễn Thanh Thế ([Sovana Lab](https://github.com/sovana-lab))**. Không quảng cáo, không paywall, không thu phí. Tự do sử dụng, chỉnh sửa và phân phối theo [Apache-2.0](./LICENSE) (giữ nguyên thông báo bản quyền tại [NOTICE](./NOTICE) và tuân thủ [Chính sách Nhãn hiệu](./TRADEMARK.md)).
 
 <p align="center">
   <a href="https://www.youtube.com/watch?v=or415NS4cik" title="Xem video giới thiệu tổng quan 60 giây hệ sinh thái SOVANA × VẬN MỆNH trên YouTube">
@@ -25,7 +25,7 @@
 
 ## English TL;DR
 
-- **What it is:** A 100% free, `AGPL-3.0-only`-licensed (commercial dual-license available), non-superstitious Vietnamese Eastern Astrology & Astronomical Ephemeris web app (**[vanmenh-tuvi.vercel.app](https://vanmenh-tuvi.vercel.app)**) and machine-readable AI-agent oracle backed by **NASA JPL `DE440s`** (`73,414` days, `1900–2100`, `58,904 B`).
+- **What it is:** A 100% free, `Apache-2.0`-licensed, non-superstitious Vietnamese Eastern Astrology & Astronomical Ephemeris web app (**[vanmenh-tuvi.vercel.app](https://vanmenh-tuvi.vercel.app)**) and machine-readable AI-agent oracle backed by **NASA JPL `DE440s`** (`73,414` days, `1900–2100`, `58,904 B`).
 - **Clean-Room Engine Architecture:** All core calendar, ephemeris, Vietnam 63↔34 GIS, Zi Wei / BaZi / Liu Yao / QiMen calculations, and backend dispatch run deterministically via [`sovana-lab/sovana`](https://github.com/sovana-lab/sovana) vendored tarballs (`vendor/sovana-geo-time-0.7.0.tgz`, `vendor/sovana-kernel-0.7.0.tgz`, `vendor/sovana-solver-0.7.0.tgz`) and [`api/_lib/wasmDispatch.ts`](./api/_lib/wasmDispatch.ts) — zero database, zero login, zero retention.
 - **Core Capabilities:**
   - **Chuyên Gia 6 Chương (`ExpertHandbookTab`) & Dòng Thời Gian 10 Đại Vận (100 Năm):** 6-chapter structured life reading plus interactive 10-decade *Đại Vận* scrubber dynamically shifting `ĐV.Mệnh` & `ĐV.Tứ Hóa` overlays on the 12-palace grid.
@@ -180,7 +180,6 @@ Chi tiết: [`kb/almanac/README.md`](./kb/almanac/README.md).
 
 ## Giấy phép, Nhãn hiệu & Ghi công
 
-- **Giấy phép Mã nguồn mở (`AGPL-3.0-only`):** Phát hành theo **[GNU Affero General Public License v3.0](./LICENSE)**. Bất kỳ cá nhân/tổ chức nào triển khai hoặc chỉnh sửa để vận hành dịch vụ web/API/SaaS (kể cả thu phí) đều bắt buộc cung cấp đầy đủ mã nguồn tương ứng theo Điều 13 AGPL-3.0.
-- **Giấy phép Thương mại (Dual-Licensing):** Nếu cần nhúng, white-label hoặc triển khai đóng nguồn cho sản phẩm thương mại, vui lòng liên hệ **Sovana Lab** theo [NOTICE](./NOTICE).
-- **Bảo hộ Nhãn hiệu (`Trademark`):** Tên gọi **VẬN MỆNH™**, **SOVANA™**, **Sovana Lab™** và bộ nhận diện tại `brand/` không nằm trong quyền cấp phép của AGPL-3.0; xem đầy đủ tại [TRADEMARK.md](./TRADEMARK.md).
+- **Giấy phép Mã nguồn mở (`Apache-2.0`):** Phát hành theo **[Apache License, Version 2.0](./LICENSE)**. Bất kỳ cá nhân/tổ chức nào đều được phép sử dụng, chỉnh sửa, phân phối và triển khai (kể cả thương mại) với điều kiện giữ nguyên thông báo bản quyền và tệp ghi công [NOTICE](./NOTICE).
+- **Bảo hộ Nhãn hiệu (`Trademark`):** Tên gọi **VẬN MỆNH™**, **SOVANA™**, **Sovana Lab™** và bộ nhận diện tại `brand/` không nằm trong quyền cấp phép theo Điều 6 của Apache-2.0; xem đầy đủ tại [TRADEMARK.md](./TRADEMARK.md).
 - **Ghi công & Nguồn gốc (Clean-Room):** Chi tiết nguồn dữ liệu thiên văn, địa giới hành chính, kinh điển phạm vi công cộng và cam kết loại trừ `CC BY-NC-SA 4.0` được liệt kê đầy đủ tại [CREDITS.md](./CREDITS.md).

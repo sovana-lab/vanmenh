@@ -96,6 +96,16 @@ export function splitSpeechIntoChunks(
   const limit = Math.max(40, Math.floor(maxChunkLength));
   const chunks: string[] = [];
 
+  const adjustSurrogateBoundary = (text: string, idx: number): number => {
+    if (idx <= 0 || idx >= text.length) return idx;
+    const prevCode = text.charCodeAt(idx - 1);
+    const nextCode = text.charCodeAt(idx);
+    if (prevCode >= 0xd800 && prevCode <= 0xdbff && nextCode >= 0xdc00 && nextCode <= 0xdfff) {
+      return idx - 1;
+    }
+    return idx;
+  };
+
   const pushOversizedSegment = (segment: string) => {
     let remaining = segment.trim();
     while (remaining.length > limit) {
@@ -114,7 +124,12 @@ export function splitSpeechIntoChunks(
         splitAt = windowSlice.lastIndexOf(' ');
       }
       if (splitAt <= 0) {
-        splitAt = limit;
+        splitAt = adjustSurrogateBoundary(remaining, limit);
+      } else {
+        splitAt = adjustSurrogateBoundary(remaining, splitAt);
+      }
+      if (splitAt <= 0) {
+        splitAt = Math.min(remaining.length, limit);
       }
       const head = remaining.slice(0, splitAt).trim();
       if (head) chunks.push(head);
@@ -660,6 +675,8 @@ export class ChunkedSpeechPlayer {
     utterance.rate = this.voicePref === 'hoai-my' ? Math.min(1.4, this.rate * 1.02) : this.rate;
     utterance.pitch =
       this.voicePref === 'hoai-my' ? (voicePick.isTrueFemaleVoice ? 1.04 : 1.32) : 0.86;
+    utterance.volume =
+      typeof sacredAudio.getVoiceVolume === 'function' ? sacredAudio.getVoiceVolume() : 1;
 
     utterance.onend = () => {
       if (activeSession !== this.sessionId) return;

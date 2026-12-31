@@ -9,6 +9,7 @@ import {
   signEnhanceToken,
   verifyEnhanceToken,
 } from '../../api/_lib/enhanceToken.js';
+import { computePacketHash as computeSharedPacketHash } from '../../shared/engine/composer/discourseComposer.js';
 import { jsonResponse } from '../../api/_lib/http.js';
 import {
   evaluateRateLimitAsync,
@@ -424,6 +425,21 @@ describe('Task 1 Infra: Lazy Data Loaders, Upstash REST, Telemetry & HMAC enhanc
         ok: false,
         code: 'pii_detected',
       });
+
+      // Unified computePacketHash parity between enhanceToken.ts and discourseComposer.ts
+      const samplePacketA = {
+        topic: 'nghe',
+        nested: { z: 1, a: [true, null, 'hello'] },
+        custom: { toJSON: () => ({ serialized: 'yes' }) },
+      };
+      const samplePacketB = {
+        custom: { toJSON: () => ({ serialized: 'yes' }) },
+        nested: { a: [true, null, 'hello'], z: 1 },
+        topic: 'nghe',
+      };
+      expect(computePacketHash(samplePacketA)).toBe(computeSharedPacketHash(samplePacketB));
+      expect(computePacketHash(samplePacketA)).toBe(computeSharedPacketHash(samplePacketA));
+      expect(canonicalizeForHash(undefined)).toBe('null');
     });
   });
 

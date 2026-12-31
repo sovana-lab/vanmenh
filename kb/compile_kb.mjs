@@ -23,6 +23,8 @@ import { buildCat1gPhuTinh12PalaceBRules } from './src/cat1g_phu_tinh_12palace_b
 import { buildCat1hTuHoaTamHop40Rules } from './src/cat1h_tu_hoa_tam_hop_40.mjs';
 import { buildCat1iZhongzhou60TinhHeRules } from './src/cat1i_zhongzhou_60_tinh_he.mjs';
 import { buildCat1jBacPhaiPhiTinhRules } from './src/cat1j_bac_phai_phi_tinh.mjs';
+import { buildCat1jBacPhaiPhiTinhExpandedRules } from './src/cat1j_bac_phai_phi_tinh_expanded.mjs';
+import { buildCat1kNamPhaiBooksSynthesisRules } from './src/cat1k_namphai_books_synthesis.mjs';
 import { buildCat2CachCucRules } from './src/cat2_cach_cuc.mjs';
 import { buildCat2bToanThu49Rules } from './src/cat2b_toan_thu_49.mjs';
 import { buildCat3BaziDieuHauRules } from './src/cat3_bazi_dieu_hau.mjs';
@@ -31,6 +33,7 @@ import { buildCat3cBaziLucThanRules } from './src/cat3c_bazi_luc_than.mjs';
 import { buildCat4CrossSiloRules } from './src/cat4_cross_silo.mjs';
 import { buildCat4bCrossSilo12PalaceRules } from './src/cat4b_cross_silo_12palace.mjs';
 import { buildCat5LiuyaoRules } from './src/cat5_liuyao.mjs';
+import { buildCat6MaiHoaVanSuRules } from './src/cat6_mai_hoa_van_su.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -51,6 +54,37 @@ const FOREIGN_SCRIPT_RE =
   /[\u4e00-\u9fff\u3400-\u4dbf\uac00-\ud7af\u1100-\u11ff\u3040-\u30ff\u0400-\u04ff]/u;
 
 const VALID_SILOS = new Set(['nam-phai', 'toan-thu', 'bac-phai-phi-tinh', 'bazi', 'liuyao', 'cross']);
+const VALID_SUB_TRADITIONS = new Set([
+  'tan-bien',
+  'thien-luong',
+  'nguyen-phat-loc',
+  'zhongzhou-tam-hop',
+  'zhongzhou-tu-hoa',
+  'ao-bi-1992',
+  'kham-thien-phi-tinh',
+  'hi-di-hoc',
+  'mai-hoa-van-su',
+]);
+const BAC_PHAI_18_CORE_STARS = new Set([
+  'Tử Vi',
+  'Thiên Cơ',
+  'Thái Dương',
+  'Vũ Khúc',
+  'Thiên Đồng',
+  'Liêm Trinh',
+  'Thiên Phủ',
+  'Thái Âm',
+  'Tham Lang',
+  'Cự Môn',
+  'Thiên Tướng',
+  'Thiên Lương',
+  'Thất Sát',
+  'Phá Quân',
+  'Tả Phụ',
+  'Hữu Bật',
+  'Văn Xương',
+  'Văn Khúc',
+]);
 const VALID_ZIWEI_SILOS = new Set(['nam-phai', 'toan-thu', 'bac-phai-phi-tinh']);
 const VALID_CLASSICAL_STATUS = new Set(['verified', 'editorial_synthesis', 'unreachable', 'disputed']);
 const VALID_DOMAINS = new Set([
@@ -524,6 +558,8 @@ export function compileVanmenhKB({ requireCalibratedRarity = false } = {}) {
   const cat1h = applyEmpiricalRarity(buildCat1hTuHoaTamHop40Rules(), rarityById);
   const cat1i = applyEmpiricalRarity(buildCat1iZhongzhou60TinhHeRules(), rarityById);
   const cat1j = applyEmpiricalRarity(buildCat1jBacPhaiPhiTinhRules(), rarityById);
+  const cat1jExp = applyEmpiricalRarity(buildCat1jBacPhaiPhiTinhExpandedRules(), rarityById);
+  const cat1k = applyEmpiricalRarity(buildCat1kNamPhaiBooksSynthesisRules(), rarityById);
   const cat2 = applyEmpiricalRarity(buildCat2CachCucRules(), rarityById);
   const cat2b = applyEmpiricalRarity(buildCat2bToanThu49Rules(), rarityById);
   const cat3 = applyEmpiricalRarity(buildCat3BaziDieuHauRules(), rarityById);
@@ -532,6 +568,7 @@ export function compileVanmenhKB({ requireCalibratedRarity = false } = {}) {
   const cat4 = applyEmpiricalRarity(buildCat4CrossSiloRules(), rarityById);
   const cat4b = applyEmpiricalRarity(buildCat4bCrossSilo12PalaceRules(), rarityById);
   const cat5 = applyEmpiricalRarity(buildCat5LiuyaoRules(), rarityById);
+  const cat6 = applyEmpiricalRarity(buildCat6MaiHoaVanSuRules(), rarityById);
 
   const allRules = [
     ...cat1,
@@ -544,6 +581,8 @@ export function compileVanmenhKB({ requireCalibratedRarity = false } = {}) {
     ...cat1h,
     ...cat1i,
     ...cat1j,
+    ...cat1jExp,
+    ...cat1k,
     ...cat2,
     ...cat2b,
     ...cat3,
@@ -552,6 +591,7 @@ export function compileVanmenhKB({ requireCalibratedRarity = false } = {}) {
     ...cat4,
     ...cat4b,
     ...cat5,
+    ...cat6,
   ];
 
   if (allRules.length < MIN_RULES_FLOOR) {
@@ -618,6 +658,9 @@ export function compileVanmenhKB({ requireCalibratedRarity = false } = {}) {
 
     if (!VALID_SILOS.has(rule.silo)) {
       throw new Error(`[${rule.id}] Invalid silo: ${rule.silo}`);
+    }
+    if (rule.subTradition !== undefined && !VALID_SUB_TRADITIONS.has(rule.subTradition)) {
+      throw new Error(`[${rule.id}] Invalid subTradition: ${rule.subTradition}`);
     }
     if (!Number.isInteger(rule.stratum) || rule.stratum < 1 || rule.stratum > 3) {
       throw new Error(`[${rule.id}] Invalid stratum: ${rule.stratum}`);
@@ -761,9 +804,43 @@ export function compileVanmenhKB({ requireCalibratedRarity = false } = {}) {
     }
     return val;
   };
+  const validateBacPhaiPurity = (ast, rule) => {
+    if (!ast || typeof ast !== 'object') return;
+    if (Array.isArray(ast)) {
+      for (const child of ast) validateBacPhaiPurity(child, rule);
+      return;
+    }
+    if (
+      ast.op === 'star_brightness_in' ||
+      ast.op === 'palace_has_flag' ||
+      ast.op === 'tam_khong_in_tam_phuong' ||
+      ast.op === 'thai_tue_tu_linh'
+    ) {
+      throw new Error(`[${rule.id}] bac-phai-phi-tinh forbids AST op "${ast.op}" (no Miếu/Hãm or Tuần/Triệt)`);
+    }
+    if (typeof ast.star === 'string' && !BAC_PHAI_18_CORE_STARS.has(ast.star)) {
+      throw new Error(`[${rule.id}] bac-phai-phi-tinh forbids non-core star "${ast.star}"`);
+    }
+    if (Array.isArray(ast.stars)) {
+      for (const s of ast.stars) {
+        if (!BAC_PHAI_18_CORE_STARS.has(s)) {
+          throw new Error(`[${rule.id}] bac-phai-phi-tinh forbids non-core star "${s}"`);
+        }
+      }
+    }
+    for (const val of Object.values(ast)) {
+      if (val && typeof val === 'object') validateBacPhaiPurity(val, rule);
+    }
+  };
   const seenAstByKey = new Map();
   for (const rule of allRules) {
     validateConditionAST(rule.when, rule, ruleMap);
+    if (rule.silo === 'bac-phai-phi-tinh') {
+      validateBacPhaiPurity(rule.when, rule);
+      if (/Miếu|Vượng|Đắc địa|Hãm|Tuần|Triệt|Thái Tuế|Tràng Sinh|Bác Sỹ|Tả Phù|Đại Hạn|Đại vận/u.test(rule.claimVi + ' ' + rule.actionableAdviceVi)) {
+        throw new Error(`[${rule.id}] bac-phai-phi-tinh prose contamination detected`);
+      }
+    }
     const astKey = `${rule.silo}|${rule.domain}|${JSON.stringify(canonicalAst(rule.when))}`;
     const prev = seenAstByKey.get(astKey);
     if (prev && prev.polarity !== rule.polarity) {
@@ -789,6 +866,8 @@ export function compileVanmenhKB({ requireCalibratedRarity = false } = {}) {
       cat1h_tu_hoa_tam_hop_40: cat1h,
       cat1i_zhongzhou_60_tinh_he: cat1i,
       cat1j_bac_phai_phi_tinh: cat1j,
+      cat1j_bac_phai_phi_tinh_expanded: cat1jExp,
+      cat1k_namphai_books_synthesis: cat1k,
       cat2_cach_cuc: cat2,
       cat2b_toan_thu_49: cat2b,
       cat3_bazi_dieu_hau: cat3,
@@ -797,6 +876,7 @@ export function compileVanmenhKB({ requireCalibratedRarity = false } = {}) {
       cat4_cross_silo: cat4,
       cat4b_cross_silo_12palace: cat4b,
       cat5_liuyao: cat5,
+      cat6_mai_hoa_van_su: cat6,
     },
     stats: {
       total: allRules.length,
@@ -812,6 +892,8 @@ export function compileVanmenhKB({ requireCalibratedRarity = false } = {}) {
       cat1hTuHoaTamHop40: cat1h.length,
       cat1iZhongzhou60TinhHe: cat1i.length,
       cat1jBacPhaiPhiTinh: cat1j.length,
+      cat1jBacPhaiPhiTinhExpanded: cat1jExp.length,
+      cat1kNamPhaiBooksSynthesis: cat1k.length,
       cat2CachCuc: cat2.length,
       cat2bToanThu49: cat2b.length,
       cat3BaziDieuHau: cat3.length,
@@ -820,6 +902,7 @@ export function compileVanmenhKB({ requireCalibratedRarity = false } = {}) {
       cat4CrossSilo: cat4.length,
       cat4bCrossSilo12Palace: cat4b.length,
       cat5Liuyao: cat5.length,
+      cat6MaiHoaVanSu: cat6.length,
     },
   };
 }

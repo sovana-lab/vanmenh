@@ -410,7 +410,7 @@ describe('Milestone M1 Regression Suite (R1 Audio, Blockers 1–3, R4 Social & E
     expect(events.some((e) => e.playing === true)).toBe(true);
     unsub();
 
-    // Check vercel.json CSP & silence.wav asset
+    // Check vercel.json CSP (silence.wav removed in Wave 4C dead-asset cleanup)
     const vercelCfg = JSON.parse(readFileSync(resolve(process.cwd(), '../../vercel.json'), 'utf8')) as {
       headers: Array<{ headers: Array<{ key: string; value: string }> }>;
     };
@@ -418,10 +418,6 @@ describe('Milestone M1 Regression Suite (R1 Audio, Blockers 1–3, R4 Social & E
     expect(cspHeader).toContain("media-src 'self' data: blob:;");
     expect(cspHeader).toContain("script-src 'self' https://challenges.cloudflare.com https://va.vercel-scripts.com;");
     expect(cspHeader).toContain("frame-src 'self' https://challenges.cloudflare.com;");
-
-    const wavBuf = readFileSync(resolve(process.cwd(), 'public/audio/silence.wav'));
-    expect(wavBuf.subarray(0, 4).toString('ascii')).toBe('RIFF');
-    expect(wavBuf.subarray(8, 12).toString('ascii')).toBe('WAVE');
   });
 
   it('R4: OpenGraph/Twitter tags + 1200x630 og-cover.png, clipboard fallback, readable .TXT status, TopographicTimeRing pointerEvents, Landing footer X-Ray guard, and >=16px <select>s', async () => {

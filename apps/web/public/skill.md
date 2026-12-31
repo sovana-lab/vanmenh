@@ -16,7 +16,7 @@ author: Nguyễn Thanh Thế (Sovana Lab)
 auth: none
 pricing: free
 privacy: stateless_zero_retention
-license: AGPL-3.0-only
+license: Apache-2.0
 ---
 
 # Vận Mệnh × SOVANA — Remote MCP v2 (`2025-06-18`) & Deterministic Astrology Skill
@@ -440,6 +440,6 @@ extensions:
 ## Deterministic Verification Discipline, Privacy & Support
 
 - **SHA-256 Citation Discipline:** Never compute lunar dates, solar terms, or star charts in LLM weights. Always cite returned SHA-256 digests (`chartSha256`, `synastrySha256`, `castSha256`, `answerSha256`, `digest`, or Trạch Nhật `sha256`), active `school`/`silo` (`nam-phai`, `toan-thu`, or `bac-phai-phi-tinh`), `vanmenh://` citations when using grounded readings, and `https://vanmenh-tuvi.vercel.app`.
-- **Clean-Room AGPL-3.0 Provenance & Trademarks:** Core calculation packages (`sovana-geo-time`, `sovana-kernel`, `sovana-solver`, `sovana-mcp`) are open source under clean-room `AGPL-3.0-only` (`sovana-lab/sovana`; VẬN MỆNH™ & SOVANA™ trademarks reserved; commercial dual-license available).
+- **Clean-Room Apache-2.0 Provenance & Trademarks:** Core calculation packages (`sovana-geo-time`, `sovana-kernel`, `sovana-solver`, `sovana-mcp`) are open source under clean-room `Apache-2.0` (`sovana-lab/sovana`; VẬN MỆNH™ & SOVANA™ trademarks reserved under Apache-2.0 §6).
 - **Zero PII Retention & Consent:** All hosted endpoints process birth data statelessly in memory with zero personal profile logging or database storage. When Upstash Redis is configured on the deployment, only ephemeral per-IP or hashed-key rate-limit counters are stored (never birth dates, names, locations, or chart payloads).
-- **Open Community Project:** Authored and maintained under `AGPL-3.0-only` by **Nguyễn Thanh Thế ([Sovana Lab](https://github.com/sovana-lab))**. 100% free, zero paywalls, zero ads.
+- **Open Community Project:** Authored and maintained under `Apache-2.0` by **Nguyễn Thanh Thế ([Sovana Lab](https://github.com/sovana-lab))**. 100% free, zero paywalls, zero ads.

@@ -2,15 +2,20 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { readShowMascot, SHOW_MASCOT_STORAGE_KEY, writeShowMascot } from '../components/companion/tienSinhBus';
 import { Astrolabe3DStage } from '../components/studio/Astrolabe3DStage';
 import { LandingPage, type LandingPageProps } from '../components/studio/LandingPage';
+import { ReadingPrefsPopover } from '../components/studio/ReadingPrefsPopover';
 import { Tilt3DCard } from '../components/studio/Tilt3DCard';
 import {
   applyGraphicsQualityToDocument,
+  detectSacredQualityProfile,
   GRAPHICS_QUALITY_STORAGE_KEY,
   readStoredGraphicsQuality,
+  resetWebGLProbeCacheForTests,
   writeStoredGraphicsQuality,
 } from '../lib/qualityGovernor';
+import { DEFAULT_READING_PREFS } from '../lib/readingPrefs';
 import { createBlankBirthProfile } from '../lib/urlState';
 
 const originalMatchMedia = window.matchMedia;
@@ -35,7 +40,9 @@ function mockMatchMedia(predicate: (query: string) => boolean): void {
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  resetWebGLProbeCacheForTests();
   window.localStorage.removeItem(GRAPHICS_QUALITY_STORAGE_KEY);
+  window.localStorage.removeItem(SHOW_MASCOT_STORAGE_KEY);
   applyGraphicsQualityToDocument(null);
   Object.defineProperty(window, 'matchMedia', {
     configurable: true,
@@ -229,5 +236,94 @@ describe('Astrolabe3DStage, Tilt3DCard & LandingPage 3D integration', () => {
       writeStoredGraphicsQuality('high');
     });
     expect(highBtn.getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('caches WebGL probe across repeated calls and enforces budget GPU / software renderer safety ceilings even on storedOverride=high', () => {
+    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (Linux; Android 13)');
+    const loseContext = vi.fn();
+    let currentRenderer = 'PowerVR Rogue GE8320';
+    const getContextSpy = vi.fn(() => ({
+      getExtension: (name: string) => {
+        if (name === 'WEBGL_debug_renderer_info') return { UNMASKED_RENDERER_WEBGL: 0x9246 };
+        if (name === 'WEBGL_lose_context') return { loseContext };
+        return null;
+      },
+      getParameter: () => currentRenderer,
+    }));
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(
+      getContextSpy as unknown as HTMLCanvasElement['getContext'],
+    );
+
+    writeStoredGraphicsQuality('high');
+
+    // PowerVR GE8320 (Galaxy A03s) must stay capped at mobile-lite even with 'high' override
+    const p1 = detectSacredQualityProfile(false);
+    expect(p1.tier).toBe('mobile-lite');
+    expect(p1.goldDustCount).toBe(100);
+    expect(p1.dpr).toEqual([1, 1]);
+    expect(p1.enableAntialias).toBe(false);
+    expect(getContextSpy).toHaveBeenCalledTimes(1);
+    expect(loseContext).toHaveBeenCalledTimes(1);
+
+    // Subsequent calls reuse the cached probe without spawning a second WebGL context
+    writeStoredGraphicsQuality('medium');
+    const p2 = detectSacredQualityProfile(false);
+    expect(p2.tier).toBe('mobile-lite');
+    expect(getContextSpy).toHaveBeenCalledTimes(1);
+
+    // Adreno 610 budget GPU safety ceiling
+    resetWebGLProbeCacheForTests();
+    currentRenderer = 'Adreno (TM) 610';
+    writeStoredGraphicsQuality('high');
+    const pAdreno = detectSacredQualityProfile(false);
+    expect(pAdreno.tier).toBe('mobile-lite');
+    expect(pAdreno.goldDustCount).toBe(100);
+
+    // SwiftShader software renderer safety ceiling
+    resetWebGLProbeCacheForTests();
+    currentRenderer = 'ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero)))';
+    const pSwift = detectSacredQualityProfile(false);
+    expect(pSwift.tier).toBe('balanced');
+    expect(pSwift.dpr).toEqual([1, 1.25]);
+    expect(pSwift.enableAntialias).toBe(false);
+    expect(pSwift.goldDustCount).toBe(140);
+
+    // High-end GPU honors 'high' -> ultra
+    resetWebGLProbeCacheForTests();
+    currentRenderer = 'Apple M2 Pro';
+    const pUltra = detectSacredQualityProfile(false);
+    expect(pUltra.tier).toBe('ultra');
+    expect(pUltra.goldDustCount).toBe(2200);
+    expect(pUltra.dpr).toEqual([1, 2]);
+    expect(pUltra.enableAntialias).toBe(true);
+  });
+
+  it('initializes ReadingPrefsPopover graphicsQuality from prefers-reduced-motion and toggles Hiện Linh vật Tiên Sinh', () => {
+    mockMatchMedia((query) => query.includes('prefers-reduced-motion'));
+
+    render(
+      <ReadingPrefsPopover
+        prefs={DEFAULT_READING_PREFS}
+        onChange={vi.fn()}
+      />,
+    );
+
+    fireEvent.click(screen.getByTestId('reading-prefs-trigger'));
+
+    expect(screen.getByTestId('prefs-graphics-low').getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByTestId('prefs-graphics-high').getAttribute('aria-pressed')).toBe('false');
+
+    const mascotToggle = screen.getByTestId('prefs-toggle-mascot');
+    expect(readShowMascot()).toBe(true);
+    expect(mascotToggle.getAttribute('aria-pressed')).toBe('true');
+
+    fireEvent.click(mascotToggle);
+    expect(readShowMascot()).toBe(false);
+    expect(mascotToggle.getAttribute('aria-pressed')).toBe('false');
+
+    act(() => {
+      writeShowMascot(true);
+    });
+    expect(mascotToggle.getAttribute('aria-pressed')).toBe('true');
   });
 });

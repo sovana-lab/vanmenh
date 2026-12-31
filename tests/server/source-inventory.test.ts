@@ -49,7 +49,8 @@ it('does not carry the Vô Chính Diệu inference from Mệnh into the KB-03 an
     for (const offset of [0, 1]) {
       const rule = effective.get('VM-CT-' + (base + offset))!;
       expect(rule.classicalSource).toContain('Toàn Thư mục ' + palace);
-      expect(rule.claimVi).toBe(palace + ' không có chính tinh, ' + (offset ? '' : 'không ') + 'gặp Tuần hoặc Triệt.');
+      expect(rule.claimVi).toContain('Cung ' + palace + ' không có chính tinh tọa thủ');
+      expect(rule.claimVi).toContain(offset ? 'có Tuần Trung hoặc Triệt Lộ tại cung' : 'không có Tuần Trung hoặc Triệt Lộ tại cung');
       expect(rule.polarity).toBe('TRUNG');
       expect(rule.when).toEqual(compiled.get(rule.id)!.when);
     }
@@ -69,11 +70,11 @@ it('keeps KB-02 attributions and Vô Chính Diệu scope bounded in effective ru
     expect(rule.classicalSource).toBe(compiled.get(rule.id)!.classicalSource);
     if (n < 337) expect(rule.classicalSource).toContain('Tân Biên');
     if ([108, 268, 304].includes(n)) {
-      expect(rule.claimVi).toContain('ở Tật Ách thuộc nhóm');
+      expect(rule.claimVi).toContain('tại Tật Ách ở thế');
       expect(compiled.get(rule.id)!.claimVi).toContain('không thể dùng để xác định bệnh');
     }
     if (n >= 337) {
-      expect(rule.claimVi).toContain(n % 2 ? 'không có chính tinh, không gặp Tuần hoặc Triệt' : 'không có chính tinh, gặp Tuần hoặc Triệt');
+      expect(rule.claimVi).toContain(n % 2 ? 'không có chính tinh tọa thủ và không có Tuần Trung hoặc Triệt Lộ tại cung' : 'không có chính tinh tọa thủ và có Tuần Trung hoặc Triệt Lộ tại cung');
       expect(rule.classicalSource).toContain('Mệnh và tam phương');
     }
   }

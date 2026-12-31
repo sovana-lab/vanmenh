@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0.0",
-  "sourceLicense": "Public Domain (Classical Chinese Zhouyi 周易) + Clean-Room AGPL-3.0/MIT Vietnamese Synthesis",
+  "sourceLicense": "Public Domain (Classical Chinese Zhouyi 周易) + Clean-Room Apache-2.0/Public-Domain Vietnamese Synthesis",
   "hexagramCount": 64,
   "lineCount": 384,
   "extraLineCount": 2,

@@ -833,10 +833,10 @@ export function WestApp({ onSwitchToEast }: WestAppProps) {
     mode === 'vedic'
       ? ((vedicData as (JyotishChartResponse & { engine?: string }) | null)?.engine ?? 'sovana-jyotish/v1')
       : mode === 'transits'
-        ? (transitsData?.engine ?? activeChart?.engine ?? 'sovana-west/0.7.0')
+        ? (transitsData?.engine ?? activeChart?.engine ?? 'sovana-west/0.9.0')
         : mode === 'synastry'
-          ? (synastryData?.engine ?? activeChart?.engine ?? 'sovana-west/0.7.0')
-          : (activeChart?.engine ?? 'sovana-west/0.7.0');
+          ? (synastryData?.engine ?? activeChart?.engine ?? 'sovana-west/0.9.0')
+          : (activeChart?.engine ?? 'sovana-west/0.9.0');
   const isStubPreview = activeSource === 'STUB_PREVIEW';
   const selectedBody = activeChart?.bodies.find((b) => b.id === selectedBodyId) ?? null;
 

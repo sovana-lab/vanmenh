@@ -7,8 +7,10 @@ export type SoundscapeId = 'co-cam' | 'mua-dem' | 'thien-chuong' | 'suoi-rung';
 export interface SacredAudioPrefs {
   bgmEnabled: boolean;
   sfxEnabled: boolean;
+  voiceEnabled: boolean;
   bgmVolume: number;
   sfxVolume: number;
+  voiceVolume: number;
   autoScene: boolean;
   soundscape: SoundscapeId;
 }
@@ -119,8 +121,10 @@ export const ELEMENT_AUDIO_RECOMMENDATIONS: Readonly<
 export const DEFAULT_SACRED_AUDIO_PREFS: SacredAudioPrefs = {
   bgmEnabled: true,
   sfxEnabled: true,
+  voiceEnabled: true,
   bgmVolume: 0.72,
   sfxVolume: 0.78,
+  voiceVolume: 0.9,
   autoScene: true,
   soundscape: 'co-cam',
 };
@@ -153,8 +157,13 @@ export function normalizeSacredAudioPrefs(raw: unknown): SacredAudioPrefs {
       typeof rec.sfxEnabled === 'boolean'
         ? rec.sfxEnabled
         : DEFAULT_SACRED_AUDIO_PREFS.sfxEnabled,
+    voiceEnabled:
+      typeof rec.voiceEnabled === 'boolean'
+        ? rec.voiceEnabled
+        : DEFAULT_SACRED_AUDIO_PREFS.voiceEnabled,
     bgmVolume: clamp01(rec.bgmVolume, DEFAULT_SACRED_AUDIO_PREFS.bgmVolume),
     sfxVolume: clamp01(rec.sfxVolume, DEFAULT_SACRED_AUDIO_PREFS.sfxVolume),
+    voiceVolume: clamp01(rec.voiceVolume, DEFAULT_SACRED_AUDIO_PREFS.voiceVolume),
     autoScene:
       typeof rec.autoScene === 'boolean'
         ? rec.autoScene

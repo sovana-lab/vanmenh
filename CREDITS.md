@@ -1,6 +1,6 @@
 # Credits, Attributions & Clean-Room Provenance
 
-All code and compiled data specifications in `sovana-lab/vanmenh` and `sovana-lab/sovana` are original clean-room implementations released under the **GNU Affero General Public License v3.0 (`AGPL-3.0-only`)** (`LICENSE`, see `NOTICE` and `TRADEMARK.md` for dual-licensing and brand terms).
+All code and compiled data specifications in `sovana-lab/vanmenh` and `sovana-lab/sovana` are original clean-room implementations released under the **Apache License, Version 2.0 (`Apache-2.0`)** (`LICENSE`, see `NOTICE` for attributions and `TRADEMARK.md` for brand terms).
 
 ## 1. Astronomical & Mathematical Foundations
 
@@ -44,7 +44,7 @@ All code and compiled data specifications in `sovana-lab/vanmenh` and `sovana-la
 
 ## 4. Non-Contamination Pledge (`CC BY-NC-SA 4.0` Exclusion)
 
-`sovana-lab/vanmenh` and `sovana-lab/sovana` strictly maintain **clean-room AGPL-3.0 & public-domain provenance**. No source code, rules, corpora, or non-commercial datasets licensed under `CC BY-NC-SA 4.0` (such as `nihai-*`, `nihai-tianji-corpus`, `nihai-diji-corpus`, `ni-haixia-reasoning-chain`, or `tianji-ziwei/`) or non-commercial GIS dumps (such as `GADM`) are read, copied, embedded, cited, or derived in this repository.
+`sovana-lab/vanmenh` and `sovana-lab/sovana` strictly maintain **clean-room Apache-2.0 & public-domain provenance**. No source code, rules, corpora, or non-commercial datasets licensed under `CC BY-NC-SA 4.0` (such as `nihai-*`, `nihai-tianji-corpus`, `nihai-diji-corpus`, `ni-haixia-reasoning-chain`, or `tianji-ziwei/`) or non-commercial GIS dumps (such as `GADM`) are read, copied, embedded, cited, or derived in this repository.
 
 ## 5. Ambient Audio (CC0 / Public Domain)
 

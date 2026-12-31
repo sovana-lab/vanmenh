@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { domAnimation, LazyMotion, MotionConfig } from 'motion/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { BaziLiuyaoPanel } from '../src/components/BaziLiuyaoPanel';
-import { detectSacredQualityProfile } from '../src/lib/qualityGovernor';
+import { detectSacredQualityProfile, resetWebGLProbeCacheForTests } from '../src/lib/qualityGovernor';
 import {
   isMobileStageCollapsed,
   isSanctuarySuspended,
@@ -34,6 +34,7 @@ const USER_REF_HASH =
 describe('5-Realm Spatial & Classical Typography Overhaul Regression Suite', () => {
   afterEach(() => {
     cleanup();
+    resetWebGLProbeCacheForTests();
     setMobileStageCollapsed(false);
     setSanctuarySuspendReason('modal', false);
     setSanctuarySuspendReason('slot-offscreen', false);

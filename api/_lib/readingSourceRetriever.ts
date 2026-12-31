@@ -7,10 +7,23 @@
  */
 import type {
   GroundedReadingTopic,
-  GroundedSystemId,
   SourceExcerpt,
-} from '../../shared/groundedReadingTypes.js';
+  SupportingExcerptSystemId,
+} from '../../shared/contracts/groundedReadingTypes.js';
 import { WAVE3_CURATED_EXCERPTS } from './readingSourceExcerptsWave3.js';
+
+export type RetrieverSystemId = SupportingExcerptSystemId;
+
+export const RETRIEVER_SYSTEM_IDS: readonly RetrieverSystemId[] = [
+  'tuvi-nam-phai',
+  'tuvi-toan-thu',
+  'tuvi-bac-phai',
+  'tuvi-zhongzhou',
+  'bazi-zbzq',
+  'iching-maihua',
+] as const;
+
+const VALID_RETRIEVER_SYSTEMS: ReadonlySet<string> = new Set(RETRIEVER_SYSTEM_IDS);
 
 export interface ReadingSourceQuery {
   readonly topic: GroundedReadingTopic;
@@ -27,12 +40,13 @@ export interface ReadingSourceRetriever {
 
 interface CuratedSourceRecord {
   readonly excerptId: string;
-  readonly system: GroundedSystemId;
+  readonly system: RetrieverSystemId;
   readonly sourceId: string;
   readonly sourceLabelVi: string;
   readonly locatorVi: string;
   readonly topics: readonly GroundedReadingTopic[];
   readonly excerptVi: string;
+  readonly threePillarSafe?: boolean;
 }
 
 const CURATED_VERIFIED_SOURCES: readonly CuratedSourceRecord[] = [
@@ -2153,6 +2167,7 @@ const CURATED_VERIFIED_SOURCES: readonly CuratedSourceRecord[] = [
     sourceLabelVi: 'Tử Bình Chân Thuyên',
     locatorVi: 'Mục Luận hình xung hội hợp giải pháp',
     topics: ['phu-the', 'nghe-nghiep', 'ban-than', 'tai-dien', 'theo-nam'],
+    threePillarSafe: true,
     excerptVi:
       'Tử Bình Chân Thuyên (Luận hình xung hội hợp giải pháp) phân biệt xung/hình không có hợp giải với thế có lục hợp/tam hợp xen kẽ; khi tương tác phức hợp hoặc bán hình thì cần giữ thái độ thận trọng, không chốt đơn chiều.',
   },
@@ -2163,6 +2178,7 @@ const CURATED_VERIFIED_SOURCES: readonly CuratedSourceRecord[] = [
     sourceLabelVi: 'Tử Bình Chân Thuyên',
     locatorVi: 'Mục Luận dụng thần & Luận dụng thần thành bại cứu ứng',
     topics: ['nghe-nghiep', 'ban-than', 'tai-dien'],
+    threePillarSafe: true,
     excerptVi:
       'Tử Bình Chân Thuyên xét cách cục từ bản khí nguyệt lệnh kết hợp thiên can thấu lộ và hình/xung chi tháng: đủ trợ hộ không phá cách thì thành cách ổn định, gặp phá cách thiếu cứu ứng thì nhiều trắc trở.',
   },
@@ -2173,6 +2189,7 @@ const CURATED_VERIFIED_SOURCES: readonly CuratedSourceRecord[] = [
     sourceLabelVi: 'Tử Bình Chân Thuyên',
     locatorVi: 'Mục Luận âm dương sinh tử (L44) & Luận thập can đắc thời bất vượng thất thời bất nhược (L74–L80)',
     topics: ['ban-than'],
+    threePillarSafe: false,
     excerptVi:
       'Tử Bình Chân Thuyên nhấn mạnh nhật chủ không chỉ xem đắc lệnh hay thất lệnh ở chi tháng mà cần xét thông căn ở bốn chi: Trường Sinh, Lộc, Nhận là trọng căn; mộ khố, dư khí là khinh căn (riêng Ất gặp Tuất, Đinh gặp Sửu không tính là căn vì Tuất không tàng Mộc, Sửu không tàng Hỏa).',
   },
@@ -2183,6 +2200,7 @@ const CURATED_VERIFIED_SOURCES: readonly CuratedSourceRecord[] = [
     sourceLabelVi: 'Tử Bình Chân Thuyên',
     locatorVi: 'Mục Luận dương nhận (L604–L617) & Luận kiến lộc nguyệt kiếp (L626–L643)',
     topics: ['ban-than', 'tai-dien'],
+    threePillarSafe: true,
     excerptVi:
       'Với nguyệt lệnh Dương Nhận (lộc tiền nhất vị, chỉ xét cho can Dương), Tử Bình Chân Thuyên chuộng Quan Sát chế phục phối Tài/Ấn và kỵ hoàn toàn thiếu Quan Sát; với Kiến Lộc – Nguyệt Kiếp thì mượn Tài, Quan, Sát, Thực thấu can hội chi làm dụng, dùng Tài cần có Thực/Thương hóa Kiếp.',
   },
@@ -2193,6 +2211,7 @@ const CURATED_VERIFIED_SOURCES: readonly CuratedSourceRecord[] = [
     sourceLabelVi: 'Tử Bình Chân Thuyên',
     locatorVi: 'Mục Luận thương quan (L562–L589) & Luận dụng thần phối khí hậu đắc thất (L176)',
     topics: ['ban-than'],
+    threePillarSafe: true,
     excerptVi:
       'Tử Bình Chân Thuyên coi Thương Quan là khí tú: thân đủ sức có Tài thông căn thì thành Thương Quan sinh Tài, thân hơi nhẹ có Ấn thông căn không gặp Tài phá thì thành Thương Quan bội Ấn; phi Kim Thủy gặp Chính Quan vô Ấn dễ sinh va chạm, còn Kim Thủy Thương Quan kiến Quan thuộc ngoại lệ điều hậu.',
   },
@@ -2203,6 +2222,7 @@ const CURATED_VERIFIED_SOURCES: readonly CuratedSourceRecord[] = [
     sourceLabelVi: 'Tử Bình Chân Thuyên',
     locatorVi: 'Mục Luận tài (L418–L441) & Luận thực thần (L494)',
     topics: ['tai-dien'],
+    threePillarSafe: true,
     excerptVi:
       'Tử Bình Chân Thuyên (Luận tài) nêu Tài chuộng thông căn sâu hơn là lộ dày thiếu hộ vệ: thân đủ sức gặp Tài vượng sinh Quan hoặc Thực/Thương sinh Tài là thế thuận nhịp; trái lại Tỷ Kiếp đoạt Tài thiếu Thực/Quan hóa chế, Tài lộ Thất Sát thiếu Thực chế, hoặc Thân nhược gánh Tài nặng dễ tạo áp lực phân tán.',
   },
@@ -2213,6 +2233,7 @@ const CURATED_VERIFIED_SOURCES: readonly CuratedSourceRecord[] = [
     sourceLabelVi: 'Tử Bình Chân Thuyên',
     locatorVi: 'Mục Luận tạp khí như hà thủ dụng (L202–L217) & Luận mộ khố hình xung chi thuyết (L218–L227)',
     topics: ['ban-than', 'tai-dien'],
+    threePillarSafe: true,
     excerptVi:
       "Tử Bình Chân Thuyên bác bỏ thuyết 'tài quan nhập mộ tất phải hình xung mới phát': tạp khí tứ mộ Thìn/Tuất/Sửu/Mùi chỉ cần thấu can hội chi thanh thuần đã thành dụng; xung tứ mộ chỉ làm động Thổ, còn với Tài thuộc Thủy ở Thìn (nhật chủ Mậu/Kỷ) thì Tuất xung lại làm động Kiếp Tài gây hao tán.",
   },
@@ -2223,6 +2244,7 @@ const CURATED_VERIFIED_SOURCES: readonly CuratedSourceRecord[] = [
     sourceLabelVi: 'Tử Bình Chân Thuyên',
     locatorVi: 'Mục Luận hành vận (L306–L333) & Luận hành vận thành cách biến cách (L334–L345)',
     topics: ['theo-nam'],
+    threePillarSafe: true,
     excerptVi:
       'Tử Bình Chân Thuyên xét can chi lưu chuyển bằng cách phối trực tiếp với hỷ/kỵ của nguyệt lệnh và bốn trụ: vận mang hỷ thần mà không xung chi tháng/ngày thì thuận nhịp; xung chi năm/tháng gấp hơn ngày/giờ, gặp vận kỵ lại thêm xung thì nặng, còn có hội hợp giải xung hoặc can–chi trái chiều thì cần xét thận trọng.',
   },
@@ -2233,8 +2255,83 @@ const CURATED_VERIFIED_SOURCES: readonly CuratedSourceRecord[] = [
     sourceLabelVi: 'Cùng Thông Bảo Giám',
     locatorVi: 'Nguyên tắc Điều Hậu khí hậu theo Nhật chủ và Chi tháng (120 cục)',
     topics: ['ban-than', 'theo-nam'],
+    threePillarSafe: true,
     excerptVi:
       'Cùng Thông Bảo Giám xét khí hậu hàn–nhiệt–táo–thấp dựa trên cặp Nhật chủ và Chi tháng để chọn thiên can điều hòa khí hậu (mùa lạnh chuộng Hỏa ấm, mùa nóng chuộng Thủy nhuận). Phép Điều Hậu đọc song song làm lớp bổ trợ khí hậu, tách riêng khỏi trục thành/bại cách cục của Tử Bình Chân Thuyên.',
+  },
+  // --- Tử Vi Đẩu Số Toàn Thư (Minh bản 1550) ---
+  {
+    excerptId: 'EX-TT-COT-TUY-PHU',
+    system: 'tuvi-toan-thu',
+    sourceId: 'TT-COT-TUY-PHU',
+    sourceLabelVi: 'Tử Vi Đẩu Số Toàn Thư',
+    locatorVi: 'Quyển 1 · Đẩu Số Cốt Tủy Phú',
+    topics: ['ban-than', 'nghe-nghiep', 'tai-dien', 'phu-the'],
+    excerptVi:
+      'Cốt Tủy Phú nêu nguyên tắc "Tiên minh cách cục, thứ khán chúng tinh": trước phải định Cổ Cách Cục và kiểm tra trục Phúc Đức – Thiên Di (thể dụng đối cung, tam hợp nguyên lưu), sau mới luận từng sao lẻ và điểm phá cách.',
+  },
+  {
+    excerptId: 'EX-TT-THAI-VI-PHU',
+    system: 'tuvi-toan-thu',
+    sourceId: 'TT-THAI-VI-PHU',
+    sourceLabelVi: 'Tử Vi Đẩu Số Toàn Thư',
+    locatorVi: 'Quyển 1 · Thái Vi Phú',
+    topics: ['ban-than', 'tai-dien', 'nghe-nghiep', 'theo-nam'],
+    excerptVi:
+      'Thái Vi Phú nhấn mạnh "Tinh lâm miếu vượng, tái quan sinh khắc chi cơ; Lộc phùng xung phá, cát xứ tàng hung": sao sáng vẫn phải xét ngũ hành sinh khắc chế hóa, thấy Lộc gặp xung phá phải giữ kỷ luật phòng hao.',
+  },
+  {
+    excerptId: 'EX-TT-HINH-TINH-PHU',
+    system: 'tuvi-toan-thu',
+    sourceId: 'TT-HINH-TINH-PHU',
+    sourceLabelVi: 'Tử Vi Đẩu Số Toàn Thư',
+    locatorVi: 'Quyển 1 · Hình Tính Phú & An Tứ Hóa Quyết',
+    topics: ['ban-than', 'phu-the', 'theo-nam'],
+    excerptVi:
+      'Hình Tính Phú luận Không Vong theo hai chiều ("tinh luận miếu vượng tối phạ không vong, sát lạc không vong cánh vô uy lực"); An Tứ Hóa Quyết bản Toàn Thư dùng Nhâm can Thiên Phủ Hóa Khoa (壬梁紫府武).',
+  },
+  // --- Bắc Phái Phi Tinh Tứ Hóa (Khâm Thiên Môn · Lương Nhược Du) ---
+  {
+    excerptId: 'EX-BP-SINH-NIEN-ABCD',
+    system: 'tuvi-bac-phai',
+    sourceId: 'BP-SINH-NIEN-ABCD',
+    sourceLabelVi: 'Bắc Phái Phi Tinh Tứ Hóa',
+    locatorVi: 'Hệ 18 tinh diệu & Sinh Niên Tứ Hóa A/B/C/D',
+    topics: ['ban-than', 'nghe-nghiep', 'tai-dien', 'phu-the'],
+    excerptVi:
+      'Bắc Phái Phi Tinh chỉ dùng thuần 18 tinh diệu (14 Chính tinh + Tả Phụ, Hữu Bật, Văn Xương, Văn Khúc), không dùng Miếu/Hãm, Tuần/Triệt hay tạp tinh; Sinh Niên Tứ Hóa A (Lộc), B (Quyền), C (Khoa), D (Kỵ) định khung Thể trọn đời.',
+  },
+  {
+    excerptId: 'EX-BP-PHI-HOA-NGA-THA',
+    system: 'tuvi-bac-phai',
+    sourceId: 'BP-PHI-HOA-NGA-THA',
+    sourceLabelVi: 'Bắc Phái Phi Tinh Tứ Hóa',
+    locatorVi: 'Cung Can Phi Hóa · Ngã Cung & Tha Cung · Tự Hóa Ly/Hướng Tâm',
+    topics: ['ban-than', 'nghe-nghiep', 'tai-dien', 'phu-the', 'theo-nam'],
+    excerptVi:
+      'Cung Can Phi Hóa phân rạch ròi Ngã Cung (Mệnh, Tài, Quan, Điền, Tật, Phúc) với Tha Cung; Tự Hóa Ly Tâm (→) chủ tán phát, Tự Hóa Hướng Tâm (←) kéo lực đối cung quy tụ, kết hợp Tam Tài Thể (Lai Nhân) – Dụng (Đại Vận) – Ứng Kỳ (Lưu Niên).',
+  },
+  // --- Trung Châu Phái (Vương Đình Chi · 60 Tinh Hệ) ---
+  {
+    excerptId: 'EX-ZZ-60-TINH-HE',
+    system: 'tuvi-zhongzhou',
+    sourceId: 'ZZ-60-TINH-HE',
+    sourceLabelVi: 'Trung Châu Phái · 60 Tinh Hệ',
+    locatorVi: 'Vương Đình Chi · Hệ thống 60 Tinh Hệ (Kiến Cát / Kiến Sát / Hóa Khí)',
+    topics: ['ban-than', 'nghe-nghiep', 'tai-dien', 'phu-the'],
+    excerptVi:
+      'Trung Châu Phái đọc 60 Tinh Hệ theo trục đối cung và tam phương: mỗi tinh hệ phân biệt rõ ba tầng điều kiện Kiến Cát (hội Tả Hữu, Khôi Việt, Xương Khúc, Lộc Mã), Kiến Sát (Kình Đà, Hỏa Linh, Không Kiếp) và Hóa Khí (Lộc Quyền Khoa Kỵ).',
+  },
+  // --- Mai Hoa Dịch Số (Thiệu Khang Tiết · Thể-Dụng) ---
+  {
+    excerptId: 'EX-MH-THE-DUNG',
+    system: 'iching-maihua',
+    sourceId: 'MH-THE-DUNG',
+    sourceLabelVi: 'Mai Hoa Dịch Số',
+    locatorVi: 'Quyển 1 · Thể–Dụng sinh khắc & Ứng kỳ Bát Quái',
+    topics: ['ban-than', 'nghe-nghiep', 'tai-dien', 'phu-the', 'theo-nam'],
+    excerptVi:
+      'Mai Hoa Dịch Số lấy quẻ tĩnh làm Thể (bản thân), quẻ có hào động làm Dụng (ngoại cảnh/sự việc), đối chiếu Ngũ Hành Thể–Dụng sinh khắc cùng quẻ Hỗ và quẻ Biến để định nhịp tiến thoái theo thời điểm gieo quẻ, không lệ thuộc giờ sinh.',
   },
   ...WAVE3_CURATED_EXCERPTS,
 ];
@@ -2289,10 +2386,13 @@ export function sanitizeSourceExcerpt(raw: SourceExcerpt): SourceExcerpt {
   const { text, injectionStripped } = sanitizeSupportingExcerptText(raw.excerptVi);
   const cleanLocator = sanitizeSupportingExcerptText(raw.locatorVi).text;
   const cleanLabel = sanitizeSupportingExcerptText(raw.sourceLabelVi).text;
+  const resolvedSystem: RetrieverSystemId = VALID_RETRIEVER_SYSTEMS.has(raw.system)
+    ? (raw.system as RetrieverSystemId)
+    : 'tuvi-nam-phai';
   return {
     excerptId: String(raw.excerptId ?? '').replace(CONTROL_AND_ZW_RE, '').trim() || 'EX-UNSPECIFIED',
     kind: 'supporting_excerpt',
-    system: raw.system === 'bazi-zbzq' ? 'bazi-zbzq' : 'tuvi-nam-phai',
+    system: resolvedSystem,
     sourceId: String(raw.sourceId ?? '').replace(CONTROL_AND_ZW_RE, '').trim() || 'UNKNOWN-SOURCE',
     sourceLabelVi: cleanLabel,
     locatorVi: cleanLocator,
@@ -2319,7 +2419,7 @@ export function sanitizeSupportingExcerpts(excerpts: readonly SourceExcerpt[]): 
 export function retrieveVerifiedSupportingExcerptsSync(
   query: ReadingSourceQuery,
 ): SourceExcerpt[] {
-  if (!query.hourKnown || query.sourceIds.length === 0) {
+  if (query.sourceIds.length === 0) {
     return [];
   }
   const limit = Math.max(1, Math.min(query.maxExcerpts ?? 6, 12));
@@ -2327,10 +2427,17 @@ export function retrieveVerifiedSupportingExcerptsSync(
   const seenExcerptIds = new Set<string>();
 
   // Preserve query.sourceIds priority order so primary matched-rule sources always win over secondary brightness refs at the limit cap.
+  // When !query.hourKnown, block all 12-palace Tử Vi excerpts while allowing 3-pillar-safe bazi-zbzq (and inquiry-time iching-maihua).
   for (const sid of query.sourceIds) {
     for (const rec of CURATED_VERIFIED_SOURCES) {
       if (rec.sourceId !== sid) continue;
       if (!rec.topics.includes(query.topic)) continue;
+      if (!query.hourKnown) {
+        const allowedWithoutBirthHour =
+          (rec.system === 'bazi-zbzq' && rec.threePillarSafe === true) ||
+          rec.system === 'iching-maihua';
+        if (!allowedWithoutBirthHour) continue;
+      }
       if (seenExcerptIds.has(rec.excerptId)) continue;
       seenExcerptIds.add(rec.excerptId);
       matched.push(

@@ -122,7 +122,26 @@ it('matches standalone WASM parity and keeps calibrated pastYears aligned with p
     for(const check of past){
       const sheet=castZiweiChart(temporal,'male','nam-phai',check.year);
       const natal=computeExpertPalaceScores(sheet);
-      expect(standalone(sheet)).toEqual(raw(sheet).map(({catTrungTangSatVi,...score})=>score));
+      const baseRows=standalone(sheet);
+      const cappedRows=raw(sheet);
+      expect(cappedRows).toHaveLength(baseRows.length);
+      for(let idx=0;idx<baseRows.length;idx++){
+        const base=baseRows[idx]!;
+        const capped=cappedRows[idx]!;
+        const {catTrungTangSatVi,...cappedRest}=capped;
+        if(capped.score===base.score){
+          expect(cappedRest).toEqual(base);
+        }else{
+          // sovana-vanmenh wraps sovana-solver base scores with the non-masking malefic cap
+          expect(capped.score).toBeLessThan(base.score);
+          expect(capped.branchIndex).toBe(base.branchIndex);
+          expect(capped.palaceName).toBe(base.palaceName);
+          expect(capped.annualDelta).toBe(base.annualDelta);
+          expect(capped.annualScore).toBe(Math.max(15,Math.min(99,capped.score+(capped.annualDelta??0))));
+          expect(capped.tierVi).toBe(scoreTierFromNumber(capped.score));
+          if(catTrungTangSatVi) expect(capped.summaryVi).toContain('Cát trung tàng Sát');
+        }
+      }
       for(const row of natal) expectGen13CalibratedContract(row);
       const row=natal.find(x=>x.palaceName===check.luuNienPalaceName)!;
       const targetRow=targetPalaceScores.find(x=>x.palaceName===check.luuNienPalaceName)!;

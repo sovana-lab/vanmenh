@@ -139,6 +139,31 @@ class DepthLimitError extends Error {}
 
 const MAX_VALIDATION_DEPTH = 24;
 
+// ponytail: sovana@0.9.0 validation_engine.rs defaults blank careerCategory to 'finance_business';
+// normalize blank/missing values to 'general' before dispatching to WASM.
+function normalizeBlankCareer(raw: unknown): unknown {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return raw;
+  const obj = raw as Record<string, unknown>;
+  const c = obj.careerCategory;
+  if (c === undefined || (typeof c === 'string' && c.trim() === '')) {
+    return { ...obj, careerCategory: 'general' };
+  }
+  return raw;
+}
+
+function normalizeBirthCareerInBody(body: Record<string, unknown>): Record<string, unknown> {
+  const hasBirth = body.birthInput && typeof body.birthInput === 'object';
+  const hasA = body.personA && typeof body.personA === 'object';
+  const hasB = body.personB && typeof body.personB === 'object';
+  if (!hasBirth && !hasA && !hasB) return body;
+  return {
+    ...body,
+    ...(hasBirth ? { birthInput: normalizeBlankCareer(body.birthInput) } : {}),
+    ...(hasA ? { personA: normalizeBlankCareer(body.personA) } : {}),
+    ...(hasB ? { personB: normalizeBlankCareer(body.personB) } : {}),
+  };
+}
+
 function preserveNonFinite(val: unknown, depth = 0): unknown {
   if (depth > MAX_VALIDATION_DEPTH) {
     throw new DepthLimitError('Dữ liệu đầu vào có cấu trúc lồng nhau quá sâu.');
@@ -216,7 +241,7 @@ export function validateCalendarConvertBody(
 export function validateBirthInput(
   raw: Record<string, unknown>,
 ): { ok: true; data: ValidatedBirthInput } | { ok: false; response: Response } {
-  return runVal('val.birthInput', { body: raw, nowMs: Date.now() });
+  return runVal('val.birthInput', { body: normalizeBlankCareer(raw), nowMs: Date.now() });
 }
 
 export function validateChartBundleBody(
@@ -235,7 +260,7 @@ export function validateChartBundleBody(
       };
     }
   }
-  const validated = runVal<ValidatedChartBundleRequest>('val.chartBundle', { body, nowMs: Date.now() });
+  const validated = runVal<ValidatedChartBundleRequest>('val.chartBundle', { body: normalizeBirthCareerInBody(body), nowMs: Date.now() });
   if (!validated.ok) return validated;
   return {
     ok: true,
@@ -251,7 +276,7 @@ export function validateChartBundleBody(
 export function validateRectificationInitBody(
   body: Record<string, unknown>,
 ): { ok: true; data: ValidatedRectificationInitRequest } | { ok: false; response: Response } {
-  return runVal('val.rectInit', { body, nowMs: Date.now() });
+  return runVal('val.rectInit', { body: normalizeBirthCareerInBody(body), nowMs: Date.now() });
 }
 
 export function validateRectificationStepBody(
@@ -262,7 +287,7 @@ export function validateRectificationStepBody(
     raw.some(id => typeof id !== 'string' || !/^[A-Za-z0-9_-]{1,64}$/.test(id)))) {
     return { ok: false, response: errorResponse(400, 'INVALID_SKIPPED_QUESTIONS', 'Danh sách câu bỏ qua không hợp lệ.') };
   }
-  const validated = runVal<ValidatedRectificationStepRequest>('val.rectStep', { body, nowMs: Date.now() });
+  const validated = runVal<ValidatedRectificationStepRequest>('val.rectStep', { body: normalizeBirthCareerInBody(body), nowMs: Date.now() });
   if (!validated.ok || !Array.isArray(raw) || raw.length === 0) return validated;
   return { ok: true, data: { ...validated.data, skippedQuestionIds: [...new Set<string>(raw)] } };
 }
@@ -270,17 +295,17 @@ export function validateRectificationStepBody(
 export function validateHopBanBody(
   body: Record<string, unknown>,
 ): { ok: true; data: ValidatedHopBanRequest } | { ok: false; response: Response } {
-  return runVal('val.hopBan', { body, nowMs: Date.now() });
+  return runVal('val.hopBan', { body: normalizeBirthCareerInBody(body), nowMs: Date.now() });
 }
 
 export function validateExpertAskBody(
   body: Record<string, unknown>,
 ): { ok: true; data: ValidatedExpertAskRequest } | { ok: false; response: Response } {
-  return runVal('val.expertAsk', { body, nowMs: Date.now() });
+  return runVal('val.expertAsk', { body: normalizeBirthCareerInBody(body), nowMs: Date.now() });
 }
 
 export function validateTrachNhatBody(
   body: Record<string, unknown>,
 ): { ok: true; data: ValidatedTrachNhatRequest } | { ok: false; response: Response } {
-  return runVal('val.trachNhat', { body, nowMs: Date.now() });
+  return runVal('val.trachNhat', { body: normalizeBirthCareerInBody(body), nowMs: Date.now() });
 }

@@ -18,4 +18,4 @@ agy plugin install https://github.com/sovana-lab/vanmenh/tree/main/plugins/vanme
 
 - **Zero Auth & Zero PII Storage:** Stateless HTTPS endpoint; birth inputs are never stored on the server.
 - **Web App:** https://vanmenh-tuvi.vercel.app
-- **License:** AGPL-3.0-only
+- **License:** Apache-2.0

@@ -2,11 +2,18 @@ import { useEffect, useState } from 'react';
 import { RotateCcw } from 'lucide-react';
 import { cn } from '../../lib/cn';
 import {
+  readPrefersReducedMotion,
+  readStoredGraphicsQuality,
   resolveEffectiveGraphicsQuality,
   subscribeGraphicsQuality,
   writeStoredGraphicsQuality,
   type GraphicsQualityMode,
 } from '../../lib/qualityGovernor';
+import {
+  readShowMascot,
+  subscribeShowMascot,
+  writeShowMascot,
+} from '../companion/tienSinhBus';
 import {
   DEFAULT_READING_PREFS,
   isDefaultReadingPrefs,
@@ -103,10 +110,26 @@ export function ReadingPrefsPopover({
     !isDefaultReadingPrefs(prefs) ||
     (workspacePrefs ? !isDefaultWorkspacePrefs(workspacePrefs) : false);
   const [graphicsQuality, setGraphicsQuality] = useState<GraphicsQualityMode>(() =>
-    resolveEffectiveGraphicsQuality(false),
+    resolveEffectiveGraphicsQuality(readPrefersReducedMotion()),
   );
+  const [showMascot, setShowMascot] = useState<boolean>(() => readShowMascot());
 
   useEffect(() => subscribeGraphicsQuality(setGraphicsQuality), []);
+  useEffect(() => subscribeShowMascot(setShowMascot), []);
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const mql = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const onChange = (event: MediaQueryListEvent) => {
+      if (!readStoredGraphicsQuality()) {
+        setGraphicsQuality(resolveEffectiveGraphicsQuality(event.matches));
+      }
+    };
+    if (typeof mql.addEventListener === 'function') {
+      mql.addEventListener('change', onChange);
+      return () => mql.removeEventListener('change', onChange);
+    }
+    return undefined;
+  }, []);
 
   return (
     <Popover>
@@ -288,6 +311,31 @@ export function ReadingPrefsPopover({
                 );
               })}
             </div>
+          </div>
+
+          {/* Linh vật Tiên Sinh */}
+          <div>
+            <p className="m-0 mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
+              Linh vật đồng hành
+            </p>
+            <button
+              type="button"
+              data-testid="prefs-toggle-mascot"
+              aria-pressed={showMascot}
+              onClick={() => {
+                sacredAudio.playWoodblockTap();
+                writeShowMascot(!showMascot);
+              }}
+              className={cn(
+                'flex w-full min-h-[44px] items-center justify-between rounded-sm border px-2.5 text-xs font-semibold transition-colors cursor-pointer',
+                showMascot
+                  ? 'border-[var(--jade-border)] bg-[var(--jade-soft)] text-[var(--jade-ink)]'
+                  : 'border-[var(--border-fine)] bg-[var(--bg-canvas)] text-[var(--ink-secondary)] hover:bg-[var(--bg-recessed)]',
+              )}
+            >
+              <span>Hiện Linh vật Tiên Sinh</span>
+              <span>{showMascot ? 'Hiện' : 'Ẩn'}</span>
+            </button>
           </div>
           {/* Bố cục & Thanh công cụ (Workspace Customizer) */}
           {workspacePrefs && onChangeWorkspacePrefs && (

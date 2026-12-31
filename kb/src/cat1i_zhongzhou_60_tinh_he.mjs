@@ -701,7 +701,8 @@ export function buildCat1iZhongzhou60TinhHeRules() {
 
     return {
       id: item.id,
-      silo: 'toan-thu',
+      silo: 'nam-phai',
+      subTradition: 'zhongzhou-tam-hop',
       stratum: 2,
       domain: 'menh',
       polarity: item.polarity,

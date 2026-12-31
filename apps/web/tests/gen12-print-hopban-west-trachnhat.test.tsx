@@ -993,7 +993,7 @@ describe('Gen-12 Regression Suite: Print, Hợp Bàn, WestApp, Trạch Nhật', 
             vedicRequests.push(body as { ayanamsa?: string; targetUtcIso?: string });
             const vedicPayload = {
               ...computeWestVedic(body),
-              engine: 'sovana-jyotish/0.7.0',
+              engine: 'sovana-jyotish/0.9.0',
             };
             return new Response(JSON.stringify(vedicPayload), { status: 200 });
           }
@@ -1107,7 +1107,7 @@ describe('Gen-12 Regression Suite: Print, Hợp Bàn, WestApp, Trạch Nhật', 
       });
 
       // Footer shows Vedic engine in Vedic mode
-      expect(screen.getByTestId('west-footer-engine').textContent).toBe('sovana-jyotish/0.7.0');
+      expect(screen.getByTestId('west-footer-engine').textContent).toBe('sovana-jyotish/0.9.0');
 
       const initialVedicTimestamp = vedicRequests[0]!.targetUtcIso;
       expect(initialVedicTimestamp).toBeTruthy();

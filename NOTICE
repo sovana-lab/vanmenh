@@ -1,61 +1,49 @@
 VẬN MỆNH (sovana-lab/vanmenh)
 Copyright (c) 2026 Sovana Lab (sovana-lab) / Nguyễn Thanh Thế (https://github.com/nguyenthanhthe)
 
-================================================================================
-1. LICENSE (AGPL-3.0-only)
-================================================================================
+This product includes software developed at Sovana Lab (https://github.com/sovana-lab).
 
-This web application, API, knowledge base, rectification bank, and accompanying
-documentation are licensed under the GNU Affero General Public License, Version
-3.0 only (SPDX-License-Identifier: AGPL-3.0-only). See the LICENSE file for the
-full text.
-
-Under AGPL-3.0 Section 13, if you modify this software or run it to provide a
-network service (including any hosted web application, SaaS platform, or API
-endpoint), you must prominently offer all users interacting with it remotely the
-opportunity to receive the Complete Corresponding Source of your version under
-AGPL-3.0 at no charge.
+Notice pursuant to Section 4(d) of the Apache License, Version 2.0 (informational
+attribution notices only; this file does not modify the License):
 
 ================================================================================
-2. ADDITIONAL TERMS (AGPL-3.0 SECTION 7)
+1. LICENSE & VERSION BOUNDARY
 ================================================================================
 
-Pursuant to Section 7 of the GNU Affero General Public License v3.0, the
-following additional terms apply to this software:
-
-  (a) Preservation of Legal Notices & Attribution (Section 7(b)):
-      All copyright notices, license notices, SHA-256 verification headers, and
-      reasonable author attribution ("Nguyễn Thanh Thế — Sovana Lab") must be
-      preserved intact in source files, documentation, and user-facing
-      attribution surfaces.
-
-  (b) Trademark & Brand Rights Not Granted (Section 7(e)):
-      This license does NOT grant any right to use the trade names, trademarks,
-      service marks, or logos of Sovana Lab — including "VẬN MỆNH", "SOVANA",
-      "Sovana Lab", and any visual assets in `brand/` — except as required for
-      reasonable and customary attribution. See TRADEMARK.md for the full
-      Trademark & Brand Policy.
+- Version Boundary: Starting with v6.0+ (including this release), this web
+  application, API, knowledge base, rectification bank, and accompanying
+  documentation are licensed under the Apache License, Version 2.0
+  (SPDX-License-Identifier: Apache-2.0; see LICENSE).
+- Historical Releases: Commits and releases prior to the v6.0 Apache-2.0
+  transition remain governed by their respective historical commit licenses
+  (prior to v6.0: AGPL-3.0-only).
 
 ================================================================================
-3. COMMERCIAL / DUAL LICENSING
+2. TRADEMARKS (APACHE-2.0 SECTION 6)
 ================================================================================
 
-If you wish to use, embed, white-label, or host VẬN MỆNH in a closed-source or
-proprietary commercial product, SaaS, or API without complying with the source
-disclosure obligations of AGPL-3.0, you must obtain a separate Commercial
-License from Sovana Lab:
-
-  Organization : Sovana Lab (https://github.com/sovana-lab)
-  Maintainer   : Nguyễn Thanh Thế (https://github.com/nguyenthanhthe)
-  Inquiries    : Open a licensing inquiry via https://github.com/sovana-lab/vanmenh
+Pursuant to Section 6 of the Apache License, Version 2.0, the License does not
+grant permission to use the trade names, trademarks, service marks, or product
+names of Sovana Lab — including "VẬN MỆNH", "SOVANA", "Sovana Lab", and visual
+assets in `brand/` — except as required for reasonable and customary use in
+describing the origin of the Work and reproducing the content of this NOTICE
+file. See TRADEMARK.md for the Trademark & Brand Policy.
 
 ================================================================================
-4. VERSION BOUNDARY & THIRD-PARTY ATTRIBUTIONS
+3. THIRD-PARTY & PRIOR-ART ATTRIBUTIONS
 ================================================================================
 
-- Commits prior to the AGPL-3.0 transition remain governed by their historical
-  commit license. All subsequent commits, releases, knowledge-base expansions,
-  and derivative works in this repository are governed strictly by AGPL-3.0-only
-  (or a separate Commercial License).
-- Clean-room third-party and public-domain classical attributions are documented
-  in CREDITS.md.
+- GeoNames (https://download.geonames.org/export/dump/VN.zip):
+  WGS-84 geographic coordinates for Vietnamese administrative units and offshore
+  islands, used under Creative Commons Attribution 4.0 International (CC BY 4.0).
+- NASA JPL Development Ephemeris (DE440s):
+  Public-domain planetary ephemeris state vectors processed offline via Skyfield
+  (MIT License, https://rhodesmill.org/skyfield/).
+- MIT / Public-Domain Open-Source Prior Art References:
+  * doanguyen/lasotuvi (MIT License, Copyright (c) 2016 doanguyen)
+  * Renhuai123/ziwei-doushu (MIT License, Copyright (c) 2026 紫微研究)
+  * cosinekitty/astronomy (MIT License)
+  * SylarLong/iztro (MIT License)
+  * 6tail/lunar-typescript (MIT License)
+- Public-Domain Classical Corpora & CC0 / Public-Domain Ambient Audio:
+  Full provenance and exclusions are documented in CREDITS.md.

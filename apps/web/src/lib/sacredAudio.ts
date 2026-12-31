@@ -31,10 +31,64 @@ type DeckId = 'A' | 'B';
 const GESTURE_UNLOCK_EVENTS = ['click', 'touchend', 'pointerup', 'keydown'] as const;
 const CROSSFADE_STEPS = 20;
 const CROSSFADE_STEP_MS = 50; // 20 * 50ms = 1.0s smooth crossfade
-const VOLUME_RAMP_STEPS = 5;
-const VOLUME_RAMP_STEP_MS = 45; // ~225ms smooth volume/ducking ramp
+const VOLUME_RAMP_STEPS = 8;
+const VOLUME_RAMP_STEP_MS = 35; // ~280ms smooth volume/ducking ramp
 const BGM_HEADROOM = 0.85;
-const DUCK_MULTIPLIER = 0.2;
+const DUCK_MULTIPLIER = 0.25;
+const LOOP_FADE_SEC = 1.2;
+const SILENCE_TRIM_THRESHOLD = 0.0015;
+
+export function computeGaplessLoopBounds(buffer: AudioBuffer): {
+  loopStart: number;
+  loopEnd: number;
+} {
+  const duration = Number.isFinite(buffer.duration) ? buffer.duration : 0;
+  if (duration <= 0 || buffer.length <= 0 || buffer.sampleRate <= 0) {
+    return { loopStart: 0, loopEnd: Math.max(0, duration) };
+  }
+  const channels = Math.max(1, buffer.numberOfChannels || 1);
+  let startSample = 0;
+  let endSample = buffer.length - 1;
+
+  try {
+    const channelArrays: Float32Array[] = [];
+    for (let c = 0; c < channels; c += 1) {
+      channelArrays.push(buffer.getChannelData(c));
+    }
+
+    while (startSample < endSample) {
+      let peak = 0;
+      for (let c = 0; c < channelArrays.length; c += 1) {
+        const val = Math.abs(channelArrays[c]![startSample] ?? 0);
+        if (val > peak) peak = val;
+      }
+      if (peak >= SILENCE_TRIM_THRESHOLD) break;
+      startSample += 1;
+    }
+
+    while (endSample > startSample) {
+      let peak = 0;
+      for (let c = 0; c < channelArrays.length; c += 1) {
+        const val = Math.abs(channelArrays[c]![endSample] ?? 0);
+        if (val > peak) peak = val;
+      }
+      if (peak >= SILENCE_TRIM_THRESHOLD) break;
+      endSample -= 1;
+    }
+  } catch {
+    return { loopStart: 0, loopEnd: duration };
+  }
+
+  const loopStart = startSample / buffer.sampleRate;
+  const loopEnd = (endSample + 1) / buffer.sampleRate;
+  if (!Number.isFinite(loopStart) || !Number.isFinite(loopEnd) || loopEnd - loopStart < 0.5) {
+    return { loopStart: 0, loopEnd: duration };
+  }
+  return {
+    loopStart: Math.max(0, loopStart),
+    loopEnd: Math.min(duration, loopEnd),
+  };
+}
 
 function clampVolume(v: number): number {
   if (!Number.isFinite(v)) return 0;
@@ -54,10 +108,20 @@ class SacredAudioEngine {
   private activeDeck: DeckId | null = null;
   private activeSrc: string | null = null;
   private deckPlaying = false;
+  private loopCrossfadeInFlight = false;
   private fadeTimer: ReturnType<typeof setInterval> | null = null;
   private playbackGen = 0;
 
+  // WebAudio AudioBufferSourceNode gapless loop state
+  private audioBufferCache = new Map<string, AudioBuffer>();
+  private webAudioSource: AudioBufferSourceNode | null = null;
+  private webAudioGain: GainNode | null = null;
+  private webAudioBgmSrc: string | null = null;
+  private webAudioBgmPlaying = false;
+  private webAudioLoadGen = 0;
+
   // Ritual SFX & lifecycle state
+  private pendingGesture = false;
   private chargeStopFn: (() => void) | null = null;
   private lastHoverGlintMs = 0;
   private lastScrollTickMs = 0;
@@ -81,6 +145,7 @@ class SacredAudioEngine {
       }
       this.bindLifecycleListeners();
       if (this.enabled) {
+        this.pendingGesture = true;
         this.bindGestureUnlock();
       }
     }
@@ -125,16 +190,44 @@ class SacredAudioEngine {
     return state === 'suspended' || state === 'interrupted';
   }
 
-  private createDeckElement(): HTMLAudioElement | null {
+  private createDeckElement(id: DeckId): HTMLAudioElement | null {
     if (typeof window === 'undefined' || typeof Audio === 'undefined') return null;
     try {
       const el = new Audio() as HTMLAudioElement & { playsInline?: boolean };
-      el.loop = true;
+      el.loop = false;
       el.preload = 'none';
       el.playsInline = true;
       el.setAttribute('playsinline', '');
       el.setAttribute('webkit-playsinline', '');
       el.volume = 0;
+
+      const handleTimeOrEnd = (isEndEvent: boolean) => {
+        if (
+          this.activeDeck !== id ||
+          !this.deckPlaying ||
+          !this.enabled ||
+          !this.prefs.bgmEnabled ||
+          this.webAudioBgmPlaying ||
+          !this.activeSrc
+        ) {
+          return;
+        }
+        if (isEndEvent) {
+          this.triggerLoopCrossfade(id, el);
+          return;
+        }
+        if (
+          !this.loopCrossfadeInFlight &&
+          Number.isFinite(el.duration) &&
+          el.duration > LOOP_FADE_SEC * 2 &&
+          el.currentTime >= el.duration - LOOP_FADE_SEC - 0.15
+        ) {
+          this.triggerLoopCrossfade(id, el);
+        }
+      };
+
+      el.addEventListener?.('timeupdate', () => handleTimeOrEnd(false));
+      el.addEventListener?.('ended', () => handleTimeOrEnd(true));
       return el;
     } catch {
       return null;
@@ -143,11 +236,34 @@ class SacredAudioEngine {
 
   private ensureDeck(id: DeckId): HTMLAudioElement | null {
     if (id === 'A') {
-      if (!this.deckA) this.deckA = this.createDeckElement();
+      if (!this.deckA) this.deckA = this.createDeckElement('A');
       return this.deckA;
     }
-    if (!this.deckB) this.deckB = this.createDeckElement();
+    if (!this.deckB) this.deckB = this.createDeckElement('B');
     return this.deckB;
+  }
+
+  private triggerLoopCrossfade(outgoingId: DeckId, outgoingDeck: HTMLAudioElement): void {
+    const src = this.activeSrc;
+    if (!src || !this.enabled || !this.prefs.bgmEnabled) return;
+    this.loopCrossfadeInFlight = true;
+    const incomingId: DeckId = outgoingId === 'A' ? 'B' : 'A';
+    const incomingDeck = this.ensureDeck(incomingId);
+    if (!incomingDeck) {
+      this.loopCrossfadeInFlight = false;
+      return;
+    }
+    if (incomingDeck.getAttribute?.('src') !== src) {
+      incomingDeck.src = src;
+    }
+    try {
+      incomingDeck.currentTime = 0;
+    } catch {
+      // Ignore currentTime errors on unready elements
+    }
+    incomingDeck.volume = 0;
+    this.activeDeck = incomingId;
+    this.startDeckPlayback(incomingDeck, this.computeTargetBgmVolume(), outgoingDeck);
   }
 
   private getDeck(id: DeckId | null): HTMLAudioElement | null {
@@ -177,8 +293,171 @@ class SacredAudioEngine {
     return Boolean(deck && this.activeSrc);
   }
 
+  private isWebAudioBgmPlaying(): boolean {
+    return Boolean(
+      this.webAudioBgmPlaying &&
+        this.webAudioSource &&
+        this.ctx &&
+        this.ctx.state === 'running',
+    );
+  }
+
+  private stopWebAudioBgm(immediate = false): void {
+    this.webAudioLoadGen += 1;
+    const source = this.webAudioSource;
+    const gain = this.webAudioGain;
+    this.webAudioSource = null;
+    this.webAudioGain = null;
+    this.webAudioBgmPlaying = false;
+    this.webAudioBgmSrc = null;
+
+    if (!source) return;
+    try {
+      if (!immediate && gain && this.ctx && this.ctx.state === 'running') {
+        const t = this.ctx.currentTime;
+        gain.gain.cancelScheduledValues?.(t);
+        gain.gain.setTargetAtTime(0.0001, t, 0.06);
+        source.stop(t + 0.25);
+      } else {
+        source.stop();
+      }
+    } catch {
+      // Ignore already stopped source
+    }
+  }
+
+  private updateWebAudioBgmGain(pauseWhenZero = false): void {
+    if (!this.webAudioBgmPlaying || !this.webAudioGain || !this.ctx) return;
+    const target = this.computeTargetBgmVolume();
+    const now = this.ctx.currentTime;
+    try {
+      this.webAudioGain.gain.cancelScheduledValues?.(now);
+      this.webAudioGain.gain.setTargetAtTime(Math.max(0.0001, target), now, 0.08);
+    } catch {
+      // Ignore WebAudio scheduling errors
+    }
+    if (pauseWhenZero && target <= 0.001) {
+      this.stopWebAudioBgm(false);
+      this.emitChange();
+    }
+  }
+
+  private canUseWebAudioBufferLoop(): boolean {
+    return Boolean(
+      this.ctx &&
+        this.ctx.state === 'running' &&
+        typeof this.ctx.createBufferSource === 'function' &&
+        typeof this.ctx.decodeAudioData === 'function' &&
+        typeof fetch === 'function',
+    );
+  }
+
+  private startWebAudioBufferLoop(src: string, buffer: AudioBuffer): boolean {
+    if (!this.enabled || !this.prefs.bgmEnabled || !this.ctx || this.ctx.state !== 'running') {
+      return false;
+    }
+    if (typeof this.ctx.createBufferSource !== 'function' || typeof this.ctx.createGain !== 'function') {
+      return false;
+    }
+
+    // Stop any previous WebAudio loop node cleanly
+    const prevSource = this.webAudioSource;
+    const prevGain = this.webAudioGain;
+    if (prevSource) {
+      try {
+        if (prevGain) {
+          const t = this.ctx.currentTime;
+          prevGain.gain.cancelScheduledValues?.(t);
+          prevGain.gain.setTargetAtTime(0.0001, t, 0.12);
+          prevSource.stop(t + 0.5);
+        } else {
+          prevSource.stop();
+        }
+      } catch {
+        // Ignore
+      }
+    }
+
+    try {
+      const ctx = this.ctx;
+      const source = ctx.createBufferSource();
+      source.buffer = buffer;
+      const { loopStart, loopEnd } = computeGaplessLoopBounds(buffer);
+      source.loop = true;
+      source.loopStart = loopStart;
+      source.loopEnd = loopEnd;
+
+      const gain = ctx.createGain();
+      const now = ctx.currentTime;
+      const target = Math.max(0.0001, this.computeTargetBgmVolume());
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(target, now + 0.55);
+
+      source.connect(gain);
+      gain.connect(ctx.destination);
+      source.start(now, loopStart);
+
+      this.webAudioSource = source;
+      this.webAudioGain = gain;
+      this.webAudioBgmSrc = src;
+      this.webAudioBgmPlaying = true;
+      this.activeSrc = src;
+      this.pendingGesture = false;
+      this.removeGestureUnlock();
+
+      // Fade out and stop any HTML deck that was bridging initial load
+      if (this.deckPlaying) {
+        this.pauseDecks(false);
+      }
+
+      this.emitChange();
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  private scheduleWebAudioBufferUpgrade(src: string): void {
+    if (!this.canUseWebAudioBufferLoop()) return;
+    const cached = this.audioBufferCache.get(src);
+    if (cached) {
+      this.startWebAudioBufferLoop(src, cached);
+      return;
+    }
+
+    const loadGen = ++this.webAudioLoadGen;
+    const ctx = this.ctx!;
+    void fetch(src)
+      .then((res) => {
+        if (!res.ok) throw new Error('Audio fetch failed');
+        return res.arrayBuffer();
+      })
+      .then((arrayBuffer) => ctx.decodeAudioData(arrayBuffer))
+      .then((decoded) => {
+        this.audioBufferCache.set(src, decoded);
+        if (
+          loadGen !== this.webAudioLoadGen ||
+          !this.enabled ||
+          !this.prefs.bgmEnabled ||
+          this.activeSrc !== src ||
+          !this.ctx ||
+          this.ctx.state !== 'running'
+        ) {
+          return;
+        }
+        this.startWebAudioBufferLoop(src, decoded);
+      })
+      .catch(() => {
+        // Keep Dual-Deck HTMLAudio overlapping crossfade active seamlessly
+      });
+  }
+
   private stopDeck(deck: HTMLAudioElement | null): void {
     if (!deck) return;
+    if (deck.paused && !deck.getAttribute?.('src')) {
+      deck.volume = 0;
+      return;
+    }
     try {
       deck.volume = 0;
       deck.pause();
@@ -189,6 +468,7 @@ class SacredAudioEngine {
 
   private pauseDecks(resetActiveSrc = false): void {
     this.playbackGen += 1;
+    this.loopCrossfadeInFlight = false;
     this.cancelFade();
     this.stopDeck(this.deckA);
     this.stopDeck(this.deckB);
@@ -200,6 +480,10 @@ class SacredAudioEngine {
   }
 
   private rampActiveDeckVolume(pauseWhenZero = false): void {
+    if (this.webAudioBgmPlaying) {
+      this.updateWebAudioBgmGain(pauseWhenZero);
+      return;
+    }
     const gen = ++this.playbackGen;
     this.cancelFade();
     if (this.activeDeck) {
@@ -262,7 +546,25 @@ class SacredAudioEngine {
     const nextSrc = preset.audioSrc;
     const targetVol = this.computeTargetBgmVolume();
 
-    // Same track already active: resume if paused, or smoothly adjust volume
+    // If WebAudio gapless buffer loop is already cached & context running, use it directly
+    if (this.canUseWebAudioBufferLoop()) {
+      if (this.webAudioBgmPlaying && this.webAudioBgmSrc === nextSrc) {
+        this.updateWebAudioBgmGain(false);
+        return;
+      }
+      const cached = this.audioBufferCache.get(nextSrc);
+      if (cached) {
+        if (this.startWebAudioBufferLoop(nextSrc, cached)) {
+          return;
+        }
+      }
+    }
+
+    if (this.webAudioBgmPlaying && this.webAudioBgmSrc !== nextSrc) {
+      this.stopWebAudioBgm(false);
+    }
+
+    // Same track already active on HTML deck: resume if paused, or smoothly adjust volume
     if (this.activeSrc === nextSrc && this.activeDeck) {
       const currentDeck = this.getDeck(this.activeDeck);
       if (currentDeck) {
@@ -271,6 +573,7 @@ class SacredAudioEngine {
         } else {
           this.rampActiveDeckVolume(false);
         }
+        this.scheduleWebAudioBufferUpgrade(nextSrc);
         return;
       }
     }
@@ -283,7 +586,7 @@ class SacredAudioEngine {
     if (!incomingDeck) return;
 
     // Assign src lazily only when actually starting playback
-    if (incomingDeck.getAttribute('src') !== nextSrc) {
+    if (incomingDeck.getAttribute?.('src') !== nextSrc) {
       incomingDeck.src = nextSrc;
     }
     incomingDeck.volume = 0;
@@ -291,6 +594,7 @@ class SacredAudioEngine {
     this.activeDeck = incomingId;
     this.activeSrc = nextSrc;
     this.startDeckPlayback(incomingDeck, targetVol, outgoingDeck);
+    this.scheduleWebAudioBufferUpgrade(nextSrc);
   }
 
   private startDeckPlayback(
@@ -321,10 +625,12 @@ class SacredAudioEngine {
 
     const beginFade = () => {
       if (gen !== this.playbackGen || !this.enabled || !this.prefs.bgmEnabled) {
+        this.loopCrossfadeInFlight = false;
         stopStaleIncoming();
         return;
       }
       this.deckPlaying = true;
+      this.pendingGesture = false;
       this.removeGestureUnlock();
       this.emitChange();
 
@@ -332,6 +638,7 @@ class SacredAudioEngine {
       const startInVol = clampVolume(incomingDeck.volume);
       this.fadeTimer = setInterval(() => {
         if (gen !== this.playbackGen || !this.enabled || !this.prefs.bgmEnabled) {
+          this.loopCrossfadeInFlight = false;
           this.cancelFade();
           if (gen === this.playbackGen && outgoingDeck && outgoingDeck !== incomingDeck) {
             this.stopDeck(outgoingDeck);
@@ -346,6 +653,7 @@ class SacredAudioEngine {
           outgoingDeck.volume = clampVolume(outgoingStartVol * (1 - progress));
         }
         if (step >= CROSSFADE_STEPS) {
+          this.loopCrossfadeInFlight = false;
           this.cancelFade();
           incomingDeck.volume = liveTarget;
           if (outgoingDeck && outgoingDeck !== incomingDeck) {
@@ -363,6 +671,7 @@ class SacredAudioEngine {
         void playPromise
           .then(() => {
             if (gen !== this.playbackGen || !this.enabled || !this.prefs.bgmEnabled) {
+              this.loopCrossfadeInFlight = false;
               stopStaleIncoming();
               return;
             }
@@ -370,12 +679,14 @@ class SacredAudioEngine {
           })
           .catch(() => {
             if (gen !== this.playbackGen) return;
+            this.loopCrossfadeInFlight = false;
             if (outgoingDeck && outgoingDeck !== incomingDeck) {
               this.stopDeck(outgoingDeck);
             }
             // Autoplay blocked until next user gesture
             this.deckPlaying = false;
             if (this.enabled) {
+              this.pendingGesture = true;
               this.bindGestureUnlock();
             }
             this.emitChange();
@@ -385,6 +696,7 @@ class SacredAudioEngine {
       }
     } catch {
       if (gen !== this.playbackGen) return;
+      this.loopCrossfadeInFlight = false;
       if (outgoingDeck && outgoingDeck !== incomingDeck) {
         this.stopDeck(outgoingDeck);
       }
@@ -402,11 +714,15 @@ class SacredAudioEngine {
     }
     if (ctx) {
       if (ctx.state === 'running') {
+        if (!this.prefs.bgmEnabled || clampVolume(this.prefs.bgmVolume) <= 0.005) {
+          this.pendingGesture = false;
+        }
         this.removeGestureUnlock();
         this.emitChange();
         return;
       }
       if (this.isContextSuspendedOrInterrupted(ctx)) {
+        this.pendingGesture = true;
         const resumeGen = this.playbackGen;
         void ctx
           .resume()
@@ -418,8 +734,10 @@ class SacredAudioEngine {
               return;
             }
             if (this.ctx?.state === 'running') {
-              if (this.prefs.bgmEnabled && !this.deckPlaying) {
+              if (this.prefs.bgmEnabled && !this.deckPlaying && !this.webAudioBgmPlaying) {
                 this.startOrCrossfadeBgm();
+              } else {
+                this.pendingGesture = false;
               }
               this.removeGestureUnlock();
             }
@@ -492,10 +810,19 @@ class SacredAudioEngine {
     this.visibilityListenersBound = true;
 
     const handleHide = () => {
-      if (!this.enabled && !this.deckPlaying && !this.ctx && !this.chargeStopFn) return;
+      if (
+        !this.enabled &&
+        !this.deckPlaying &&
+        !this.webAudioBgmPlaying &&
+        !this.ctx &&
+        !this.chargeStopFn
+      ) {
+        return;
+      }
       this.pausedByVisibility = true;
       this.stopCharge();
       this.pauseDecks(false);
+      this.stopWebAudioBgm(true);
       if (this.ctx && this.ctx.state === 'running') {
         void this.ctx.suspend().catch(() => undefined);
       }
@@ -508,7 +835,7 @@ class SacredAudioEngine {
       if (
         this.pausedByVisibility ||
         (this.ctx && (this.isContextSuspendedOrInterrupted(this.ctx) || this.ctx.state === 'closed')) ||
-        (this.prefs.bgmEnabled && !this.deckPlaying)
+        (this.prefs.bgmEnabled && !this.deckPlaying && !this.webAudioBgmPlaying)
       ) {
         this.pausedByVisibility = false;
         this.unlockAndStartAmbience();
@@ -530,13 +857,42 @@ class SacredAudioEngine {
     return this.enabled;
   }
 
+  public isPendingGesture(): boolean {
+    if (!this.enabled || this.isPlaying()) return false;
+    const needsBgmUnlock = this.prefs.bgmEnabled && clampVolume(this.prefs.bgmVolume) > 0.005;
+    const needsCtxUnlock =
+      this.prefs.sfxEnabled &&
+      clampVolume(this.prefs.sfxVolume) > 0.005 &&
+      Boolean(this.ctx && this.isContextSuspendedOrInterrupted(this.ctx));
+    return this.pendingGesture && (needsBgmUnlock || needsCtxUnlock || this.gestureListenersBound);
+  }
+
+  public isEffectivelyMuted(): boolean {
+    if (!this.enabled) return true;
+    const bgmActive = this.prefs.bgmEnabled && clampVolume(this.prefs.bgmVolume) > 0.005;
+    const sfxActive = this.prefs.sfxEnabled && clampVolume(this.prefs.sfxVolume) > 0.005;
+    return !bgmActive && !sfxActive;
+  }
+
   public isPlaying(): boolean {
     if (!this.enabled) return false;
-    const hasActiveTrack = this.isHtmlDeckPlaying();
+    const hasActiveTrack = this.isHtmlDeckPlaying() || this.isWebAudioBgmPlaying();
     const hasActiveOscillator = Boolean(
       this.chargeStopFn && this.ctx && this.ctx.state === 'running',
     );
     return hasActiveTrack || hasActiveOscillator;
+  }
+
+  public resetContextForTests(): void {
+    this.stopWebAudioBgm(true);
+    this.stopCharge();
+    this.audioBufferCache.clear();
+    this.ctx = null;
+  }
+
+  public getVoiceVolume(): number {
+    if (!this.prefs.voiceEnabled) return 0;
+    return clampVolume(this.prefs.voiceVolume);
   }
 
   public getPrefs(): SacredAudioPrefs {
@@ -584,9 +940,13 @@ class SacredAudioEngine {
 
     if (this.enabled) {
       const nextEffective = this.getEffectiveSoundscape();
-      if (!merged.bgmEnabled) {
+      if (!merged.bgmEnabled || clampVolume(merged.bgmVolume) <= 0.005) {
         this.rampActiveDeckVolume(true);
-      } else if (!prevBgmEnabled || nextEffective !== prevEffective || !this.deckPlaying) {
+      } else if (
+        !prevBgmEnabled ||
+        nextEffective !== prevEffective ||
+        (!this.deckPlaying && !this.webAudioBgmPlaying)
+      ) {
         this.startOrCrossfadeBgm();
       } else {
         this.rampActiveDeckVolume(false);
@@ -617,7 +977,7 @@ class SacredAudioEngine {
     }
     const nowDucked = this.duckSources.size > 0;
     if (wasDucked === nowDucked) return;
-    if (this.enabled && this.deckPlaying) {
+    if (this.enabled && (this.deckPlaying || this.webAudioBgmPlaying)) {
       this.rampActiveDeckVolume(false);
     }
     this.emitChange();
@@ -673,9 +1033,11 @@ class SacredAudioEngine {
       this.bindGestureUnlock();
       this.unlockAndStartAmbience();
     } else {
+      this.pendingGesture = false;
       this.removeGestureUnlock();
       this.stopCharge();
       this.pauseDecks(false);
+      this.stopWebAudioBgm(true);
       if (this.ctx && this.ctx.state === 'running') {
         void this.ctx.suspend().catch(() => undefined);
       }
@@ -709,6 +1071,8 @@ class SacredAudioEngine {
             this.removeGestureUnlock();
           } else if (this.enabled && this.ctx && this.isContextSuspendedOrInterrupted(this.ctx)) {
             this.pauseDecks(false);
+            this.stopWebAudioBgm(true);
+            this.pendingGesture = true;
             this.bindGestureUnlock();
           }
           this.emitChange();
@@ -843,25 +1207,205 @@ class SacredAudioEngine {
 
   /** Warm carved ironwood tap (phách gỗ lim) for UI navigation & card selection */
   public playWoodblockTap(): void {
+    this.playPalaceTap();
+  }
+
+  /** Warm carved ironwood & optional Ngũ Cung resonance for palace selection / UI taps */
+  public playPalaceTap(branchIndex?: number): void {
     this.triggerHaptic(8);
-    const sfx = this.getSfxScale();
-    if (sfx <= 0.005) return;
-    const ctx = this.ensureContext();
-    if (!ctx || ctx.state !== 'running') return;
+    const ready = this.canPlaySfx();
+    if (!ready) return;
+    const { ctx, sfx } = ready;
     const now = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(490, now);
-    osc.frequency.exponentialRampToValueAtTime(200, now + 0.07);
 
-    gain.gain.setValueAtTime(0.095 * sfx, now);
-    gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.08);
+    const filter =
+      typeof ctx.createBiquadFilter === 'function' ? ctx.createBiquadFilter() : null;
+    if (filter) {
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(1180, now);
+      filter.Q.setValueAtTime(0.8, now);
+      filter.connect(ctx.destination);
+    }
+    const outputNode: AudioNode = filter ?? ctx.destination;
 
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start(now);
-    osc.stop(now + 0.085);
+    const bodyOsc = ctx.createOscillator();
+    const bodyGain = ctx.createGain();
+    bodyOsc.type = 'sine';
+    bodyOsc.frequency.setValueAtTime(380, now);
+    bodyOsc.frequency.exponentialRampToValueAtTime(175, now + 0.075);
+
+    bodyGain.gain.setValueAtTime(0.0001, now);
+    bodyGain.gain.linearRampToValueAtTime(0.092 * sfx, now + 0.006);
+    bodyGain.gain.exponentialRampToValueAtTime(0.0006, now + 0.088);
+
+    bodyOsc.connect(bodyGain);
+    bodyGain.connect(outputNode);
+    bodyOsc.start(now);
+    bodyOsc.stop(now + 0.095);
+
+    if (typeof branchIndex === 'number' && Number.isFinite(branchIndex)) {
+      const safeIdx = ((Math.floor(branchIndex) % 12) + 12) % 12;
+      const toneHz = PENTATONIC_HZ[safeIdx % PENTATONIC_HZ.length] ?? 392.0;
+      const toneOsc = ctx.createOscillator();
+      const toneGain = ctx.createGain();
+      toneOsc.type = 'triangle';
+      toneOsc.frequency.setValueAtTime(toneHz, now + 0.008);
+      toneGain.gain.setValueAtTime(0.0001, now);
+      toneGain.gain.linearRampToValueAtTime(0.028 * sfx, now + 0.014);
+      toneGain.gain.exponentialRampToValueAtTime(0.0004, now + 0.24);
+      toneOsc.connect(toneGain);
+      toneGain.connect(outputNode);
+      toneOsc.start(now);
+      toneOsc.stop(now + 0.26);
+    }
+  }
+
+  /** Ceremonial singing bronze khánh chime when opening or locking a birth chart */
+  public playChartOpeningChime(): void {
+    this.triggerHaptic([10, 22, 12]);
+    const ready = this.canPlaySfx();
+    if (!ready) return;
+    const { ctx, sfx } = ready;
+    const now = ctx.currentTime;
+
+    const filter =
+      typeof ctx.createBiquadFilter === 'function' ? ctx.createBiquadFilter() : null;
+    if (filter) {
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(2600, now);
+      filter.Q.setValueAtTime(0.7, now);
+      filter.connect(ctx.destination);
+    }
+    const outputNode: AudioNode = filter ?? ctx.destination;
+
+    const chordNotes = [293.66, 440.0, 587.33];
+    const partials = [1, 1.502, 2.005, 2.98];
+
+    chordNotes.forEach((baseHz, noteIdx) => {
+      const onset = now + noteIdx * 0.085;
+      partials.forEach((ratio, pIdx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = pIdx === 0 ? 'sine' : 'triangle';
+        osc.frequency.setValueAtTime(baseHz * ratio, onset);
+        const amp = (0.068 * sfx) / ((noteIdx * 0.25 + 1) * (pIdx * 1.9 + 1));
+        const decay = 1.45 / (pIdx * 0.55 + 1);
+        gain.gain.setValueAtTime(0.0001, onset);
+        gain.gain.linearRampToValueAtTime(amp, onset + 0.016);
+        gain.gain.exponentialRampToValueAtTime(0.0004, onset + decay);
+        osc.connect(gain);
+        gain.connect(outputNode);
+        osc.start(onset);
+        osc.stop(onset + decay + 0.05);
+      });
+    });
+  }
+
+  /** Three antique bronze coins tossed onto a lacquer tray with shimmering resonance */
+  public playCoinToss(): void {
+    this.triggerHaptic([8, 45, 8, 45, 10]);
+    const ready = this.canPlaySfx();
+    if (!ready) return;
+    const { ctx, sfx } = ready;
+    const now = ctx.currentTime;
+
+    const hitTimes = [0, 0.095, 0.195, 0.265, 0.34];
+    const hitIntensities = [0.85, 0.92, 0.78, 0.44, 0.28];
+    const basePartials = [1740, 2610, 3890];
+
+    hitTimes.forEach((offset, hitIdx) => {
+      const start = now + offset;
+      const intensity = hitIntensities[hitIdx] ?? 0.5;
+      const jitter = 0.97 + ((hitIdx * 19) % 7) * 0.01;
+      basePartials.forEach((freq, pIdx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = pIdx === 0 ? 'sine' : 'triangle';
+        osc.frequency.setValueAtTime(freq * jitter, start);
+        const amp = (0.065 * intensity * sfx) / (pIdx * 1.4 + 1);
+        const decay = (pIdx === 0 ? 0.32 : 0.2) * (0.75 + intensity * 0.4);
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.linearRampToValueAtTime(amp, start + 0.004);
+        gain.gain.exponentialRampToValueAtTime(0.0004, start + decay);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(start);
+        osc.stop(start + decay + 0.03);
+      });
+    });
+  }
+
+  /** Tactile Sắc Phong scroll unfurl / paper flip combining filtered dó-paper brush & wooden rod */
+  public playScrollFlip(): void {
+    this.triggerHaptic(6);
+    const ready = this.canPlaySfx();
+    if (!ready) return;
+    const { ctx, sfx } = ready;
+    const now = ctx.currentTime;
+
+    // Subtle wooden scroll-rod thud
+    const rodOsc = ctx.createOscillator();
+    const rodGain = ctx.createGain();
+    rodOsc.type = 'sine';
+    rodOsc.frequency.setValueAtTime(185, now);
+    rodOsc.frequency.exponentialRampToValueAtTime(92, now + 0.085);
+    rodGain.gain.setValueAtTime(0.0001, now);
+    rodGain.gain.linearRampToValueAtTime(0.048 * sfx, now + 0.012);
+    rodGain.gain.exponentialRampToValueAtTime(0.0004, now + 0.095);
+    rodOsc.connect(rodGain);
+    rodGain.connect(ctx.destination);
+    rodOsc.start(now);
+    rodOsc.stop(now + 0.11);
+
+    if (
+      typeof ctx.createBuffer === 'function' &&
+      typeof ctx.createBufferSource === 'function' &&
+      typeof ctx.createBiquadFilter === 'function'
+    ) {
+      const duration = 0.22;
+      const sampleRate = ctx.sampleRate || 44100;
+      const frameCount = Math.max(1, Math.floor(sampleRate * duration));
+      const buffer = ctx.createBuffer(1, frameCount, sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < frameCount; i += 1) {
+        const env = Math.sin((i / frameCount) * Math.PI);
+        data[i] = (Math.random() * 2 - 1) * env * 0.42;
+      }
+
+      const source = ctx.createBufferSource();
+      source.buffer = buffer;
+
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(920, now);
+      filter.frequency.exponentialRampToValueAtTime(1820, now + duration * 0.45);
+      filter.frequency.exponentialRampToValueAtTime(640, now + duration);
+      filter.Q.setValueAtTime(1.0, now);
+
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(0.09 * sfx, now + 0.035);
+      gain.gain.exponentialRampToValueAtTime(0.0004, now + duration);
+
+      source.connect(filter);
+      filter.connect(gain);
+      gain.connect(ctx.destination);
+      source.start(now);
+      source.stop(now + duration + 0.02);
+      return;
+    }
+
+    const fallbackOsc = ctx.createOscillator();
+    const fallbackGain = ctx.createGain();
+    fallbackOsc.type = 'triangle';
+    fallbackOsc.frequency.setValueAtTime(480, now);
+    fallbackOsc.frequency.exponentialRampToValueAtTime(220, now + 0.11);
+    fallbackGain.gain.setValueAtTime(0.03 * sfx, now);
+    fallbackGain.gain.exponentialRampToValueAtTime(0.0004, now + 0.12);
+    fallbackOsc.connect(fallbackGain);
+    fallbackGain.connect(ctx.destination);
+    fallbackOsc.start(now);
+    fallbackOsc.stop(now + 0.13);
   }
 
   /** Singing bronze bell chime (khánh đồng) mapped to 12 Earthly Branches */

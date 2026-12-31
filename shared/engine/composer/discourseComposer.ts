@@ -199,11 +199,18 @@ export function canonicalJson(value: unknown): string {
     throw new TypeError(`canonicalJson: unsupported top-level value of type ${typeof value}`);
   }
   if (value === null || typeof value !== 'object') {
+    if (typeof value === 'number' && !Number.isFinite(value)) return 'null';
     const serialized = JSON.stringify(value);
     if (serialized === undefined) {
       throw new TypeError('canonicalJson: value cannot be serialized to JSON');
     }
     return serialized;
+  }
+  const withToJson = value as { toJSON?: unknown };
+  if (typeof withToJson.toJSON === 'function') {
+    const jsonVal = (withToJson as { toJSON: () => unknown }).toJSON();
+    if (jsonVal === undefined) return 'null';
+    return canonicalJson(jsonVal);
   }
   if (Array.isArray(value)) {
     const items: string[] = [];
@@ -233,7 +240,7 @@ export function canonicalJson(value: unknown): string {
   return `{${pairs.join(',')}}`;
 }
 
-export function computePacketHash(packet: ReadingEvidencePacket): string {
+export function computePacketHash(packet: ReadingEvidencePacket | unknown): string {
   return sha256HexUtf8(canonicalJson(packet));
 }
 
@@ -9433,7 +9440,7 @@ function buildPracticalAndGuidance(params: {
 
 export interface SiloMatchedRuleInput {
   readonly ruleId: string;
-  readonly silo: 'toan-thu' | 'bac-phai-phi-tinh';
+  readonly silo: 'nam-phai' | 'toan-thu' | 'bac-phai-phi-tinh';
   readonly domain: string;
   readonly polarity: 'CAT' | 'HUNG' | 'TRUNG';
   readonly stratum: number;
@@ -11012,11 +11019,15 @@ export function composeChapterFromPacket(params: ComposeChapterParams): ChapterD
         )
       : [];
 
-  // Strictly isolated non-Nam-Phái rules (never tat_ach, never nam-phai, capped <= 5 wire rules)
+  // Strictly isolated non-Nam-Phái rules (or VM-ZZ60 Trung Châu Tinh Hệ under nam-phai, capped <= 5 wire rules)
   const activeSiloRules: readonly SiloMatchedRuleInput[] =
-    silo !== 'nam-phai' && id !== 'tat-ach' && Array.isArray(rawSiloRules)
+    id !== 'tat-ach' && Array.isArray(rawSiloRules)
       ? rawSiloRules
-          .filter((r) => r.silo === silo && r.domain !== 'tat_ach')
+          .filter((r) => {
+            if (r.domain === 'tat_ach' || r.silo !== silo) return false;
+            if (silo === 'nam-phai') return r.ruleId.startsWith('KBR-ZZ60-');
+            return true;
+          })
           .slice(0, silo === 'bac-phai-phi-tinh' ? 4 : 5)
       : [];
 
@@ -11034,33 +11045,58 @@ export function composeChapterFromPacket(params: ComposeChapterParams): ChapterD
   const stageOrAge = spine.nominalAge ?? spine.lifeStage;
   const provenanceRules: ProvenanceRuleItemV2[] =
     silo === 'nam-phai'
-      ? tuviRules.map((r) => {
-          const borrowed = isRuleBorrowedOrAspect(r, primaryPalaceNames);
-          const resolvedMeaning = resolveRuleBranchAndConditionals(
-            stripRepeatedDisclaimers(r.meaningVi),
-            r,
-            allPalaces,
-            borrowed,
-            stageOrAge,
-          );
-          const resolvedCue = r.practicalCueVi
-            ? calibratePalaceAndAgeCue(stripRepeatedDisclaimers(r.practicalCueVi), r.palace, stageOrAge)
-            : undefined;
-          return {
+      ? [
+          ...tuviRules.map((r) => {
+            const borrowed = isRuleBorrowedOrAspect(r, primaryPalaceNames);
+            const resolvedMeaning = resolveRuleBranchAndConditionals(
+              stripRepeatedDisclaimers(r.meaningVi),
+              r,
+              allPalaces,
+              borrowed,
+              stageOrAge,
+            );
+            const resolvedCue = r.practicalCueVi
+              ? calibratePalaceAndAgeCue(stripRepeatedDisclaimers(r.practicalCueVi), r.palace, stageOrAge)
+              : undefined;
+            return {
+              ruleId: r.ruleId,
+              section: r.section,
+              sourceId: r.sourceId,
+              sourceLabelVi: stripInternalCorpusMarkers(r.sourceLabelVi),
+              palace: r.palace,
+              term: r.term,
+              placementVi: stripInternalCorpusMarkers(r.placementVi),
+              meaningVi: resolvedMeaning,
+              ...(resolvedCue ? { practicalCueVi: resolvedCue } : {}),
+              flipConditionVi: trimClauseToWordBudget(r.flipConditionVi, 45),
+              direction: r.direction,
+              ...(borrowed ? { isBorrowed: true } : {}),
+            };
+          }),
+          ...activeSiloRules.map((r) => ({
             ruleId: r.ruleId,
             section: r.section,
-            sourceId: r.sourceId,
-            sourceLabelVi: stripInternalCorpusMarkers(r.sourceLabelVi),
+            sourceId: r.ruleId,
+            sourceLabelVi: stripInternalCorpusMarkers(r.classicalSourceVi),
             palace: r.palace,
-            term: r.term,
-            placementVi: stripInternalCorpusMarkers(r.placementVi),
-            meaningVi: resolvedMeaning,
-            ...(resolvedCue ? { practicalCueVi: resolvedCue } : {}),
-            flipConditionVi: trimClauseToWordBudget(r.flipConditionVi, 45),
-            direction: r.direction,
-            ...(borrowed ? { isBorrowed: true } : {}),
-          };
-        })
+            term: stripInternalCorpusMarkers(r.term),
+            placementVi: trimClauseToWordBudget(stripInternalCorpusMarkers(r.placementVi), 24),
+            meaningVi: trimClauseToWordBudget(
+              calibratePalaceAndAgeCue(stripRepeatedDisclaimers(r.claimVi), r.palace, stageOrAge),
+              36,
+            ),
+            ...(r.actionableAdviceVi
+              ? {
+                  practicalCueVi: trimClauseToWordBudget(
+                    calibratePalaceAndAgeCue(stripRepeatedDisclaimers(r.actionableAdviceVi), r.palace, stageOrAge),
+                    26,
+                  ),
+                }
+              : {}),
+            flipConditionVi: trimClauseToWordBudget(stripInternalCorpusMarkers(r.flipConditionVi), 28),
+            direction: mapSiloPolarityToDirection(r.polarity),
+          })),
+        ]
       : activeSiloRules.map((r) => {
           const isBacPhai = silo === 'bac-phai-phi-tinh';
           const formattedClaim =

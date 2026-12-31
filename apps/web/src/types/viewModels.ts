@@ -15,6 +15,7 @@ export interface WebSchoolLensHighlight {
   labelVi: string;
   valueVi: string;
   detailVi: string;
+  keyPointsVi?: string[];
   tone?: 'neutral' | 'positive' | 'caution';
 }
 
@@ -30,6 +31,7 @@ export interface WebSchoolLensThaiTueGroup {
   groupNameVi: string;
   menhRoleVi: string;
   plainMeaningVi: string;
+  keyPointsVi?: string[];
 }
 
 export interface WebSchoolLensBacPhaiSinhNien {
@@ -87,6 +89,7 @@ export interface WebSharpSignal {
   titleVi: string;
   evidenceVi: string;
   plainHookVi: string;
+  keyPointsVi?: string[];
   anchorTagVi: string;
   recommendedChapterId: 'ban-than' | 'nghe' | 'tai-dien' | 'tinh-cam' | 'tat-ach' | 'theo-nam';
   tone?: 'positive' | 'caution' | 'neutral';

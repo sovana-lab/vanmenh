@@ -6,6 +6,14 @@ export type SacredQualityTier = 'ultra' | 'balanced' | 'mobile-lite' | 'fallback
 export type GraphicsQualityMode = 'high' | 'medium' | 'low';
 
 export const GRAPHICS_QUALITY_STORAGE_KEY = 'vanmenh.graphicsQuality.v1';
+const REDUCED_MOTION_MEDIA_QUERY = '(prefers-reduced-motion: reduce)';
+
+export function readPrefersReducedMotion(): boolean {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+    return false;
+  }
+  return window.matchMedia(REDUCED_MOTION_MEDIA_QUERY).matches;
+}
 
 const graphicsQualityListeners = new Set<(mode: GraphicsQualityMode) => void>();
 
@@ -85,6 +93,59 @@ export interface SacredQualityProfile {
   enableOrbitPlaques3D: boolean;
 }
 
+interface WebGLProbeResult {
+  hasWebGL: boolean;
+  isSoftwareRenderer: boolean;
+  isBudgetGpu: boolean;
+}
+
+let cachedWebGLProbe: WebGLProbeResult | null = null;
+
+export function resetWebGLProbeCacheForTests(): void {
+  cachedWebGLProbe = null;
+}
+
+function probeWebGLSupport(): WebGLProbeResult {
+  if (cachedWebGLProbe) {
+    return cachedWebGLProbe;
+  }
+
+  let hasWebGL = false;
+  let isSoftwareRenderer = false;
+  let isBudgetGpu = false;
+  let gl: WebGLRenderingContext | null = null;
+  try {
+    const canvas = document.createElement('canvas');
+    gl =
+      (canvas.getContext('webgl2', { powerPreference: 'high-performance' }) as WebGLRenderingContext | null) ||
+      (canvas.getContext('webgl') as WebGLRenderingContext | null);
+    if (gl) {
+      hasWebGL = true;
+      const dbg = gl.getExtension('WEBGL_debug_renderer_info');
+      if (dbg) {
+        const renderer = String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) ?? '').toLowerCase();
+        if (renderer.includes('swiftshader') || renderer.includes('llvmpipe') || renderer.includes('basic render')) {
+          isSoftwareRenderer = true;
+        }
+        if (/powervr|mali-t|mali-g5|adreno(?:\s*\(tm\))?\s*(?:5\d{2}|6[01]\d)\b/.test(renderer)) {
+          isBudgetGpu = true;
+        }
+      }
+    }
+  } catch {
+    hasWebGL = false;
+  } finally {
+    try {
+      gl?.getExtension('WEBGL_lose_context')?.loseContext();
+    } catch {
+      // Ignore probe context teardown errors
+    }
+  }
+
+  cachedWebGLProbe = { hasWebGL, isSoftwareRenderer, isBudgetGpu };
+  return cachedWebGLProbe;
+}
+
 export function detectSacredQualityProfile(prefersReducedMotion: boolean): SacredQualityProfile {
   const commit = (profile: SacredQualityProfile): SacredQualityProfile => {
     updateSanctuaryDiag({ qualityTier: profile.tier });
@@ -128,38 +189,7 @@ export function detectSacredQualityProfile(prefersReducedMotion: boolean): Sacre
     });
   }
 
-  // Probe WebGL support cleanly and always release probe context in finally
-  let hasWebGL = false;
-  let isSoftwareRenderer = false;
-  let isBudgetGpu = false;
-  let gl: WebGLRenderingContext | null = null;
-  try {
-    const canvas = document.createElement('canvas');
-    gl =
-      (canvas.getContext('webgl2', { powerPreference: 'high-performance' }) as WebGLRenderingContext | null) ||
-      (canvas.getContext('webgl') as WebGLRenderingContext | null);
-    if (gl) {
-      hasWebGL = true;
-      const dbg = gl.getExtension('WEBGL_debug_renderer_info');
-      if (dbg) {
-        const renderer = String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) ?? '').toLowerCase();
-        if (renderer.includes('swiftshader') || renderer.includes('llvmpipe') || renderer.includes('basic render')) {
-          isSoftwareRenderer = true;
-        }
-        if (/powervr|mali-t|mali-g5|adreno\s*(5|6[01])/.test(renderer)) {
-          isBudgetGpu = true;
-        }
-      }
-    }
-  } catch {
-    hasWebGL = false;
-  } finally {
-    try {
-      gl?.getExtension('WEBGL_lose_context')?.loseContext();
-    } catch {
-      // Ignore probe context teardown errors
-    }
-  }
+  const { hasWebGL, isSoftwareRenderer, isBudgetGpu } = probeWebGLSupport();
 
   if (!hasWebGL) {
     return commit({
@@ -170,6 +200,32 @@ export function detectSacredQualityProfile(prefersReducedMotion: boolean): Sacre
       incenseLayerCount: 0,
       enableDynamicPointLight: false,
       enableOrbitPlaques3D: false,
+    });
+  }
+
+  // Hardware safety ceilings: budget GPUs (e.g. PowerVR GE8320 on Galaxy A03s) and
+  // software renderers must never run 2200 particles + 2x MSAA even with storedOverride === 'high'.
+  if (isBudgetGpu) {
+    return commit({
+      tier: 'mobile-lite',
+      dpr: [1, 1],
+      enableAntialias: false,
+      goldDustCount: 100,
+      incenseLayerCount: 0,
+      enableDynamicPointLight: false,
+      enableOrbitPlaques3D: true,
+    });
+  }
+
+  if (isSoftwareRenderer) {
+    return commit({
+      tier: 'balanced',
+      dpr: [1, 1.25],
+      enableAntialias: false,
+      goldDustCount: 140,
+      incenseLayerCount: 0,
+      enableDynamicPointLight: false,
+      enableOrbitPlaques3D: true,
     });
   }
 
@@ -205,7 +261,7 @@ export function detectSacredQualityProfile(prefersReducedMotion: boolean): Sacre
   const lowCores = typeof navigator !== 'undefined' && (navigator.hardwareConcurrency ?? 8) <= 4;
 
   // ponytail: restrict mobile-lite to genuine budget GPUs or <=4GB touch devices so Retina iPhones keep crisp 2x MSAA
-  if (isBudgetGpu || ((isSmallViewport || isCoarsePointer) && lowMemory)) {
+  if ((isSmallViewport || isCoarsePointer) && lowMemory) {
     return commit({
       tier: 'mobile-lite',
       dpr: [1, 1],
@@ -217,13 +273,13 @@ export function detectSacredQualityProfile(prefersReducedMotion: boolean): Sacre
     });
   }
 
-  if (isSmallViewport || isCoarsePointer || lowCores || isSoftwareRenderer) {
+  if (isSmallViewport || isCoarsePointer || lowCores) {
     return commit({
       tier: 'balanced',
-      dpr: [1, isSoftwareRenderer ? 1.25 : 2],
-      enableAntialias: !isSoftwareRenderer,
-      goldDustCount: isSoftwareRenderer ? 140 : isSmallViewport ? 180 : 280,
-      incenseLayerCount: isSoftwareRenderer || isSmallViewport || isCoarsePointer ? 0 : 1,
+      dpr: [1, 2],
+      enableAntialias: true,
+      goldDustCount: isSmallViewport ? 180 : 280,
+      incenseLayerCount: isSmallViewport || isCoarsePointer ? 0 : 1,
       enableDynamicPointLight: false,
       enableOrbitPlaques3D: true,
     });

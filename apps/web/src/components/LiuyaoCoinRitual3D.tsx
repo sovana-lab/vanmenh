@@ -357,13 +357,26 @@ function CinemaBronzeCoin({
       ? 'vm-chest-coin-rest-yang'
       : 'vm-chest-coin-rest-yin';
 
+  const coinTrajectoryVars = (
+    index === 0
+      ? { '--coin-arc-y': '-82px', '--coin-tilt-z': '-7deg', '--coin-dur': '880ms' }
+      : index === 1
+        ? { '--coin-arc-y': '-96px', '--coin-tilt-z': '3deg', '--coin-dur': '920ms' }
+        : { '--coin-arc-y': '-84px', '--coin-tilt-z': '7deg', '--coin-dur': '900ms' }
+  ) as CSSProperties;
+  const staggerMs = index * 70;
+
   return (
     <div className="vm-chest-coin-slot" data-testid={`coin-3d-${index}`}>
       <div className="vm-chest-coin-scene">
         <div
           key={`cinema-coin-${index}-${tossNonce}`}
           className={`vm-chest-coin-disc ${animClass}`}
-          style={isAnimating ? { animationDelay: `${index * 85}ms` } : undefined}
+          style={
+            isAnimating
+              ? { ...coinTrajectoryVars, animationDelay: `${staggerMs}ms` }
+              : undefined
+          }
           aria-hidden="true"
         >
           <div
@@ -381,7 +394,7 @@ function CinemaBronzeCoin({
               <div
                 key={`glint-f-${index}-${tossNonce}`}
                 className="vm-chest-coin-glint"
-                style={{ animationDelay: `${640 + index * 85}ms` }}
+                style={{ animationDelay: `${600 + staggerMs}ms` }}
               />
             )}
           </div>
@@ -396,7 +409,7 @@ function CinemaBronzeCoin({
               <div
                 key={`glint-b-${index}-${tossNonce}`}
                 className="vm-chest-coin-glint"
-                style={{ animationDelay: `${640 + index * 85}ms` }}
+                style={{ animationDelay: `${600 + staggerMs}ms` }}
               />
             )}
           </div>
@@ -409,7 +422,7 @@ function CinemaBronzeCoin({
               ? 'vm-chest-coin-shadow vm-chest-coin-shadow-bouncing'
               : 'vm-chest-coin-shadow'
           }
-          style={isAnimating ? { animationDelay: `${index * 85}ms` } : undefined}
+          style={isAnimating ? { animationDelay: `${staggerMs}ms` } : undefined}
           aria-hidden="true"
         />
       </div>
@@ -831,8 +844,10 @@ export function LiuyaoCoinRitual3D({
                     className="flex flex-col items-center gap-1.5"
                   >
                     <div
-                      className={`h-14 w-14 sm:h-[60px] sm:w-[60px] ${
-                        shouldReduceMotion ? '' : 'transition-transform duration-200'
+                      className={`h-14 w-14 sm:h-[60px] sm:w-[60px] rounded-full ${
+                        shouldReduceMotion
+                          ? ''
+                          : 'transition-transform duration-300 ease-out drop-shadow-[0_4px_10px_rgba(148,102,28,0.28)]'
                       }`}
                     >
                       <EngravedBronzeCoinSvg

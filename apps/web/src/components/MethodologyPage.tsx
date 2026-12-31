@@ -242,7 +242,7 @@ export function MethodologyPage({ onClose }: MethodologyPageProps) {
         <BookOpenCheck size={18} strokeWidth={1.6} aria-hidden="true" style={{ color: 'var(--vermilion-ink)', flexShrink: 0, marginTop: '0.15rem' }} />
         <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--ink-secondary)', lineHeight: 1.6 }}>
           Toàn bộ lõi tính toán thiên văn, an sao Tử Vi, chấm điểm vượng suy Bát Tự và bộ kiểm thử lockstep được mở
-          nguồn minh bạch dưới giấy phép <strong>AGPL-3.0</strong> tại hệ sinh thái <strong>Sovana Lab</strong> để giới
+          nguồn minh bạch dưới giấy phép <strong>Apache-2.0</strong> tại hệ sinh thái <strong>Sovana Lab</strong> để giới
           nghiên cứu có thể tự kiểm chứng độc lập.
         </p>
       </div>

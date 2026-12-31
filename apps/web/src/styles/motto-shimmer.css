@@ -295,6 +295,69 @@
   text-wrap: balance;
 }
 
+/* Refined Sơn Mài Gold-Leaf Plaque Shimmer (preserves >= 14:1 static ink contrast) */
+@keyframes vm-son-mai-gold-shimmer {
+  0%,
+  100% {
+    background-position: 0% 50%;
+    opacity: 0.65;
+  }
+  50% {
+    background-position: 100% 50%;
+    opacity: 0.96;
+  }
+}
+
+[data-theme="son-mai"] .vm-motto-plaque,
+[data-scroll-theme="son-mai"] .vm-motto-plaque {
+  background:
+    radial-gradient(ellipse 75% 48% at 50% 0%, rgba(216, 179, 101, 0.09) 0%, transparent 72%),
+    var(--bg-surface);
+}
+
+[data-theme="son-mai"] .vm-motto-plaque::after,
+[data-scroll-theme="son-mai"] .vm-motto-plaque::after {
+  content: '';
+  position: absolute;
+  inset: 0 14% auto 14%;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(216, 179, 101, 0.35) 28%,
+    rgba(250, 224, 152, 0.92) 50%,
+    rgba(216, 179, 101, 0.35) 72%,
+    transparent 100%
+  );
+  background-size: 200% 100%;
+  animation: vm-son-mai-gold-shimmer 7s ease-in-out infinite;
+}
+
+[data-theme="son-mai"] .vm-motto-corner,
+[data-scroll-theme="son-mai"] .vm-motto-corner {
+  border-color: rgba(232, 194, 114, 0.85);
+}
+
+[data-theme="son-mai"] .vm-motto-rule,
+[data-scroll-theme="son-mai"] .vm-motto-rule {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(216, 179, 101, 0.4) 30%,
+    rgba(248, 222, 152, 0.95) 50%,
+    rgba(216, 179, 101, 0.4) 70%,
+    transparent 100%
+  );
+  background-size: 200% 100%;
+  animation: vm-son-mai-gold-shimmer 7s ease-in-out infinite;
+}
+
+[data-theme="son-mai"] .vm-motto-shimmer-text,
+[data-scroll-theme="son-mai"] .vm-motto-shimmer-text {
+  text-shadow: 0 1px 18px rgba(216, 179, 101, 0.18);
+}
+
 /* Tablet & Desktop counterweight proportions */
 @media (min-width: 640px) {
   .vm-motto-plaque {
@@ -358,6 +421,18 @@
   .vm-hero-scroll-card:hover .vm-hero-mountain-img {
     transform: none;
   }
+
+  [data-theme="son-mai"] .vm-motto-plaque::after,
+  [data-scroll-theme="son-mai"] .vm-motto-plaque::after,
+  [data-theme="son-mai"] .vm-motto-rule,
+  [data-scroll-theme="son-mai"] .vm-motto-rule {
+    animation: none !important;
+  }
+}
+
+:root[data-graphics-quality="low"] .vm-motto-plaque::after,
+:root[data-graphics-quality="low"] .vm-motto-rule {
+  animation: none !important;
 }
 
 /* Legacy entry action bar & inline desktop form grid helpers */
