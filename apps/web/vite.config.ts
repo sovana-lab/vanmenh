@@ -73,6 +73,7 @@ export default defineConfig(({ mode }) => ({
   },
   test: {
     environment: 'jsdom',
+    setupFiles: ['./tests/setup-localstorage.ts'],
     include: [
       'tests/**/*.test.ts',
       'tests/**/*.test.tsx',

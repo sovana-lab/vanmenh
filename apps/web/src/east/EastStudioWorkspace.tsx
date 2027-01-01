@@ -21,6 +21,7 @@ import type {
 import type { WorkspacePrefs } from '../lib/workspacePrefs';
 import type {
   LiuyaoLineValue,
+  LuuNienLayerPrefs,
   RectificationHeadToHeadChoice,
   RectificationLifeEventAnchor,
   WebFullBundle,
@@ -134,6 +135,8 @@ export interface EastStudioWorkspaceProps {
   onSharpBriefJumpChapter?: (chapterId: ReadingChapterId) => void;
   onConsumePendingChapter?: () => void;
   onChangeTargetYear: (year: number) => void;
+  luuNienLayers?: LuuNienLayerPrefs;
+  onChangeLuuNienLayers?: (layers: LuuNienLayerPrefs) => void;
   onChangeReadingMode: (mode: ReadingModeId) => void;
   onOpenGlossary: () => void;
   onOpenHopBan: () => void;
@@ -218,6 +221,8 @@ export function EastStudioWorkspace({
   onSharpBriefJumpChapter,
   onConsumePendingChapter,
   onChangeTargetYear,
+  luuNienLayers,
+  onChangeLuuNienLayers,
   onChangeReadingMode,
   onOpenHopBan,
   onOpenSavedProfiles,
@@ -754,6 +759,8 @@ export function EastStudioWorkspace({
                       onOpenSchoolCompare={onOpenSchoolCompare}
                       onToggleDualDiff={() => setShowDualDiff((v) => !v)}
                       onChangeTargetYear={onChangeTargetYear}
+                      luuNienLayers={luuNienLayers}
+                      onChangeLuuNienLayers={onChangeLuuNienLayers}
                       onSelectBranch={(b) => setSelectedBranch(b)}
                       onOpenPoster={onOpenPoster}
                       onOpenShare={() => setShareOpen((v) => !v)}

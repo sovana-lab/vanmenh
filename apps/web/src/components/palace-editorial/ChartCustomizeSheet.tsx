@@ -11,7 +11,12 @@ import {
   ZoomIn,
 } from 'lucide-react';
 import { BRANCHES_VI, STEMS_VI } from '../../lib/constants';
+import {
+  FULL_LUU_NIEN_LAYERS,
+  OFF_LUU_NIEN_LAYERS,
+} from '../../lib/luuNienHelpers';
 import type { ActiveSiloMode } from '../../lib/urlState';
+import type { LuuNienLayerPrefs } from '../../types/viewModels';
 import { getSchoolShortLabel, type BoardViewMode } from './palaceGeometry';
 
 export interface ChartCustomizeSheetProps {
@@ -26,6 +31,7 @@ export interface ChartCustomizeSheetProps {
   showDvMenhOverlay: boolean;
   showDvSihuaOverlay: boolean;
   showLnSihuaOverlay: boolean;
+  luuNienLayers?: LuuNienLayerPrefs;
   mobileBoardMode: BoardViewMode;
   zoomPct: 100 | 125 | 150;
   isCustomizeOpen: boolean;
@@ -42,6 +48,7 @@ export interface ChartCustomizeSheetProps {
   onToggleDvMenh: () => void;
   onToggleDvSihua: () => void;
   onToggleLnSihua: () => void;
+  onChangeLuuNienLayers?: (layers: LuuNienLayerPrefs) => void;
   onChangeMobileBoardMode: (mode: BoardViewMode) => void;
   onChangeZoomPct: (pct: 100 | 125 | 150) => void;
   onEditProfile?: () => void;
@@ -73,6 +80,7 @@ export function ChartCustomizeSheet({
   showDvMenhOverlay,
   showDvSihuaOverlay,
   showLnSihuaOverlay,
+  luuNienLayers,
   mobileBoardMode,
   zoomPct,
   isCustomizeOpen,
@@ -89,6 +97,7 @@ export function ChartCustomizeSheet({
   onToggleDvMenh,
   onToggleDvSihua,
   onToggleLnSihua,
+  onChangeLuuNienLayers,
   onChangeMobileBoardMode,
   onChangeZoomPct,
   onEditProfile,
@@ -349,6 +358,62 @@ export function ChartCustomizeSheet({
                   Hiện LN.Tứ Hóa
                 </button>
               </div>
+              {onChangeLuuNienLayers && luuNienLayers && (
+                <div className="mt-2 rounded-md border border-[var(--border-fine)] bg-[var(--bg-recessed)] p-2 space-y-1.5">
+                  <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
+                    Lớp Lưu Niên {effectiveTargetYear}
+                  </div>
+                  <label className="flex items-center gap-2 text-xs text-[var(--ink-deep)] cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={luuNienLayers.showStars}
+                      onChange={() =>
+                        onChangeLuuNienLayers({ ...luuNienLayers, showStars: !luuNienLayers.showStars })
+                      }
+                    />
+                    <span>9 Sao Lưu Niên (L.)</span>
+                  </label>
+                  <label className="flex items-center gap-2 text-xs text-[var(--ink-deep)] cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={luuNienLayers.showTieuHanNguyet}
+                      onChange={() =>
+                        onChangeLuuNienLayers({
+                          ...luuNienLayers,
+                          showTieuHanNguyet: !luuNienLayers.showTieuHanNguyet,
+                        })
+                      }
+                    />
+                    <span>Tiểu Hạn &amp; Lưu Nguyệt (Tháng 1–12)</span>
+                  </label>
+                  <label className="flex items-center gap-2 text-xs text-[var(--ink-deep)] cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={luuNienLayers.showSihua}
+                      onChange={() =>
+                        onChangeLuuNienLayers({ ...luuNienLayers, showSihua: !luuNienLayers.showSihua })
+                      }
+                    />
+                    <span>Lưu Tứ Hóa (L. Lộc / Quyền / Khoa / Kỵ)</span>
+                  </label>
+                  <div className="flex flex-wrap gap-1.5 pt-1">
+                    <button
+                      type="button"
+                      className="vm-btn vm-btn-sm text-[11px]"
+                      onClick={() => onChangeLuuNienLayers(OFF_LUU_NIEN_LAYERS)}
+                    >
+                      Chỉ xem Thiên Bàn
+                    </button>
+                    <button
+                      type="button"
+                      className="vm-btn vm-btn-sm text-[11px]"
+                      onClick={() => onChangeLuuNienLayers(FULL_LUU_NIEN_LAYERS)}
+                    >
+                      Xem đủ Vận Hạn
+                    </button>
+                  </div>
+                </div>
+              )}
             </section>
 
             {/* Section 3: Hiển thị & Thu phóng */}

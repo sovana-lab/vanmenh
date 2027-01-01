@@ -7,7 +7,9 @@ import {
   getRelativePalaceShortName,
   SHA_STAR_NAMES,
 } from '../../lib/starMetadata';
+import { partitionLuuStars } from '../../lib/luuNienHelpers';
 import type {
+  LuuNienLayerPrefs,
   WebExpertPalaceScore,
   WebPalaceViewModel,
   WebStarViewModel,
@@ -145,10 +147,12 @@ export interface PalaceCellProps {
   showDvMenhOverlay: boolean;
   showDvSihuaOverlay: boolean;
   showLnSihuaOverlay: boolean;
+  luuNienLayers?: LuuNienLayerPrefs;
   showBorrowedVcdStars: boolean;
   effectiveDaiHanBranch: number | null;
   eastAsianAge: number;
   luuNienBranch: number;
+  tieuHanPalaceBranch?: number | null;
   effectiveTargetYear: number;
   nguyetMonth?: number;
   dvSihuaTags: readonly string[];
@@ -175,10 +179,12 @@ export const PalaceCell = memo(function PalaceCell({
   showDvMenhOverlay,
   showDvSihuaOverlay,
   showLnSihuaOverlay,
+  luuNienLayers,
   showBorrowedVcdStars,
   effectiveDaiHanBranch,
   eastAsianAge,
   luuNienBranch,
+  tieuHanPalaceBranch = null,
   effectiveTargetYear,
   nguyetMonth,
   dvSihuaTags,
@@ -244,17 +250,25 @@ export const PalaceCell = memo(function PalaceCell({
     (effectiveDaiHanBranch !== null
       ? effectiveDaiHanBranch === palace.branchIndex
       : eastAsianAge >= palace.daiHanStartAge && eastAsianAge <= palace.daiHanEndAge);
-  const isLuuNien = showLnSihuaOverlay && palace.branchIndex === luuNienBranch;
+  const showLnStars = luuNienLayers ? luuNienLayers.showStars : showLnSihuaOverlay;
+  const showLnTieuHanNguyet = luuNienLayers ? luuNienLayers.showTieuHanNguyet : showLnSihuaOverlay;
+  const showLnSihua = luuNienLayers ? luuNienLayers.showSihua : showLnSihuaOverlay;
+  const isAnyLnActive = showLnStars || showLnTieuHanNguyet || showLnSihua;
+  const isLuuNien = isAnyLnActive && palace.branchIndex === luuNienBranch;
+  const isTieuHanTarget =
+    showLnTieuHanNguyet && tieuHanPalaceBranch !== null && tieuHanPalaceBranch === palace.branchIndex;
   const dvRoleShort =
     showDvMenhOverlay && effectiveDaiHanBranch !== null
       ? getRelativePalaceShortName(effectiveDaiHanBranch, palace.branchIndex)
       : '';
-  const lnRoleShort = showLnSihuaOverlay
+  const lnRoleShort = isAnyLnActive
     ? getRelativePalaceShortName(luuNienBranch, palace.branchIndex)
     : '';
-  const visibleLuuDongTinh = showLnSihuaOverlay ? palace.luuDongTinh : [];
+  const partitionedLuu = showLnStars
+    ? partitionLuuStars(palace.luuDongTinh)
+    : { catStars: [], hungStars: [] };
   const showDongHanBadge =
-    (showDvMenhOverlay || showLnSihuaOverlay) &&
+    (showDvMenhOverlay || isAnyLnActive) &&
     sheet.dongHan?.activeEntry?.branchIndex === palace.branchIndex;
   const isLaiNhan = isPhiTinh && sheet.laiNhanCung?.primaryBranchIndex === palace.branchIndex;
   const selfTransforms = isPhiTinh ? (palace.selfTransforms ?? []) : [];
@@ -294,16 +308,16 @@ export const PalaceCell = memo(function PalaceCell({
   const hasFooterPills =
     isActiveDaiHan ||
     isLuuNien ||
+    isTieuHanTarget ||
     showDongHanBadge ||
     isLaiNhan ||
     (isPhiTinh && tuHoaClass && tuHoaClass !== 'NONE') ||
     selfTransforms.length > 0 ||
     cellLocKyFlows.length > 0 ||
     dvSihuaTags.length > 0 ||
-    lnSihuaTags.length > 0 ||
-    visibleLuuDongTinh.length > 0;
-  const hasTrangSinhFooter = !isPhiTinh && showAllStars && Boolean(palace.trangSinhLabel);
-  const hasFooterRow = isPhiTinh || hasTrangSinhFooter;
+    lnSihuaTags.length > 0;
+  const hasTrangSinhFooter = !isPhiTinh && (showAllStars || showLnTieuHanNguyet) && Boolean(palace.trangSinhLabel);
+  const hasFooterRow = isPhiTinh || hasTrangSinhFooter || (showLnTieuHanNguyet && (Boolean(palace.tieuHanBranchVi) || nguyetMonth !== undefined));
   const hasAnyFooterContent = hasFooterPills || Boolean(dvRoleShort || lnRoleShort) || hasFooterRow;
 
   const hasSeamBottom = seamAnchors.some(
@@ -425,14 +439,9 @@ export const PalaceCell = memo(function PalaceCell({
             </span>
             <span
               className="laso-daihan"
-              title={
-                nguyetMonth !== undefined
-                  ? `Đại hạn từ ${palace.daiHanStartAge} tuổi · Nguyệt hạn Tháng ${nguyetMonth} (${effectiveTargetYear})`
-                  : 'Tuổi bắt đầu Đại Hạn'
-              }
+              title="Tuổi bắt đầu Đại Hạn"
             >
               {palace.daiHanStartAge}
-              {nguyetMonth !== undefined ? ` · Th.${nguyetMonth}` : ''}
             </span>
           </div>
 
@@ -499,7 +508,7 @@ export const PalaceCell = memo(function PalaceCell({
           </div>
 
           {/* Two-column Auxiliary Stars: overview surfaces core classical auxiliaries + Tứ Hóa; showAllStars reveals full catalog */}
-          {(catStars.length > 0 || hungStars.length > 0) && (
+          {(catStars.length > 0 || hungStars.length > 0 || partitionedLuu.catStars.length > 0 || partitionedLuu.hungStars.length > 0) && (
             <div className="laso-minor-stars" style={{ marginTop: '0.24rem' }}>
               <div className="laso-minor-col laso-minor-col-cat">
                 {catStars.map((s, idx) => {
@@ -534,8 +543,18 @@ export const PalaceCell = memo(function PalaceCell({
                     </span>
                   );
                 })}
+                {partitionedLuu.catStars.map((label, idx) => (
+                  <span
+                    key={`ln-cat-${label}-${idx}`}
+                    data-testid="luu-star-item"
+                    className="laso-minor-star-item is-luu-star"
+                    style={{ fontStyle: 'italic', fontWeight: 600, color: '#0F766E' }}
+                  >
+                    {label}
+                  </span>
+                ))}
               </div>
-              {(!isPhiTinh || hungStars.length > 0) && (
+              {(!isPhiTinh || hungStars.length > 0 || partitionedLuu.hungStars.length > 0) && (
                 <div className="laso-minor-col laso-minor-col-hung">
                   {hungStars.map((s, idx) => {
                     const elem = resolveStarElement(
@@ -573,6 +592,16 @@ export const PalaceCell = memo(function PalaceCell({
                       </span>
                     );
                   })}
+                  {partitionedLuu.hungStars.map((label, idx) => (
+                    <span
+                      key={`ln-hung-${label}-${idx}`}
+                      data-testid="luu-star-item"
+                      className="laso-minor-star-item is-luu-star"
+                      style={{ fontStyle: 'italic', fontWeight: 600, color: '#2563EB' }}
+                    >
+                      {label}
+                    </span>
+                  ))}
                 </div>
               )}
             </div>
@@ -631,8 +660,23 @@ export const PalaceCell = memo(function PalaceCell({
                 </span>
               )}
               {isLuuNien && (
-                <span className="vm-badge vm-badge-vermilion" style={{ fontSize: '0.75rem', padding: '0.05rem 0.35rem' }}>
-                  LN {effectiveTargetYear}
+                <span
+                  data-testid={`palace-ln-badge-${palace.branchIndex}`}
+                  className="vm-badge vm-badge-vermilion"
+                  style={{ fontSize: '0.75rem', padding: '0.05rem 0.35rem' }}
+                  title={`L. Thái Tuế năm ${effectiveTargetYear}`}
+                >
+                  L.Thái Tuế {effectiveTargetYear}
+                </span>
+              )}
+              {isTieuHanTarget && (
+                <span
+                  data-testid={`palace-th-badge-${palace.branchIndex}`}
+                  className="vm-badge vm-badge-gold"
+                  style={{ fontSize: '0.75rem', padding: '0.05rem 0.35rem' }}
+                  title={`Tiểu Hạn năm ${effectiveTargetYear}`}
+                >
+                  Tiểu Hạn
                 </span>
               )}
               {dvSihuaTags.map((tag) => (
@@ -655,16 +699,6 @@ export const PalaceCell = memo(function PalaceCell({
                   {tag}
                 </span>
               ))}
-              {visibleLuuDongTinh.length > 0 && (
-                <span className="mono" style={{ fontSize: '0.75rem' }} title={visibleLuuDongTinh.join(', ')}>
-                  {visibleLuuDongTinh.map((st, idx) => (
-                    <span key={`${st}-${idx}`}>
-                      {idx > 0 ? ' · ' : ''}
-                      <span className={`elem-${resolveStarElement(st, palace.branchIndex)}`}>{st}</span>
-                    </span>
-                  ))}
-                </span>
-              )}
             </div>
           )}
 
@@ -695,12 +729,33 @@ export const PalaceCell = memo(function PalaceCell({
 
           {hasFooterRow && (
             <div className="laso-palace-foot">
-              <span className={`laso-canchi-mobile ${isPhiTinh ? 'is-phi-stem' : ''}`}>
-                {palace.stemVi[0]}.{palace.branchVi}
-              </span>
+              {showLnTieuHanNguyet && palace.tieuHanBranchVi ? (
+                <span
+                  data-testid={`palace-tieuhan-${palace.branchIndex}`}
+                  className={
+                    isTieuHanTarget
+                      ? 'rounded px-1 bg-[var(--vermilion-soft)] text-[var(--vermilion-ink)] font-bold'
+                      : 'font-semibold text-[var(--ink-secondary)]'
+                  }
+                  title={`Tiểu Hạn: ${palace.tieuHanBranchVi}`}
+                >
+                  {palace.tieuHanBranchVi}
+                </span>
+              ) : (
+                <span className={`laso-canchi-mobile ${isPhiTinh ? 'is-phi-stem' : ''}`}>
+                  {palace.stemVi[0]}.{palace.branchVi}
+                </span>
+              )}
               {isPhiTinh ? (
                 <span className="laso-foot-ring-label" style={{ fontWeight: 700, color: 'var(--ink-secondary)' }}>
                   Can {palace.stemVi}
+                </span>
+              ) : hasTrangSinhFooter ? (
+                <span
+                  className={`laso-foot-ring-label elem-${resolveStarElement(palace.trangSinhLabel, palace.branchIndex)}`}
+                  style={{ fontWeight: 600 }}
+                >
+                  {palace.trangSinhLabel}
                 </span>
               ) : (
                 <span className="laso-foot-ring-label" aria-hidden="true" />
@@ -719,13 +774,16 @@ export const PalaceCell = memo(function PalaceCell({
                   )}
                 </span>
               )}
-              {hasTrangSinhFooter && (
+              {showLnTieuHanNguyet && nguyetMonth !== undefined ? (
                 <span
-                  className={`laso-foot-ring-label elem-${resolveStarElement(palace.trangSinhLabel, palace.branchIndex)}`}
-                  style={{ fontWeight: 600 }}
+                  data-testid={`palace-nguyet-${palace.branchIndex}`}
+                  className="font-semibold text-[#0F766E] whitespace-nowrap"
+                  title={`Lưu Nguyệt Tháng ${nguyetMonth} (${effectiveTargetYear})`}
                 >
-                  {palace.trangSinhLabel}
+                  {compactBrightness ? `T.${nguyetMonth}` : `Tháng ${nguyetMonth}`}
                 </span>
+              ) : !showLnTieuHanNguyet && hasTrangSinhFooter ? null : (
+                <span className="laso-foot-ring-label" aria-hidden="true" />
               )}
             </div>
           )}

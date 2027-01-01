@@ -193,16 +193,18 @@ describe('Issue #21 — Dedicated Single-Year Focus (2027)', () => {
     expect(screen.queryByText(/^Cần tránh$/)).toBeNull();
     expect(screen.queryByTestId('daily-briefing-story-btn')).toBeNull();
   });
-  it('promotes annual-focus-section above daily-briefing-card for non-current targetYear (2027) and wires quick switcher', () => {
+  it('promotes annual-focus-section above daily-briefing-card for non-current targetYear and wires quick switcher', () => {
     const currentYear = new Date().getFullYear();
+    const nonCurrentYear = currentYear + 1;
+    const altYear = currentYear + 2;
     const bundle = createMockBundle();
-    const report2027 = createAnnualFocusReport(2027);
+    const reportNext = createAnnualFocusReport(nonCurrentYear);
     const onChangeTargetYear = vi.fn();
 
     render(
       <ExpertOverviewTab
         bundle={bundle}
-        report={report2027}
+        report={reportNext}
         readingMode="plain"
         onInspectPalace={vi.fn()}
         onGoToHandbook={vi.fn()}
@@ -221,14 +223,14 @@ describe('Issue #21 — Dedicated Single-Year Focus (2027)', () => {
     ).toBeTruthy();
 
     // Custom year badge & reset button
-    expect(screen.getByText(/Đang xem riêng năm 2027/i)).toBeTruthy();
+    expect(screen.getByText(new RegExp(`Đang xem riêng năm ${nonCurrentYear}`, 'i'))).toBeTruthy();
     const resetBtn = screen.getByRole('button', { name: new RegExp(`Về năm ${currentYear}`, 'i') });
     expect(resetBtn).toBeTruthy();
 
     // Clicking a quick year pill calls onChangeTargetYear
-    const pill2028 = screen.getByTestId('annual-year-pill-2028');
-    fireEvent.click(pill2028);
-    expect(onChangeTargetYear).toHaveBeenCalledWith(2028);
+    const pillAlt = screen.getByTestId(`annual-year-pill-${altYear}`);
+    fireEvent.click(pillAlt);
+    expect(onChangeTargetYear).toHaveBeenCalledWith(altYear);
 
     // Clicking reset button returns to current calendar year
     fireEvent.click(resetBtn);

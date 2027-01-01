@@ -8,7 +8,14 @@ import type { ActiveSiloMode } from '../lib/urlState';
 import { useDialogA11y } from '../lib/useDialogA11y';
 import { emitTienSinhMood } from './companion/tienSinhBus';
 import { getPalaceCompanionHint } from './companion/tienSinhScripts';
+import {
+  DEFAULT_ACTIVE_LUU_NIEN_LAYERS,
+  FULL_LUU_NIEN_LAYERS,
+  OFF_LUU_NIEN_LAYERS,
+  isLuuNienAnyLayerActive,
+} from '../lib/luuNienHelpers';
 import type {
+  LuuNienLayerPrefs,
   WebDaiHanCycleViewModel,
   WebExpertPalaceScore,
   WebProvenanceChip,
@@ -83,6 +90,8 @@ export interface PalaceEditorialSheetProps {
   defaultShowDvOverlay?: boolean;
   defaultShowLnOverlay?: boolean;
   defaultShowAllStars?: boolean;
+  luuNienLayers?: LuuNienLayerPrefs;
+  onChangeLuuNienLayers?: (layers: LuuNienLayerPrefs) => void;
   studioMode?: boolean;
   hideInternalDrawer?: boolean;
   useVaulDrawerOnMobile?: boolean;
@@ -139,6 +148,8 @@ export function PalaceEditorialSheet({
   defaultShowDvOverlay = false,
   defaultShowLnOverlay = false,
   defaultShowAllStars,
+  luuNienLayers: controlledLuuNienLayers,
+  onChangeLuuNienLayers,
   studioMode = false,
   hideInternalDrawer = false,
   useVaulDrawerOnMobile = false,
@@ -172,7 +183,45 @@ export function PalaceEditorialSheet({
   }, [defaultShowDaiVanScrubber]);
   const [showDvMenhOverlay, setShowDvMenhOverlay] = useState<boolean>(defaultShowDvOverlay);
   const [showDvSihuaOverlay, setShowDvSihuaOverlay] = useState<boolean>(defaultShowDvOverlay);
-  const [showLnSihuaOverlay, setShowLnSihuaOverlay] = useState<boolean>(defaultShowLnOverlay);
+  const [internalLuuNienLayers, setInternalLuuNienLayers] = useState<LuuNienLayerPrefs>(() =>
+    defaultShowLnOverlay ? FULL_LUU_NIEN_LAYERS : OFF_LUU_NIEN_LAYERS,
+  );
+  const luuNienLayers = controlledLuuNienLayers ?? internalLuuNienLayers;
+  const updateLuuNienLayers = useCallback(
+    (updater: LuuNienLayerPrefs | ((prev: LuuNienLayerPrefs) => LuuNienLayerPrefs)) => {
+      const next = typeof updater === 'function' ? updater(luuNienLayers) : updater;
+      if (onChangeLuuNienLayers) {
+        onChangeLuuNienLayers(next);
+      } else {
+        setInternalLuuNienLayers(next);
+      }
+    },
+    [luuNienLayers, onChangeLuuNienLayers],
+  );
+  const showLnSihuaOverlay = luuNienLayers.showSihua;
+  const isLuuNienModeActive = isLuuNienAnyLayerActive(luuNienLayers);
+  const [lnYearToast, setLnYearToast] = useState<number | null>(null);
+  const lnToastTimerRef = useRef<number | null>(null);
+  const handleTargetYearChange = useCallback(
+    (year: number) => {
+      const wasOff = !isLuuNienAnyLayerActive(luuNienLayers);
+      onChangeTargetYear?.(year);
+      if (wasOff) {
+        updateLuuNienLayers(DEFAULT_ACTIVE_LUU_NIEN_LAYERS);
+        setLnYearToast(year);
+        if (typeof window !== 'undefined') {
+          if (lnToastTimerRef.current !== null) window.clearTimeout(lnToastTimerRef.current);
+          lnToastTimerRef.current = window.setTimeout(() => setLnYearToast(null), 2800);
+        }
+      }
+    },
+    [luuNienLayers, onChangeTargetYear, updateLuuNienLayers],
+  );
+  useEffect(() => () => {
+    if (typeof window !== 'undefined' && lnToastTimerRef.current !== null) {
+      window.clearTimeout(lnToastTimerRef.current);
+    }
+  }, []);
   const [showBorrowedVcdStars, setShowBorrowedVcdStars] = useState<boolean>(false);
   const [showAllStars, setShowAllStars] = useState<boolean>(defaultShowAllStars ?? !studioMode);
 
@@ -383,7 +432,9 @@ export function PalaceEditorialSheet({
     showAllStars,
     showDvMenhOverlay,
     showDvSihuaOverlay,
-    showLnSihuaOverlay,
+    luuNienLayers.showStars,
+    luuNienLayers.showTieuHanNguyet,
+    luuNienLayers.showSihua,
     showBorrowedVcdStars,
   ]);
 
@@ -401,6 +452,7 @@ export function PalaceEditorialSheet({
     (lunarBirthYear !== undefined ? Math.max(1, effectiveTargetYear - lunarBirthYear + 1) : 1);
   const luuNienBranch =
     sheet.luuNienSummary?.luuNienPalaceBranch ?? ((effectiveTargetYear - 4) % 12 + 12) % 12;
+  const tieuHanPalaceBranch = sheet.luuNienSummary?.tieuHanPalaceBranch ?? null;
   const serverActiveDaiHanBranch = useMemo(
     () =>
       sheet.luuNienSummary?.activeDaiHanPalaceBranch ??
@@ -682,6 +734,7 @@ export function PalaceEditorialSheet({
           showDvMenhOverlay={showDvMenhOverlay}
           showDvSihuaOverlay={showDvSihuaOverlay}
           showLnSihuaOverlay={showLnSihuaOverlay}
+          luuNienLayers={luuNienLayers}
           showBorrowedVcdStars={showBorrowedVcdStars}
           zoomPct={zoomPct}
           mobileBoardMode={mobileBoardMode}
@@ -689,13 +742,16 @@ export function PalaceEditorialSheet({
           inspectorOpen={inspectorOpen}
           onToggleInspector={onToggleInspector}
           onToggleSilo={onToggleSilo}
-          onChangeTargetYear={onChangeTargetYear}
+          onChangeTargetYear={handleTargetYearChange}
           onToggleDualDiff={onToggleDualDiff}
           onToggleAllStars={() => setShowAllStars((v) => !v)}
           onToggleDaiVanScrubber={() => setShowDaiVanScrubber((v) => !v)}
           onToggleDvMenh={() => setShowDvMenhOverlay((v) => !v)}
           onToggleDvSihua={() => setShowDvSihuaOverlay((v) => !v)}
-          onToggleLnSihua={() => setShowLnSihuaOverlay((v) => !v)}
+          onToggleLnSihua={() =>
+            updateLuuNienLayers((prev) => ({ ...prev, showSihua: !prev.showSihua }))
+          }
+          onChangeLuuNienLayers={updateLuuNienLayers}
           onToggleBorrowedVcdStars={() => setShowBorrowedVcdStars((v) => !v)}
           onChangeZoomPct={handleChangeZoomPct}
           onChangeMobileBoardMode={handleChangeMobileBoardMode}
@@ -716,6 +772,7 @@ export function PalaceEditorialSheet({
           showDvMenhOverlay={showDvMenhOverlay}
           showDvSihuaOverlay={showDvSihuaOverlay}
           showLnSihuaOverlay={showLnSihuaOverlay}
+          luuNienLayers={luuNienLayers}
           mobileBoardMode={mobileBoardMode}
           zoomPct={zoomPct}
           isCustomizeOpen={isCustomizeOpen}
@@ -727,11 +784,14 @@ export function PalaceEditorialSheet({
           onCloseCustomize={closeCustomize}
           onToggleSilo={onToggleSilo}
           onToggleDualDiff={onToggleDualDiff}
-          onChangeTargetYear={onChangeTargetYear}
+          onChangeTargetYear={handleTargetYearChange}
           onToggleDaiVanScrubber={() => setShowDaiVanScrubber((v) => !v)}
           onToggleDvMenh={() => setShowDvMenhOverlay((v) => !v)}
           onToggleDvSihua={() => setShowDvSihuaOverlay((v) => !v)}
-          onToggleLnSihua={() => setShowLnSihuaOverlay((v) => !v)}
+          onToggleLnSihua={() =>
+            updateLuuNienLayers((prev) => ({ ...prev, showSihua: !prev.showSihua }))
+          }
+          onChangeLuuNienLayers={updateLuuNienLayers}
           onChangeMobileBoardMode={handleChangeMobileBoardMode}
           onChangeZoomPct={handleChangeZoomPct}
           onEditProfile={onEditProfile}
@@ -801,7 +861,7 @@ export function PalaceEditorialSheet({
             <YearCalendarPopover
               targetYear={displayTargetYear}
               birthYear={temporal?.lunarActive.lunarYear}
-              onChangeTargetYear={onChangeTargetYear}
+              onChangeTargetYear={handleTargetYearChange}
               triggerTestId="mobile-strip-year-btn"
               align="center"
               compact
@@ -836,6 +896,7 @@ export function PalaceEditorialSheet({
               showDvMenhOverlay={showDvMenhOverlay}
               showDvSihuaOverlay={showDvSihuaOverlay}
               showLnSihuaOverlay={showLnSihuaOverlay}
+              luuNienLayers={luuNienLayers}
               showBorrowedVcdStars={showBorrowedVcdStars}
               zoomPct={zoomPct}
               mobileBoardMode={mobileBoardMode}
@@ -847,7 +908,10 @@ export function PalaceEditorialSheet({
               onToggleDaiVanScrubber={() => setShowDaiVanScrubber((v) => !v)}
               onToggleDvMenh={() => setShowDvMenhOverlay((v) => !v)}
               onToggleDvSihua={() => setShowDvSihuaOverlay((v) => !v)}
-              onToggleLnSihua={() => setShowLnSihuaOverlay((v) => !v)}
+              onToggleLnSihua={() =>
+                updateLuuNienLayers((prev) => ({ ...prev, showSihua: !prev.showSihua }))
+              }
+              onChangeLuuNienLayers={updateLuuNienLayers}
               onToggleBorrowedVcdStars={() => setShowBorrowedVcdStars((v) => !v)}
               onChangeZoomPct={handleChangeZoomPct}
               onChangeMobileBoardMode={handleChangeMobileBoardMode}
@@ -876,6 +940,24 @@ export function PalaceEditorialSheet({
         </div>
       </div>
 
+      {lnYearToast !== null && (
+        <div
+          role="status"
+          aria-live="polite"
+          data-testid="luu-nien-auto-toast"
+          className="vm-print-hide mb-1.5 flex items-center justify-between gap-2 rounded-md border border-[var(--vermilion-border)] bg-[var(--vermilion-soft)] px-2.5 py-1 text-xs font-medium text-[var(--vermilion-ink)]"
+        >
+          <span>Đã bật lớp Lưu Niên {lnYearToast} (9 sao L. &amp; Tiểu Hạn/Lưu Nguyệt)</span>
+          <button
+            type="button"
+            className="underline cursor-pointer"
+            onClick={() => setLnYearToast(null)}
+          >
+            Đóng
+          </button>
+        </div>
+      )}
+
       {/* Mobile Vertical Card Deck (hidden unless 'cards' mode is chosen) */}
       <div className={mobileBoardMode === 'cards' ? 'vm-mobile-deck-visible' : 'vm-mobile-deck-hidden'}>
         <MobilePalaceDeck
@@ -885,6 +967,11 @@ export function PalaceEditorialSheet({
           activeDaiHanBranch={effectiveDaiHanBranch}
           showDvMenhOverlay={showDvMenhOverlay}
           showLnSihuaOverlay={showLnSihuaOverlay}
+          luuNienLayers={luuNienLayers}
+          effectiveTargetYear={effectiveTargetYear}
+          luuNienBranch={luuNienBranch}
+          tieuHanPalaceBranch={tieuHanPalaceBranch}
+          nguyetHanByBranch={nguyetHanByBranch}
           daiHanSihuaByBranch={daiHanSihuaByBranch}
           luuNienSihuaByBranch={luuNienSihuaByBranch}
           palaceScores={palaceScores}
@@ -988,12 +1075,14 @@ export function PalaceEditorialSheet({
                   showDvMenhOverlay={showDvMenhOverlay}
                   showDvSihuaOverlay={showDvSihuaOverlay}
                   showLnSihuaOverlay={showLnSihuaOverlay}
+                  luuNienLayers={luuNienLayers}
                   showBorrowedVcdStars={showBorrowedVcdStars}
                   effectiveDaiHanBranch={effectiveDaiHanBranch}
                   eastAsianAge={eastAsianAge}
                   luuNienBranch={luuNienBranch}
+                  tieuHanPalaceBranch={tieuHanPalaceBranch}
                   effectiveTargetYear={effectiveTargetYear}
-                  nguyetMonth={showLnSihuaOverlay ? nguyetHanByBranch.get(palace.branchIndex) : undefined}
+                  nguyetMonth={luuNienLayers.showTieuHanNguyet ? nguyetHanByBranch.get(palace.branchIndex) : undefined}
                   dvSihuaTags={daiHanSihuaByBranch.get(palace.branchIndex) ?? EMPTY_TAGS}
                   lnSihuaTags={luuNienSihuaByBranch.get(palace.branchIndex) ?? EMPTY_TAGS}
                   sameTuanTriet={sameTuanTriet}
@@ -1028,6 +1117,13 @@ export function PalaceEditorialSheet({
               showScholarlyXRay={showScholarlyXRay}
               chartSha256={chartSha256}
               effectiveTargetYear={effectiveTargetYear}
+              isLuuNienActive={isLuuNienModeActive}
+              onSwitchToThienBan={() => updateLuuNienLayers(OFF_LUU_NIEN_LAYERS)}
+              onSwitchToLuuNien={() =>
+                updateLuuNienLayers((prev) =>
+                  isLuuNienAnyLayerActive(prev) ? prev : DEFAULT_ACTIVE_LUU_NIEN_LAYERS,
+                )
+              }
               focusedPalace={focusedPalace}
               focusedLocKyFlows={focusedLocKyFlows}
             />

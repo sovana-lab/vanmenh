@@ -19,6 +19,9 @@ export interface CenterThienBanProps {
   showScholarlyXRay: boolean;
   chartSha256?: string;
   effectiveTargetYear: number;
+  isLuuNienActive?: boolean;
+  onSwitchToThienBan?: () => void;
+  onSwitchToLuuNien?: () => void;
   focusedPalace: WebPalaceViewModel | null;
   focusedLocKyFlows: NonNullable<WebPalaceViewModel['incomingPhiTinh']>;
 }
@@ -52,6 +55,9 @@ export function CenterThienBan({
   showScholarlyXRay,
   chartSha256,
   effectiveTargetYear,
+  isLuuNienActive = false,
+  onSwitchToThienBan,
+  onSwitchToLuuNien,
   focusedPalace,
   focusedLocKyFlows,
 }: CenterThienBanProps) {
@@ -99,9 +105,43 @@ export function CenterThienBan({
         {/* Concise Mobile Overview Thiên Bàn */}
         <div className="laso-center-mobile-summary laso-thienban-scrim min-w-0">
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '4px', flexWrap: 'wrap' }}>
-            <span className="vm-badge vm-badge-vermilion text-[10px] leading-tight" style={{ fontSize: '10px', padding: '1px 5px' }}>
-              THIÊN BÀN
-            </span>
+            {onSwitchToThienBan && onSwitchToLuuNien ? (
+              <div
+                role="group"
+                aria-label="Chế độ Thiên Bàn hoặc Lưu Niên"
+                data-testid="thienban-mode-toggle-mobile"
+                className="inline-flex items-center rounded border border-[var(--border-fine)] bg-[var(--bg-canvas)] p-[1px]"
+              >
+                <button
+                  type="button"
+                  aria-pressed={!isLuuNienActive}
+                  onClick={onSwitchToThienBan}
+                  className={`rounded-sm px-1.5 py-[1px] text-[10px] font-semibold leading-tight cursor-pointer transition-colors ${
+                    !isLuuNienActive
+                      ? 'bg-[var(--vermilion-soft)] text-[var(--vermilion-ink)]'
+                      : 'text-[var(--ink-secondary)] hover:text-[var(--ink-deep)]'
+                  }`}
+                >
+                  ◎ Thiên Bàn
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={isLuuNienActive}
+                  onClick={onSwitchToLuuNien}
+                  className={`rounded-sm px-1.5 py-[1px] text-[10px] font-semibold leading-tight cursor-pointer transition-colors ${
+                    isLuuNienActive
+                      ? 'bg-[#0F766E]/15 text-[#0F766E]'
+                      : 'text-[var(--ink-secondary)] hover:text-[var(--ink-deep)]'
+                  }`}
+                >
+                  Lưu Niên {effectiveTargetYear}
+                </button>
+              </div>
+            ) : (
+              <span className="vm-badge vm-badge-vermilion text-[10px] leading-tight" style={{ fontSize: '10px', padding: '1px 5px' }}>
+                THIÊN BÀN
+              </span>
+            )}
             <span
               data-testid="thienban-mobile-silo-badge"
               title={formattedSiloLabel}
@@ -166,7 +206,42 @@ export function CenterThienBan({
               >
                 {mobileEyebrowLabel}
               </span>
-              {showScholarlyXRay ? (
+              {onSwitchToThienBan && onSwitchToLuuNien ? (
+                <div
+                  role="group"
+                  aria-label="Chuyển đổi Thiên Bàn và Lưu Niên"
+                  data-testid="thienban-mode-toggle"
+                  className="inline-flex items-center rounded-md border border-[var(--border-fine)] bg-[var(--bg-canvas)] p-0.5"
+                >
+                  <button
+                    type="button"
+                    data-testid="thienban-mode-btn"
+                    aria-pressed={!isLuuNienActive}
+                    onClick={onSwitchToThienBan}
+                    className={`inline-flex items-center gap-1 rounded px-2 py-0.5 text-[11px] font-bold tracking-wide cursor-pointer transition-colors ${
+                      !isLuuNienActive
+                        ? 'bg-[var(--vermilion-soft)] text-[var(--vermilion-ink)] border border-[var(--vermilion-border)]'
+                        : 'text-[var(--ink-secondary)] hover:text-[var(--ink-deep)] border border-transparent'
+                    }`}
+                  >
+                    <Compass size={12} strokeWidth={1.6} aria-hidden="true" />
+                    <span>{showScholarlyXRay ? 'THIÊN BÀN GỐC' : 'THIÊN BÀN'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="luunien-mode-btn"
+                    aria-pressed={isLuuNienActive}
+                    onClick={onSwitchToLuuNien}
+                    className={`inline-flex items-center rounded px-2 py-0.5 text-[11px] font-bold tracking-wide cursor-pointer transition-colors ${
+                      isLuuNienActive
+                        ? 'bg-[#0F766E]/15 text-[#0F766E] border border-[#0F766E]/40'
+                        : 'text-[var(--ink-secondary)] hover:text-[var(--ink-deep)] border border-transparent'
+                    }`}
+                  >
+                    <span>LƯU NIÊN {effectiveTargetYear}</span>
+                  </button>
+                </div>
+              ) : showScholarlyXRay ? (
                 <span className="sovana-badge">
                   <Compass size={13} strokeWidth={1.5} aria-hidden="true" />
                   <span>THIÊN BÀN GỐC</span>

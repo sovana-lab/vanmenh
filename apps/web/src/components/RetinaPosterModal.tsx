@@ -6,7 +6,6 @@ import { describeBirthHour, describeTemporalBirth } from '../lib/textDossier';
 import {
   BRANCH_ELEMENTS,
   SHA_STAR_NAMES,
-  classifyLuuDongTinhStars,
   collectDisplayMinorStars,
   formatBrightnessShortVi,
   getPalacePolarityElementVi,
@@ -15,7 +14,8 @@ import {
 } from '../lib/starMetadata';
 import { useDialogA11y } from '../lib/useDialogA11y';
 import { ARCHIVAL_COLORS, ARCHIVAL_DARK_COLORS } from '../styles/tokens';
-import type { FiveElementVi, WebFullBundle, WebPalaceViewModel, WebStarViewModel } from '../types/viewModels';
+import { partitionLuuStars } from '../lib/luuNienHelpers';
+import type { FiveElementVi, LuuNienLayerPrefs, WebFullBundle, WebPalaceViewModel, WebStarViewModel } from '../types/viewModels';
 
 export type PosterLayoutMode = 'traditional' | 'topographic';
 export type PosterOrientation = 'portrait' | 'landscape';
@@ -26,6 +26,7 @@ export interface PosterRenderOptions {
   orientation?: PosterOrientation;
   theme?: PosterTheme;
   maskIdentity?: boolean;
+  luuNienLayers?: LuuNienLayerPrefs;
 }
 
 export interface RetinaPosterModalProps {
@@ -33,6 +34,7 @@ export interface RetinaPosterModalProps {
   profile: BirthProfileState;
   bundle: WebFullBundle;
   defaultMaskIdentity?: boolean;
+  luuNienLayers?: LuuNienLayerPrefs;
   onClose: () => void;
 }
 
@@ -345,6 +347,7 @@ function buildTraditionalSheetSvg(
   maskIdentity: boolean,
   orientation: PosterOrientation,
   theme: PosterTheme,
+  luuNienLayers?: LuuNienLayerPrefs,
 ): string {
   const palette = getPalette(theme);
   const isPortrait = orientation === 'portrait';
@@ -408,13 +411,15 @@ function buildTraditionalSheetSvg(
       .filter((s) => SHA_STAR_NAMES.has(s.name) || s.sihuaTransform === 'Hóa Kỵ')
       .map((s) => toMinorItem(s, true));
 
-    if (!isPhiTinh) {
-      const luuDong = classifyLuuDongTinhStars(palace);
-      for (const st of luuDong.cat) {
-        catItems.push({ label: st.label, elementVi: st.elementVi, bold: false, italic: true });
+    const showLnStars = luuNienLayers ? luuNienLayers.showStars : true;
+    const showLnTieuHanNguyet = luuNienLayers ? luuNienLayers.showTieuHanNguyet : true;
+    if (!isPhiTinh && showLnStars) {
+      const luuPart = partitionLuuStars(palace.luuDongTinh);
+      for (const label of luuPart.catStars) {
+        catItems.push({ label, elementVi: 'Thủy', bold: false, italic: true });
       }
-      for (const st of luuDong.hung) {
-        hungItems.push({ label: st.label, elementVi: st.elementVi, bold: true, italic: true });
+      for (const label of luuPart.hungStars) {
+        hungItems.push({ label, elementVi: 'Mộc', bold: true, italic: true });
       }
     }
 
@@ -460,15 +465,14 @@ function buildTraditionalSheetSvg(
         <text x="10" y="${isPortrait ? 34 : 30}" fill="${elementColor(branchElem, palette)}" font-family="${SANS_FONT}" font-size="${isPortrait ? 11 : 10}" font-weight="700">${escapeXml(polarityElem)}</text>
         <text x="${cw / 2}" y="${isPortrait ? 25 : 22}" text-anchor="middle" fill="${palace.isMenh ? palette.vermilionInk : palette.inkDeep}" font-family="${SANS_FONT}" font-size="${isPortrait ? 14.5 : 13.5}" font-weight="800">${escapeXml(palace.palaceName.toUpperCase())}${palace.isThan ? ' · THÂN' : ''}</text>
         <text x="${cw - 10}" y="18" text-anchor="end" fill="${palette.inkDeep}" font-family="${SANS_FONT}" font-size="${isPortrait ? 12 : 11}" font-weight="700">${palace.daiHanStartAge}</text>
-        ${nguyetMonth !== undefined ? `<text x="${cw - 10}" y="${isPortrait ? 34 : 30}" text-anchor="end" fill="${palette.inkMuted}" font-family="${SANS_FONT}" font-size="${isPortrait ? 11 : 10}" font-weight="600">Th.${nguyetMonth}</text>` : ''}
         <line x1="8" y1="${headerDivY}" x2="${cw - 8}" y2="${headerDivY}" stroke="${palette.borderFine}" stroke-width="0.9"/>
         ${majorMarkup}
         ${catMarkup}
         ${hungMarkup}
         <line x1="8" y1="${footerLineY}" x2="${cw - 8}" y2="${footerLineY}" stroke="${palette.borderFine}" stroke-width="0.9"/>
-        <text x="10" y="${footerTextY}" fill="${dvShort === 'Mệnh' ? palette.astralGoldInk : palette.inkMuted}" font-family="${SANS_FONT}" font-size="${isPortrait ? 11.2 : 10.2}" font-weight="${dvShort === 'Mệnh' ? '800' : '600'}">${dvShort ? `ĐV.${escapeXml(dvShort.toUpperCase())}` : ''}</text>
+        <text x="10" y="${footerTextY}" fill="${showLnTieuHanNguyet && activeSheet.luuNienSummary?.tieuHanPalaceBranch === palace.branchIndex ? palette.vermilionInk : dvShort === 'Mệnh' ? palette.astralGoldInk : palette.inkMuted}" font-family="${SANS_FONT}" font-size="${isPortrait ? 11.2 : 10.2}" font-weight="${showLnTieuHanNguyet && activeSheet.luuNienSummary?.tieuHanPalaceBranch === palace.branchIndex ? '800' : '600'}">${showLnTieuHanNguyet && palace.tieuHanBranchVi ? escapeXml(palace.tieuHanBranchVi) : dvShort ? `ĐV.${escapeXml(dvShort.toUpperCase())}` : ''}</text>
         <text x="${cw / 2}" y="${footerTextY}" text-anchor="middle" fill="${elementColor(getStarElement(palace.trangSinhLabel, palace.branchIndex), palette)}" font-family="${SANS_FONT}" font-size="${isPortrait ? 11.5 : 10.5}" font-weight="700">${escapeXml(palace.trangSinhLabel)}</text>
-        <text x="${cw - 10}" y="${footerTextY}" text-anchor="end" fill="${palace.branchIndex === luuNienBranch ? palette.vermilionInk : palette.inkMuted}" font-family="${SANS_FONT}" font-size="${isPortrait ? 11.2 : 10.2}" font-weight="${palace.branchIndex === luuNienBranch ? '800' : '600'}">${lnShort ? `LN.${escapeXml(lnShort.toUpperCase())}` : ''}</text>
+        <text x="${cw - 10}" y="${footerTextY}" text-anchor="end" fill="${showLnTieuHanNguyet && nguyetMonth !== undefined ? '#0F766E' : palace.branchIndex === luuNienBranch ? palette.vermilionInk : palette.inkMuted}" font-family="${SANS_FONT}" font-size="${isPortrait ? 11.2 : 10.2}" font-weight="${showLnTieuHanNguyet && nguyetMonth !== undefined ? '700' : '600'}">${showLnTieuHanNguyet && nguyetMonth !== undefined ? `Tháng ${nguyetMonth}` : lnShort ? `LN.${escapeXml(lnShort.toUpperCase())}` : ''}</text>
       </g>`;
   };
 
@@ -890,7 +894,7 @@ export function buildPosterSvgMarkup(
   if (layout === 'topographic') {
     return buildTopographicPosterSvg(profile, bundle, embeddedStyleBlock, maskIdentity, theme);
   }
-  return buildTraditionalSheetSvg(profile, bundle, embeddedStyleBlock, maskIdentity, orientation, theme);
+  return buildTraditionalSheetSvg(profile, bundle, embeddedStyleBlock, maskIdentity, orientation, theme, options.luuNienLayers);
 }
 
 const DOWNLOAD_URL_REVOKE_DELAY_MS = 1000;
@@ -975,6 +979,7 @@ export function RetinaPosterModal({
   profile,
   bundle,
   defaultMaskIdentity = false,
+  luuNienLayers,
   onClose,
 }: RetinaPosterModalProps) {
   const shouldReduceMotion = useReducedMotion();
@@ -1050,9 +1055,10 @@ export function RetinaPosterModal({
             orientation: effectiveOrientation,
             theme: posterTheme,
             maskIdentity,
+            luuNienLayers,
           })
         : '',
-    [isOpen, isInvariantOnly, profile, bundle, embeddedFontCss, layoutMode, effectiveOrientation, posterTheme, maskIdentity],
+    [isOpen, isInvariantOnly, profile, bundle, embeddedFontCss, layoutMode, effectiveOrientation, posterTheme, maskIdentity, luuNienLayers],
   );
 
   const [svgPreviewUrl, setSvgPreviewUrl] = useState<string>('');

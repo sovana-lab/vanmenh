@@ -235,6 +235,8 @@ function mapZiweiSheet(
       luuDongTinh: primary.luuNien?.luuDongTinhByBranch?.[bIdx]
         ? [...primary.luuNien.luuDongTinhByBranch[bIdx]!]
         : [],
+      tieuHanBranchIndex: p.tieuHanBranchIndex,
+      tieuHanBranchVi: p.tieuHanBranchVi,
       ...(includeIncomingPhiTinh
         ? {
             selfTransforms: tuHoaInfo?.selfTransforms ?? [],

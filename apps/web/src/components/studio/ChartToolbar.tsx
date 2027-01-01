@@ -18,7 +18,13 @@ import {
   X,
 } from 'lucide-react';
 import { cn } from '../../lib/cn';
+import {
+  FULL_LUU_NIEN_LAYERS,
+  OFF_LUU_NIEN_LAYERS,
+  isLuuNienAnyLayerActive,
+} from '../../lib/luuNienHelpers';
 import type { ActiveSiloMode } from '../../lib/urlState';
+import type { LuuNienLayerPrefs } from '../../types/viewModels';
 import type { ToolbarMode } from '../../lib/workspacePrefs';
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 import { TermHelpPopover } from '../ui/term-help-popover';
@@ -39,6 +45,7 @@ export interface ChartToolbarProps {
   showDvMenhOverlay: boolean;
   showDvSihuaOverlay: boolean;
   showLnSihuaOverlay: boolean;
+  luuNienLayers?: LuuNienLayerPrefs;
   showBorrowedVcdStars?: boolean;
   zoomPct: 100 | 125 | 150;
   mobileBoardMode: BoardViewMode;
@@ -53,6 +60,7 @@ export interface ChartToolbarProps {
   onToggleDvMenh: () => void;
   onToggleDvSihua: () => void;
   onToggleLnSihua: () => void;
+  onChangeLuuNienLayers?: (layers: LuuNienLayerPrefs) => void;
   onToggleBorrowedVcdStars?: () => void;
   onChangeZoomPct: (zoom: 100 | 125 | 150) => void;
   onChangeMobileBoardMode: (mode: BoardViewMode) => void;
@@ -478,6 +486,7 @@ export interface ChartCustomizePopoverProps {
   showDvMenhOverlay: boolean;
   showDvSihuaOverlay: boolean;
   showLnSihuaOverlay: boolean;
+  luuNienLayers?: LuuNienLayerPrefs;
   showBorrowedVcdStars?: boolean;
   zoomPct: 100 | 125 | 150;
   mobileBoardMode: BoardViewMode;
@@ -490,6 +499,7 @@ export interface ChartCustomizePopoverProps {
   onToggleDvMenh: () => void;
   onToggleDvSihua: () => void;
   onToggleLnSihua: () => void;
+  onChangeLuuNienLayers?: (layers: LuuNienLayerPrefs) => void;
   onToggleBorrowedVcdStars?: () => void;
   onChangeZoomPct: (zoom: 100 | 125 | 150) => void;
   onChangeMobileBoardMode: (mode: BoardViewMode) => void;
@@ -512,6 +522,7 @@ export function ChartCustomizePopover({
   showDvMenhOverlay,
   showDvSihuaOverlay,
   showLnSihuaOverlay,
+  luuNienLayers,
   showBorrowedVcdStars = false,
   zoomPct,
   mobileBoardMode,
@@ -524,6 +535,7 @@ export function ChartCustomizePopover({
   onToggleDvMenh,
   onToggleDvSihua,
   onToggleLnSihua,
+  onChangeLuuNienLayers,
   onToggleBorrowedVcdStars,
   onChangeZoomPct,
   onChangeMobileBoardMode,
@@ -778,20 +790,114 @@ export function ChartCustomizePopover({
             >
               ĐV.Tứ Hóa
             </button>
-            <button
-              type="button"
-              aria-pressed={showLnSihuaOverlay}
-              onClick={onToggleLnSihua}
-              className={cn(
-                'min-h-[44px] min-w-[44px] rounded-sm border px-2.5 text-xs font-medium cursor-pointer',
-                FOCUS_RING,
-                showLnSihuaOverlay
-                  ? 'border-[var(--vermilion-border)] bg-[var(--vermilion-soft)] text-[var(--vermilion-ink)]'
-                  : 'border-[var(--border-fine)] bg-[var(--bg-recessed)] text-[var(--ink-secondary)]',
-              )}
-            >
-              Lưu Niên {clampedTargetYear}
-            </button>
+            {onChangeLuuNienLayers && luuNienLayers ? (
+              <div
+                data-testid="luu-nien-layers-group"
+                className="w-full rounded-md border border-[var(--border-fine)] bg-[var(--bg-recessed)] p-2 space-y-1.5"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
+                    Lớp Lưu Niên {clampedTargetYear}
+                  </span>
+                  <span
+                    className={cn(
+                      'rounded px-1.5 py-0.5 text-[10px] font-semibold',
+                      isLuuNienAnyLayerActive(luuNienLayers)
+                        ? 'bg-[#0F766E]/15 text-[#0F766E]'
+                        : 'bg-[var(--bg-canvas)] text-[var(--ink-muted)]',
+                    )}
+                  >
+                    {isLuuNienAnyLayerActive(luuNienLayers) ? 'Đang bật' : 'Thiên Bàn'}
+                  </span>
+                </div>
+                <label className="flex min-h-[32px] items-center gap-2 text-xs text-[var(--ink-deep)] cursor-pointer">
+                  <input
+                    type="checkbox"
+                    data-testid="ln-toggle-stars"
+                    checked={luuNienLayers.showStars}
+                    onChange={() =>
+                      onChangeLuuNienLayers({ ...luuNienLayers, showStars: !luuNienLayers.showStars })
+                    }
+                    className="h-3.5 w-3.5 accent-[#0F766E]"
+                  />
+                  <span>9 Sao Lưu Niên (L.)</span>
+                </label>
+                <label className="flex min-h-[32px] items-center gap-2 text-xs text-[var(--ink-deep)] cursor-pointer">
+                  <input
+                    type="checkbox"
+                    data-testid="ln-toggle-tieuhan-nguyet"
+                    checked={luuNienLayers.showTieuHanNguyet}
+                    onChange={() =>
+                      onChangeLuuNienLayers({
+                        ...luuNienLayers,
+                        showTieuHanNguyet: !luuNienLayers.showTieuHanNguyet,
+                      })
+                    }
+                    className="h-3.5 w-3.5 accent-[#0F766E]"
+                  />
+                  <span>Tiểu Hạn &amp; Lưu Nguyệt (Tháng 1–12)</span>
+                </label>
+                <label className="flex min-h-[32px] items-center gap-2 text-xs text-[var(--ink-deep)] cursor-pointer">
+                  <input
+                    type="checkbox"
+                    data-testid="ln-toggle-sihua"
+                    checked={luuNienLayers.showSihua}
+                    onChange={() =>
+                      onChangeLuuNienLayers({ ...luuNienLayers, showSihua: !luuNienLayers.showSihua })
+                    }
+                    className="h-3.5 w-3.5 accent-[var(--vermilion-ink)]"
+                  />
+                  <span>Lưu Tứ Hóa (L. Lộc / Quyền / Khoa / Kỵ)</span>
+                </label>
+                <div className="flex flex-wrap gap-1.5 pt-1">
+                  <button
+                    type="button"
+                    data-testid="ln-preset-thienban"
+                    onClick={() => onChangeLuuNienLayers(OFF_LUU_NIEN_LAYERS)}
+                    className={cn(
+                      'min-h-[32px] rounded-sm border px-2 text-[11px] font-medium cursor-pointer',
+                      FOCUS_RING,
+                      !isLuuNienAnyLayerActive(luuNienLayers)
+                        ? 'border-[var(--vermilion-border)] bg-[var(--vermilion-soft)] text-[var(--vermilion-ink)]'
+                        : 'border-[var(--border-fine)] bg-[var(--bg-canvas)] text-[var(--ink-secondary)] hover:text-[var(--ink-deep)]',
+                    )}
+                  >
+                    Chỉ xem Thiên Bàn
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="ln-preset-full"
+                    onClick={() => onChangeLuuNienLayers(FULL_LUU_NIEN_LAYERS)}
+                    className={cn(
+                      'min-h-[32px] rounded-sm border px-2 text-[11px] font-medium cursor-pointer',
+                      FOCUS_RING,
+                      luuNienLayers.showStars &&
+                        luuNienLayers.showTieuHanNguyet &&
+                        luuNienLayers.showSihua
+                        ? 'border-[#0F766E]/40 bg-[#0F766E]/15 text-[#0F766E]'
+                        : 'border-[var(--border-fine)] bg-[var(--bg-canvas)] text-[var(--ink-secondary)] hover:text-[var(--ink-deep)]',
+                    )}
+                  >
+                    Xem đủ Vận Hạn
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <button
+                type="button"
+                aria-pressed={showLnSihuaOverlay}
+                onClick={onToggleLnSihua}
+                className={cn(
+                  'min-h-[44px] min-w-[44px] rounded-sm border px-2.5 text-xs font-medium cursor-pointer',
+                  FOCUS_RING,
+                  showLnSihuaOverlay
+                    ? 'border-[var(--vermilion-border)] bg-[var(--vermilion-soft)] text-[var(--vermilion-ink)]'
+                    : 'border-[var(--border-fine)] bg-[var(--bg-recessed)] text-[var(--ink-secondary)]',
+                )}
+              >
+                Lưu Niên {clampedTargetYear}
+              </button>
+            )}
             {onToggleBorrowedVcdStars && (
               <button
                 type="button"
@@ -1038,6 +1144,7 @@ export function ChartToolbar({
   showDvMenhOverlay,
   showDvSihuaOverlay,
   showLnSihuaOverlay,
+  luuNienLayers,
   showBorrowedVcdStars = false,
   zoomPct,
   mobileBoardMode,
@@ -1052,6 +1159,7 @@ export function ChartToolbar({
   onToggleDvMenh,
   onToggleDvSihua,
   onToggleLnSihua,
+  onChangeLuuNienLayers,
   onToggleBorrowedVcdStars,
   onChangeZoomPct,
   onChangeMobileBoardMode,
@@ -1318,6 +1426,7 @@ export function ChartToolbar({
             showDvMenhOverlay={showDvMenhOverlay}
             showDvSihuaOverlay={showDvSihuaOverlay}
             showLnSihuaOverlay={showLnSihuaOverlay}
+            luuNienLayers={luuNienLayers}
             showBorrowedVcdStars={showBorrowedVcdStars}
             zoomPct={zoomPct}
             mobileBoardMode={mobileBoardMode}
@@ -1328,6 +1437,7 @@ export function ChartToolbar({
             onToggleDvMenh={onToggleDvMenh}
             onToggleDvSihua={onToggleDvSihua}
             onToggleLnSihua={onToggleLnSihua}
+            onChangeLuuNienLayers={onChangeLuuNienLayers}
             onToggleBorrowedVcdStars={onToggleBorrowedVcdStars}
             onChangeZoomPct={onChangeZoomPct}
             onChangeMobileBoardMode={onChangeMobileBoardMode}

@@ -1,5 +1,11 @@
 import { readDestination, studioState, type Destination } from './studioDestination';
 import { type ComponentType, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  DEFAULT_ACTIVE_LUU_NIEN_LAYERS,
+  OFF_LUU_NIEN_LAYERS,
+  isLuuNienAnyLayerActive,
+} from '../lib/luuNienHelpers';
+import type { LuuNienLayerPrefs } from '../types/viewModels';
 import type { ReadingChapterId } from '../../../../shared/contracts/index.js';
 import { ensureClassicalCjkFont } from '../lib/loadClassicalCjkFont';
 import { lazyWithRetry } from '../lib/lazyWithRetry';
@@ -394,8 +400,13 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
     emitTienSinhMood('explaining', schoolHint, 6000);
   }, []);
 
+  const [luuNienLayers, setLuuNienLayers] = useState<LuuNienLayerPrefs>(OFF_LUU_NIEN_LAYERS);
+
   const handleChangeTargetYear = useCallback((year: number) => {
     setProfile((prev) => (prev.targetYear === year ? prev : { ...prev, targetYear: year }));
+    setLuuNienLayers((prev) =>
+      isLuuNienAnyLayerActive(prev) ? prev : DEFAULT_ACTIVE_LUU_NIEN_LAYERS,
+    );
   }, []);
 
   const handleCastMaiHoa = useCallback(() => {
@@ -776,6 +787,8 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
               }}
               onConsumePendingChapter={() => setPendingChapterId(null)}
               onChangeTargetYear={handleChangeTargetYear}
+              luuNienLayers={luuNienLayers}
+              onChangeLuuNienLayers={setLuuNienLayers}
               onChangeReadingMode={handleChangeReadingMode}
               onOpenGlossary={handleOpenGlossary}
               onOpenHopBan={() => setIsHopBanOpen(true)}
@@ -883,6 +896,7 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
           setHopBanPartner={setHopBanPartner}
           isPosterOpen={isPosterOpen}
           setIsPosterOpen={setIsPosterOpen}
+          luuNienLayers={luuNienLayers}
           isSavedOpen={isSavedOpen}
           setIsSavedOpen={setIsSavedOpen}
           isXRayOpen={isXRayOpen}

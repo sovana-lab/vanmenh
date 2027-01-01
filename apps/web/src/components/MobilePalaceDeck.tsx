@@ -1,9 +1,11 @@
 import { useRef, useState, type CSSProperties, type TouchEvent } from 'react';
 import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, PanelRightOpen } from 'lucide-react';
+import { partitionLuuStars } from '../lib/luuNienHelpers';
 import { collectDisplayMinorStars, getRelativePalaceShortName, getStarElement, SHA_STAR_NAMES } from '../lib/starMetadata';
 import type { ActiveSiloMode } from '../lib/urlState';
 import type {
   FiveElementVi,
+  LuuNienLayerPrefs,
   WebExpertPalaceScore,
   WebPalaceViewModel,
   WebZiweiSheetViewModel,
@@ -21,6 +23,11 @@ export interface MobilePalaceDeckProps {
   activeDaiHanBranch?: number | null;
   showDvMenhOverlay?: boolean;
   showLnSihuaOverlay?: boolean;
+  luuNienLayers?: LuuNienLayerPrefs;
+  effectiveTargetYear?: number;
+  luuNienBranch?: number;
+  tieuHanPalaceBranch?: number | null;
+  nguyetHanByBranch?: ReadonlyMap<number, number>;
   daiHanSihuaByBranch?: ReadonlyMap<number, string[]>;
   luuNienSihuaByBranch?: ReadonlyMap<number, string[]>;
   palaceScores?: readonly WebExpertPalaceScore[];
@@ -117,7 +124,12 @@ function PalaceMobileCard({
   isActiveDaiHan,
   isPhiTinh,
   isLaiNhan,
-  showLnSihuaOverlay,
+  showLnStars,
+  showLnTieuHanNguyet,
+  isLuuNienThaiTue,
+  isTieuHanTarget,
+  effectiveTargetYear,
+  nguyetMonth,
   dvRoleShort,
   dvSihuaTags,
   lnSihuaTags,
@@ -132,7 +144,12 @@ function PalaceMobileCard({
   isActiveDaiHan: boolean;
   isPhiTinh: boolean;
   isLaiNhan: boolean;
-  showLnSihuaOverlay: boolean;
+  showLnStars: boolean;
+  showLnTieuHanNguyet: boolean;
+  isLuuNienThaiTue: boolean;
+  isTieuHanTarget: boolean;
+  effectiveTargetYear?: number;
+  nguyetMonth?: number;
   dvRoleShort: string;
   dvSihuaTags: readonly string[];
   lnSihuaTags: readonly string[];
@@ -240,6 +257,16 @@ function PalaceMobileCard({
               {tag}
             </span>
           ))}
+          {isLuuNienThaiTue && (
+            <span className="vm-badge vm-badge-vermilion whitespace-nowrap" style={{ fontSize: '0.8125rem' }}>
+              L.Thái Tuế{effectiveTargetYear ? ` ${effectiveTargetYear}` : ''}
+            </span>
+          )}
+          {isTieuHanTarget && (
+            <span className="vm-badge vm-badge-gold whitespace-nowrap" style={{ fontSize: '0.8125rem' }}>
+              Tiểu Hạn
+            </span>
+          )}
           {lnSihuaTags.map((tag) => (
             <span key={tag} className="vm-badge vm-badge-vermilion" style={{ fontSize: '0.8125rem' }}>
               {tag}
@@ -370,12 +397,22 @@ function PalaceMobileCard({
                   </span>
                 ))
               : '—'}
+            {showLnStars && (() => {
+              const luuCat = partitionLuuStars(palace.luuDongTinh).catStars;
+              if (luuCat.length === 0) return null;
+              return (
+                <span data-testid="mobile-luu-cat-stars" style={{ fontStyle: 'italic', fontWeight: 600, color: '#0F766E' }}>
+                  {catStars.length > 0 ? ', ' : ''}
+                  {luuCat.join(', ')}
+                </span>
+              );
+            })()}
           </div>
         </div>
-        {(!isPhiTinh || satStars.length > 0 || (showLnSihuaOverlay && palace.luuDongTinh.length > 0)) && (
+        {(!isPhiTinh || satStars.length > 0 || (showLnStars && partitionLuuStars(palace.luuDongTinh).hungStars.length > 0)) && (
           <div>
             <div style={{ fontSize: '0.8125rem', fontWeight: 700, textTransform: 'uppercase', color: 'var(--vermilion-ink)', marginBottom: '0.3rem' }}>
-              Sát tinh{showLnSihuaOverlay ? ' & Lưu niên' : ''}
+              Sát tinh{showLnStars ? ' & Lưu niên' : ''}
             </div>
             <div style={{ fontSize: '0.91rem', lineHeight: 1.55, color: 'var(--ink-secondary)' }}>
               {satStars.length > 0
@@ -399,21 +436,55 @@ function PalaceMobileCard({
                     </span>
                   ))
                 : 'Ít sát tinh'}
-              {showLnSihuaOverlay && palace.luuDongTinh.length > 0 && (
-                <div style={{ marginTop: '0.25rem', fontSize: '0.8125rem', fontWeight: 600 }}>
-                  ✦{' '}
-                  {palace.luuDongTinh.map((st, idx) => (
-                    <span key={`${st}-${idx}`}>
-                      {idx > 0 ? ', ' : ''}
-                      <span className={`elem-${resolveStarElement(st, palace.branchIndex)}`}>{st}</span>
-                    </span>
-                  ))}
-                </div>
-              )}
+              {showLnStars && (() => {
+                const luuHung = partitionLuuStars(palace.luuDongTinh).hungStars;
+                if (luuHung.length === 0) return null;
+                return (
+                  <div data-testid="mobile-luu-hung-stars" style={{ marginTop: '0.2rem', fontSize: '0.85rem', fontStyle: 'italic', fontWeight: 600, color: '#2563EB' }}>
+                    {luuHung.join(', ')}
+                  </div>
+                );
+              })()}
             </div>
           </div>
         )}
       </div>
+
+      {showLnTieuHanNguyet && (palace.tieuHanBranchVi || nguyetMonth !== undefined) && (
+        <div
+          data-testid={`mobile-card-footer-3col-${palace.branchIndex}`}
+          className="mono"
+          style={{
+            display: 'grid',
+            gridTemplateColumns: '1fr auto 1fr',
+            alignItems: 'center',
+            gap: '0.5rem',
+            fontSize: '0.8125rem',
+            borderTop: '1px solid var(--hairline-subtle, var(--border-fine))',
+            paddingTop: '0.45rem',
+          }}
+        >
+          <span style={{ justifySelf: 'start' }}>
+            {palace.tieuHanBranchVi ? (
+              <span
+                className={
+                  isTieuHanTarget
+                    ? 'rounded px-1.5 py-0.5 bg-[var(--vermilion-soft)] text-[var(--vermilion-ink)] font-bold'
+                    : 'font-semibold text-[var(--ink-secondary)]'
+                }
+              >
+                TH: {palace.tieuHanBranchVi}
+              </span>
+            ) : null}
+          </span>
+          <span className={`elem-${resolveStarElement(palace.trangSinhLabel, palace.branchIndex)} font-semibold`}>
+            {palace.trangSinhLabel}
+          </span>
+          <span style={{ justifySelf: 'end', fontWeight: 700, color: '#0F766E' }}>
+            {nguyetMonth !== undefined ? `Tháng ${nguyetMonth}` : ''}
+          </span>
+        </div>
+      )}
 
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', flexWrap: 'wrap', borderTop: '1px solid var(--hairline-subtle, var(--border-fine))', paddingTop: '0.55rem' }}>
         {!isPhiTinh ? (
@@ -455,6 +526,11 @@ export function MobilePalaceDeck({
   activeDaiHanBranch = null,
   showDvMenhOverlay = false,
   showLnSihuaOverlay = false,
+  luuNienLayers,
+  effectiveTargetYear,
+  luuNienBranch,
+  tieuHanPalaceBranch = null,
+  nguyetHanByBranch,
   daiHanSihuaByBranch,
   luuNienSihuaByBranch,
   palaceScores,
@@ -474,17 +550,30 @@ export function MobilePalaceDeck({
     (activeBranch + 6) % 12,
   ]);
 
+  const showLnStars = luuNienLayers ? luuNienLayers.showStars : showLnSihuaOverlay;
+  const showLnTieuHanNguyet = luuNienLayers ? luuNienLayers.showTieuHanNguyet : showLnSihuaOverlay;
+  const showLnSihua = luuNienLayers ? luuNienLayers.showSihua : showLnSihuaOverlay;
+  const isAnyLnActive = showLnStars || showLnTieuHanNguyet || showLnSihua;
+  const resolvedLnBranch = luuNienBranch ?? sheet.luuNienSummary?.luuNienPalaceBranch;
+  const resolvedThBranch = tieuHanPalaceBranch ?? sheet.luuNienSummary?.tieuHanPalaceBranch ?? null;
+  const resolvedYear = effectiveTargetYear ?? sheet.luuNienSummary?.targetYear;
+
   const getDvProps = (branchIndex: number) => ({
     isActiveDaiHan: showDvMenhOverlay && activeDaiHanBranch !== null && activeDaiHanBranch === branchIndex,
     isPhiTinh,
     isLaiNhan: isPhiTinh && sheet.laiNhanCung?.primaryBranchIndex === branchIndex,
-    showLnSihuaOverlay,
+    showLnStars,
+    showLnTieuHanNguyet,
+    isLuuNienThaiTue: isAnyLnActive && resolvedLnBranch !== undefined && resolvedLnBranch === branchIndex,
+    isTieuHanTarget: showLnTieuHanNguyet && resolvedThBranch !== null && resolvedThBranch === branchIndex,
+    effectiveTargetYear: resolvedYear,
+    nguyetMonth: showLnTieuHanNguyet ? nguyetHanByBranch?.get(branchIndex) : undefined,
     dvRoleShort:
       showDvMenhOverlay && activeDaiHanBranch !== null
         ? getRelativePalaceShortName(activeDaiHanBranch, branchIndex)
         : '',
     dvSihuaTags: daiHanSihuaByBranch?.get(branchIndex) ?? [],
-    lnSihuaTags: showLnSihuaOverlay ? (luuNienSihuaByBranch?.get(branchIndex) ?? []) : [],
+    lnSihuaTags: showLnSihua ? (luuNienSihuaByBranch?.get(branchIndex) ?? []) : [],
     palaceScore: scoreMap.get(branchIndex),
     fallbackAnnualYear: sheet.luuNienSummary?.targetYear ?? null,
   });

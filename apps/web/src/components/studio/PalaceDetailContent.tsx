@@ -515,6 +515,8 @@ export function PalaceDetailContent({
   // ponytail: track expanded branch directly so switching palaces auto-collapses without useEffect
   const [expandedMinorBranch, setExpandedMinorBranch] = useState<number | null>(null);
   const showMinorStars = !isPlain || expandedMinorBranch === palace.branchIndex;
+  const [showAllMatchingChips, setShowAllMatchingChips] = useState(false);
+
   const isPhiTinh = sheet.silo === 'bac-phai-phi-tinh';
   const luuNienSummary = sheet.luuNienSummary;
   const oppositeBranch = (palace.branchIndex + 6) % 12;
@@ -1214,52 +1216,86 @@ export function PalaceDetailContent({
       {!isPlain && palace.palaceName !== 'Tật Ách' && everydayCuesBlock}
 
       {/* Matching Domain Provenance Chips (Expert Mode Only) */}
-      {!isPlain && matchingChips.length > 0 && (
-        <section className="pt-3 border-t border-[var(--border-fine)]">
-          <SectionHeading className="m-0 mb-2 text-sm font-bold text-[var(--ink-deep)] flex items-center gap-1.5">
-            <BookOpen size={15} aria-hidden="true" />
-            <span>Luận giải chi tiết cho cung này ({matchingChips.length})</span>
-          </SectionHeading>
-          <div className="flex flex-col gap-2.5">
-            {matchingChips.slice(0, 6).map((chip) => (
-              <div key={chip.nodeId} className="pt-2 border-t border-dashed border-[var(--border-fine)]">
-                <div className="flex items-center gap-1.5 flex-wrap mb-1">
-                  <span
-                    className={`vm-badge ${
-                      chip.polarity === 'CAT'
-                        ? 'vm-badge-consensus'
-                        : chip.polarity === 'HUNG'
-                          ? 'vm-badge-vermilion'
-                          : ''
-                    }`}
-                  >
-                    {chip.badgeText}
-                  </span>
-                  {chip.rarityPct !== undefined && (
-                    <span className="mono text-[11px] text-[var(--ink-muted)]">
-                      Tỷ lệ gặp: {chip.rarityPct.toFixed(2)}%
+      {!isPlain && matchingChips.length > 0 && (() => {
+        const catCount = matchingChips.filter((c) => c.polarity === 'CAT').length;
+        const hungCount = matchingChips.filter((c) => c.polarity === 'HUNG').length;
+        const visibleChips = showAllMatchingChips ? matchingChips : matchingChips.slice(0, 6);
+        return (
+          <section className="pt-3 border-t border-[var(--border-fine)]">
+            <SectionHeading className="m-0 mb-2 text-sm font-bold text-[var(--ink-deep)] flex items-center gap-1.5">
+              <BookOpen size={15} aria-hidden="true" />
+              <span>Luận giải chi tiết cho cung này ({matchingChips.length})</span>
+            </SectionHeading>
+            <div
+              data-testid="palace-provenance-summary"
+              className="mb-2.5 flex flex-wrap items-center gap-1.5 rounded-md border border-[var(--border-fine)] bg-[var(--bg-recessed)]/60 px-2.5 py-1.5 text-[11px] text-[var(--ink-secondary)]"
+            >
+              <span className="mono font-semibold text-[var(--ink-deep)]">
+                {getSchoolShortLabel(sheet.silo)} · Đối chiếu cục bộ
+              </span>
+              {catCount > 0 && (
+                <span className="vm-badge vm-badge-consensus">{catCount} điểm thuận</span>
+              )}
+              {hungCount > 0 && (
+                <span className="vm-badge vm-badge-vermilion">{hungCount} điểm lưu tâm</span>
+              )}
+              <span className="mono text-[var(--ink-muted)]">
+                Tổng {matchingChips.length} căn cứ
+              </span>
+            </div>
+            <div className="flex flex-col gap-2.5">
+              {visibleChips.map((chip) => (
+                <div key={chip.nodeId} className="pt-2 border-t border-dashed border-[var(--border-fine)]">
+                  <div className="flex items-center gap-1.5 flex-wrap mb-1">
+                    <span
+                      className={`vm-badge ${
+                        chip.polarity === 'CAT'
+                          ? 'vm-badge-consensus'
+                          : chip.polarity === 'HUNG'
+                            ? 'vm-badge-vermilion'
+                            : ''
+                      }`}
+                    >
+                      {chip.badgeText}
                     </span>
+                    {chip.rarityPct !== undefined && (
+                      <span className="mono text-[11px] text-[var(--ink-muted)]">
+                        Tỷ lệ gặp: {chip.rarityPct.toFixed(2)}%
+                      </span>
+                    )}
+                  </div>
+                  <p className="m-0 mb-1 text-sm leading-relaxed text-[var(--ink-deep)]">{chip.claimVi}</p>
+                  {chip.actionableAdviceVi && (
+                    <p className="m-0 mb-1 text-[13px] leading-relaxed text-[var(--ink-secondary)]">
+                      <strong>Gợi ý:</strong> {chip.actionableAdviceVi}
+                    </p>
+                  )}
+                  {showScholarlyXRay && (
+                    <div className="mono mt-1 text-xs text-[var(--ink-muted)]">
+                      {chip.hanziOriginal && <span lang="zh-Hant">{chip.hanziOriginal} </span>}
+                      {chip.hanViet && <em>({chip.hanViet}) </em>}
+                      {chip.literalMeaningVi ? `— ${chip.literalMeaningVi} · ` : ''}
+                      Nguồn: {chip.classicalSource} · Mã: {chip.nodeId}
+                    </div>
                   )}
                 </div>
-                <p className="m-0 mb-1 text-sm leading-relaxed text-[var(--ink-deep)]">{chip.claimVi}</p>
-                {chip.actionableAdviceVi && (
-                  <p className="m-0 mb-1 text-[13px] leading-relaxed text-[var(--ink-secondary)]">
-                    <strong>Gợi ý:</strong> {chip.actionableAdviceVi}
-                  </p>
-                )}
-                {showScholarlyXRay && (
-                  <div className="mono mt-1 text-xs text-[var(--ink-muted)]">
-                    {chip.hanziOriginal && <span lang="zh-Hant">{chip.hanziOriginal} </span>}
-                    {chip.hanViet && <em>({chip.hanViet}) </em>}
-                    {chip.literalMeaningVi ? `— ${chip.literalMeaningVi} · ` : ''}
-                    Nguồn: {chip.classicalSource} · Mã: {chip.nodeId}
-                  </div>
-                )}
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
+              ))}
+            </div>
+            {matchingChips.length > 6 && (
+              <button
+                type="button"
+                data-testid="palace-provenance-toggle-all"
+                onClick={() => setShowAllMatchingChips((prev) => !prev)}
+                className="mt-2.5 inline-flex min-h-[36px] items-center gap-1 rounded-md border border-[var(--border-fine)] bg-[var(--bg-surface)] px-3 py-1 text-xs font-medium text-[var(--ink-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--ink-deep)] cursor-pointer"
+              >
+                {showAllMatchingChips
+                  ? 'Thu gọn bớt căn cứ'
+                  : `Xem thêm ${matchingChips.length - 6} căn cứ còn lại`}
+              </button>
+            )}
+          </section>
+        );
+      })()}
     </div>
   );
 }

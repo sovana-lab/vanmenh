@@ -19,7 +19,7 @@ import {
   type PrimaryTabId,
   type ToolSubTabId,
 } from '../lib/urlState';
-import type { WebFullBundle, WebRectificationViewModel } from '../types/viewModels';
+import type { LuuNienLayerPrefs, WebFullBundle, WebRectificationViewModel } from '../types/viewModels';
 
 const PrintFullDossier = lazyWithRetry(() =>
   import('../components/PrintFullDossier').then((m) => ({ default: m.PrintFullDossier })),
@@ -96,6 +96,7 @@ export interface EastModalsLayerProps {
   setHopBanPartner: (partner: BirthProfileState | null) => void;
   isPosterOpen: boolean;
   setIsPosterOpen: (open: boolean) => void;
+  luuNienLayers?: LuuNienLayerPrefs;
   isSavedOpen: boolean;
   setIsSavedOpen: (open: boolean) => void;
   isXRayOpen: boolean;
@@ -147,6 +148,7 @@ export function EastModalsLayer({
   setHopBanPartner,
   isPosterOpen,
   setIsPosterOpen,
+  luuNienLayers,
   isSavedOpen,
   setIsSavedOpen,
   isXRayOpen,
@@ -332,6 +334,7 @@ export function EastModalsLayer({
                   isOpen={isPosterOpen}
                   profile={profile}
                   bundle={bundle}
+                  luuNienLayers={luuNienLayers}
                   onClose={() => setIsPosterOpen(false)}
                 />
               )}

@@ -475,6 +475,8 @@ export interface WebPalaceViewModel {
   tamKhongTypes: string[];
   tuLinhPresent: string[];
   luuDongTinh: string[];
+  tieuHanBranchIndex?: number;
+  tieuHanBranchVi?: string;
   selfTransforms?: WebTuHoaEntryViewModel[];
   oppositeOutwardTransforms?: WebTuHoaEntryViewModel[];
   centripetalTransforms?: Array<{
@@ -488,6 +490,12 @@ export interface WebPalaceViewModel {
   hasSongTuHoa?: boolean;
   songTuHoaKind?: string;
   incomingPhiTinh?: WebIncomingPhiTinhViewModel[];
+}
+
+export interface LuuNienLayerPrefs {
+  showStars: boolean;
+  showTieuHanNguyet: boolean;
+  showSihua: boolean;
 }
 
 export interface WebZiweiLuuNienSummary {

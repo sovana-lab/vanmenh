@@ -7,10 +7,12 @@ import { useDialogA11y } from '../lib/useDialogA11y';
 import type {
   FiveElementVi,
   WebExpertPalaceScore,
+  WebExpertQaTopicId,
   WebPalaceViewModel,
   WebProvenanceChip,
   WebZiweiSheetViewModel,
 } from '../types/viewModels';
+import { openFloatingAiChat } from './expert/floatingChatBus';
 import { PalaceDetailContent } from './studio/PalaceDetailContent';
 
 export interface SelectedPalaceDrawerProps {
@@ -32,6 +34,25 @@ function resolveStarElement(
   if (explicit) return explicit;
   const normalized = starName.replace(/^(Lưu\s+|L\.)/i, '').trim();
   return getStarElement(normalized, branchIndex);
+}
+
+function mapPalaceToQaTopicId(palaceName: string): WebExpertQaTopicId {
+  switch (palaceName) {
+    case 'Quan Lộc':
+      return 'cong-danh';
+    case 'Tài Bạch':
+      return 'tien-bac';
+    case 'Phu Thê':
+      return 'tinh-duyen';
+    case 'Điền Trạch':
+      return 'nha-dat';
+    case 'Tật Ách':
+      return 'suc-khoe';
+    case 'Tử Tức':
+      return 'con-cai';
+    default:
+      return 'nam-hien-tai';
+  }
 }
 
 export function SelectedPalaceDrawer({
@@ -137,6 +158,14 @@ export function SelectedPalaceDrawer({
               readingMode={readingMode}
               hideHeader
               onSelectBranch={onSelectBranch}
+              onAskAboutPalace={(palaceName, suggestedQuestion) => {
+                onClose();
+                openFloatingAiChat({
+                  prefillQuestion: suggestedQuestion,
+                  topicId: mapPalaceToQaTopicId(palaceName),
+                  chapterTitleVi: `Cung ${palaceName} (${palace.branchVi})`,
+                });
+              }}
             />
           </m.aside>
         </m.div>

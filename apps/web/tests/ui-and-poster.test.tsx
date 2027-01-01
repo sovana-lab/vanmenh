@@ -725,8 +725,8 @@ describe('UI Choreography, #hash Privacy URLs, Dual-Layout Poster Export & Schol
     expect(namPhaiHtml).toContain('Mệnh Thổ sinh Cục Kim');
     expect(namPhaiHtml).toContain('Thanh Long');
     expect(namPhaiHtml.replace(/<[^>]+>/g, '')).toContain('Đại Hao (Đắc)');
-    expect(namPhaiHtml).toContain('Th.1');
-    expect(namPhaiHtml).toContain('Th.12');
+    expect(namPhaiHtml).toContain('Tháng 1');
+    expect(namPhaiHtml).toContain('Tháng 12');
     expect(namPhaiHtml).toContain('ĐV.Mệnh');
     expect(namPhaiHtml).toContain('LN.Mệnh');
     expect(namPhaiHtml).toContain('L.Lộc');
