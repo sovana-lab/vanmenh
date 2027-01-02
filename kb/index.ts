@@ -168,6 +168,13 @@ export type ConditionAST =
   | { op: 'or'; args: ConditionAST[] }
   | { op: 'not'; arg: ConditionAST };
 
+export interface DefeaterEdge {
+  targetRuleId: string;
+  condition?: ConditionAST;
+  priority: number;
+  reasonVi: string;
+}
+
 export interface VanmenhRuleIR {
   id: string;
   silo: RuleSilo;
@@ -185,6 +192,7 @@ export interface VanmenhRuleIR {
   rarityPct?: number;
   frequencyBps?: number;
   classicalStatus?: ClassicalRuleStatus;
+  defeaters?: DefeaterEdge[];
 }
 
 export const VANMENH_RULES: readonly VanmenhRuleIR[] = rawRules as unknown as VanmenhRuleIR[];

@@ -5,8 +5,8 @@ import {
   type RectificationQuestion,
 } from 'sovana-solver';
 import type { ChartIR } from 'sovana-kernel';
-import rectificationInitRoute from '../../api/rectification/init.js';
-import rectificationStepRoute from '../../api/rectification/step.js';
+import rectificationInitRoute from '../../api/rectification/[action].js';
+import rectificationStepRoute from '../../api/rectification/[action].js';
 import { ensureServerDataReady, getRectificationQuestions } from '../../api/_lib/data.js';
 import { resetRateLimitStore } from '../../api/_lib/rateLimit.js';
 import {

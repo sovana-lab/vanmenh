@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import step from '../../api/rectification/step.js';
+import step from '../../api/rectification/[action].js';
 import bundle from '../../api/chart/bundle.js';
 import expert from '../../api/expert/[action].js';
 import hopBan from '../../api/hop-ban.js';

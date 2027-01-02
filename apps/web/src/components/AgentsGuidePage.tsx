@@ -448,6 +448,16 @@ const REMOTE_MCP_TOOLS_CATALOG: readonly { name: string; scope: string; desc: st
     scope: 'Vedic / Jyotish',
     desc: 'Lập lá số chiêm tinh Ấn Độ (Sidereal Jyotish) hỗ trợ BirthInputV2 thống nhất, chọn Ayanamsa, 27 Nakshatra và chu kỳ vận hạn Vimshottari Dasha.',
   },
+  {
+    name: 'verify_or_reconstruct_chart',
+    scope: 'Kiểm chứng OCR lá số',
+    desc: 'Kiểm chứng hoặc tái lập lá số Tử Vi 12 cung từ dữ liệu OCR có cấu trúc (không nhận ảnh thô/base64): tự an lại và đối chiếu Mệnh/Cục/Chính tinh/Tứ Hóa khi có Thiên Bàn, hoặc kiểm tra bất biến 12 cung và suy ngược Thiên Can năm khi thiếu ngày giờ sinh.',
+  },
+  {
+    name: 'rectify_from_life_events',
+    scope: 'Khảo giờ từ dòng sự kiện',
+    desc: 'Đối chiếu 12 giờ sinh (Tý..Hợi) từ các mốc sự kiện cuộc đời có năm cụ thể hoặc đoạn văn kể chuyện tiếng Việt (Đại Hạn + Lưu Niên + Tứ Hóa + cung chủ quản), kèm ngưỡng tin cậy HIGH_CONFIDENCE vs NEEDS_TIE_BREAKER và câu hỏi phân định.',
+  },
 ];
 
 const MCP_RESOURCE_TEMPLATES: readonly { uriTemplate: string; label: string; desc: string }[] = [
@@ -584,7 +594,7 @@ export function AgentsGuidePage({ onBack }: AgentsGuidePageProps) {
       {/* Hero + Track 1: Hosted Remote MCP (Recommended — Zero Install) */}
       <section className="rounded-xl border border-[var(--border-fine)] bg-[var(--bg-surface)] p-4 sm:p-6">
         <span className="inline-block rounded-md border border-[var(--astral-gold-border)] bg-[var(--astral-gold-soft)] px-2.5 py-1 text-xs font-semibold text-[var(--astral-gold-ink)]">
-          Remote MCP 2025-06-18 · sovana-vanmenh-mcp v2.0.1 · 17 Công Cụ · Zero Auth · Zero-PII
+          Remote MCP 2025-06-18 · sovana-vanmenh-mcp v2.0.1 · 19 Công Cụ · Zero Auth · Zero-PII
         </span>
         <h1
           id="agents-guide-heading"
@@ -765,13 +775,13 @@ export function AgentsGuidePage({ onBack }: AgentsGuidePageProps) {
         </div>
       </section>
 
-      {/* Section 2: 17 Tools, 2 Resource Templates & 6 Canonical Prompts */}
+      {/* Section 2: 19 Tools, 2 Resource Templates & 6 Canonical Prompts */}
       <section
         className="rounded-xl border border-[var(--border-fine)] bg-[var(--bg-surface)] p-4 sm:p-6"
         aria-labelledby="agents-tools-heading"
       >
         <h2 id="agents-tools-heading" className="mb-1.5 mt-0 text-lg font-bold text-[var(--ink-deep)]">
-          1. 17 Công Cụ Remote MCP v2, 2 Tài Nguyên Trích Đoạn &amp; 6 Prompt Chuẩn
+          1. 19 Công Cụ Remote MCP v2, 2 Tài Nguyên Trích Đoạn &amp; 6 Prompt Chuẩn
         </h2>
         <p className="mt-0 mb-4 text-sm leading-relaxed text-[var(--ink-secondary)]">
           Cả hai nhóm công cụ Phương Đông (Tử Vi, Bát Tự, Kỳ Môn, Trạch Nhật) và Phương Tây / Vedic đều nhận chuẩn đầu vào <code className="font-code text-xs text-[var(--ink-deep)]">BirthInputV2</code> (<code className="font-code text-xs text-[var(--ink-deep)]">date</code>, <code className="font-code text-xs text-[var(--ink-deep)]">time</code>, <code className="font-code text-xs text-[var(--ink-deep)]">location</code>) đồng thời tương thích ngược <code className="font-code text-xs text-[var(--ink-deep)]">utcIso</code>, <code className="font-code text-xs text-[var(--ink-deep)]">birth/natal</code> lồng nhau và <code className="font-code text-xs text-[var(--ink-deep)]">year/month/day</code>. Lưu ý: <code className="font-code text-xs text-[var(--ink-deep)]">rectify_birth_hour</code>, <code className="font-code text-xs text-[var(--ink-deep)]">ask_ziwei_master</code> và <code className="font-code text-xs text-[var(--ink-deep)]">analyze_hop_ban_synastry</code> nhận tên địa danh <code className="font-code text-xs text-[var(--ink-deep)]">location</code> (tỉnh/thành Việt Nam hoặc thành phố toàn cầu, không nhận tọa độ <code className="font-code text-xs text-[var(--ink-deep)]">lat/lon</code> thuần), còn nhóm GIS và Tây Phương / Vedic hỗ trợ cả tọa độ <code className="font-code text-xs text-[var(--ink-deep)]">latitude/longitude</code> + <code className="font-code text-xs text-[var(--ink-deep)]">tzOffsetMinutes</code>. Mọi công cụ đều khai báo <code className="font-code text-xs text-[var(--ink-deep)]">outputSchema</code> và trả song song Markdown gọn + <code className="font-code text-xs text-[var(--ink-deep)]">structuredContent</code> kèm mã băm SHA-256.
@@ -993,7 +1003,7 @@ export function AgentsGuidePage({ onBack }: AgentsGuidePageProps) {
               </tr>
               <tr>
                 <td className="p-3 font-semibold text-[var(--ink-deep)]">Bề mặt công cụ &amp; Luận giải</td>
-                <td className="p-3">17 công cụ (kèm đào sâu <code className="font-code">inspect_ziwei_detail</code>, <code className="font-code">get_grounded_reading</code>, <code className="font-code">cast_vedic_chart</code>), 2 Resource Templates, 6 Prompts</td>
+                <td className="p-3">19 công cụ (kèm đào sâu <code className="font-code">inspect_ziwei_detail</code>, <code className="font-code">get_grounded_reading</code>, <code className="font-code">cast_vedic_chart</code>, <code className="font-code">verify_or_reconstruct_chart</code>, <code className="font-code">rectify_from_life_events</code>), 2 Resource Templates, 6 Prompts</td>
                 <td className="p-3">16 công cụ cục bộ (15 công cụ lõi + so sánh đa phái <code className="font-code">both</code>/<code className="font-code">all</code> + tùy chọn <code className="font-code">manage_dossier</code>)</td>
               </tr>
               <tr>

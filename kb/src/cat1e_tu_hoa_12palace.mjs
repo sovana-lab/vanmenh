@@ -157,6 +157,18 @@ export function buildCat1eTuHoa12PalaceRules() {
 
   for (const sh of SIHUA_PROFILES) {
     for (const p of PALACES_12) {
+      const namPhaiDefeaters =
+        sh.transform === 'Hóa Kỵ' && p.name === 'Tài Bạch'
+          ? [
+              {
+                targetRuleId: 'VM-CT-041',
+                priority: 20,
+                reasonVi:
+                  'Hóa Kỵ đồng cung Tài Bạch gây vướng mắc dòng tiền và áp lực thanh khoản, làm suy giảm lực tụ tài thuần túy của Vũ Khúc.',
+              },
+            ]
+          : undefined;
+
       // Nam Phái (48 rules)
       rules.push({
         id: nextId(),
@@ -177,6 +189,7 @@ export function buildCat1eTuHoa12PalaceRules() {
         hanViet: sh.hanViet,
         literalMeaningVi: `${sh.literal} Ứng vào cung ${p.name} theo bảng Tứ Hóa Nam Phái.`,
         classicalStatus: 'verified',
+        ...(namPhaiDefeaters ? { defeaters: namPhaiDefeaters } : {}),
       });
 
       // Toàn Thư (48 rules)

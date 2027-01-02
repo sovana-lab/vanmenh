@@ -9,6 +9,7 @@ import type {
   RectificationLifeEventAnchor,
   WebRectificationViewModel,
 } from '../types/viewModels';
+import { NarrativeMode } from './rectification/NarrativeMode';
 import { getQuestionCopy } from './rectification/questionCopy';
 import { Refinement } from './rectification/Refinement';
 import { Result, hasSuggestion } from './rectification/Result';
@@ -36,6 +37,9 @@ export interface Step2RectificationProps {
   consecutiveSkips?: number;
   rectification: ExtendedRectificationViewModel;
   userAge: number;
+  birthDate?: string;
+  gender?: 'male' | 'female';
+  location?: string;
   birthInputBranch: number;
   hourCertaintyMode?: BirthTimeCertaintyMode;
   timeMode?: BirthTimeMode;
@@ -55,6 +59,7 @@ export interface Step2RectificationProps {
 }
 
 type Stage = 'questions' | 'refinement' | 'result';
+type RectificationInputMode = 'questions' | 'narrative';
 
 export function Step2Rectification(props: Step2RectificationProps) {
   const { rectification: vm, busy, onBack, rectAnswers, onReadGeneral, onProceedStep3 } = props;
@@ -63,6 +68,7 @@ export function Step2Rectification(props: Step2RectificationProps) {
   const skips = props.consecutiveSkips ?? 0;
   const stoppedForSkips = skips >= 3;
   const limit = Math.min(vm.maxQuestions, mode === 'UNKNOWN' ? 6 : 5);
+  const [inputMode, setInputMode] = useState<RectificationInputMode>('questions');
   const [stage, setStage] = useState<Stage>('questions');
   const [round, setRound] = useState(count > 3 ? 5 : 3);
   const [events, setEvents] = useState(props.lifeEvents ?? vm.lifeEvents ?? []);
@@ -105,27 +111,72 @@ export function Step2Rectification(props: Step2RectificationProps) {
     onBack?.();
   }
 
+  const hasValidBirthContext = Boolean(props.birthDate && props.gender);
+  const resolvedBirthDate = props.birthDate ?? '';
+  const resolvedGender = props.gender ?? 'male';
+  const resolvedLocation = props.location;
+
   return (
     <section className="vm-card vm-hour-guide" aria-labelledby="step2-question-heading">
       <header>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="vm-section-index">Tìm giờ sinh</span>
-          <span className="text-sm text-[var(--ink-secondary)]" role="status">
-            {busy ? 'Đang đối chiếu…' : reveal ? 'Đã xong' : refining ? 'Tùy chọn'
-              : question ? `Câu ${count + 1} / ${Math.min(limit, Math.max(round, count + 1))}`
-                : `Đã trả lời ${count} câu`}
-          </span>
+          {inputMode === 'questions' && (
+            <span className="text-sm text-[var(--ink-secondary)]" role="status">
+              {busy ? 'Đang đối chiếu…' : reveal ? 'Đã xong' : refining ? 'Tùy chọn'
+                : question ? `Câu ${count + 1} / ${Math.min(limit, Math.max(round, count + 1))}`
+                  : `Đã trả lời ${count} câu`}
+            </span>
+          )}
         </div>
+        {!verified && (
+          <div className="mt-3">
+            <div className="vm-rect-mode-tabs" role="tablist" aria-label="Chế độ tìm giờ sinh">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={inputMode === 'questions'}
+                className="vm-rect-mode-tab"
+                data-testid="rect-mode-tab-questions"
+                onClick={() => setInputMode('questions')}
+              >
+                Hỏi nhanh từng câu
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={inputMode === 'narrative'}
+                className="vm-rect-mode-tab"
+                data-testid="rect-mode-tab-narrative"
+                onClick={() => setInputMode('narrative')}
+              >
+                Kể chuyện cuộc đời
+              </button>
+            </div>
+          </div>
+        )}
         <h2 id="step2-question-heading" tabIndex={-1} ref={heading}>
-          {reveal ? verified ? 'Giờ sinh bạn đã xác nhận'
-            : stoppedForSkips || !hasSuggestion(vm) ? 'Chưa đủ căn cứ để chọn giờ sinh'
-              : mode === 'UNKNOWN' ? 'Kết quả đối chiếu giờ sinh' : 'Khung giờ phù hợp hơn'
-            : refining ? 'Đối chiếu thêm'
-              : question?.promptVi ?? (canAsk ? 'Bạn muốn dừng ở đây hay trả lời thêm?' : 'Bạn đã trả lời xong')}
+          {inputMode === 'narrative'
+            ? 'Đối chiếu giờ sinh qua câu chuyện cuộc đời'
+            : reveal ? verified ? 'Giờ sinh bạn đã xác nhận'
+              : stoppedForSkips || !hasSuggestion(vm) ? 'Chưa đủ căn cứ để chọn giờ sinh'
+                : mode === 'UNKNOWN' ? 'Kết quả đối chiếu giờ sinh' : 'Khung giờ phù hợp hơn'
+              : refining ? 'Đối chiếu thêm'
+                : question?.promptVi ?? (canAsk ? 'Bạn muốn dừng ở đây hay trả lời thêm?' : 'Bạn đã trả lời xong')}
         </h2>
       </header>
 
-      <fieldset disabled={busy} aria-busy={busy} className="grid min-w-0 gap-3">
+      {inputMode === 'narrative' ? (
+        <NarrativeMode
+          birthDate={resolvedBirthDate}
+          gender={resolvedGender}
+          location={resolvedLocation}
+          hasValidBirthContext={hasValidBirthContext}
+          busy={busy}
+          onLockBranch={(branchIndex) => props.onManualLockBranch(branchIndex, 'estimated')}
+        />
+      ) : (
+        <fieldset disabled={busy} aria-busy={busy} className="grid min-w-0 gap-3">
         {question ? (
           <>
             {count === 0 && props.onLifeEventsChange && props.onSkipQuestion && (
@@ -187,7 +238,9 @@ export function Step2Rectification(props: Step2RectificationProps) {
           </>
         )}
       </fieldset>
+      )}
 
+      {inputMode === 'questions' && (
       <footer className="flex flex-wrap items-center gap-2">
         {((!reveal && (canUndo || refining || (question && checkpoint))) || (stoppedForSkips && Boolean(onBack))) && (
           <button type="button" disabled={busy} className="vm-btn" onClick={back}>
@@ -211,6 +264,7 @@ export function Step2Rectification(props: Step2RectificationProps) {
           <button type="button" className="vm-btn" disabled={busy} onClick={reset}>Làm lại</button>
         )}
       </footer>
+      )}
     </section>
   );
 }

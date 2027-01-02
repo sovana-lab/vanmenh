@@ -61,6 +61,19 @@ const NGUYEN_PHAT_LOC_RULES = [
     claimVi: '[Hàm Số Tử Vi · Lộc Tồn Hội Hao Sát] Lộc Tồn ở Tài Bạch đi kèm sao hao tán hoặc kình đà: dòng thu nhập có điểm tựa nhưng biến số chi phí phát sinh cũng cao.',
     actionableAdviceVi: 'Kiểm soát chặt tỷ lệ chi phí cố định và giữ quỹ dự phòng thanh khoản tách biệt.',
     source: 'Tổng hợp cấu trúc Nam Phái · Nguyễn Phát Lộc (Tử Vi Tổng Hợp & Tử Vi Hàm Số)',
+    defeaters: [
+      {
+        targetRuleId: 'VM-NPB-003',
+        condition: {
+          op: 'palace_star_count_in',
+          palace: 'Tài Bạch',
+          stars: ['Đại Hao', 'Tiểu Hao', 'Thiên Hình'],
+          min: 1,
+        },
+        priority: 25,
+        reasonVi: 'Lộc Tồn tại Tài Bạch gặp Song Hao hoặc Thiên Hình làm suy giảm tính tích lũy bền vững (Lộc phùng Hao Sát/Hình).',
+      },
+    ],
   },
   {
     domain: 'menh',
@@ -340,6 +353,13 @@ const AO_BI_1992_RULES = [
     claimVi: '[Áo Bí Biện Chứng · Tuần Trung Chế Sát] Tuần Trung án ngữ cung Mệnh có sát tinh: theo lý biện chứng, Tuần vừa giảm độ bộc phát của sát tinh vừa khiến giai đoạn đầu cần kiên nhẫn rèn luyện.',
     actionableAdviceVi: 'Tích lũy nội lực bền bỉ trong giai đoạn tiền vận thay vì nóng vội bứt phá trước thời điểm chín muồi.',
     source: 'Tử Vi Áo Bí Biện Chứng Học (1992) · Biện chứng Tuần Triệt Không Vong',
+    defeaters: [
+      {
+        targetRuleId: 'VM-PB-001',
+        priority: 25,
+        reasonVi: 'Tuần Trung án ngữ cung Mệnh có khả năng chế ngự tính cương liệt xung đột của Kình Dương (Tuần chế sát).',
+      },
+    ],
   },
   {
     domain: 'quan',
@@ -352,6 +372,13 @@ const AO_BI_1992_RULES = [
     claimVi: '[Áo Bí Biện Chứng · Triệt Cản Cát Tinh Tại Quan] Triệt Lộ đóng tại Quan Lộc có chính tinh nền tảng: lộ trình công danh buổi đầu hay phải chuyển hướng hoặc tự thân lập nghiệp trước khi ổn định.',
     actionableAdviceVi: 'Chuẩn bị kỹ năng chuyên môn độc lập để chủ động trước mọi biến chuyển tổ chức.',
     source: 'Tử Vi Áo Bí Biện Chứng Học (1992) · Biện chứng Triệt Lộ tại Quan Cung',
+    defeaters: [
+      {
+        targetRuleId: 'VM-CT-027',
+        priority: 20,
+        reasonVi: 'Triệt Lộ đóng tại Quan Lộc cản trở bước tiến sớm của Thái Dương sáng, buộc phải tự xoay chuyển hướng đi trước khi ổn định.',
+      },
+    ],
   },
   {
     domain: 'tai',
@@ -949,6 +976,7 @@ export function buildCat1kNamPhaiBooksSynthesisRules() {
       actionableAdviceVi: r.actionableAdviceVi,
       classicalSource: r.source,
       classicalStatus: 'editorial_synthesis',
+      ...(r.defeaters ? { defeaters: r.defeaters } : {}),
     });
   }
 
@@ -965,6 +993,7 @@ export function buildCat1kNamPhaiBooksSynthesisRules() {
       actionableAdviceVi: r.actionableAdviceVi,
       classicalSource: r.source,
       classicalStatus: 'editorial_synthesis',
+      ...(r.defeaters ? { defeaters: r.defeaters } : {}),
     });
   }
 

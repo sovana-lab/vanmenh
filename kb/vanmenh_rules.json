@@ -19139,6 +19139,13 @@
     "hanViet": "Hóa Kỵ thuộc Thủy, vi đa quản chi thần, chủ chấp trước ba chiết dữ thâm nghiên.",
     "literalMeaningVi": "Hóa Kỵ chủ sự bận tâm sâu sắc, thử thách gút mắc đòi hỏi tháo gỡ tận gốc. Ứng vào cung Tài Bạch theo bảng Tứ Hóa Nam Phái.",
     "classicalStatus": "verified",
+    "defeaters": [
+      {
+        "targetRuleId": "VM-CT-041",
+        "priority": 20,
+        "reasonVi": "Hóa Kỵ đồng cung Tài Bạch gây vướng mắc dòng tiền và áp lực thanh khoản, làm suy giảm lực tụ tài thuần túy của Vũ Khúc."
+      }
+    ],
     "rarityPct": 8.05,
     "frequencyBps": 805
   },
@@ -24507,6 +24514,13 @@
     "hanViet": "Triệt Lộ không vong, chủ tảo niên trở cách chuyển chiết, trung niên hậu tiệm kiến khoát nhiên.",
     "literalMeaningVi": "Triệt Lộ tọa cung Mệnh, tạo lực thử thách và yêu cầu chế hóa đối với bản lĩnh cá nhân và cách ứng xử trước thử thách.",
     "classicalStatus": "verified",
+    "defeaters": [
+      {
+        "targetRuleId": "VM-CT-001",
+        "priority": 20,
+        "reasonVi": "Triệt Lộ án ngữ cung Mệnh làm giảm độ phát tiết sớm của Tử Vi miếu vượng ở tiền vận, đòi hỏi tự lực lập thân."
+      }
+    ],
     "rarityPct": 16.672,
     "frequencyBps": 1667
   },
@@ -32427,6 +32441,23 @@
     "actionableAdviceVi": "Kiểm soát chặt tỷ lệ chi phí cố định và giữ quỹ dự phòng thanh khoản tách biệt.",
     "classicalSource": "Tổng hợp cấu trúc Nam Phái · Nguyễn Phát Lộc (Tử Vi Tổng Hợp & Tử Vi Hàm Số)",
     "classicalStatus": "editorial_synthesis",
+    "defeaters": [
+      {
+        "targetRuleId": "VM-NPB-003",
+        "condition": {
+          "op": "palace_star_count_in",
+          "palace": "Tài Bạch",
+          "stars": [
+            "Đại Hao",
+            "Tiểu Hao",
+            "Thiên Hình"
+          ],
+          "min": 1
+        },
+        "priority": 25,
+        "reasonVi": "Lộc Tồn tại Tài Bạch gặp Song Hao hoặc Thiên Hình làm suy giảm tính tích lũy bền vững (Lộc phùng Hao Sát/Hình)."
+      }
+    ],
     "rarityPct": 1.201,
     "frequencyBps": 120
   },
@@ -33212,6 +33243,13 @@
     "actionableAdviceVi": "Tích lũy nội lực bền bỉ trong giai đoạn tiền vận thay vì nóng vội bứt phá trước thời điểm chín muồi.",
     "classicalSource": "Tử Vi Áo Bí Biện Chứng Học (1992) · Biện chứng Tuần Triệt Không Vong",
     "classicalStatus": "editorial_synthesis",
+    "defeaters": [
+      {
+        "targetRuleId": "VM-PB-001",
+        "priority": 25,
+        "reasonVi": "Tuần Trung án ngữ cung Mệnh có khả năng chế ngự tính cương liệt xung đột của Kình Dương (Tuần chế sát)."
+      }
+    ],
     "rarityPct": 6.791,
     "frequencyBps": 679
   },
@@ -33247,6 +33285,13 @@
     "actionableAdviceVi": "Chuẩn bị kỹ năng chuyên môn độc lập để chủ động trước mọi biến chuyển tổ chức.",
     "classicalSource": "Tử Vi Áo Bí Biện Chứng Học (1992) · Biện chứng Triệt Lộ tại Quan Cung",
     "classicalStatus": "editorial_synthesis",
+    "defeaters": [
+      {
+        "targetRuleId": "VM-CT-027",
+        "priority": 20,
+        "reasonVi": "Triệt Lộ đóng tại Quan Lộc cản trở bước tiến sớm của Thái Dương sáng, buộc phải tự xoay chuyển hướng đi trước khi ổn định."
+      }
+    ],
     "rarityPct": 4.887,
     "frequencyBps": 489
   },

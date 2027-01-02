@@ -136,6 +136,18 @@ export function buildCat1gPhuTinh12PalaceBRules() {
           ? { op: 'palace_has_flag', palace: p.name, flag: m.flag, silo: 'nam-phai' }
           : { op: 'star_in_palace', star: m.star, palace: p.name, silo: 'nam-phai' };
 
+      const defeaters =
+        m.flag === 'trietLo' && p.name === 'Mệnh'
+          ? [
+              {
+                targetRuleId: 'VM-CT-001',
+                priority: 20,
+                reasonVi:
+                  'Triệt Lộ án ngữ cung Mệnh làm giảm độ phát tiết sớm của Tử Vi miếu vượng ở tiền vận, đòi hỏi tự lực lập thân.',
+              },
+            ]
+          : undefined;
+
       rules.push({
         id: `VM-PB-${String(idx++).padStart(3, '0')}`,
         silo: 'nam-phai',
@@ -150,6 +162,7 @@ export function buildCat1gPhuTinh12PalaceBRules() {
         hanViet: m.hanViet,
         literalMeaningVi: `${m.star} tọa cung ${p.name}, tạo lực thử thách và yêu cầu chế hóa đối với ${p.area}.`,
         classicalStatus: 'verified',
+        ...(defeaters ? { defeaters } : {}),
       });
     }
   }

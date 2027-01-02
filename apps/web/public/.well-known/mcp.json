@@ -40,7 +40,7 @@
   "servers": [
     {
       "id": "sovana-remote",
-      "label": "Hosted Remote MCP (Recommended — Zero Install · 17 Tools + Grounded Readings & Resources)",
+      "label": "Hosted Remote MCP (Recommended — Zero Install · 19 Tools + Grounded Readings & Resources)",
       "transport": "streamable-http",
       "protocolVersion": "2025-06-18",
       "url": "https://vanmenh-tuvi.vercel.app/api/mcp",
@@ -262,6 +262,30 @@
         "openWorldHint": false
       },
       "summary": "Cast a sidereal Vedic / Jyotish chart with unified BirthInputV2 support, configurable ayanamsa (sidereal_lahiri, sidereal_raman, sidereal_krishnamurti, sidereal_fagan_bradley, sidereal_true_citra), Nakshatras, and Vimshottari Dasha periods."
+    },
+    {
+      "name": "verify_or_reconstruct_chart",
+      "title": "Verify or Reconstruct Zi Wei Chart from Structured OCR",
+      "category": "ziwei-bazi",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "summary": "Verify or reconstruct a 12-palace Zi Wei Dou Shu chart from structured Vision OCR output (no raw/base64 image payloads): re-casts and diffs Mệnh, Cục, Chính tinh, and Tứ Hóa when birth info is present, or verifies 12-palace structural invariants and backward year_stem inference when absent."
+    },
+    {
+      "name": "rectify_from_life_events",
+      "title": "Rectify Birth Hour from Narrative & Dated Life Events",
+      "category": "ziwei-bazi",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "summary": "Narrative birth-hour rectification across all 12 Shichen branches using dated life events (Đại Hạn + Lưu Niên + Tứ Hóa + domain palace alignment) or free-form Vietnamese narrativeText, with a calibrated confidence gate (HIGH_CONFIDENCE vs NEEDS_TIE_BREAKER + tie-breaker questions)."
     }
   ],
   "resourceTemplates": [

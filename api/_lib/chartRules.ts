@@ -1,8 +1,12 @@
 import { evaluateRulesDAG, type RuleIR } from 'sovana-solver';
 import { getKbRules, getInvariantNonZiweiKbRules, getKbRuleMap } from './data.js';
 
+type RuleWithOptionalDefeaters = RuleIR & {
+  readonly defeaters?: unknown;
+};
+
 // Only immutable, process-wide catalogs are cached. No birth or chart data.
-const compiled = new WeakMap<readonly RuleIR[], RuleIR[]>();
+const compiled = new WeakMap<readonly RuleIR[], RuleWithOptionalDefeaters[]>();
 
 export function evaluateChartRules(
   chart: Parameters<typeof evaluateRulesDAG>[0],
@@ -12,11 +16,36 @@ export function evaluateChartRules(
   const catalog = invariant ? getInvariantNonZiweiKbRules() : getKbRules();
   let predicates = compiled.get(catalog);
   if (!predicates) {
-    predicates = catalog.map(({ id, silo, stratum, domain, polarity, when,
-      careerCategory, careerCategories, setting, settings }) => ({
-      id, silo, stratum, domain, polarity, when, careerCategory, careerCategories,
-      setting, settings, claimVi: '', classicalSource: '',
-    }));
+    predicates = catalog.map((rule) => {
+      const {
+        id,
+        silo,
+        stratum,
+        domain,
+        polarity,
+        when,
+        careerCategory,
+        careerCategories,
+        setting,
+        settings,
+      } = rule;
+      const defeaters = (rule as RuleWithOptionalDefeaters).defeaters;
+      return {
+        id,
+        silo,
+        stratum,
+        domain,
+        polarity,
+        when,
+        careerCategory,
+        careerCategories,
+        setting,
+        settings,
+        ...(defeaters !== undefined ? { defeaters } : {}),
+        claimVi: '',
+        classicalSource: '',
+      };
+    });
     compiled.set(catalog, predicates);
   }
   // Rust copies text verbatim only on a match. Restore before hashing,

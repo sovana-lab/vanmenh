@@ -1,6 +1,6 @@
 /**
  * Single-Source TypeScript Registry for Vận Mệnh Remote MCP Platform v2 (2025-06-18).
- * Detached from vendored WASM binaries: declares exact 17 tools (with annotations,
+ * Detached from vendored WASM binaries: declares exact 19 tools (with annotations,
  * inputSchema, and outputSchema), 2 static Zero-PII resource templates, and 6 prompts.
  */
 
@@ -16,7 +16,7 @@ export const MCP_SERVER_INFO = {
 } as const;
 
 export const MCP_INSTRUCTIONS =
-  'Vận Mệnh Remote MCP v2 (2025-06-18) provides 17 stateless, Zero-PII deterministic astrology, calendar, and divination tools backed by NASA JPL DE440s ephemeris and True Solar Time. Both Eastern and Western/Vedic tools accept unified BirthInputV2 inputs (with backwards compatibility for utcIso, nested birth/natal, and numeric year/month/day; note rectify_birth_hour, ask_ziwei_master, and analyze_hop_ban_synastry require named location strings rather than raw lat/lon coordinates). Use cast_ziwei_bazi_chart for the compact (< 8 KB) overview, inspect_ziwei_detail for lossless batched drill-downs (compact defaults to true; use phiTinhDirection: "both" or compact: false to include incomingPhiTinhByBranch on multi-slice calls), get_grounded_reading (topics: ["all"] or "*"; includeExcerpts defaults to false for >= 3 topics and true for 1-2 topics, with compact: true on multi-topic calls preserving all Vietnamese insights and vanmenh:// URIs), rectify_birth_hour for multi-step birth-hour verification via Zero-PII HMAC rectToken (resend date, gender, and location on every continuation step), analyze_hop_ban_synastry for 4-mode Eastern synastry (HON_NHAN, HOP_TAC, CHA_ME_CON_CAI, BAN_BE_DONG_NGHIEP), cast_qimen_chart for Chai Bu Qi Men Dun Jia across 11 intents (including tinh-cam, tim-do, and strictly non-medical wellness framing for suc-khoe), find_auspicious_dates for compact Trạch Nhật topDays + rangeSummary (includeAllDays: true for all days), sweep_years (<= 12 years) for multi-year scans, compute_transits/compute_synastry (both default to compact: true; set compact: false for full lossless lists)/compute_profections/cast_vedic_chart for Western/Vedic timing, and vanmenh://excerpts/{id} or vanmenh://rules/{id} resources for verified classical source lookups. Always ground readings strictly in returned placements, citations, and SHA-256 digests — never invent stars or fabricate 12 palaces or 3-pillar strength/dungThan when birth time is unknown.';
+  'Vận Mệnh Remote MCP v2 (2025-06-18) provides 19 stateless, Zero-PII deterministic astrology, calendar, and divination tools backed by NASA JPL DE440s ephemeris and True Solar Time. Both Eastern and Western/Vedic tools accept unified BirthInputV2 inputs (with backwards compatibility for utcIso, nested birth/natal, and numeric year/month/day; note rectify_birth_hour, rectify_from_life_events, ask_ziwei_master, and analyze_hop_ban_synastry require named location strings rather than raw lat/lon coordinates). Use cast_ziwei_bazi_chart for the compact (< 8 KB) overview, inspect_ziwei_detail for lossless batched drill-downs (compact defaults to true; use phiTinhDirection: "both" or compact: false to include incomingPhiTinhByBranch on multi-slice calls), get_grounded_reading (topics: ["all"] or "*"; includeExcerpts defaults to false for >= 3 topics and true for 1-2 topics, with compact: true on multi-topic calls preserving all Vietnamese insights and vanmenh:// URIs), rectify_birth_hour for multi-step birth-hour verification via Zero-PII HMAC rectToken (resend date, gender, and location on every continuation step), rectify_from_life_events for narrative/dated-life-event birth-hour rectification across all 12 Shichen with calibrated confidence gating (HIGH_CONFIDENCE vs NEEDS_TIE_BREAKER), verify_or_reconstruct_chart for deterministic verification/reconstruction from structured 12-palace Vision OCR JSON (never raw/base64 images), analyze_hop_ban_synastry for 4-mode Eastern synastry (HON_NHAN, HOP_TAC, CHA_ME_CON_CAI, BAN_BE_DONG_NGHIEP), cast_qimen_chart for Chai Bu Qi Men Dun Jia across 11 intents (including tinh-cam, tim-do, and strictly non-medical wellness framing for suc-khoe), find_auspicious_dates for compact Trạch Nhật topDays + rangeSummary (includeAllDays: true for all days), sweep_years (<= 12 years) for multi-year scans, compute_transits/compute_synastry (both default to compact: true; set compact: false for full lossless lists)/compute_profections/cast_vedic_chart for Western/Vedic timing, and vanmenh://excerpts/{id} or vanmenh://rules/{id} resources for verified classical source lookups. Always ground readings strictly in returned placements, citations, and SHA-256 digests — never invent stars or fabricate 12 palaces or 3-pillar strength/dungThan when birth time is unknown.';
 
 export interface RemoteMcpToolAnnotations {
   readonly readOnlyHint: boolean;
@@ -1030,6 +1030,260 @@ export const REMOTE_MCP_TOOLS: readonly RemoteMcpToolDefinition[] = [
         sha256: { type: 'string' },
       },
       required: ['contractVersion', 'lagna', 'grahas', 'vimshottariDasha', 'sha256'],
+      additionalProperties: true,
+    },
+  },
+  {
+    name: 'verify_or_reconstruct_chart',
+    title: 'Verify or Reconstruct Zi Wei Chart from Structured OCR',
+    description:
+      'Verify or reconstruct a 12-palace Zi Wei Dou Shu chart from structured Vision OCR output (raw or base64 image payloads are strictly forbidden). When birthDate, birthHour, and gender are present, re-casts deterministically and diffs Mệnh, Cục, Chính tinh, and Tứ Hóa (RECONSTRUCTED_FROM_BIRTH vs NEEDS_CLARIFICATION). When Thiên Bàn birth info is absent, verifies 12-palace structural invariants, Vô Chính Diệu borrowed stars, 14-star ring, and backward year_stem inference (VISUAL_STRUCTURAL_ONLY vs NEEDS_CLARIFICATION).',
+    annotations: READ_ONLY_ANNOTATIONS,
+    inputSchema: {
+      type: 'object',
+      required: ['palaces'],
+      additionalProperties: false,
+      properties: {
+        palaces: {
+          type: 'array',
+          minItems: 12,
+          maxItems: 12,
+          description:
+            'Compact structured 12-palace array extracted from chart OCR (raw/base64 image payloads are strictly forbidden).',
+          items: {
+            type: 'object',
+            required: ['branchIndex', 'palaceName'],
+            additionalProperties: false,
+            properties: {
+              branchIndex: { type: 'integer', minimum: 0, maximum: 11 },
+              palaceName: { type: 'string' },
+              stemIndex: { type: 'integer', minimum: 0, maximum: 9 },
+              isMenh: { type: 'boolean' },
+              isThan: { type: 'boolean' },
+              tuanTrung: { type: 'boolean' },
+              trietLo: { type: 'boolean' },
+              voChinhDieu: { type: 'boolean' },
+              majorStars: {
+                type: 'array',
+                items: {
+                  type: 'object',
+                  required: ['name'],
+                  additionalProperties: false,
+                  properties: {
+                    name: { type: 'string' },
+                    category: { type: 'string', enum: ['major', 'auxiliary', 'sha', 'ring'] },
+                    brightness: { type: 'string' },
+                    sihuaTransform: {
+                      type: 'string',
+                      enum: ['Hóa Lộc', 'Hóa Quyền', 'Hóa Khoa', 'Hóa Kỵ'],
+                    },
+                  },
+                },
+              },
+              minorStars: {
+                type: 'array',
+                items: {
+                  type: 'object',
+                  required: ['name'],
+                  additionalProperties: false,
+                  properties: {
+                    name: { type: 'string' },
+                    category: { type: 'string', enum: ['major', 'auxiliary', 'sha', 'ring'] },
+                    brightness: { type: 'string' },
+                    sihuaTransform: {
+                      type: 'string',
+                      enum: ['Hóa Lộc', 'Hóa Quyền', 'Hóa Khoa', 'Hóa Kỵ'],
+                    },
+                  },
+                },
+              },
+              borrowedMajorStars: {
+                type: 'array',
+                items: {
+                  type: 'object',
+                  required: ['name'],
+                  additionalProperties: false,
+                  properties: {
+                    name: { type: 'string' },
+                    category: { type: 'string', enum: ['major', 'auxiliary', 'sha', 'ring'] },
+                    brightness: { type: 'string' },
+                    sihuaTransform: {
+                      type: 'string',
+                      enum: ['Hóa Lộc', 'Hóa Quyền', 'Hóa Khoa', 'Hóa Kỵ'],
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+        birthDate: {
+          type: 'string',
+          pattern: '^\\d{4}-\\d{2}-\\d{2}$',
+          description: 'Optional Gregorian birth date (YYYY-MM-DD) when Thiên Bàn is present.',
+        },
+        birthHour: {
+          type: 'integer',
+          minimum: 0,
+          maximum: 23,
+          description: 'Optional local birth hour (0-23) when Thiên Bàn is present.',
+        },
+        birthMinute: {
+          type: 'integer',
+          minimum: 0,
+          maximum: 59,
+          description: 'Optional local birth minute (0-59, default 0).',
+        },
+        gender: {
+          type: 'string',
+          enum: ['male', 'female'],
+          description: 'Optional gender when Thiên Bàn is present (male or female).',
+        },
+        school: {
+          type: 'string',
+          enum: ['nam-phai', 'toan-thu', 'bac-phai-phi-tinh'],
+          description: 'Optional Zi Wei school (default "nam-phai").',
+        },
+        location: {
+          type: 'string',
+          description: 'Optional birthplace in Vietnam (default "Hà Nội").',
+        },
+        calendarMode: {
+          type: 'string',
+          enum: ['VN_HISTORICAL', 'VN_UTC7', 'CN_UTC8'],
+          description: 'Optional lunar calendar meridian convention (VN_HISTORICAL, VN_UTC7, or CN_UTC8).',
+        },
+        timeMode: {
+          type: 'string',
+          enum: ['civil', 'true-solar'],
+          description: 'Optional clock basis (civil or true-solar).',
+        },
+        targetYear: {
+          type: 'integer',
+          minimum: 1900,
+          maximum: 2100,
+          description: 'Optional annual Lưu Niên target year (1900-2100).',
+        },
+        menhBranch: {
+          type: 'integer',
+          minimum: 0,
+          maximum: 11,
+          description: 'Optional Mệnh palace branch index (0-11) for structural verification.',
+        },
+        cucNumber: {
+          type: 'integer',
+          minimum: 2,
+          maximum: 6,
+          description: 'Optional Cục number (2-6) for structural verification.',
+        },
+      },
+    },
+    outputSchema: {
+      type: 'object',
+      properties: {
+        status: {
+          type: 'string',
+          enum: ['RECONSTRUCTED_FROM_BIRTH', 'VISUAL_STRUCTURAL_ONLY', 'NEEDS_CLARIFICATION'],
+        },
+        structuralInvariantsOk: { type: 'boolean' },
+        mismatchReasons: { type: 'array', items: { type: 'string' } },
+        ocrDiscrepancies: { type: 'array', items: { type: 'object' } },
+        inferred: { type: ['object', 'null'] },
+        reconstructedChart: { type: ['object', 'null'] },
+      },
+      required: ['status', 'structuralInvariantsOk', 'mismatchReasons', 'ocrDiscrepancies'],
+      additionalProperties: true,
+    },
+  },
+  {
+    name: 'rectify_from_life_events',
+    title: 'Rectify Birth Hour from Narrative & Dated Life Events',
+    description:
+      'Narrative birth-hour rectification across all 12 Shichen branches using dated life events (Đại Hạn + Lưu Niên + Tứ Hóa + domain palace alignment) or free-form Vietnamese narrativeText, with a calibrated confidence gate (HIGH_CONFIDENCE vs NEEDS_TIE_BREAKER + discriminative tie-breaker questions).',
+    annotations: READ_ONLY_ANNOTATIONS,
+    inputSchema: {
+      type: 'object',
+      properties: {
+        date: { type: 'string', description: 'Gregorian birth date in YYYY-MM-DD format (1900–2100).' },
+        year: { type: 'integer', minimum: 1900, maximum: 2100, description: 'Gregorian birth year (1900–2100).' },
+        month: { type: 'integer', minimum: 1, maximum: 12, description: 'Gregorian birth month (1–12).' },
+        day: { type: 'integer', minimum: 1, maximum: 31, description: 'Gregorian birth day (1–31).' },
+        gender: { type: 'string', enum: ['male', 'female'], description: 'Subject biological gender (male or female).' },
+        location: { type: 'string', default: 'Hà Nội', description: 'Birthplace in Vietnam (default "Hà Nội").' },
+        calendarMode: {
+          type: 'string',
+          enum: ['VN_HISTORICAL', 'VN_UTC7', 'CN_UTC8'],
+          default: 'VN_HISTORICAL',
+          description: 'Lunar calendar meridian convention (VN_HISTORICAL, VN_UTC7, or CN_UTC8).',
+        },
+        timeMode: {
+          type: 'string',
+          enum: ['civil', 'true-solar'],
+          default: 'civil',
+          description: "Clock basis: 'civil' wall clock or 'true-solar' Meeus True Solar Time.",
+        },
+        narrativeText: {
+          type: 'string',
+          description: 'Optional free-form Vietnamese life narrative / biography text to extract dated life events offline.',
+        },
+        events: {
+          type: 'array',
+          description: 'Structured dated life events (Career, Wealth, Marriage, Health, Family, Travel).',
+          items: {
+            type: 'object',
+            properties: {
+              year: { type: 'integer', minimum: 1900, maximum: 2100, description: 'Gregorian event year.' },
+              domain: {
+                type: 'string',
+                enum: ['Career', 'Wealth', 'Marriage', 'Health', 'Family', 'Travel'],
+                description: 'Life event domain.',
+              },
+              polarity: {
+                type: 'string',
+                enum: ['Positive', 'Negative', 'TurningPoint'],
+                description: 'Event polarity.',
+              },
+              weight: { type: 'number', minimum: 0.01, maximum: 10, description: 'Optional event weight in (0, 10].' },
+              summaryVi: { type: 'string', description: 'Optional Vietnamese summary of the event.' },
+            },
+            required: ['year', 'domain', 'polarity'],
+            additionalProperties: true,
+          },
+        },
+        answeredQuestions: {
+          type: 'array',
+          description: 'Optional tie-breaker question answers from a prior NEEDS_TIE_BREAKER response.',
+          items: {
+            type: 'object',
+            properties: {
+              questionId: { type: 'string', description: 'Question ID from tieBreakerQuestions.' },
+              answer: { type: 'string', description: 'Selected option ID or answer text.' },
+            },
+            required: ['questionId', 'answer'],
+            additionalProperties: false,
+          },
+        },
+        age: { type: 'integer', minimum: 0, maximum: 120, description: 'Optional subject age in years.' },
+      },
+      anyOf: [
+        { required: ['date'] },
+        { required: ['year', 'month', 'day'] },
+      ],
+      additionalProperties: true,
+    },
+    outputSchema: {
+      type: 'object',
+      properties: {
+        ok: { type: 'boolean' },
+        confidenceStatus: { type: 'string', enum: ['HIGH_CONFIDENCE', 'NEEDS_TIE_BREAKER'] },
+        topShichen: { type: 'integer' },
+        topShichenVi: { type: 'string' },
+        candidates: { type: 'array' },
+        tieBreakerQuestions: { type: 'array' },
+        extractedEvents: { type: 'array' },
+        sha256: { type: 'string' },
+      },
+      required: ['ok', 'confidenceStatus', 'topShichen', 'topShichenVi', 'candidates', 'tieBreakerQuestions', 'sha256'],
       additionalProperties: true,
     },
   },

@@ -9,8 +9,8 @@ import type {
 } from '../../shared/groundedReadingTypes.js';
 import bundleRoute, { handleChartBundleRequest } from '../../api/chart/bundle.js';
 import expertRoute, { handleGroundedReadingBody } from '../../api/expert/[action].js';
-import rectificationInitRoute from '../../api/rectification/init.js';
-import rectificationStepRoute from '../../api/rectification/step.js';
+import rectificationInitRoute from '../../api/rectification/[action].js';
+import rectificationStepRoute from '../../api/rectification/[action].js';
 import { executeAgentOracleAction } from '../../api/_lib/agentOracle.js';
 import { ensureServerDataReady, getRectificationQuestions } from '../../api/_lib/data.js';
 import { handleRemoteMcp } from '../../api/_lib/mcpRemote.js';

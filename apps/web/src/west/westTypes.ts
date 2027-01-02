@@ -277,3 +277,15 @@ export interface JyotishChartResponse {
   };
   sha256: string;
 }
+
+export type WestMode = 'natal' | 'transits' | 'synastry' | 'vedic';
+export type WestTableTab = 'planets' | 'houses' | 'aspects' | 'dignities' | 'hellenistic';
+export type WestLang = 'en' | 'vi';
+
+export interface VimshottariAntardashaSlot {
+  lord: string;
+  durationYears: number;
+  startUtcIso: string;
+  endUtcIso: string;
+  isPreBirth: boolean;
+}

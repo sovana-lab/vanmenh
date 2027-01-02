@@ -1,5 +1,5 @@
 /**
- * Symmetric Markdown Renderer for all 17 Remote MCP v2 tools.
+ * Symmetric Markdown Renderer for all 19 Remote MCP v2 tools.
  * Every tools/call success response emits BOTH concise Markdown (content[0].text)
  * and matching structuredContent conforming to its declared outputSchema.
  */
@@ -815,6 +815,144 @@ export function renderMcpToolMarkdown(toolName: string, p: Record<string, unknow
         `- **Verification SHA-256:** \`${String(p.sha256 ?? '')}\``,
         FOOTER,
       ].join('\n');
+    }
+
+    case 'verify_or_reconstruct_chart': {
+      const status = String(p.status ?? 'NEEDS_CLARIFICATION');
+      const structuralOk = Boolean(p.structuralInvariantsOk);
+      const mismatchReasons = Array.isArray(p.mismatchReasons)
+        ? (p.mismatchReasons as unknown[]).map((r) => String(r))
+        : [];
+      const discrepancies = Array.isArray(p.ocrDiscrepancies)
+        ? (p.ocrDiscrepancies as Array<{
+            branchIndex?: number;
+            field?: string;
+            expected?: string;
+            observed?: string;
+            severity?: string;
+            message?: string;
+          }>)
+        : [];
+      const inferred =
+        p.inferred && typeof p.inferred === 'object'
+          ? (p.inferred as Record<string, unknown>)
+          : null;
+      const chart =
+        p.reconstructedChart && typeof p.reconstructedChart === 'object'
+          ? (p.reconstructedChart as Record<string, unknown>)
+          : null;
+
+      const titleMap: Record<string, string> = {
+        RECONSTRUCTED_FROM_BIRTH: 'Đối Chiếu & Tái Dựng Lá Số Tử Vi (Từ Ngày Giờ Sinh)',
+        VISUAL_STRUCTURAL_ONLY: 'Kiểm Tra Cấu Trúc Lá Số Tử Vi (Không Có Thiên Bàn)',
+        NEEDS_CLARIFICATION: 'Cần Xác Minh Lại Lá Số Tử Vi (Phát Hiện Sai Lệch OCR)',
+      };
+      const statusLabelMap: Record<string, string> = {
+        RECONSTRUCTED_FROM_BIRTH: 'RECONSTRUCTED_FROM_BIRTH — Đã tái dựng và đối chiếu từ ngày giờ sinh',
+        VISUAL_STRUCTURAL_ONLY: 'VISUAL_STRUCTURAL_ONLY — Chỉ kiểm tra bất biến cấu trúc 12 cung',
+        NEEDS_CLARIFICATION: 'NEEDS_CLARIFICATION — Cần làm rõ hoặc hiệu chỉnh dữ liệu OCR',
+      };
+
+      const lines: string[] = [
+        `# ${titleMap[status] ?? 'Kiểm Tra & Tái Dựng Lá Số Tử Vi'}`,
+        '',
+        `- **Trạng thái:** ${statusLabelMap[status] ?? esc(status)}`,
+        `- **Bất biến cấu trúc 12 cung:** ${structuralOk ? 'Đạt (hợp lệ)' : 'Chưa đạt (có bất thường)'}`,
+      ];
+
+      if (chart) {
+        lines.push(
+          `- **Lá số tái dựng:** ${esc(chart.siloNameVi ?? chart.silo ?? 'Nam Phái')} · **Cục:** ${esc(chart.cucNameVi ?? '—')} · **Bản Mệnh:** ${esc(chart.banMenhNapAmVi ?? '—')}`,
+          `- **Cung Mệnh (chi):** ${String(chart.menhBranch ?? '—')} · **Cung Thân (chi):** ${String(chart.thanBranch ?? '—')} · **Mệnh Chủ:** ${esc(chart.menhChuStar ?? '—')} · **Thân Chủ:** ${esc(chart.thanChuStar ?? '—')}`,
+        );
+      }
+
+      if (inferred) {
+        lines.push(
+          `- **Suy luận từ hình lá số:** Can năm **${esc(inferred.inferredYearStemVi ?? '—')}** · Trường phái **${esc(inferred.inferredSchool ?? '—')}** · Cung Mệnh (chi): ${String(inferred.menhBranch ?? '—')} · Tử Vi (chi): ${String(inferred.tuViBranch ?? '—')} · Thiên Phủ (chi): ${String(inferred.thienPhuBranch ?? '—')}`,
+        );
+      }
+
+      if (mismatchReasons.length > 0) {
+        lines.push('', '## Lý Do Cần Xác Minh');
+        for (const reason of mismatchReasons) {
+          lines.push(`- ${esc(reason)}`);
+        }
+      }
+
+      if (discrepancies.length > 0) {
+        lines.push(
+          '',
+          `## Sai Lệch OCR (${discrepancies.length} mục)`,
+          '| Chi | Trường | Mức độ | Kỳ vọng | OCR ghi nhận | Ghi chú |',
+          '| --- | --- | --- | --- | --- | --- |',
+        );
+        for (const d of discrepancies) {
+          const sev = d.severity === 'critical' ? 'Nghiêm trọng' : d.severity === 'warning' ? 'Cảnh báo' : esc(d.severity ?? '—');
+          lines.push(
+            `| ${String(d.branchIndex ?? '—')} | ${esc(d.field ?? '—')} | ${sev} | ${esc(d.expected ?? '—')} | ${esc(d.observed ?? '—')} | ${esc(d.message ?? '—')} |`,
+          );
+        }
+      }
+
+      lines.push(FOOTER);
+      return lines.join('\n');
+    }
+
+    case 'rectify_from_life_events': {
+      const status = String(p.confidenceStatus ?? 'NEEDS_TIE_BREAKER');
+      const topShichenVi = String(p.topShichenVi ?? '—');
+      const candidates = Array.isArray(p.candidates)
+        ? (p.candidates as Array<{
+            shichenBranchVi?: string;
+            probMicro?: number;
+            matchedEvidenceVi?: string[];
+          }>)
+        : [];
+      const tieBreakers = Array.isArray(p.tieBreakerQuestions)
+        ? (p.tieBreakerQuestions as Array<{
+            question?: { id?: string; promptVi?: string };
+          }>)
+        : [];
+
+      const lines: string[] = [
+        '# Khảo Giờ Sinh Theo Dòng Sự Kiện Cuộc Đời',
+        '',
+        `- **Trạng thái tin cậy:** ${esc(status)}`,
+        `- **Giờ sinh dẫn đầu:** **${esc(topShichenVi)}**`,
+      ];
+
+      if (candidates.length > 0) {
+        lines.push(
+          '',
+          '## Xếp Hạng Các Giờ Sinh Ứng Viên',
+          '| Giờ | Xác suất | Bằng chứng đối chiếu |',
+          '| --- | --- | --- |',
+        );
+        for (const c of candidates.slice(0, 6)) {
+          const pct = typeof c.probMicro === 'number' ? `${(c.probMicro / 10_000).toFixed(1)}%` : '—';
+          const ev = Array.isArray(c.matchedEvidenceVi) && c.matchedEvidenceVi.length > 0
+            ? esc(c.matchedEvidenceVi.slice(0, 2).join('; '))
+            : '—';
+          lines.push(`| ${esc(c.shichenBranchVi ?? '—')} | ${pct} | ${ev} |`);
+        }
+      }
+
+      if (tieBreakers.length > 0) {
+        lines.push('', '## Câu Hỏi Phân Định (Tie-Breaker)');
+        for (const tb of tieBreakers) {
+          const q = tb.question;
+          if (q?.id || q?.promptVi) {
+            lines.push(`- \`${esc(q.id ?? '')}\`: ${esc(q.promptVi ?? '')}`);
+          }
+        }
+      }
+
+      if (typeof p.sha256 === 'string') {
+        lines.push('', `- **Verification SHA-256:** \`${esc(p.sha256)}\``);
+      }
+      lines.push(FOOTER);
+      return lines.join('\n');
     }
 
     default:

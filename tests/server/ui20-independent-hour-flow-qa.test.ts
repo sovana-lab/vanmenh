@@ -1,7 +1,7 @@
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import bundleRoute from '../../api/chart/bundle.js';
-import rectificationInitRoute from '../../api/rectification/init.js';
-import rectificationStepRoute from '../../api/rectification/step.js';
+import rectificationInitRoute from '../../api/rectification/[action].js';
+import rectificationStepRoute from '../../api/rectification/[action].js';
 import { executeAgentOracleAction } from '../../api/_lib/agentOracle.js';
 import { ensureServerDataReady, getRectificationQuestions } from '../../api/_lib/data.js';
 import { resetRateLimitStore } from '../../api/_lib/rateLimit.js';

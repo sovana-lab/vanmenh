@@ -434,6 +434,9 @@ export function EastStudioWorkspace({
                       <Step2Rectification
                         rectification={rectification}
                         userAge={userAge}
+                        birthDate={`${profile.year}-${pad2(profile.month)}-${pad2(profile.day)}`}
+                        gender={profile.gender}
+                        location={profile.birthLocation}
                         birthInputBranch={
                           rectification.posteriors.find((item) => item.isBirthInput)?.branchIndex ?? -1
                         }

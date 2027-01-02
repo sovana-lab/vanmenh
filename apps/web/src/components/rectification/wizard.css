@@ -39,7 +39,7 @@
 
 .vm-hour-guide summary { cursor: pointer; padding-block: .75rem; min-height: 44px; }
 .vm-hour-guide label { display: grid; flex: 1 1 10rem; min-width: 0; gap: .375rem; }
-.vm-hour-guide :is(input, select) {
+.vm-hour-guide :is(input, select, textarea) {
   width: 100%;
   min-width: 0;
   min-height: 44px;
@@ -49,6 +49,59 @@
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
   font-size: 1rem;
+}
+
+.vm-hour-guide textarea {
+  padding: .75rem;
+  line-height: 1.6;
+  resize: vertical;
+}
+
+.vm-hour-guide .vm-rect-mode-tabs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: .375rem;
+  padding: .25rem;
+  background: var(--bg-recessed, #f7f4ee);
+  border: 1px solid var(--border-fine);
+  border-radius: var(--radius-sm);
+}
+
+.vm-hour-guide .vm-rect-mode-tab {
+  min-height: 38px;
+  padding: .4rem .85rem;
+  border-radius: var(--radius-xs, 4px);
+  font-size: .875rem;
+  font-weight: 500;
+  color: var(--ink-secondary);
+  background: transparent;
+  border: 1px solid transparent;
+  cursor: pointer;
+}
+
+.vm-hour-guide .vm-rect-mode-tab[aria-selected="true"] {
+  background: var(--bg-surface);
+  color: var(--ink-deep);
+  border-color: var(--border-strong);
+  font-weight: 600;
+}
+
+.vm-hour-guide .vm-rect-example-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  min-height: 34px;
+  padding: .25rem .7rem;
+  border-radius: 999px;
+  font-size: .8125rem;
+  background: var(--bg-recessed, #f7f4ee);
+  border: 1px solid var(--border-strong);
+  color: var(--ink-deep);
+  cursor: pointer;
+}
+
+.vm-hour-guide .vm-rect-example-chip:hover:not(:disabled) {
+  border-color: var(--ink-deep);
 }
 
 .vm-hour-guide footer { border-top: 1px solid var(--border-fine); padding-top: 1rem; }

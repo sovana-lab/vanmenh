@@ -853,6 +853,76 @@ export function compileVanmenhKB({ requireCalibratedRarity = false } = {}) {
     }
   }
 
+  // Third pass: validate defeater edges (schema, cross-silo isolation, and acyclic DAG)
+  const defeaterAdj = new Map();
+  for (const rule of allRules) {
+    if (rule.defeaters === undefined) continue;
+    if (!Array.isArray(rule.defeaters)) {
+      throw new Error(`[${rule.id}] defeaters must be an array`);
+    }
+    const targets = [];
+    for (const edge of rule.defeaters) {
+      if (!edge || typeof edge !== 'object' || Array.isArray(edge)) {
+        throw new Error(`[${rule.id}] Invalid DefeaterEdge: ${JSON.stringify(edge)}`);
+      }
+      if (typeof edge.targetRuleId !== 'string' || edge.targetRuleId.trim().length === 0) {
+        throw new Error(`[${rule.id}] DefeaterEdge missing targetRuleId`);
+      }
+      if (edge.targetRuleId === rule.id) {
+        throw new Error(`[${rule.id}] Self-defeat is forbidden`);
+      }
+      const targetRule = ruleMap.get(edge.targetRuleId);
+      if (!targetRule) {
+        throw new Error(`[${rule.id}] DefeaterEdge references unknown targetRuleId: ${edge.targetRuleId}`);
+      }
+      if (rule.silo !== 'cross' && targetRule.silo !== rule.silo) {
+        throw new Error(
+          `[${rule.id}] Cross-silo defeater violation: ${rule.silo} rule cannot defeat ${targetRule.silo} rule (${targetRule.id})`
+        );
+      }
+      if (!Number.isInteger(edge.priority)) {
+        throw new Error(`[${rule.id}] DefeaterEdge priority must be an integer`);
+      }
+      if (typeof edge.reasonVi !== 'string' || edge.reasonVi.trim().length === 0) {
+        throw new Error(`[${rule.id}] DefeaterEdge missing reasonVi`);
+      }
+      if (FOREIGN_SCRIPT_RE.test(edge.reasonVi)) {
+        throw new Error(`[${rule.id}] Foreign script character leak in DefeaterEdge reasonVi`);
+      }
+      if (edge.condition !== undefined) {
+        validateConditionAST(edge.condition, rule, ruleMap);
+      }
+      targets.push(edge.targetRuleId);
+    }
+    if (targets.length > 0) {
+      defeaterAdj.set(rule.id, targets);
+    }
+  }
+
+  if (defeaterAdj.size > 0) {
+    // 0 = unvisited, 1 = visiting, 2 = visited
+    const dfsState = new Map();
+    const visitDefeaterNode = (nodeId) => {
+      dfsState.set(nodeId, 1);
+      const nexts = defeaterAdj.get(nodeId) ?? [];
+      for (const nextId of nexts) {
+        const st = dfsState.get(nextId) ?? 0;
+        if (st === 1) {
+          throw new Error(`Defeater DAG cycle detected involving '${nodeId}' -> '${nextId}'`);
+        }
+        if (st === 0) {
+          visitDefeaterNode(nextId);
+        }
+      }
+      dfsState.set(nodeId, 2);
+    };
+    for (const nodeId of [...defeaterAdj.keys()].sort()) {
+      if ((dfsState.get(nodeId) ?? 0) === 0) {
+        visitDefeaterNode(nodeId);
+      }
+    }
+  }
+
   return {
     rules: allRules,
     chunks: {

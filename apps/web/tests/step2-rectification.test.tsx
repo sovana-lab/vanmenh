@@ -284,4 +284,265 @@ describe('Khảo giờ sinh', () => {
     click(/Dùng giờ Hợi/);
     expect(props.onManualLockBranch).toHaveBeenCalledWith(11, 'manual');
   });
+
+  it('switches to narrative mode, supports quick-fill chips, and locks HIGH_CONFIDENCE hour', async () => {
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        confidenceStatus: 'HIGH_CONFIDENCE',
+        topShichen: 2,
+        topShichenVi: 'Giờ Dần',
+        candidates: [
+          {
+            shichenBranch: 2,
+            shichenBranchVi: 'Giờ Dần',
+            probMicro: 815000,
+            matchedEvidenceVi: ['2015: Đại Hạn Tài Bạch trùng Khôi Việt', '2019: Lưu Niên Hóa Quyền tại Quan Lộc'],
+          },
+          {
+            shichenBranch: 6,
+            shichenBranchVi: 'Giờ Ngọ',
+            probMicro: 120000,
+            matchedEvidenceVi: ['2019: Tiểu Hạn có Thiên Mã'],
+          },
+        ],
+        tieBreakerQuestions: [],
+      }),
+    } as Response);
+
+    const props = { ...propsFor(0), birthDate: '1997-05-12', gender: 'male' as const };
+    render(<Step2Rectification {...props} />);
+
+    fireEvent.click(screen.getByTestId('rect-mode-tab-narrative'));
+    expect(screen.getByTestId('narrative-rectification-panel')).toBeTruthy();
+
+    fireEvent.click(screen.getByTestId('narrative-chip-career'));
+    const textarea = screen.getByTestId('narrative-textarea') as HTMLTextAreaElement;
+    expect(textarea.value).toContain('2015 đỗ đại học');
+
+    fireEvent.click(screen.getByTestId('narrative-submit-btn'));
+
+    expect(await screen.findByTestId('narrative-high-confidence-banner')).toBeTruthy();
+    expect(screen.getByTestId('narrative-candidate-2').textContent).toContain('81.5%');
+    expect(screen.getByTestId('narrative-candidate-2').textContent).toContain('2015: Đại Hạn Tài Bạch');
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/rectification/narrative',
+      expect.objectContaining({
+        method: 'POST',
+        body: JSON.stringify({
+          birthDate: '1997-05-12',
+          gender: 'male',
+          narrativeText: textarea.value,
+          answeredQuestions: [],
+        }),
+      }),
+    );
+
+    fireEvent.click(screen.getByTestId('narrative-lock-btn'));
+    expect(props.onManualLockBranch).toHaveBeenCalledWith(2, 'estimated');
+  });
+
+  it('handles NEEDS_TIE_BREAKER by rendering inline questions and refining posterior on answer', async () => {
+    const fetchMock = vi.spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          confidenceStatus: 'NEEDS_TIE_BREAKER',
+          topShichen: 2,
+          topShichenVi: 'Giờ Dần',
+          candidates: [
+            { shichenBranch: 2, shichenBranchVi: 'Giờ Dần', probMicro: 480000, matchedEvidenceVi: ['2020: Lưu Niên biến động'] },
+            { shichenBranch: 6, shichenBranchVi: 'Giờ Ngọ', probMicro: 420000, matchedEvidenceVi: ['2020: Tiểu Hạn xung chiếu'] },
+          ],
+          tieBreakerQuestions: [
+            {
+              questionId: 'Q-TB-1',
+              question: {
+                id: 'Q-TB-1',
+                promptVi: 'Khi đối diện khủng hoảng lớn, bạn thường phản ứng thế nào?',
+                options: [
+                  { id: 'opt-a', labelVi: 'Thu mình suy tính kỹ rồi mới hành động' },
+                  { id: 'opt-b', labelVi: 'Tìm người thân hoặc đối tác để bàn bạc ngay' },
+                ],
+              },
+            },
+          ],
+        }),
+      } as Response)
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          confidenceStatus: 'HIGH_CONFIDENCE',
+          topShichen: 6,
+          topShichenVi: 'Giờ Ngọ',
+          candidates: [
+            { shichenBranch: 6, shichenBranchVi: 'Giờ Ngọ', probMicro: 840000, matchedEvidenceVi: ['2020: Tiểu Hạn xung chiếu'] },
+            { shichenBranch: 2, shichenBranchVi: 'Giờ Dần', probMicro: 110000, matchedEvidenceVi: ['2020: Lưu Niên biến động'] },
+          ],
+          tieBreakerQuestions: [],
+        }),
+      } as Response);
+
+    const props = { ...propsFor(0), birthDate: '1992-08-20', gender: 'female' as const };
+    render(<Step2Rectification {...props} />);
+
+    fireEvent.click(screen.getByTestId('rect-mode-tab-narrative'));
+    fireEvent.change(screen.getByTestId('narrative-textarea'), {
+      target: { value: '2020 chuyển chỗ ở và đổi công việc.' },
+    });
+    fireEvent.click(screen.getByTestId('narrative-submit-btn'));
+
+    expect(await screen.findByTestId('narrative-tie-breaker-notice')).toBeTruthy();
+    expect(screen.getByTestId('tie-breaker-q-Q-TB-1')).toBeTruthy();
+
+    fireEvent.click(screen.getByTestId('tie-breaker-opt-Q-TB-1-opt-b'));
+
+    expect(await screen.findByTestId('narrative-high-confidence-banner')).toBeTruthy();
+    expect(screen.getByTestId('narrative-candidate-6').textContent).toContain('84.0%');
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock.mock.calls[1]?.[1]).toEqual(
+      expect.objectContaining({
+        body: JSON.stringify({
+          birthDate: '1992-08-20',
+          gender: 'female',
+          narrativeText: '2020 chuyển chỗ ở và đổi công việc.',
+          answeredQuestions: [{ questionId: 'Q-TB-1', answer: 'opt-b' }],
+        }),
+      }),
+    );
+
+    fireEvent.click(screen.getByTestId('narrative-lock-btn'));
+    expect(props.onManualLockBranch).toHaveBeenCalledWith(6, 'estimated');
+  });
+
+  it('extracts milestones into EventReviewList, lets user edit/delete, and submits confirmed events[]', async () => {
+    const fetchMock = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          ok: true,
+          extractor: 'magpie',
+          events: [
+            {
+              year: 2019,
+              domain: 'Travel',
+              polarity: 'TurningPoint',
+              weight: 1.3,
+              summary_vi: 'Năm 25 tuổi sang Nhật du học',
+              quote: 'Năm 25 tuổi sang Nhật du học',
+              implicit: true,
+              needsYearConfirm: true,
+            },
+            {
+              year: 2022,
+              domain: 'Marriage',
+              polarity: 'Positive',
+              weight: 1.8,
+              summary_vi: '2022 kết hôn',
+              quote: '2022 kết hôn',
+              implicit: false,
+            },
+          ],
+        }),
+      } as Response)
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          confidenceStatus: 'HIGH_CONFIDENCE',
+          topShichen: 4,
+          topShichenVi: 'Giờ Thìn',
+          candidates: [
+            { shichenBranch: 4, shichenBranchVi: 'Giờ Thìn', probMicro: 810000, matchedEvidenceVi: ['2020: Lưu Niên di chuyển'] },
+          ],
+          tieBreakerQuestions: [],
+        }),
+      } as Response);
+
+    const props = { ...propsFor(0), birthDate: '1994-05-10', gender: 'male' as const };
+    render(<Step2Rectification {...props} />);
+
+    fireEvent.click(screen.getByTestId('rect-mode-tab-narrative'));
+    fireEvent.change(screen.getByTestId('narrative-textarea'), {
+      target: { value: 'Năm 25 tuổi sang Nhật du học, 2022 kết hôn.' },
+    });
+    fireEvent.click(screen.getByTestId('narrative-extract-btn'));
+
+    expect(await screen.findByTestId('event-review-list')).toBeTruthy();
+    expect(screen.getByTestId('extractor-mode-badge').textContent).toBe('AI Local (Magpie)');
+    expect(screen.getByTestId('review-implicit-warn-0')).toBeTruthy();
+
+    // User adjusts birth-age year 2019 -> 2020 and removes second event
+    fireEvent.change(screen.getByTestId('review-year-0'), { target: { value: '2020' } });
+    fireEvent.click(screen.getByTestId('review-remove-1'));
+
+    fireEvent.click(screen.getByTestId('narrative-submit-btn'));
+    expect(await screen.findByTestId('narrative-high-confidence-banner')).toBeTruthy();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+
+    const secondCallBody = JSON.parse(
+      (fetchMock.mock.calls[1]?.[1] as { body: string }).body,
+    ) as { events: Array<{ year: number }> };
+    expect(secondCallBody.events).toHaveLength(1);
+    expect(secondCallBody.events[0]?.year).toBe(2020);
+  });
+
+  it('looks up public figure milestones with source links and keeps ranking-only notice (no lock CTA)', async () => {
+    vi.spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          ok: true,
+          extractor: 'wikidata',
+          figure: {
+            qid: 'Q22686',
+            label: 'Donald Trump',
+            birthDate: '1946-06-14',
+          },
+          events: [
+            {
+              year: 2017,
+              domain: 'Career',
+              polarity: 'Positive',
+              weight: 1.6,
+              summary_vi: '2017 nhậm chức (Wikidata P39)',
+              quote: '2017 nhậm chức (Wikidata P39)',
+              sourceUrl: 'https://www.wikidata.org/wiki/Q22686',
+              sourceLabel: 'Wikidata',
+            },
+          ],
+        }),
+      } as Response)
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          confidenceStatus: 'HIGH_CONFIDENCE',
+          topShichen: 5,
+          topShichenVi: 'Giờ Tỵ',
+          candidates: [
+            { shichenBranch: 5, shichenBranchVi: 'Giờ Tỵ', probMicro: 790000, matchedEvidenceVi: ['2017: Đại Hạn Quan Lộc'] },
+          ],
+          tieBreakerQuestions: [],
+        }),
+      } as Response);
+
+    const props = { ...propsFor(0), birthDate: '1946-06-14', gender: 'male' as const };
+    render(<Step2Rectification {...props} />);
+
+    fireEvent.click(screen.getByTestId('rect-mode-tab-narrative'));
+    fireEvent.change(screen.getByTestId('figure-name-input'), {
+      target: { value: 'Donald Trump' },
+    });
+    fireEvent.click(screen.getByTestId('figure-lookup-btn'));
+
+    expect(await screen.findByTestId('review-source-0')).toBeTruthy();
+    expect(screen.getByTestId('review-source-0').getAttribute('href')).toBe(
+      'https://www.wikidata.org/wiki/Q22686',
+    );
+
+    fireEvent.click(screen.getByTestId('narrative-submit-btn'));
+    expect(await screen.findByTestId('narrative-public-figure-notice')).toBeTruthy();
+    expect(screen.queryByTestId('narrative-lock-btn')).toBeNull();
+  });
 });

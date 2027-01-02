@@ -65,8 +65,7 @@ const API_ROUTES = [
   { urlPath: '/api/expert/:action', entry: 'expert/[action].ts', compiled: 'expert/[action].mjs' },
   { urlPath: '/api/hop-ban', entry: 'hop-ban.ts', compiled: 'hop-ban.mjs' },
   { urlPath: '/api/trach-nhat', entry: 'trach-nhat.ts', compiled: 'trach-nhat.mjs' },
-  { urlPath: '/api/rectification/init', entry: 'rectification/init.ts', compiled: 'rectification/init.mjs' },
-  { urlPath: '/api/rectification/step', entry: 'rectification/step.ts', compiled: 'rectification/step.mjs' },
+  { urlPath: '/api/rectification/:action', entry: 'rectification/[action].ts', compiled: 'rectification/[action].mjs' },
   { urlPath: '/api/west/:action', entry: 'west/[action].ts', compiled: 'west/[action].mjs' },
 ];
 
@@ -227,7 +226,7 @@ async function start() {
           rewritten.searchParams.set(rewrite.queryKey, rewrite.queryValue);
           forwardPathAndQuery = `${rewritten.pathname}${rewritten.search}`;
         } else {
-          const actionRoute = /^\/api\/(expert|west)\/[^/]+\/?$/.exec(pathname);
+          const actionRoute = /^\/api\/(expert|rectification|west)\/[^/]+\/?$/.exec(pathname);
           handler = handlers.get(pathname) ??
             (actionRoute ? handlers.get(`/api/${actionRoute[1]}/:action`) : undefined);
         }

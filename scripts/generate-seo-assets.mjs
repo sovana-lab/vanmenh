@@ -477,7 +477,7 @@ function buildLlmsFullTxt() {
 
   return `# VẬN MỆNH — Complete Knowledge & AI-Agent Reference (llms-full.txt)
 
-> Free, zero-login, ad-free deterministic Eastern & Western astrology platform and 17-tool Remote MCP Server powered by NASA JPL DE440s ephemeris (1900–2100).
+> Free, zero-login, ad-free deterministic Eastern & Western astrology platform and 19-tool Remote MCP Server powered by NASA JPL DE440s ephemeris (1900–2100).
 > Website: ${SITE_ORIGIN}
 > East Studio (Vietnamese Zi Wei Dou Shu & BaZi): ${SITE_ORIGIN}/vi/east
 > West Studio (Western & Vedic Jyotish): ${SITE_ORIGIN}/en/west
@@ -485,7 +485,7 @@ function buildLlmsFullTxt() {
 > AI Agents & MCP Setup: ${SITE_ORIGIN}/agents
 > Hosted Remote MCP Endpoint (Streamable HTTP 2025-06-18): ${SITE_ORIGIN}/api/mcp
 
-## Hosted Remote MCP Tools (17 Tools · Zero Auth · Read-Only)
+## Hosted Remote MCP Tools (19 Tools · Zero Auth · Read-Only)
 ${toolsMd}
 
 ## Canonical MCP Prompts (6 Guided Workflows)

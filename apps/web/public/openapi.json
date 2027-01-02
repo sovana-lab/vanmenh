@@ -99,7 +99,7 @@
         "tags": ["MCP"],
         "operationId": "callRemoteMcpJsonRpc",
         "summary": "MCP Streamable HTTP 2025-06-18 JSON-RPC 2.0 endpoint",
-        "description": "Handles initialize, notifications/initialized (202), ping, tools/list, tools/call (17 tools), resources/list, resources/templates/list (2 templates), resources/read, prompts/list, and prompts/get (6 prompts). JSON-RPC batch arrays are rejected with error -32600 per MCP 2025-06-18. Max request body 24 KB.",
+        "description": "Handles initialize, notifications/initialized (202), ping, tools/list, tools/call (19 tools), resources/list, resources/templates/list (2 templates), resources/read, prompts/list, and prompts/get (6 prompts). JSON-RPC batch arrays are rejected with error -32600 per MCP 2025-06-18. Max request body 24 KB.",
         "parameters": [
           {
             "name": "MCP-Protocol-Version",
@@ -450,7 +450,7 @@
     "schemas": {
       "McpToolName": {
         "type": "string",
-        "description": "Canonical 17 tools exposed by sovana-vanmenh-mcp v2.0.1 on /api/mcp",
+        "description": "Canonical 19 tools exposed by sovana-vanmenh-mcp v2.0.1 on /api/mcp",
         "enum": [
           "cast_ziwei_bazi_chart",
           "inspect_ziwei_detail",
@@ -468,7 +468,9 @@
           "compute_transits",
           "compute_synastry",
           "compute_profections",
-          "cast_vedic_chart"
+          "cast_vedic_chart",
+          "verify_or_reconstruct_chart",
+          "rectify_from_life_events"
         ]
       },
       "McpResourceTemplateUri": {

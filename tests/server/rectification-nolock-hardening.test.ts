@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import rectificationInitRoute from '../../api/rectification/init.js';
-import rectificationStepRoute from '../../api/rectification/step.js';
+import rectificationInitRoute from '../../api/rectification/[action].js';
+import rectificationStepRoute from '../../api/rectification/[action].js';
 import { ensureServerDataReady } from '../../api/_lib/data.js';
 import { evaluateRectificationStep } from '../../api/_lib/readingHour.js';
 import {

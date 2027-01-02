@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { evalChartPredicate } from 'sovana-solver';
-import rectificationInitRoute from '../../api/rectification/init.js';
-import rectificationStepRoute from '../../api/rectification/step.js';
+import rectificationInitRoute from '../../api/rectification/[action].js';
+import rectificationStepRoute from '../../api/rectification/[action].js';
 import { ensureServerDataReady, getRectificationQuestions } from '../../api/_lib/data.js';
 import { buildServerRectificationPayload, initServerRectificationSession } from '../../api/_lib/rectification.js';
 import { validateBirthInput } from '../../api/_lib/validation.js';

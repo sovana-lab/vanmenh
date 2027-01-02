@@ -1584,7 +1584,7 @@ packages:
     engines: {node: '>=6.0.0'}
 
   sovana-geo-time@file:vendor/sovana-geo-time-0.9.0.tgz:
-    resolution: {integrity: sha512-Up8ik0e4tnvQRVvWKzOvW+XeW+iousSyg85gIVjZXLAV1faOwKaj0/3mED9Vy2GQmpEXYhqAO/w/SdGn/B8YiQ==, tarball: file:vendor/sovana-geo-time-0.9.0.tgz}
+    resolution: {integrity: sha512-oUqdNS8ga0Z5+u4KN7GewyJayy4JcctvPvjuKBrL0tZaaNaaLBdJxHGOZClBF7N4ex/RMYLKPPysOnHM59+19g==, tarball: file:vendor/sovana-geo-time-0.9.0.tgz}
     version: 0.9.0
     engines: {node: '>=22.0.0'}
 
